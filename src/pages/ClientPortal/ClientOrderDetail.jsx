@@ -127,7 +127,7 @@ export default function ClientOrderDetail() {
                   const msg = buildOrderMessage(o, null, window.location.origin);
                   shareViaWhatsApp(o.sender_phone, msg);
                 }} title="Share via WhatsApp">
-                  <WhatsAppIcon width={11} height={11} color="#fff" />
+                  <WhatsAppIcon width={18} height={18} color="#fff" />
                 </button>
               )}
             </p>
@@ -144,7 +144,7 @@ export default function ClientOrderDetail() {
                   const msg = buildOrderMessage(o, null, window.location.origin);
                   shareViaWhatsApp(o.recipient_phone, msg);
                 }} title="Share via WhatsApp">
-                  <WhatsAppIcon width={11} height={11} color="#fff" />
+                  <WhatsAppIcon width={18} height={18} color="#fff" />
                 </button>
               )}
             </p>
@@ -181,7 +181,7 @@ export default function ClientOrderDetail() {
                     const msg = buildOrderMessage(o, null, window.location.origin);
                     shareViaWhatsApp(o.driver_phone, msg);
                   }} title="Share via WhatsApp">
-                    <WhatsAppIcon width={11} height={11} color="#fff" />
+                    <WhatsAppIcon width={18} height={18} color="#fff" />
                   </button>
                 )}
               </p>

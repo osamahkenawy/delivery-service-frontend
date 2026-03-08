@@ -55,6 +55,7 @@ import SuperAdminOnboarding from './pages/SuperAdmin/SuperAdminOnboarding';
 import SuperAdminBranding from './pages/SuperAdmin/SuperAdminBranding';
 import SuperAdminBulkOps from './pages/SuperAdmin/SuperAdminBulkOps';
 import SuperAdminBarcodes from './pages/SuperAdmin/SuperAdminBarcodes';
+import SuperAdminVacancies from './pages/SuperAdmin/SuperAdminVacancies';
 
 // Merchant Portal Pages
 import ClientLogin from './pages/ClientPortal/ClientLogin';
@@ -328,6 +329,7 @@ function App() {
           <Route path="branding" element={<SuperAdminBranding />} />
           <Route path="bulk-operations" element={<SuperAdminBulkOps />} />
           <Route path="barcodes" element={<SuperAdminBarcodes />} />
+          <Route path="vacancies" element={<SuperAdminVacancies />} />
         </Route>
 
         {/* Catch-all */}

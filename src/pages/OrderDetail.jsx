@@ -4,13 +4,16 @@ import {
   ArrowLeft, Package, DeliveryTruck, User, Phone, MapPin,
   Clock, Check, Xmark, Refresh, EditPencil, Hashtag,
   DollarCircle, Weight, Calendar, CreditCard, Box3dPoint,
-  ArrowRight, Copy, WarningTriangle, Notes, Prohibition, Printer
+  ArrowRight, Copy, WarningTriangle, Notes, Prohibition, Printer,
+  Plus, NavArrowUp, NavArrowDown, Trash
 } from 'iconoir-react';
 import { AuthContext } from '../App';
 import api from '../lib/api';
 import { shareViaWhatsApp, buildOrderMessage } from '../lib/whatsapp';
 import MapView from '../components/MapView';
+import LocationPicker from '../components/LocationPicker';
 import './CRMPages.css';
+import './OrderDetail.css';
 import { useTranslation } from 'react-i18next';
 
 /* ── WhatsApp SVG Icon ── */
@@ -129,11 +132,21 @@ export default function OrderDetail() {
   const [reassignDriver, setReassignDriver] = useState('');
   const [reassigning, setReassigning] = useState(false);
   const [copied,     setCopied]     = useState(false);
-  const [activeTab,  setActiveTab]  = useState('details'); // details | timeline | items
+  const [activeTab,  setActiveTab]  = useState('details'); // details | timeline | items | stops
+
+  /* ── Multi-stop state ── */
+  const [stops, setStops] = useState([]);
+  const [stopsLoading, setStopsLoading] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [editingStop, setEditingStop] = useState(null);
+  const [stopSaving, setStopSaving] = useState(false);
+  const emptyStop = { address:'', contact_name:'', contact_phone:'', stop_type:'delivery', cod_amount:'0', special_instructions:'', lat:'', lng:'' };
+  const [newStop, setNewStop] = useState({...emptyStop});
 
   useEffect(() => {
     fetchOrder();
     fetchDrivers();
+    fetchStops();
   }, [id]);
 
   const fetchOrder = async () => {
@@ -146,6 +159,78 @@ export default function OrderDetail() {
   const fetchDrivers = async () => {
     const res = await api.get('/drivers?status=available&limit=100');
     if (res.success) setDrivers(res.data || []);
+  };
+
+  /* ── Multi-stop API calls ── */
+  const fetchStops = async () => {
+    setStopsLoading(true);
+    try {
+      const res = await api.get(`/multi-stop/orders/${id}/stops`);
+      if (res.success) setStops(res.data?.stops || []);
+    } catch { /* ignore */ }
+    setStopsLoading(false);
+  };
+
+  const handleAddStop = async () => {
+    if (!newStop.address) return;
+    setStopSaving(true);
+    try {
+      const res = await api.post(`/multi-stop/orders/${id}/stops`, {
+        stops: [{
+          ...newStop,
+          cod_amount: parseFloat(newStop.cod_amount) || 0,
+          lat: newStop.lat || null,
+          lng: newStop.lng || null,
+        }]
+      });
+      if (res.success) {
+        setNewStop({...emptyStop});
+        setShowAddForm(false);
+        fetchStops();
+      }
+    } catch { /* ignore */ }
+    setStopSaving(false);
+  };
+
+  const handleEditStop = async (stopId) => {
+    const stop = editingStop;
+    if (!stop) return;
+    setStopSaving(true);
+    try {
+      const res = await api.put(`/multi-stop/orders/${id}/stops/${stopId}`, {
+        address: stop.address,
+        contact_name: stop.contact_name,
+        contact_phone: stop.contact_phone,
+        stop_type: stop.stop_type,
+        cod_amount: parseFloat(stop.cod_amount) || 0,
+        special_instructions: stop.special_instructions,
+        lat: stop.lat || null,
+        lng: stop.lng || null,
+      });
+      if (res.success) { setEditingStop(null); fetchStops(); }
+    } catch { /* ignore */ }
+    setStopSaving(false);
+  };
+
+  const handleDeleteStop = async (stopId) => {
+    if (!window.confirm('Delete this stop?')) return;
+    await api.delete(`/multi-stop/orders/${id}/stops/${stopId}`);
+    fetchStops();
+  };
+
+  const handleStopStatus = async (stopId, status, extra = {}) => {
+    await api.patch(`/multi-stop/orders/${id}/stops/${stopId}/status`, { status, ...extra });
+    fetchStops();
+  };
+
+  const handleReorderStop = async (stopId, direction) => {
+    await api.patch(`/multi-stop/orders/${id}/stops/${stopId}/reorder`, { direction });
+    fetchStops();
+  };
+
+  const updateStopField = (field, value) => {
+    if (editingStop) setEditingStop(prev => ({ ...prev, [field]: value }));
+    else setNewStop(prev => ({ ...prev, [field]: value }));
   };
 
   const handleStatusUpdate = async () => {
@@ -302,15 +387,18 @@ export default function OrderDetail() {
 
       {/* ── Tabs ── */}
       <div className="od-tabs">
-        {['details','timeline','items'].map(tab => (
+        {['details','timeline','items','stops'].map(tab => (
           <button key={tab} className={`od-tab ${activeTab === tab ? 'active' : ''}`}
             onClick={() => setActiveTab(tab)}>
-            {t(`orderDetail.tab_${tab}`)}
+            {tab === 'stops' ? 'Stops' : t(`orderDetail.tab_${tab}`)}
             {tab === 'timeline' && order.status_logs?.length > 0 && (
               <span className="od-tab-badge">{order.status_logs.length}</span>
             )}
             {tab === 'items' && order.items?.length > 0 && (
               <span className="od-tab-badge">{order.items.length}</span>
+            )}
+            {tab === 'stops' && stops.length > 0 && (
+              <span className="od-tab-badge">{stops.length}</span>
             )}
           </button>
         ))}
@@ -334,7 +422,7 @@ export default function OrderDetail() {
                       const msg = buildOrderMessage(order, t, window.location.origin);
                       shareViaWhatsApp(order.recipient_phone, msg);
                     }} title={t('whatsapp.share_via_whatsapp')}>
-                      <WhatsAppIcon width={12} height={12} color="#fff" />
+                      <WhatsAppIcon width={18} height={18} color="#fff" />
                     </button>
                   )}
                 </span>
@@ -424,7 +512,7 @@ export default function OrderDetail() {
                           const msg = buildOrderMessage(order, t, window.location.origin);
                           shareViaWhatsApp(order.driver_phone, msg);
                         }} title={t('whatsapp.share_via_whatsapp')}>
-                          <WhatsAppIcon width={12} height={12} color="#fff" />
+                          <WhatsAppIcon width={18} height={18} color="#fff" />
                         </button>
                       )}
                     </span>
@@ -588,6 +676,216 @@ export default function OrderDetail() {
                 </tbody>
               </table>
             )}
+          </div>
+        )}
+
+        {/* ════════════════ STOPS TAB ════════════════ */}
+        {activeTab === 'stops' && (
+          <div className="od-grid" style={{ gridTemplateColumns: '1fr' }}>
+            <div className="od-card ms-panel">
+              {/* Header */}
+              <div className="ms-header">
+                <div className="ms-header-left">
+                  <h4>Multi-Stop Deliveries</h4>
+                  {stops.length > 0 && <span className="ms-stop-count">{stops.length}</span>}
+                </div>
+                <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+                  {stops.length > 0 && (
+                    <div className="ms-progress-mini">
+                      <div className="ms-progress-bar">
+                        <div className="ms-progress-fill" style={{ width: `${(stops.filter(s=>s.status==='completed').length / stops.length)*100}%` }} />
+                      </div>
+                      <span>{stops.filter(s=>s.status==='completed').length}/{stops.length} done</span>
+                    </div>
+                  )}
+                  <button className="ms-add-btn" onClick={() => { setShowAddForm(v => !v); setEditingStop(null); }}>
+                    <Plus width={14} height={14} /> Add Stop
+                  </button>
+                </div>
+              </div>
+
+              {/* Add / Edit Form */}
+              {(showAddForm || editingStop) && (
+                <div className="ms-add-form">
+                  <h5>{editingStop ? 'Edit Stop' : 'New Stop'}</h5>
+                  <div className="ms-form-grid">
+                    {/* Address with LocationPicker dropdown */}
+                    <div className="ms-form-group full">
+                      <label className="ms-form-label">Address *</label>
+                      <LocationPicker
+                        lat={editingStop ? editingStop.lat : newStop.lat}
+                        lng={editingStop ? editingStop.lng : newStop.lng}
+                        address={editingStop ? editingStop.address : newStop.address}
+                        onChange={({ lat, lng, address }) => {
+                          if (editingStop) setEditingStop(prev => ({ ...prev, lat, lng, address }));
+                          else setNewStop(prev => ({ ...prev, lat, lng, address }));
+                        }}
+                        height={220}
+                        markerType="delivery"
+                      />
+                    </div>
+                    <div className="ms-form-group">
+                      <label className="ms-form-label">Contact Name</label>
+                      <input className="ms-form-input" placeholder="Recipient name"
+                        value={editingStop ? editingStop.contact_name || '' : newStop.contact_name}
+                        onChange={e => updateStopField('contact_name', e.target.value)} />
+                    </div>
+                    <div className="ms-form-group">
+                      <label className="ms-form-label">Phone</label>
+                      <input className="ms-form-input" placeholder="+971..."
+                        value={editingStop ? editingStop.contact_phone || '' : newStop.contact_phone}
+                        onChange={e => updateStopField('contact_phone', e.target.value)} />
+                    </div>
+                    <div className="ms-form-group">
+                      <label className="ms-form-label">Stop Type</label>
+                      <select className="ms-form-select"
+                        value={editingStop ? editingStop.stop_type : newStop.stop_type}
+                        onChange={e => updateStopField('stop_type', e.target.value)}>
+                        <option value="delivery">Delivery</option>
+                        <option value="pickup">Pickup</option>
+                        <option value="return">Return</option>
+                      </select>
+                    </div>
+                    <div className="ms-form-group">
+                      <label className="ms-form-label">COD Amount</label>
+                      <input className="ms-form-input" type="number" step="0.01" placeholder="0.00"
+                        value={editingStop ? editingStop.cod_amount || '' : newStop.cod_amount}
+                        onChange={e => updateStopField('cod_amount', e.target.value)} />
+                    </div>
+                    <div className="ms-form-group full">
+                      <label className="ms-form-label">Special Instructions</label>
+                      <input className="ms-form-input" placeholder="e.g., Ring doorbell twice"
+                        value={editingStop ? editingStop.special_instructions || '' : newStop.special_instructions}
+                        onChange={e => updateStopField('special_instructions', e.target.value)} />
+                    </div>
+                    <div className="ms-form-actions">
+                      {editingStop ? (
+                        <>
+                          <button className="module-btn module-btn-primary" onClick={() => handleEditStop(editingStop.id)} disabled={stopSaving}>
+                            {stopSaving ? 'Saving…' : 'Save Changes'}
+                          </button>
+                          <button className="module-btn module-btn-outline" onClick={() => setEditingStop(null)}>Cancel</button>
+                        </>
+                      ) : (
+                        <>
+                          <button className="module-btn module-btn-primary" onClick={handleAddStop} disabled={stopSaving || !newStop.address}>
+                            {stopSaving ? 'Adding…' : 'Add Stop'}
+                          </button>
+                          <button className="module-btn module-btn-outline" onClick={() => setShowAddForm(false)}>Cancel</button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Stops list */}
+              {stopsLoading ? (
+                <div className="od-loading">
+                  <div className="skeleton-pulse" style={{ height: 80, borderRadius: 12 }} />
+                  <div className="skeleton-pulse" style={{ height: 80, borderRadius: 12, marginTop: 8 }} />
+                </div>
+              ) : stops.length === 0 ? (
+                <div className="od-empty-tab" style={{ padding: '40px 0' }}>
+                  <MapPin width={32} height={32} style={{ color: 'var(--gray-300)', marginBottom: 8 }} />
+                  <div>No stops added yet</div>
+                  <div style={{ fontSize:12, color:'var(--gray-400)', marginTop:4 }}>Click "Add Stop" to create multi-stop deliveries</div>
+                </div>
+              ) : (
+                <div className="ms-stops-list">
+                  {stops.map((stop, i) => {
+                    const statusColors = { pending:'#d97706', arrived:'#8b5cf6', completed:'#16a34a', failed:'#dc2626', skipped:'#94a3b8' };
+                    const statusBg = { pending:'#fef3c7', arrived:'#f3e8ff', completed:'#dcfce7', failed:'#fee2e2', skipped:'#f1f5f9' };
+                    const typeBg = { pickup:'#e0f2fe', delivery:'#ede9fe', return:'#fff7ed' };
+                    const typeColor = { pickup:'#0369a1', delivery:'#7c3aed', return:'#ea580c' };
+                    return (
+                      <div key={stop.id} className="ms-stop-item">
+                        <div className="ms-stop-timeline">
+                          <div className={`ms-stop-dot ${stop.status === 'completed' ? 'completed' : stop.status === 'failed' ? 'failed' : stop.stop_type}`}>
+                            {stop.sequence_number || i+1}
+                          </div>
+                          {i < stops.length - 1 && (
+                            <div className={`ms-stop-connector ${stop.status === 'completed' ? 'done' : ''}`} />
+                          )}
+                        </div>
+                        <div className={`ms-stop-card ${stop.status}`}>
+                          <div className="ms-stop-top">
+                            <div style={{ display:'flex', gap:6, alignItems:'center' }}>
+                              <span className={`ms-stop-type ${stop.stop_type}`} style={{ background: typeBg[stop.stop_type], color: typeColor[stop.stop_type] }}>
+                                {stop.stop_type}
+                              </span>
+                              <span className={`ms-stop-status ${stop.status}`} style={{ background: statusBg[stop.status], color: statusColors[stop.status] }}>
+                                {stop.status}
+                              </span>
+                            </div>
+                            <div style={{ display:'flex', gap:4 }}>
+                              <button className="ms-action" onClick={() => handleReorderStop(stop.id, 'up')} title="Move up">
+                                <NavArrowUp width={13} height={13} />
+                              </button>
+                              <button className="ms-action" onClick={() => handleReorderStop(stop.id, 'down')} title="Move down">
+                                <NavArrowDown width={13} height={13} />
+                              </button>
+                            </div>
+                          </div>
+                          {stop.contact_name && <div className="ms-stop-contact">{stop.contact_name}</div>}
+                          {stop.contact_phone && <div className="ms-stop-phone">{stop.contact_phone}</div>}
+                          <div className="ms-stop-address">
+                            <MapPin width={13} height={13} />
+                            <span>{stop.address || 'No address'}</span>
+                          </div>
+                          {stop.lat && stop.lng && (
+                            <div style={{ fontSize:11, color:'var(--gray-400)', marginTop:4 }}>
+                              📍 {parseFloat(stop.lat).toFixed(5)}, {parseFloat(stop.lng).toFixed(5)}
+                            </div>
+                          )}
+                          {parseFloat(stop.cod_amount) > 0 && (
+                            <div className={`ms-stop-cod ${stop.cod_collected ? 'collected' : ''}`}>
+                              <DollarCircle width={12} height={12} />
+                              AED {parseFloat(stop.cod_amount).toFixed(2)}
+                              {stop.cod_collected && ' ✓ Collected'}
+                            </div>
+                          )}
+                          {stop.failure_reason && (
+                            <div className="ms-stop-failure">
+                              <WarningTriangle width={12} height={12} /> {stop.failure_reason}
+                            </div>
+                          )}
+                          {stop.special_instructions && (
+                            <div className="ms-stop-instructions">{stop.special_instructions}</div>
+                          )}
+                          <div className="ms-stop-actions">
+                            {stop.status === 'pending' && (
+                              <button className="ms-action primary" onClick={() => handleStopStatus(stop.id, 'arrived')}>
+                                <MapPin width={12} height={12} /> Arrived
+                              </button>
+                            )}
+                            {stop.status === 'arrived' && (
+                              <button className="ms-action success" onClick={() => handleStopStatus(stop.id, 'completed')}>
+                                <Check width={12} height={12} /> Complete
+                              </button>
+                            )}
+                            {['pending','arrived'].includes(stop.status) && (
+                              <button className="ms-action warning" onClick={() => {
+                                const reason = window.prompt('Failure reason:');
+                                if (reason) handleStopStatus(stop.id, 'failed', { failure_reason: reason });
+                              }}>
+                                <Xmark width={12} height={12} /> Fail
+                              </button>
+                            )}
+                            <button className="ms-action" onClick={() => { setEditingStop({...stop}); setShowAddForm(false); }}>
+                              <EditPencil width={12} height={12} /> Edit
+                            </button>
+                            <button className="ms-action danger" onClick={() => handleDeleteStop(stop.id)}>
+                              <Trash width={12} height={12} /> Delete
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

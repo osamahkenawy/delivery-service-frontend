@@ -67,14 +67,13 @@ const navSections = [
     titleKey: 'operations',
     items: [
       { path: '/orders',             labelKey: 'orders',          iconKey: 'orders',           moduleKey: 'orders',            roles: ['admin', 'dispatcher'] },
-      { path: '/dispatch',           labelKey: 'dispatch',        iconKey: 'dispatch',         moduleKey: 'dispatch',          roles: ['admin', 'dispatcher'] },
-      { path: '/drivers',            labelKey: 'drivers',         iconKey: 'drivers',          moduleKey: 'drivers',           roles: ['admin', 'dispatcher'] },
       { path: '/clients',            labelKey: 'clients',         iconKey: 'clients',          moduleKey: 'clients',           roles: ['admin', 'dispatcher'] },
+      { path: '/drivers',            labelKey: 'drivers',         iconKey: 'drivers',          moduleKey: 'drivers',           roles: ['admin', 'dispatcher'] },
+      { path: '/dispatch',           labelKey: 'dispatch',        iconKey: 'dispatch',         moduleKey: 'dispatch',          roles: ['admin', 'dispatcher'] },
       { path: '/live-map',           labelKey: 'livemap',         iconKey: 'live-map',         moduleKey: 'live-map',          roles: ['admin', 'dispatcher'] },
       { path: '/shipment-tracking',  labelKey: 'tracking',        iconKey: 'shipment-tracking', moduleKey: 'shipment-tracking', roles: ['admin', 'dispatcher'] },
       { path: '/bulk-import',        labelKey: 'bulk_import',     iconKey: 'bulk-import',      moduleKey: 'bulk-import',       roles: ['admin', 'dispatcher'] },
       { path: '/returns',            labelKey: 'returns',         iconKey: 'returns',          moduleKey: 'returns',           roles: ['admin', 'dispatcher'] },
-      { path: '/barcode',            labelKey: 'barcode',         iconKey: 'barcode',          moduleKey: 'barcode',           roles: ['admin', 'dispatcher'] },
     ]
   },
   /* ── DRIVER TOOLS ─────────────────────────────────── */
@@ -83,7 +82,15 @@ const navSections = [
     items: [
       { path: '/driver/orders',      labelKey: 'my_deliveries',   iconKey: 'my-deliveries',    moduleKey: 'my-deliveries',     roles: ['driver'] },
       { path: '/driver/scan',        labelKey: 'scan_shipment',   iconKey: 'driver-scan',      moduleKey: 'driver-scan',       roles: ['driver'] },
-      { path: '/barcode',            labelKey: 'barcode',         iconKey: 'barcode',          moduleKey: 'barcode',           roles: ['driver'] },
+      { path: '/barcode',            labelKey: 'barcode',         iconKey: 'barcode',          moduleKey: 'barcode',           roles: ['admin', 'dispatcher', 'driver'] },
+    ]
+  },
+  /* ── CONFIGURATION (admin-only) ───────────────────── */
+  {
+    titleKey: 'config',
+    items: [
+      { path: '/zones',              labelKey: 'zones',           iconKey: 'zones',            moduleKey: 'zones',             roles: ['admin'] },
+      { path: '/pricing',            labelKey: 'pricing',         iconKey: 'pricing',          moduleKey: 'pricing',           roles: ['admin'] },
     ]
   },
   /* ── FINANCE ──────────────────────────────────────── */
@@ -101,14 +108,6 @@ const navSections = [
     items: [
       { path: '/reports',            labelKey: 'reports',         iconKey: 'reports',          moduleKey: 'reports',           roles: ['admin', 'dispatcher'] },
       { path: '/performance',        labelKey: 'performance',     iconKey: 'performance',      moduleKey: 'performance',       roles: ['admin', 'dispatcher'] },
-    ]
-  },
-  /* ── CONFIGURATION (admin-only) ───────────────────── */
-  {
-    titleKey: 'config',
-    items: [
-      { path: '/zones',              labelKey: 'zones',           iconKey: 'zones',            moduleKey: 'zones',             roles: ['admin'] },
-      { path: '/pricing',            labelKey: 'pricing',         iconKey: 'pricing',          moduleKey: 'pricing',           roles: ['admin'] },
     ]
   },
   /* ── SYSTEM (admin-only) ──────────────────────────── */

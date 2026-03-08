@@ -50,7 +50,7 @@ const STATUS_STYLE = {
 export default function Dispatch() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [board, setBoard]                 = useState({ unassigned: [], active_deliveries: [], available_drivers: [] });
+  const [board, setBoard]                 = useState({ unassigned: [], active_deliveries: [], available_drivers: [], all_drivers: [] });
   const [loading, setLoading]             = useState(true);
   const [assigning, setAssigning]         = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -912,9 +912,9 @@ export default function Dispatch() {
           <select className="assign-select" value={selectedDriver}
             onChange={e => setSelectedDriver(e.target.value)}>
             <option value="">{t('dispatch.select_driver')}</option>
-            {board.available_drivers?.map(d => (
+            {(board.all_drivers || board.available_drivers)?.map(d => (
               <option key={d.id} value={d.id}>
-                {d.full_name} &mdash; {d.vehicle_type} ({d.vehicle_plate})
+                {d.full_name} — {d.vehicle_type} ({d.vehicle_plate}) [{d.status}]
               </option>
             ))}
           </select>

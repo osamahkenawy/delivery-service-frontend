@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Package, Plus, Search, EditPencil, Trash, Eye, DeliveryTruck,
   Check, Xmark, NavArrowRight, NavArrowLeft, Filter, Copy,
-  Clock, MapPin, User, Phone, Building, Download,
+  Clock, MapPin, User, Phone, Building, Download, ArrowRight,
   WarningTriangle, CheckCircle, StatsUpSquare, Wallet,
   DollarCircle, Calendar, Box3dPoint, Hashtag,
   CreditCard, Weight, Prohibition, Refresh, Group, OpenNewWindow, ShareAndroid,
@@ -388,6 +388,7 @@ export default function Orders() {
   const [assigningDriver, setAssigningDriver] = useState(null); // driver.id being assigned
   const [preTokenValidation, setPreTokenValidation] = useState(null); // { valid, reason, order_number } or null
   const [labelSelected, setLabelSelected] = useState(new Set()); // MODULE B: batch label selection
+  const [drawerStops, setDrawerStops] = useState([]);
   const debounceRef = useRef(null);
   const didAutoOpen = useRef(false);
 
@@ -460,6 +461,12 @@ export default function Orders() {
       if (res.success) setDrawerFull(res.data);
     } catch {}
     finally { setDrawerLoading(false); }
+    // Also fetch stops
+    try {
+      const sRes = await api.get(`/multi-stop/orders/${orderId}/stops`);
+      if (sRes.success) setDrawerStops(sRes.data?.stops || []);
+      else setDrawerStops([]);
+    } catch { setDrawerStops([]); }
   };
 
   /* form helpers */
@@ -1097,7 +1104,7 @@ export default function Orders() {
          ══════════════════════════════════════════════════════ */}
       {drawer && (
         <>
-          <div onClick={() => { setDrawer(null); setDrawerFull(null); }}
+          <div onClick={() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); }}
             style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.35)', zIndex:9990 }} />
           <div style={{ position:'fixed', top:0, [isRTL?'left':'right']:0, bottom:0, width:540, maxWidth:'96vw',
             background:'#f8fafc', zIndex:9991, overflowY:'auto',
@@ -1105,7 +1112,7 @@ export default function Orders() {
 
             {/* Drawer Header */}
             <div style={{ background:'linear-gradient(135deg,#1e293b,#334155)', padding:'26px 26px 22px', position:'relative' }}>
-              <button onClick={() => { setDrawer(null); setDrawerFull(null); }}
+              <button onClick={() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); }}
                 style={{ position:'absolute', top:14, [isRTL?'left':'right']:14, background:'rgba(255,255,255,0.1)',
                   border:'none', color:'#fff', width:30, height:30, borderRadius:'50%',
                   cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
@@ -1135,7 +1142,7 @@ export default function Orders() {
                 </select>
               </div>
               <div style={{ display:'flex', gap:10, marginTop:14 }}>
-                <button onClick={() => { setDrawer(null); setDrawerFull(null); openEdit(drawerFull || drawer); }}
+                <button onClick={() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); openEdit(drawerFull || drawer); }}
                   style={{ flex:1, padding:'10px', borderRadius:10, border:'none',
                     background:'#f97316', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:14,
                     display:'flex', alignItems:'center', justifyContent:'center', gap:7 }}>
@@ -1359,6 +1366,81 @@ export default function Orders() {
                       ))}
                     </div>
                   )}
+
+                  {/* Stops (Multi-Stop) */}
+                  {drawerStops.length > 0 && (
+                    <div style={{ background:'#fff', borderRadius:16, padding:20, boxShadow:'0 2px 12px rgba(0,0,0,0.06)', marginBottom:16, border:'1px solid #f1f5f9' }}>
+                      <div style={{ fontWeight:800, fontSize:13, marginBottom:14, color:'#374151',
+                        display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                        <span style={{ display:'flex', alignItems:'center', gap:8, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                          <MapPin width={15} height={15} color="#f97316" /> Delivery Stops
+                        </span>
+                        <span style={{ background:'linear-gradient(135deg,#244066,#3a5a8a)', color:'#fff', fontSize:10, fontWeight:700,
+                          padding:'3px 10px', borderRadius:20, boxShadow:'0 2px 6px rgba(36,64,102,.2)' }}>
+                          {drawerStops.filter(s => s.status === 'completed').length}/{drawerStops.length}
+                        </span>
+                      </div>
+                      {/* Progress bar */}
+                      <div style={{ height:5, background:'#e2e8f0', borderRadius:5, marginBottom:16, overflow:'hidden' }}>
+                        <div style={{ height:'100%', borderRadius:5, background:'linear-gradient(90deg,#16a34a,#4ade80)', transition:'width .4s ease',
+                          width: `${(drawerStops.filter(s=>s.status==='completed').length / drawerStops.length)*100}%` }} />
+                      </div>
+                      {drawerStops.map((stop, i) => {
+                        const statusColors = { pending:'#d97706', arrived:'#8b5cf6', completed:'#16a34a', failed:'#dc2626', skipped:'#94a3b8' };
+                        const statusBg     = { pending:'#fef3c7', arrived:'#f3e8ff', completed:'#dcfce7', failed:'#fee2e2', skipped:'#f1f5f9' };
+                        const typeBg       = { pickup:'#e0f2fe', delivery:'#ede9fe', return:'#fff7ed' };
+                        const typeColor    = { pickup:'#0369a1', delivery:'#7c3aed', return:'#ea580c' };
+                        return (
+                          <div key={stop.id} style={{ display:'flex', gap:10, position:'relative',
+                            paddingBottom: i < drawerStops.length-1 ? 14 : 0 }}>
+                            {i < drawerStops.length-1 && (
+                              <div style={{ position:'absolute', [isRTL?'right':'left']:13, top:28, bottom:0, width:2,
+                                background: stop.status === 'completed' ? '#16a34a' : '#e2e8f0' }} />
+                            )}
+                            <div style={{ width:28, height:28, borderRadius:'50%', flexShrink:0, zIndex:1,
+                              background: statusColors[stop.status] || '#94a3b8', color:'#fff',
+                              display:'flex', alignItems:'center', justifyContent:'center', fontWeight:800, fontSize:11,
+                              boxShadow: `0 2px 6px ${(statusColors[stop.status] || '#94a3b8')}40` }}>
+                              {stop.sequence_number || i+1}
+                            </div>
+                            <div style={{ flex:1, minWidth:0 }}>
+                              <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:4 }}>
+                                <span style={{ fontSize:9, fontWeight:800, textTransform:'uppercase', letterSpacing:'.5px',
+                                  padding:'2px 7px', borderRadius:4, background: typeBg[stop.stop_type] || '#f1f5f9',
+                                  color: typeColor[stop.stop_type] || '#64748b' }}>{stop.stop_type}</span>
+                                <span style={{ fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:12,
+                                  background: statusBg[stop.status] || '#f1f5f9', color: statusColors[stop.status] || '#94a3b8' }}>
+                                  {stop.status}
+                                </span>
+                              </div>
+                              {stop.contact_name && <div style={{ fontWeight:700, fontSize:13, color:'#1e293b' }}>{stop.contact_name}</div>}
+                              <div style={{ fontSize:12, color:'#64748b', display:'flex', alignItems:'flex-start', gap:4, marginTop:2, lineHeight:'1.4' }}>
+                                <MapPin width={11} height={11} style={{ marginTop:2, flexShrink:0, color:'#94a3b8' }} />
+                                <span>{stop.address || 'No address'}</span>
+                              </div>
+                              {parseFloat(stop.cod_amount) > 0 && (
+                                <div style={{ fontSize:11, fontWeight:700, color:'#d97706', marginTop:4,
+                                  background:'#fef3c7', display:'inline-flex', padding:'2px 8px', borderRadius:6 }}>
+                                  COD: AED {parseFloat(stop.cod_amount).toFixed(2)}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* View Full Details button */}
+                  <button onClick={() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); navigate(`/orders/${drawerFull.id}`); }}
+                    style={{ width:'100%', padding:'13px', borderRadius:12, border:'2px solid #244066',
+                      background:'rgba(36,64,102,0.03)', color:'#244066', cursor:'pointer', fontWeight:800, fontSize:14,
+                      display:'flex', alignItems:'center', justifyContent:'center', gap:8, marginBottom:16,
+                      transition:'all 0.2s ease', letterSpacing:'-0.2px' }}
+                    onMouseOver={e => { e.currentTarget.style.background='#244066'; e.currentTarget.style.color='#fff'; e.currentTarget.style.transform='translateY(-1px)'; e.currentTarget.style.boxShadow='0 4px 12px rgba(36,64,102,.25)'; }}
+                    onMouseOut={e => { e.currentTarget.style.background='rgba(36,64,102,0.03)'; e.currentTarget.style.color='#244066'; e.currentTarget.style.transform='translateY(0)'; e.currentTarget.style.boxShadow='none'; }}>
+                    <ArrowRight width={15} height={15} /> View Full Details & Manage Stops
+                  </button>
 
                   {/* Meta timestamps */}
                   <div style={{ background:'#f8fafc', borderRadius:12, padding:14, border:'1px solid #e2e8f0', fontSize:12, color:'#94a3b8' }}>
@@ -1816,7 +1898,7 @@ export default function Orders() {
 
       {/* ── Driver Picker Modal ── */}
       {driverPicker && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', zIndex:2200,
+        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', zIndex:10000,
           display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}
           onClick={() => setDriverPicker(null)}>
           <div onClick={e => e.stopPropagation()} style={{ background:'#fff', borderRadius:20, width:440, maxWidth:'96vw',

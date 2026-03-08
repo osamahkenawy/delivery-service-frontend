@@ -4,20 +4,28 @@
   
   <!-- Homepage / Landing Page -->
   <url>
-    <loc>https://crm.trasealla.com/</loc>
-    <lastmod>2025-12-29</lastmod>
+    <loc>https://app.traseallo.com/</loc>
+    <lastmod>2026-03-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://crm.trasealla.com/assets/images/crm-dashboard-trasealla-solutions.png</image:loc>
-      <image:title>Trasealla CRM Dashboard - Customer Relationship Management Software</image:title>
-      <image:caption>Powerful CRM dashboard by Trasealla Solutions for managing leads, deals, and sales pipelines</image:caption>
+      <image:loc>https://app.traseallo.com/assets/images/traseallo-delivery-dashboard.png</image:loc>
+      <image:title>Traseallo Delivery Management Dashboard</image:title>
+      <image:caption>Smart delivery management dashboard by Trasealla Solutions — real-time tracking, dispatch, and analytics for courier and logistics businesses</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://crm.trasealla.com/assets/images/logos/trasealla-solutions-logo.png</image:loc>
-      <image:title>Trasealla Solutions Logo</image:title>
-      <image:caption>Trasealla Solutions - CRM Software Company</image:caption>
+      <image:loc>https://app.traseallo.com/assets/images/logos/traseallo-logo.png</image:loc>
+      <image:title>Traseallo Logo</image:title>
+      <image:caption>Traseallo - Smart Delivery Management System by Trasealla Solutions</image:caption>
     </image:image>
   </url>
   
+  <!-- Login Page -->
+  <url>
+    <loc>https://app.traseallo.com/login</loc>
+    <lastmod>2026-03-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
 </urlset>
