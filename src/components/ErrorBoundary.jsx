@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { WarningTriangle } from 'iconoir-react';
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -29,7 +30,7 @@ export default class ErrorBoundary extends Component {
         background: '#f8fafc',
         fontFamily: 'inherit',
       }}>
-        <div style={{ fontSize: 48 }}>⚠️</div>
+        <div style={{ fontSize: 48 }}><WarningTriangle width={48} height={48} style={{ color: '#f59e0b' }} /></div>
         <h2 style={{ margin: 0, color: '#1e293b', fontSize: 22 }}>Something went wrong</h2>
         <p style={{ margin: 0, color: '#64748b', maxWidth: 420, textAlign: 'center' }}>
           An unexpected error occurred. Please refresh the page and try again.

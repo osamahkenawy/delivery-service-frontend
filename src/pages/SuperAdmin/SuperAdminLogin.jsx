@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ShieldCheck } from 'iconoir-react';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 
@@ -55,7 +56,7 @@ export default function SuperAdminLogin() {
             borderRadius: 16, marginBottom: '1rem',
             boxShadow: '0 8px 24px rgba(99,102,241,0.45)',
           }}>
-            <span style={{ fontSize: 28 }}>🛡️</span>
+            <span style={{ fontSize: 28 }}><ShieldCheck width={28} height={28} style={{ color: '#fff' }} /></span>
           </div>
           <h1 style={{ color: '#fff', fontSize: '1.75rem', fontWeight: 700, margin: 0 }}>
             Trasealla Solutions

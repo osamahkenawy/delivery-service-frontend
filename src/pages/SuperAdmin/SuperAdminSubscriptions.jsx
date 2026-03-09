@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
   CreditCard, Plus, EditPencil, Trash, CheckCircle, Clock,
-  Xmark, Eye, Building, Refresh, Search, Filter
+  Xmark, Eye, Building, Refresh, Search, Filter, DeliveryTruck, Check, Globe,
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
@@ -126,7 +126,7 @@ const SuperAdminSubscriptions = () => {
                   return (
                   <div key={plan.id} className="sa-plan-card">
                     <div className="sa-plan-header" style={{ borderBottomColor: planColor }}>
-                      <h3>{plan.name} {plan.is_featured ? <span style={{ fontSize: 11, background: '#3b82f620', color: '#3b82f6', padding: '2px 8px', borderRadius: 8, marginLeft: 6 }}>★ Featured</span> : null}</h3>
+                      <h3>{plan.name} {plan.is_featured ? <span style={{ fontSize: 11, background: '#3b82f620', color: '#3b82f6', padding: '2px 8px', borderRadius: 8, marginLeft: 6, display: 'inline-flex', alignItems: 'center', gap: 3 }}><Eye width={11} height={11} /> Featured</span> : null}</h3>
                       <span className="sa-badge-pill" style={{ background: plan.is_active ? '#dcfce7' : '#fef2f2', color: plan.is_active ? '#16a34a' : '#dc2626' }}>
                         {plan.is_active ? 'Active' : 'Inactive'}
                       </span>
@@ -136,7 +136,7 @@ const SuperAdminSubscriptions = () => {
                     {plan.setup_fee_aed > 0 && <div style={{ fontSize: 11, color: '#9ca3af', marginTop: -4 }}>One-time setup: {fmtCur(plan.setup_fee_aed)}</div>}
                     {plan.base_stops > 0 && (
                       <div style={{ fontSize: 12, color: '#6366f1', marginTop: 4, fontWeight: 500 }}>
-                        🚚 {Number(plan.base_stops).toLocaleString()} base stops · +{Number(plan.extra_rate_aed || 0).toFixed(4)} AED/extra
+                        <DeliveryTruck width={14} height={14} /> {Number(plan.base_stops).toLocaleString()} base stops · +{Number(plan.extra_rate_aed || 0).toFixed(4)} AED/extra
                       </div>
                     )}
                     <div className="sa-plan-features">
@@ -148,7 +148,7 @@ const SuperAdminSubscriptions = () => {
                       ))}
                     </div>
                     {plan.landing_visible ? (
-                      <div style={{ fontSize: 11, color: '#10b981', marginTop: 6 }}>✓ Visible on landing page (order: {plan.sort_order})</div>
+                      <div style={{ fontSize: 11, color: '#10b981', marginTop: 6 }}><Check width={12} height={12} /> Visible on landing page (order: {plan.sort_order})</div>
                     ) : (
                       <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>Hidden from landing page</div>
                     )}
@@ -331,7 +331,7 @@ const SuperAdminSubscriptions = () => {
               </div>
 
               {/* Landing Page Pricing Section */}
-              <h4 style={{ fontSize: 14, fontWeight: 600, color: '#6366f1', margin: '18px 0 10px', borderBottom: '1px solid #e5e7eb', paddingBottom: 6 }}>🌐 Landing Page Pricing</h4>
+              <h4 style={{ fontSize: 14, fontWeight: 600, color: '#6366f1', margin: '18px 0 10px', borderBottom: '1px solid #e5e7eb', paddingBottom: 6 }}><Globe width={14} height={14} /> Landing Page Pricing</h4>
               <div className="sa-form-grid">
                 <div className="sa-form-group">
                   <label>Base Stops (included deliveries)</label>

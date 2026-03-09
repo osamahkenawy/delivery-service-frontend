@@ -401,6 +401,45 @@ export default function TrackingPublic() {
               </div>
             </div>
 
+            {/* ═══ Packages Breakdown ═══ */}
+            {order.packages?.length > 1 && (
+              <div className="tp-card" style={S.card}>
+                <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontWeight: 700, fontSize: 15, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Package width={18} height={18} color="#f97316" /> {t('trackingPublic.packages', { defaultValue: 'Packages' })}
+                  </span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: '#f97316', background: '#fff7ed', padding: '3px 10px', borderRadius: 10 }}>
+                    {order.packages.filter(p => p.status === 'delivered').length}/{order.packages.length}
+                  </span>
+                </div>
+                <div style={{ padding: '12px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {order.packages.map((pkg, idx) => {
+                    const pkgColor = STATUS_COLORS[pkg.status] || '#94a3b8';
+                    const PkgIcon = STATUS_ICONS[pkg.status] || Package;
+                    return (
+                      <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', background: '#f8fafc', borderRadius: 12, border: '1px solid #f1f5f9' }}>
+                        <div style={{ width: 36, height: 36, borderRadius: 10, background: `${pkgColor}15`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <PkgIcon width={18} height={18} color={pkgColor} />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>
+                            {t('trackingPublic.package_label', { defaultValue: 'Package' })} #{pkg.sequence}
+                          </div>
+                          <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>
+                            {pkg.description || pkg.barcode}
+                            {pkg.weight ? ` · ${pkg.weight} kg` : ''}
+                          </div>
+                        </div>
+                        <span style={{ padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 700, color: '#fff', background: pkgColor, whiteSpace: 'nowrap' }}>
+                          {t('trackingPublic.status.' + pkg.status, { defaultValue: pkg.status })}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* ═══ Shipment Journey ═══ */}
             {order.status_logs?.length > 0 && (
               <div className="tp-card" style={S.card}>

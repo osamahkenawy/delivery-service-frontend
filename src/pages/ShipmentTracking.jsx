@@ -583,6 +583,38 @@ export default function ShipmentTracking() {
                     </div>
                   )}
 
+                  {/* Packages */}
+                  {orderDetail.packages?.length > 0 && (
+                    <div className="trk-detail-section">
+                      <div className="trk-detail-section-title">
+                        <Package size={14} /> {t('shipmentTracking.section.packages', { defaultValue: 'Packages' })}
+                        <span style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 8, fontSize: 11, fontWeight: 700, background: '#fff7ed', color: '#f97316' }}>
+                          {orderDetail.packages.filter(p => p.status === 'delivered').length}/{orderDetail.packages.length}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {orderDetail.packages.map(pkg => {
+                          const pkgColor = STATUS_COLORS[pkg.status] || '#94a3b8';
+                          return (
+                            <div key={pkg.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', borderRadius: 10, padding: '10px 14px', border: '1px solid #f1f5f9' }}>
+                              <div>
+                                <div style={{ fontWeight: 700, fontSize: 13, fontFamily: 'monospace', color: '#334155' }}>{pkg.barcode}</div>
+                                <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                                  {pkg.recipient_name || orderDetail.recipient_name}
+                                  {pkg.weight ? ` • ${pkg.weight} kg` : ''}
+                                  {pkg.description ? ` • ${pkg.description}` : ''}
+                                </div>
+                              </div>
+                              <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 10, fontWeight: 700, textTransform: 'uppercase', color: '#fff', background: pkgColor }}>
+                                {t('shipmentTracking.status.' + pkg.status, { defaultValue: pkg.status })}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Timestamps */}
                   <div className="trk-detail-section">
                     <div className="trk-detail-section-title"><Clock size={14} /> {t('shipmentTracking.section.timestamps')}</div>

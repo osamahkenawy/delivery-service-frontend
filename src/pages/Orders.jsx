@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Package, Plus, Search, EditPencil, Trash, Eye, DeliveryTruck,
-  Check, Xmark, NavArrowRight, NavArrowLeft, Filter, Copy,
+  Check, Xmark, NavArrowRight, NavArrowLeft, Filter, Copy, Mail,
   Clock, MapPin, User, Phone, Building, Download, ArrowRight,
   WarningTriangle, CheckCircle, StatsUpSquare, Wallet,
   DollarCircle, Calendar, Box3dPoint, Hashtag,
@@ -11,6 +11,7 @@ import {
   ScanBarcode, Printer,
 } from 'iconoir-react';
 import api from '../lib/api';
+import JsBarcode from 'jsbarcode';
 import Toast, { useToast } from '../components/Toast';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -57,20 +58,32 @@ const LABEL  = { display:'block', fontSize:12, fontWeight:700, color:'#374151', 
 const LIMIT  = 10;
 
 const STEPS = [
-  { num:1, titleKey:'orders.form.step1_title',  descKey:'orders.form.step1_desc' },
+  { num:1, titleKey:'orders.form.step1_title', descKey:'orders.form.step1_desc' },
   { num:2, titleKey:'orders.form.step2_title', descKey:'orders.form.step2_desc' },
   { num:3, titleKey:'orders.form.step3_title', descKey:'orders.form.step3_desc' },
+  { num:4, titleKey:'orders.form.step4_title', descKey:'orders.form.step4_desc' },
 ];
+
+const EMPTY_PKG = {
+  category:'parcel', weight_kg:'', dimensions:'', cod_amount:'',
+  description:'', special_instructions:'',
+};
+
+const EMPTY_STOP = {
+  recipient_name:'', recipient_phone:'', recipient_email:'',
+  recipient_address:'', recipient_area:'', recipient_emirate:'Dubai',
+  recipient_lat:'', recipient_lng:'', zone_id:'',
+  order_type:'standard', delivery_fee:'', scheduled_at:'',
+  payment_method:'cod', discount:'',
+  _mapOpen:false,
+  packages:[{ ...EMPTY_PKG }],
+};
 
 const EMPTY_FORM = {
   client_id:'', sender_name:'', sender_phone:'', sender_address:'',
   sender_lat:'', sender_lng:'',
-  recipient_name:'', recipient_phone:'', recipient_email:'', recipient_address:'', recipient_area:'',
-  recipient_emirate:'Dubai', recipient_lat:'', recipient_lng:'',
-  zone_id:'', order_type:'standard', category:'parcel',
-  payment_method:'cod', cod_amount:'', delivery_fee:'', discount:'',
-  weight_kg:'', dimensions:'', description:'', special_instructions:'',
-  scheduled_at:'', notes:'',
+  payment_method:'cod', discount:'', internal_notes:'',
+  pickup_notes:'',
   pregenerated_token:'',
 };
 
@@ -341,6 +354,39 @@ function LocationPickerMap({ lat, lng, onPick, height: customHeight }) {
   );
 }
 
+/* ── Mini Barcode for sidebar ── */
+function SidebarBarcode({ value }) {
+  const svgRef = useRef(null);
+  useEffect(() => {
+    if (!svgRef.current || !value) return;
+    try {
+      JsBarcode(svgRef.current, String(value), {
+        format: 'CODE128', width: 1, height: 22, displayValue: false,
+        margin: 0, background: 'transparent', lineColor: '#1e293b',
+      });
+    } catch {}
+  }, [value]);
+  if (!value) return null;
+  return (
+    <div style={{ textAlign:'center' }}>
+      <svg ref={svgRef} style={{ width:'100%', maxWidth:130, height:22 }} />
+      <div style={{ fontFamily:'monospace', fontSize:8, color:'#64748b', letterSpacing:'0.06em', fontWeight:600 }}>{String(value)}</div>
+    </div>
+  );
+}
+
+const PKG_STATUS_MAP = {
+  created:      { bg: '#f1f5f9', color: '#64748b', label: 'Created' },
+  assigned:     { bg: '#ede9fe', color: '#7c3aed', label: 'Assigned' },
+  warehouse_in: { bg: '#dbeafe', color: '#1d4ed8', label: 'Warehouse' },
+  picked_up:    { bg: '#fce7f3', color: '#be185d', label: 'Picked Up' },
+  in_transit:   { bg: '#e0f2fe', color: '#0369a1', label: 'In Transit' },
+  out_for_delivery: { bg: '#fef3c7', color: '#d97706', label: 'Out for Delivery' },
+  delivered:    { bg: '#dcfce7', color: '#16a34a', label: 'Delivered' },
+  failed:       { bg: '#fee2e2', color: '#dc2626', label: 'Failed' },
+  returned:     { bg: '#fff7ed', color: '#ea580c', label: 'Returned' },
+};
+
 /* ══════════════════════════════════════════════════════════════
    MAIN COMPONENT
    ══════════════════════════════════════════════════════════════ */
@@ -389,6 +435,9 @@ export default function Orders() {
   const [preTokenValidation, setPreTokenValidation] = useState(null); // { valid, reason, order_number } or null
   const [labelSelected, setLabelSelected] = useState(new Set()); // MODULE B: batch label selection
   const [drawerStops, setDrawerStops] = useState([]);
+  const [drawerPackages, setDrawerPackages] = useState([]);
+  const [orderMode, setOrderMode] = useState('single'); // 'single' | 'multi_stop' | 'barcode'
+  const [stops, setStops] = useState([{ ...EMPTY_STOP, packages:[{ ...EMPTY_PKG }] }]);
   const debounceRef = useRef(null);
   const didAutoOpen = useRef(false);
 
@@ -461,11 +510,28 @@ export default function Orders() {
       if (res.success) setDrawerFull(res.data);
     } catch {}
     finally { setDrawerLoading(false); }
-    // Also fetch stops
+    // Fetch packages
+    let pkgs = [];
+    try {
+      const pRes = await api.get(`/packages/order/${orderId}`);
+      if (pRes.success) { pkgs = pRes.data?.packages || []; setDrawerPackages(pkgs); }
+      else setDrawerPackages([]);
+    } catch { setDrawerPackages([]); }
+    // Fetch stops
     try {
       const sRes = await api.get(`/multi-stop/orders/${orderId}/stops`);
-      if (sRes.success) setDrawerStops(sRes.data?.stops || []);
-      else setDrawerStops([]);
+      let fetchedStops = sRes.success ? (sRes.data?.stops || []) : [];
+      // Auto-generate stops from packages if stops are empty but packages exist
+      if (fetchedStops.length === 0 && pkgs.length > 0) {
+        try {
+          const ar = await api.post(`/packages/order/${orderId}/auto-stops`);
+          if (ar.success) {
+            const s2 = await api.get(`/multi-stop/orders/${orderId}/stops`);
+            if (s2.success) fetchedStops = s2.data?.stops || [];
+          }
+        } catch {}
+      }
+      setDrawerStops(fetchedStops);
     } catch { setDrawerStops([]); }
   };
 
@@ -476,34 +542,81 @@ export default function Orders() {
       if (k === 'client_id' && v) {
         const c = clients.find(cl => String(cl.id) === String(v));
         if (c) {
-          // Auto-fill sender info
           next.sender_name    = c.full_name || '';
           next.sender_phone   = c.phone || '';
           next.sender_address = [c.address_line1, c.area, c.city].filter(Boolean).join(', ');
           next.sender_lat     = c.latitude || '';
           next.sender_lng     = c.longitude || '';
-          // Auto-fill delivery/recipient defaults from client location
-          next.recipient_address = [c.address_line1, c.area, c.city].filter(Boolean).join(', ');
-          next.recipient_area    = c.area || '';
-          next.recipient_emirate = c.emirate || 'Dubai';
-          next.recipient_lat     = c.latitude || '';
-          next.recipient_lng     = c.longitude || '';
-          next.recipient_email   = c.email || '';
-          if (c.zone_id) next.zone_id = String(c.zone_id);
         }
       }
       if (k === 'client_id' && !v) {
         next.sender_name = ''; next.sender_phone = ''; next.sender_address = '';
         next.sender_lat = ''; next.sender_lng = '';
-        // Clear recipient auto-fill too
-        next.recipient_address = ''; next.recipient_area = '';
-        next.recipient_emirate = 'Dubai'; next.recipient_lat = ''; next.recipient_lng = '';
-        next.recipient_email = '';
-        next.zone_id = '';
       }
       return next;
     });
   };
+
+  /* ── Stop helpers ── */
+  const updateStop = (idx, field, value) => {
+    setStops(prev => { const n = [...prev]; n[idx] = { ...n[idx], [field]: value }; return n; });
+  };
+  const addStop = () => setStops(prev => [...prev, { ...EMPTY_STOP, packages:[{ ...EMPTY_PKG }] }]);
+  const removeStop = (idx) => setStops(prev => prev.length <= 1 ? prev : prev.filter((_, i) => i !== idx));
+  const duplicateStop = (idx) => setStops(prev => {
+    const copy = JSON.parse(JSON.stringify(prev[idx]));
+    copy.recipient_name = ''; copy.recipient_phone = ''; copy.recipient_email = '';
+    return [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)];
+  });
+  const handleStopZoneChange = (sIdx, zoneId) => {
+    setStops(prev => {
+      const n = [...prev]; const s = { ...n[sIdx], zone_id: zoneId };
+      const z = zones.find(z => String(z.id) === String(zoneId));
+      if (z) {
+        if (z.name && !s.recipient_area) s.recipient_area = z.name;
+        if (z.emirate) s.recipient_emirate = z.emirate;
+        if (z.center_lat && !s.recipient_lat) s.recipient_lat = z.center_lat;
+        if (z.center_lng && !s.recipient_lng) s.recipient_lng = z.center_lng;
+        if (z.base_delivery_fee) s.delivery_fee = String(z.base_delivery_fee);
+      }
+      n[sIdx] = s; return n;
+    });
+  };
+
+  /* ── Package helpers ── */
+  const updatePkg = (sIdx, pIdx, field, value) => {
+    setStops(prev => {
+      const n = JSON.parse(JSON.stringify(prev));
+      n[sIdx].packages[pIdx] = { ...n[sIdx].packages[pIdx], [field]: value };
+      return n;
+    });
+  };
+  const addPkg = (sIdx) => {
+    setStops(prev => {
+      const n = JSON.parse(JSON.stringify(prev));
+      n[sIdx].packages.push({ ...EMPTY_PKG });
+      return n;
+    });
+  };
+  const removePkg = (sIdx, pIdx) => {
+    setStops(prev => {
+      const n = JSON.parse(JSON.stringify(prev));
+      n[sIdx].packages = n[sIdx].packages.filter((_, i) => i !== pIdx);
+      if (n[sIdx].packages.length === 0) n[sIdx].packages.push({ ...EMPTY_PKG });
+      return n;
+    });
+  };
+
+  /* ── Review totals (memoized) ── */
+  const reviewTotals = useMemo(() => {
+    let totalPkgs = 0, totalCod = 0, totalFee = 0, totalDisc = 0;
+    stops.forEach(s => {
+      totalFee += parseFloat(s.delivery_fee) || 0;
+      totalDisc += parseFloat(s.discount) || 0;
+      s.packages.forEach(p => { totalPkgs++; totalCod += parseFloat(p.cod_amount) || 0; });
+    });
+    return { stops: stops.length, packages: totalPkgs, cod: totalCod, fee: totalFee, discount: totalDisc, total: totalFee - totalDisc };
+  }, [stops]);
 
   const validateStep = () => {
     if (step === 1) {
@@ -511,21 +624,28 @@ export default function Orders() {
       if (!form.client_id && !form.sender_phone) return t('orders.validation.sender_phone_required');
     }
     if (step === 2) {
-      if (!form.recipient_name) return t('orders.validation.recipient_name_required');
-      if (!form.recipient_phone) return t('orders.validation.recipient_phone_required');
-      if (!form.recipient_address) return t('orders.validation.delivery_address_required');
+      for (let i = 0; i < stops.length; i++) {
+        const s = stops[i];
+        if (!s.recipient_name) return `${t('orders.stops.stop_label')} ${i+1}: ${t('orders.validation.recipient_name_required')}`;
+        if (!s.recipient_phone) return `${t('orders.stops.stop_label')} ${i+1}: ${t('orders.validation.recipient_phone_required')}`;
+        if (!s.recipient_address) return `${t('orders.stops.stop_label')} ${i+1}: ${t('orders.validation.delivery_address_required')}`;
+      }
     }
-    // Validate numeric ranges on final step
-    if (step === STEPS.length) {
-      const w = parseFloat(form.weight_kg);
-      if (form.weight_kg !== '' && (isNaN(w) || w < 0 || w > 99999))
-        return t('orders.validation.weight_range');
-      const cod = parseFloat(form.cod_amount);
-      if (form.cod_amount !== '' && (isNaN(cod) || cod < 0 || cod > 99999999))
-        return t('orders.validation.cod_range');
-      const fee = parseFloat(form.delivery_fee);
-      if (form.delivery_fee !== '' && (isNaN(fee) || fee < 0 || fee > 99999999))
-        return t('orders.validation.fee_range');
+    if (step === 3) {
+      for (let i = 0; i < stops.length; i++) {
+        for (let j = 0; j < stops[i].packages.length; j++) {
+          const p = stops[i].packages[j];
+          const w = parseFloat(p.weight_kg);
+          if (p.weight_kg !== '' && (isNaN(w) || w < 0 || w > 99999))
+            return `${t('orders.stops.stop_label')} ${i+1}, ${t('orders.stops.pkg')} ${j+1}: ${t('orders.validation.weight_range')}`;
+          const cod = parseFloat(p.cod_amount);
+          if (p.cod_amount !== '' && (isNaN(cod) || cod < 0 || cod > 99999999))
+            return `${t('orders.stops.stop_label')} ${i+1}, ${t('orders.stops.pkg')} ${j+1}: ${t('orders.validation.cod_range')}`;
+        }
+        const fee = parseFloat(stops[i].delivery_fee);
+        if (stops[i].delivery_fee !== '' && (isNaN(fee) || fee < 0 || fee > 99999999))
+          return `${t('orders.stops.stop_label')} ${i+1}: ${t('orders.validation.fee_range')}`;
+      }
       const disc = parseFloat(form.discount);
       if (form.discount !== '' && (isNaN(disc) || disc < 0 || disc > 99999999))
         return t('orders.validation.discount_range');
@@ -557,54 +677,62 @@ export default function Orders() {
       f.sender_address = [presetClient.address_line1, presetClient.area, presetClient.city].filter(Boolean).join(', ');
       f.sender_lat = presetClient.latitude || '';
       f.sender_lng = presetClient.longitude || '';
-      // Also pre-fill delivery defaults from client
-      f.recipient_address = [presetClient.address_line1, presetClient.area, presetClient.city].filter(Boolean).join(', ');
-      f.recipient_area    = presetClient.area || '';
-      f.recipient_emirate = presetClient.emirate || 'Dubai';
-      f.recipient_lat     = presetClient.latitude || '';
-      f.recipient_lng     = presetClient.longitude || '';
-      f.recipient_email   = presetClient.email || '';
-      if (presetClient.zone_id) f.zone_id = String(presetClient.zone_id);
     }
     setForm(f);
+    setStops([{ ...EMPTY_STOP, packages:[{ ...EMPTY_PKG }] }]);
+    setOrderMode('single');
     setStep(1); setFormError(''); setShowForm(true);
   };
 
   const openEdit = (order) => {
     setSelected(order);
     setForm({
-      client_id:          order.client_id          || '',
-      sender_name:        order.sender_name        || '',
-      sender_phone:       order.sender_phone       || '',
-      sender_address:     order.sender_address     || '',
-      sender_lat:         order.sender_lat         || '',
-      sender_lng:         order.sender_lng         || '',
-      recipient_name:     order.recipient_name     || '',
-      recipient_phone:    order.recipient_phone    || '',
-      recipient_email:    order.recipient_email    || '',
-      recipient_address:  order.recipient_address  || '',
-      recipient_area:     order.recipient_area     || '',
-      recipient_emirate:  order.recipient_emirate  || 'Dubai',
-      recipient_lat:      order.recipient_lat      || '',
-      recipient_lng:      order.recipient_lng      || '',
-      zone_id:            order.zone_id            || '',
-      order_type:         order.order_type         || 'standard',
-      category:           order.category           || 'parcel',
-      payment_method:     order.payment_method     || 'cod',
-      cod_amount:         order.cod_amount         || '',
-      delivery_fee:       order.delivery_fee       || '',
-      discount:           order.discount           || '',
-      weight_kg:          order.weight_kg          || '',
-      dimensions:         order.dimensions         || '',
-      description:        order.description        || '',
-      special_instructions: order.special_instructions || '',
-      scheduled_at:       order.scheduled_at ? order.scheduled_at.slice(0,16) : '',
-      notes:              order.notes              || '',
+      client_id:      order.client_id      || '',
+      sender_name:    order.sender_name    || '',
+      sender_phone:   order.sender_phone   || '',
+      sender_address: order.sender_address || '',
+      sender_lat:     order.sender_lat     || '',
+      sender_lng:     order.sender_lng     || '',
+      payment_method: order.payment_method || 'cod',
+      discount:       order.discount       || '',
+      internal_notes: order.notes          || '',
+      pickup_notes:   '',
+      pregenerated_token: '',
     });
+    setStops([{
+      recipient_name:    order.recipient_name    || '',
+      recipient_phone:   order.recipient_phone   || '',
+      recipient_email:   order.recipient_email   || '',
+      recipient_address: order.recipient_address || '',
+      recipient_area:    order.recipient_area    || '',
+      recipient_emirate: order.recipient_emirate || 'Dubai',
+      recipient_lat:     order.recipient_lat     || '',
+      recipient_lng:     order.recipient_lng     || '',
+      zone_id:           order.zone_id           || '',
+      order_type:        order.order_type        || 'standard',
+      delivery_fee:      order.delivery_fee      || '',
+      scheduled_at:      order.scheduled_at ? order.scheduled_at.slice(0,16) : '',
+      payment_method:    order.payment_method    || 'cod',
+      discount:          order.discount          || '',
+      _mapOpen: false,
+      packages: [{
+        category:             order.category             || 'parcel',
+        weight_kg:            order.weight_kg            || '',
+        dimensions:           order.dimensions           || '',
+        cod_amount:           order.cod_amount           || '',
+        description:          order.description          || '',
+        special_instructions: order.special_instructions || '',
+      }],
+    }]);
+    setOrderMode('single');
     setStep(1); setFormError(''); setShowForm(true);
   };
 
-  const closeForm = () => { setShowForm(false); setSelected(null); setForm(EMPTY_FORM); setFormError(''); setStep(1); setPreTokenValidation(null); };
+  const closeForm = () => {
+    setShowForm(false); setSelected(null); setForm({ ...EMPTY_FORM }); setFormError('');
+    setStep(1); setPreTokenValidation(null);
+    setStops([{ ...EMPTY_STOP, packages:[{ ...EMPTY_PKG }] }]); setOrderMode('single');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -613,12 +741,64 @@ export default function Orders() {
     if (err) { setFormError(err); return; }
     setFormError(''); setSaving(true);
     try {
-      const payload = { ...form };
-      ['cod_amount','delivery_fee','discount','weight_kg'].forEach(k => {
-        if (payload[k] === '') payload[k] = 0;
+      const first = stops[0];
+      const firstPkg = first.packages[0] || {};
+
+      const payload = {
+        client_id: form.client_id || undefined,
+        sender_name: form.sender_name, sender_phone: form.sender_phone,
+        sender_address: form.sender_address,
+        sender_lat: form.sender_lat || undefined, sender_lng: form.sender_lng || undefined,
+        recipient_name: first.recipient_name, recipient_phone: first.recipient_phone,
+        recipient_email: first.recipient_email || undefined,
+        recipient_address: first.recipient_address,
+        recipient_area: first.recipient_area || undefined,
+        recipient_emirate: first.recipient_emirate || 'Dubai',
+        recipient_lat: first.recipient_lat || undefined, recipient_lng: first.recipient_lng || undefined,
+        zone_id: first.zone_id || undefined,
+        order_type: first.order_type || 'standard',
+        scheduled_at: first.scheduled_at || undefined,
+        category: firstPkg.category || 'parcel',
+        weight_kg: parseFloat(firstPkg.weight_kg) || 0,
+        dimensions: firstPkg.dimensions || undefined,
+        description: firstPkg.description || undefined,
+        special_instructions: firstPkg.special_instructions || undefined,
+        payment_method: stops[0]?.payment_method || form.payment_method || 'cod',
+        cod_amount: reviewTotals.cod || 0,
+        delivery_fee: reviewTotals.fee || 0,
+        discount: parseFloat(stops[0]?.discount || form.discount) || 0,
+        notes: form.internal_notes || undefined,
+        pregenerated_token: form.pregenerated_token || undefined,
+      };
+
+      // Clean up
+      Object.keys(payload).forEach(k => { if (payload[k] === undefined) delete payload[k]; });
+      if (!payload.cod_amount) payload.cod_amount = 0;
+      if (!payload.delivery_fee) payload.delivery_fee = 0;
+      if (!payload.discount) payload.discount = 0;
+      if (!payload.weight_kg) payload.weight_kg = 0;
+
+      // Build packages from all stops
+      const allPkgs = [];
+      stops.forEach(s => {
+        s.packages.forEach(p => {
+          allPkgs.push({
+            recipient_name: s.recipient_name, recipient_phone: s.recipient_phone,
+            recipient_address: s.recipient_address, recipient_area: s.recipient_area || '',
+            recipient_emirate: s.recipient_emirate || 'Dubai',
+            recipient_lat: s.recipient_lat || '', recipient_lng: s.recipient_lng || '',
+            zone_id: s.zone_id || '',
+            category: p.category || 'parcel', weight_kg: p.weight_kg || '',
+            dimensions: p.dimensions || '', cod_amount: p.cod_amount || '0',
+            description: p.description || '', special_instructions: p.special_instructions || '',
+            payment_method: s.payment_method || 'cod',
+            discount: s.discount || '0',
+          });
+        });
       });
-      // Remove pregenerated_token from payload if empty
-      if (!payload.pregenerated_token) delete payload.pregenerated_token;
+      const validPkgs = allPkgs.filter(p => p.recipient_name && p.recipient_phone && p.recipient_address);
+      if (validPkgs.length > 0 && !selected) payload.packages = validPkgs;
+
       const res = selected
         ? await api.put(`/orders/${selected.id}`, payload)
         : await api.post('/orders', payload);
@@ -626,7 +806,9 @@ export default function Orders() {
         closeForm();
         fetchOrders();
         fetchStats();
-        showToast(selected ? t('orders.toast.updated') : `${t('orders.toast.created')} \u2014 ${res.data?.order_number || ''}`);
+        showToast(selected
+          ? t('orders.toast.updated')
+          : `${t('orders.toast.created')} \u2014 ${res.data?.order_number || ''}${validPkgs.length > 0 ? ` (${validPkgs.length} ${t('orders.stops.packages_total')})` : ''}`);
       } else {
         setFormError(res.message || t('orders.toast.save_failed'));
       }
@@ -880,7 +1062,7 @@ export default function Orders() {
         <select value={filters.order_type} onChange={e=>setFilters(f=>({...f, order_type:e.target.value}))}
           style={{ ...INPUT, width:140, background:'#fff' }}>
           <option value="">{t('orders.filters.all_types')}</option>
-          {ORDER_TYPES.map(t => <option key={t} value={t}>{fmtType(t)}</option>)}
+          {ORDER_TYPES.map(ot => <option key={ot} value={ot}>{fmtType(ot)}</option>)}
         </select>
         <select value={filters.client_id} onChange={e=>setFilters(f=>({...f, client_id:e.target.value}))}
           style={{ ...INPUT, width:180, background:'#fff' }}>
@@ -932,7 +1114,7 @@ export default function Orders() {
                       <input type="checkbox" checked={orders.length > 0 && labelSelected.size === orders.length} readOnly
                         style={{ cursor:'pointer', width:15, height:15, accentColor:'#f97316' }} title="Select all for label printing" />
                     </th>
-                    {[t('orders.table.order_num'),t('orders.table.status'),t('orders.table.client_sender'),t('orders.table.recipient'),t('orders.table.zone'),t('orders.table.type'),t('orders.table.payment'),t('orders.table.fee'),t('orders.table.date'),''].map(h => (
+                    {[t('orders.table.order_num'),t('orders.table.status'),t('orders.table.client_sender'),t('orders.table.recipient'),t('orders.table.packages','Packages'),t('orders.table.zone'),t('orders.table.type'),t('orders.table.payment'),t('orders.table.fee'),t('orders.table.date'),''].map(h => (
                       <th key={h} style={{ padding:'12px 16px', textAlign: isRTL ? 'right' : 'left', fontWeight:700, fontSize:12,
                         color:'#64748b', textTransform:'uppercase', letterSpacing:'0.04em', whiteSpace:'nowrap' }}>{h}</th>
                     ))}
@@ -980,6 +1162,24 @@ export default function Orders() {
                           <Phone width={10} height={10} /> {o.recipient_phone}
                         </div>
                       </td>
+                      {/* Packages column */}
+                      <td style={{ padding:'13px 16px' }}>
+                        {(o.total_packages > 0) ? (
+                          <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                            <span style={{ display:'inline-flex', alignItems:'center', gap:4,
+                              padding:'3px 10px', borderRadius:20, fontSize:12, fontWeight:700,
+                              background: o.delivered_packages >= o.total_packages ? '#dcfce7'
+                                : o.delivered_packages > 0 ? '#fef3c7' : '#f1f5f9',
+                              color: o.delivered_packages >= o.total_packages ? '#16a34a'
+                                : o.delivered_packages > 0 ? '#d97706' : '#64748b' }}>
+                              <Package width={12} height={12} />
+                              {o.delivered_packages || 0}/{o.total_packages}
+                            </span>
+                          </div>
+                        ) : (
+                          <span style={{ fontSize:12, color:'#cbd5e1' }}>—</span>
+                        )}
+                      </td>
                       <td style={{ padding:'13px 16px' }}>
                         <div style={{ display:'flex', alignItems:'center', gap:5, fontSize:13, color:'#475569' }}>
                           <MapPin width={13} height={13} color="#94a3b8" />
@@ -1009,7 +1209,7 @@ export default function Orders() {
                       </td>
                       <td style={{ padding:'13px 16px' }} onClick={e => e.stopPropagation()}>
                         <div style={{ display:'flex', gap:6 }}>
-                          <button onClick={() => printSingleLabel(o.id)} title="Print Shipping Label"
+                          <button onClick={() => printSingleLabel(o.id)} title={o.total_packages > 1 ? `Print ${o.total_packages} Package Labels` : "Print Shipping Label"}
                             style={{ padding:'6px 8px', borderRadius:8, border:'1px solid #fed7aa', background:'#fff7ed',
                               color:'#ea580c', cursor:'pointer', display:'flex', alignItems:'center' }}>
                             <Printer width={13} height={13} />
@@ -1104,350 +1304,490 @@ export default function Orders() {
          ══════════════════════════════════════════════════════ */}
       {drawer && (
         <>
-          <div onClick={() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); }}
-            style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.35)', zIndex:9990 }} />
-          <div style={{ position:'fixed', top:0, [isRTL?'left':'right']:0, bottom:0, width:540, maxWidth:'96vw',
-            background:'#f8fafc', zIndex:9991, overflowY:'auto',
-            boxShadow: isRTL ? '8px 0 40px rgba(0,0,0,0.14)' : '-8px 0 40px rgba(0,0,0,0.14)', display:'flex', flexDirection:'column' }}>
+          <div onClick={() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); }}
+            style={{ position:'fixed', inset:0, background:'rgba(15,23,42,0.5)', zIndex:9990, backdropFilter:'blur(4px)' }} />
+          <div style={{ position:'fixed', top:0, [isRTL?'left':'right']:0, bottom:0, width:560, maxWidth:'96vw',
+            background:'#ffffff', zIndex:9991, overflowY:'auto',
+            boxShadow: isRTL ? '8px 0 50px rgba(0,0,0,0.18)' : '-8px 0 50px rgba(0,0,0,0.18)', display:'flex', flexDirection:'column' }}>
 
-            {/* Drawer Header */}
-            <div style={{ background:'linear-gradient(135deg,#1e293b,#334155)', padding:'26px 26px 22px', position:'relative' }}>
-              <button onClick={() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); }}
-                style={{ position:'absolute', top:14, [isRTL?'left':'right']:14, background:'rgba(255,255,255,0.1)',
-                  border:'none', color:'#fff', width:30, height:30, borderRadius:'50%',
-                  cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                <Xmark width={15} height={15} />
+            {/* ── Drawer Header ── */}
+            <div style={{ background:'linear-gradient(135deg,#0f172a,#1e293b)', padding:'22px 24px 20px', position:'relative' }}>
+              <button onClick={() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); }}
+                style={{ position:'absolute', top:16, [isRTL?'left':'right']:16, background:'rgba(255,255,255,0.12)',
+                  border:'none', color:'#fff', width:32, height:32, borderRadius:10,
+                  cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center',
+                  transition:'background 0.2s' }}
+                onMouseOver={e => e.currentTarget.style.background='rgba(255,255,255,0.2)'}
+                onMouseOut={e => e.currentTarget.style.background='rgba(255,255,255,0.12)'}>
+                <Xmark width={16} height={16} />
               </button>
-              <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:10 }}>
-                <div style={{ width:48, height:48, borderRadius:12, background:'#f9731620',
-                  display:'flex', alignItems:'center', justifyContent:'center' }}>
-                  <Package width={24} height={24} color="#f97316" />
+
+              {/* Order number + tracking */}
+              <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:14 }}>
+                <div style={{ width:44, height:44, borderRadius:12,
+                  background:'linear-gradient(135deg,#3b82f6,#2563eb)',
+                  display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0,
+                  boxShadow:'0 4px 12px rgba(59,130,246,0.3)' }}>
+                  <Package width={22} height={22} color="#fff" />
                 </div>
-                <div>
-                  <div style={{ color:'#fff', fontWeight:800, fontSize:20 }}>{drawer.order_number}</div>
-                  <div style={{ color:'#94a3b8', fontSize:13, fontFamily:'monospace', display:'flex', alignItems:'center', gap:6, marginTop:2 }}>
-                    <Copy width={11} height={11} style={{ cursor:'pointer' }} onClick={() => copyToken(drawer.tracking_token)} />
-                    {drawer.tracking_token}
-                    {copied === drawer.tracking_token && <span style={{ color:'#16a34a', fontSize:11 }}>{t('orders.drawer.copied')}</span>}
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ color:'#fff', fontWeight:800, fontSize:18, letterSpacing:'-0.3px' }}>{drawer.order_number}</div>
+                  <div style={{ display:'flex', alignItems:'center', gap:6, marginTop:3 }}>
+                    <span style={{ color:'#64748b', fontSize:11, fontFamily:'monospace', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                      {drawer.tracking_token}
+                    </span>
+                    <button onClick={() => copyToken(drawer.tracking_token)} style={{
+                      background:'rgba(255,255,255,0.1)', border:'none', borderRadius:4,
+                      padding:'2px 6px', cursor:'pointer', color:'#94a3b8', fontSize:10, fontWeight:600,
+                      display:'flex', alignItems:'center', gap:3,
+                    }}>
+                      <Copy width={10} height={10} /> {copied === drawer.tracking_token ? 'Copied!' : 'Copy'}
+                    </button>
                   </div>
                 </div>
               </div>
-              <div style={{ display:'flex', alignItems:'center', gap:10, marginTop:8 }}>
+
+              {/* Status + quick change */}
+              <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:14 }}>
                 <StatusPill status={drawerFull?.status || drawer.status} />
                 <select value={drawerFull?.status || drawer.status}
                   onChange={e => handleStatusChange(drawer.id, e.target.value)}
-                  style={{ padding:'5px 10px', borderRadius:8, border:'1px solid rgba(255,255,255,0.2)',
-                    background:'rgba(255,255,255,0.08)', color:'#fff', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-                  {Object.entries(STATUS_META).map(([k,m]) => <option key={k} value={k} style={{ color:'#1e293b' }}>{t(`orders.status.${k}`)}</option>)}
+                  style={{ padding:'5px 10px', borderRadius:8, border:'1px solid rgba(255,255,255,0.15)',
+                    background:'rgba(255,255,255,0.06)', color:'#cbd5e1', fontSize:11, fontWeight:600, cursor:'pointer' }}>
+                  {Object.entries(STATUS_META).map(([k]) => <option key={k} value={k} style={{ color:'#1e293b' }}>{t(`orders.status.${k}`)}</option>)}
                 </select>
               </div>
-              <div style={{ display:'flex', gap:10, marginTop:14 }}>
-                <button onClick={() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); openEdit(drawerFull || drawer); }}
-                  style={{ flex:1, padding:'10px', borderRadius:10, border:'none',
-                    background:'#f97316', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:14,
-                    display:'flex', alignItems:'center', justifyContent:'center', gap:7 }}>
-                  <EditPencil width={15} height={15} /> {t('orders.actions.edit')}
-                </button>
-                <button onClick={() => printSingleLabel(drawer.id)} title="Print Shipping Label"
-                  style={{ flex:1, padding:'10px', borderRadius:10, border:'none',
-                    background:'#ea580c', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:14,
-                    display:'flex', alignItems:'center', justifyContent:'center', gap:7 }}>
-                  <Printer width={15} height={15} /> Print Label
-                </button>
-                {drawer.tracking_token && (
-                  <button onClick={() => window.open(`/track/${drawer.tracking_token}`, '_blank')}
-                    style={{ flex:1, padding:'10px', borderRadius:10, border:'none',
-                      background:'#2563eb', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:14,
-                      display:'flex', alignItems:'center', justifyContent:'center', gap:7 }}>
-                    <OpenNewWindow width={14} height={14} /> {t('orders.actions.track_live')}
+
+              {/* Action buttons - compact row */}
+              <div style={{ display:'flex', gap:6 }}>
+                {[
+                  { label: t('orders.actions.edit'), icon: EditPencil, bg:'#3b82f6', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); openEdit(drawerFull || drawer); }},
+                  { label: drawerPackages.length > 1 ? `Labels (${drawerPackages.length})` : 'Label', icon: Printer, bg:'#8b5cf6', onClick:() => printSingleLabel(drawer.id) },
+                  ...(drawer.tracking_token ? [{ label: 'Track', icon: OpenNewWindow, bg:'#0369a1', onClick:() => window.open(`/track/${drawer.tracking_token}`, '_blank') }] : []),
+                  ...(drawerFull ? [{ label: 'Details', icon: ArrowRight, bg:'#0f172a', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); navigate(`/orders/${drawerFull.id}`); }}] : []),
+                  ...(!['delivered','cancelled','returned'].includes(drawer.status) ? [{ label: t('orders.actions.cancel_order'), icon: Prohibition, bg:'transparent', border:true, onClick:() => { setDrawer(null); setCancelConfirm(drawer); }}] : []),
+                ].map((btn, i) => (
+                  <button key={i} onClick={btn.onClick} style={{
+                    flex:1, padding:'8px 4px', borderRadius:8, border: btn.border ? '1px solid rgba(255,255,255,0.2)' : 'none',
+                    background: btn.border ? 'rgba(255,255,255,0.05)' : btn.bg, color:'#fff',
+                    cursor:'pointer', fontWeight:700, fontSize:11,
+                    display:'flex', alignItems:'center', justifyContent:'center', gap:4,
+                    transition:'opacity 0.2s', whiteSpace:'nowrap',
+                  }}
+                    onMouseOver={e => e.currentTarget.style.opacity='0.85'}
+                    onMouseOut={e => e.currentTarget.style.opacity='1'}>
+                    <btn.icon width={13} height={13} /> {btn.label}
                   </button>
-                )}
-                {!['delivered','cancelled','returned'].includes(drawer.status) && (
-                  <button onClick={() => { setDrawer(null); setCancelConfirm(drawer); }}
-                    style={{ flex:1, padding:'10px', borderRadius:10, border:'1px solid rgba(255,255,255,0.2)',
-                      background:'rgba(255,255,255,0.08)', color:'#fff', cursor:'pointer', fontWeight:600, fontSize:14,
-                      display:'flex', alignItems:'center', justifyContent:'center', gap:7 }}>
-                    <Prohibition width={14} height={14} /> {t('orders.actions.cancel_order')}
-                  </button>
-                )}
+                ))}
               </div>
             </div>
 
-            {/* Drawer Body */}
-            <div style={{ padding:22, flex:1 }}>
+            {/* ── Drawer Body ── */}
+            <div style={{ padding:'18px 20px', flex:1 }}>
               {drawerLoading ? (
-                <div style={{ textAlign:'center', padding:50, color:'#94a3b8' }}>{t('orders.drawer.loading')}</div>
+                <div style={{ textAlign:'center', padding:60, color:'#94a3b8' }}>
+                  <div style={{ width:32, height:32, border:'3px solid #e2e8f0', borderTopColor:'#3b82f6',
+                    borderRadius:'50%', margin:'0 auto 12px', animation:'spin 0.8s linear infinite' }} />
+                  {t('orders.drawer.loading')}
+                </div>
               ) : drawerFull ? (
                 <>
-                  {/* Quick stats */}
-                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:20 }}>
+                  {/* ── Quick Stats Grid ── */}
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:18 }}>
                     {[
-                      { label:t('orders.drawer.delivery_fee'),  value:fmtAED(drawerFull.delivery_fee), Icon:DollarCircle, color:'#16a34a' },
-                      { label:t('orders.drawer.cod_amount'),    value:fmtAED(drawerFull.cod_amount),   Icon:Wallet,       color:'#d97706' },
-                      { label:t('orders.drawer.weight_label'),        value:drawerFull.weight_kg ? `${parseFloat(drawerFull.weight_kg).toFixed(1)} kg` : '\u2014', Icon:Weight, color:'#0369a1' },
-                      { label:t('orders.drawer.type'),          value:fmtType(drawerFull.order_type),  Icon:Package,      color:'#8b5cf6' },
+                      { label:t('orders.drawer.delivery_fee'), value:fmtAED(drawerFull.delivery_fee), color:'#16a34a', bg:'#f0fdf4', Icon:DollarCircle },
+                      { label:t('orders.drawer.cod_amount'),   value:fmtAED(drawerFull.cod_amount),   color:'#d97706', bg:'#fffbeb', Icon:Wallet },
+                      { label:t('orders.drawer.weight_label'), value:drawerFull.weight_kg ? `${parseFloat(drawerFull.weight_kg).toFixed(1)} kg` : '\u2014', color:'#0369a1', bg:'#f0f9ff', Icon:Weight },
+                      { label:t('orders.drawer.type'),         value:fmtType(drawerFull.order_type),  color:'#7c3aed', bg:'#faf5ff', Icon:Package },
                     ].map(s => (
-                      <div key={s.label} style={{ background:'#fff', borderRadius:12, padding:'13px 15px',
-                        [isRTL?'borderRight':'borderLeft']:`4px solid ${s.color}`, boxShadow:'0 1px 3px rgba(0,0,0,0.07)' }}>
-                        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                          <s.Icon width={22} height={22} color={s.color} />
+                      <div key={s.label} style={{
+                        background:s.bg, borderRadius:10, padding:'11px 13px',
+                        border:`1px solid ${s.color}15`,
+                      }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                          <s.Icon width={18} height={18} color={s.color} />
                           <div>
-                            <div style={{ fontWeight:800, fontSize:17, color:'#1e293b' }}>{s.value}</div>
-                            <div style={{ fontSize:11, color:'#94a3b8', fontWeight:600, marginTop:1 }}>{s.label}</div>
+                            <div style={{ fontWeight:800, fontSize:15, color:'#0f172a', lineHeight:1.1 }}>{s.value}</div>
+                            <div style={{ fontSize:10, color:'#64748b', fontWeight:600, marginTop:2, textTransform:'uppercase', letterSpacing:'0.04em' }}>{s.label}</div>
                           </div>
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* Client / Sender */}
-                  <div style={{ background:'#fff', borderRadius:14, padding:18, boxShadow:'0 1px 3px rgba(0,0,0,0.07)', marginBottom:16 }}>
-                    <div style={{ fontWeight:700, fontSize:13, marginBottom:13, color:'#374151',
-                      display:'flex', alignItems:'center', gap:7, textTransform:'uppercase', letterSpacing:'0.05em' }}>
-                      <Building width={15} height={15} color="#f97316" /> {t('orders.drawer.client_sender')}
-                    </div>
-                    {drawerFull.client_name ? (
-                      <div style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 0', borderBottom:'1px solid #f8fafc' }}>
-                        <Avatar name={drawerFull.client_name} size={40} />
-                        <div>
-                          <div style={{ fontWeight:700, color:'#1e293b' }}>{drawerFull.client_name}</div>
-                          {drawerFull.company_name && <div style={{ fontSize:12, color:'#64748b' }}>{drawerFull.company_name}</div>}
-                          {drawerFull.client_phone && <div style={{ fontSize:12, color:'#94a3b8' }}>{drawerFull.client_phone}</div>}
-                        </div>
+                  {/* ── Packages with Barcodes ── */}
+                  {drawerPackages.length > 0 && (
+                    <div style={{ background:'#fff', borderRadius:12, marginBottom:14, border:'1px solid #e2e8f0', overflow:'hidden' }}>
+                      <div style={{ padding:'12px 14px', borderBottom:'1px solid #f1f5f9',
+                        display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                        <span style={{ fontWeight:700, fontSize:12, color:'#0f172a',
+                          display:'flex', alignItems:'center', gap:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>
+                          <Package width={14} height={14} color="#6366f1" /> Packages
+                        </span>
+                        <span style={{ fontSize:10, fontWeight:700, color:'#6366f1',
+                          background:'#eef2ff', padding:'2px 8px', borderRadius:10 }}>
+                          {drawerPackages.filter(p => p.status === 'delivered').length}/{drawerPackages.length} delivered
+                        </span>
                       </div>
-                    ) : (
-                      <>
-                        {[
-                          { label:t('orders.drawer.sender'), value: drawerFull.sender_name || t('orders.walk_in') },
-                          { label:t('orders.drawer.phone'),  value: drawerFull.sender_phone },
-                          { label:t('orders.drawer.address'),value: drawerFull.sender_address },
-                        ].filter(r=>r.value).map(row => (
-                          <div key={row.label} style={{ display:'flex', justifyContent:'space-between', padding:'8px 0', borderBottom:'1px solid #f8fafc', fontSize:13 }}>
-                            <span style={{ color:'#94a3b8', fontWeight:600, fontSize:11 }}>{row.label}</span>
-                            <span style={{ color:'#1e293b', fontWeight:500, textAlign: isRTL ? 'left' : 'right' }}>{row.value}</span>
-                          </div>
-                        ))}
-                      </>
-                    )}
-                  </div>
-
-                  {/* Recipient */}
-                  <div style={{ background:'#fff', borderRadius:14, padding:18, boxShadow:'0 1px 3px rgba(0,0,0,0.07)', marginBottom:16 }}>
-                    <div style={{ fontWeight:700, fontSize:13, marginBottom:13, color:'#374151',
-                      display:'flex', alignItems:'center', gap:7, textTransform:'uppercase', letterSpacing:'0.05em' }}>
-                      <User width={15} height={15} color="#f97316" /> {t('orders.drawer.recipient')}
-                    </div>
-                    {[
-                      { label:t('orders.drawer.name'),    value: drawerFull.recipient_name },
-                      { label:t('orders.drawer.phone'),   value: drawerFull.recipient_phone, link: true },
-                      { label:t('orders.drawer.address'), value: drawerFull.recipient_address },
-                      { label:t('orders.drawer.area'),    value: drawerFull.recipient_area },
-                      { label:t('orders.drawer.emirate'), value: drawerFull.recipient_emirate },
-                    ].filter(r=>r.value).map(row => (
-                      <div key={row.label} style={{ display:'flex', justifyContent:'space-between', padding:'8px 0', borderBottom:'1px solid #f8fafc', fontSize:13 }}>
-                        <span style={{ color:'#94a3b8', fontWeight:600, fontSize:11 }}>{row.label}</span>
-                        {row.link ? (
-                          <a href={`tel:${row.value}`} style={{ color:'#f97316', fontWeight:600, textDecoration:'none' }}>{row.value}</a>
-                        ) : (
-                          <span style={{ color:'#1e293b', fontWeight:500, textAlign: isRTL ? 'left' : 'right', maxWidth:'60%' }}>{row.value}</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Delivery details */}
-                  <div style={{ background:'#fff', borderRadius:14, padding:18, boxShadow:'0 1px 3px rgba(0,0,0,0.07)', marginBottom:16 }}>
-                    <div style={{ fontWeight:700, fontSize:13, marginBottom:13, color:'#374151',
-                      display:'flex', alignItems:'center', gap:7, textTransform:'uppercase', letterSpacing:'0.05em' }}>
-                      <DeliveryTruck width={15} height={15} color="#f97316" /> {t('orders.drawer.delivery_details')}
-                    </div>
-                    {[
-                      { label:t('orders.drawer.zone'),       value: drawerFull.zone_name },
-                      { label:t('orders.drawer.driver'),     value: drawerFull.driver_name || t('orders.drawer.unassigned'), muted: !drawerFull.driver_name, assignable: !drawerFull.driver_name },
-                      { label:t('orders.drawer.category'),   value: (() => { const cat = categories.find(c=>c.slug===drawerFull.category); return cat ? (isRTL && cat.name_ar ? cat.name_ar : cat.name) : fmtType(drawerFull.category); })() },
-                      { label:t('orders.drawer.payment'),    value: t(`orders.payment.${drawerFull.payment_method}`) || drawerFull.payment_method },
-                      { label:t('orders.drawer.dimensions'), value: drawerFull.dimensions },
-                      { label:t('orders.drawer.scheduled'),  value: drawerFull.scheduled_at ? `${fmtDate(drawerFull.scheduled_at)} ${fmtTime(drawerFull.scheduled_at)}` : null },
-                    ].filter(r=>r.value).map(row => (
-                      <div key={row.label} style={{ display:'flex', justifyContent:'space-between', padding:'8px 0', borderBottom:'1px solid #f8fafc', fontSize:13 }}>
-                        <span style={{ color:'#94a3b8', fontWeight:600, fontSize:11 }}>{row.label}</span>
-                        {row.assignable ? (
-                          <button onClick={() => { setDriverPicker({ orderId: drawerFull.id }); setDriverSearch(''); }}
-                            style={{ background:'#ede9fe', color:'#7c3aed', border:'none', borderRadius:6,
-                              padding:'3px 10px', fontSize:12, fontWeight:700, cursor:'pointer',
-                              display:'flex', alignItems:'center', gap:4 }}>
-                            <Plus width={11} height={11} /> {t('orders.driver_picker.title')}
-                          </button>
-                        ) : (
-                          <span style={{ color: row.muted ? '#94a3b8' : '#1e293b', fontWeight:500, fontStyle: row.muted ? 'italic' : 'normal' }}>{row.value}</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Notes */}
-                  {(drawerFull.description || drawerFull.special_instructions || drawerFull.notes) && (
-                    <div style={{ background:'#fff', borderRadius:14, padding:18, boxShadow:'0 1px 3px rgba(0,0,0,0.07)', marginBottom:16 }}>
-                      <div style={{ fontWeight:700, fontSize:13, marginBottom:13, color:'#374151',
-                        display:'flex', alignItems:'center', gap:7, textTransform:'uppercase', letterSpacing:'0.05em' }}>
-                        <Eye width={15} height={15} color="#f97316" /> {t('orders.drawer.notes_instructions')}
-                      </div>
-                      {drawerFull.description && (
-                        <div style={{ padding:'8px 0', borderBottom:'1px solid #f8fafc', fontSize:13 }}>
-                          <div style={{ color:'#94a3b8', fontWeight:600, fontSize:11, marginBottom:4 }}>{t('orders.drawer.description')}</div>
-                          <div style={{ color:'#1e293b', whiteSpace:'pre-wrap' }}>{drawerFull.description}</div>
-                        </div>
-                      )}
-                      {drawerFull.special_instructions && (
-                        <div style={{ padding:'8px 0', borderBottom:'1px solid #f8fafc', fontSize:13 }}>
-                          <div style={{ color:'#94a3b8', fontWeight:600, fontSize:11, marginBottom:4 }}>{t('orders.drawer.special_instructions')}</div>
-                          <div style={{ color:'#1e293b', whiteSpace:'pre-wrap' }}>{drawerFull.special_instructions}</div>
-                        </div>
-                      )}
-                      {drawerFull.notes && (
-                        <div style={{ padding:'8px 0', fontSize:13 }}>
-                          <div style={{ color:'#94a3b8', fontWeight:600, fontSize:11, marginBottom:4 }}>{t('orders.drawer.internal_notes')}</div>
-                          <div style={{ color:'#1e293b', whiteSpace:'pre-wrap' }}>{drawerFull.notes}</div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Status Timeline */}
-                  {drawerFull.status_logs && drawerFull.status_logs.length > 0 && (
-                    <div style={{ background:'#fff', borderRadius:14, padding:18, boxShadow:'0 1px 3px rgba(0,0,0,0.07)', marginBottom:16 }}>
-                      <div style={{ fontWeight:700, fontSize:13, marginBottom:13, color:'#374151',
-                        display:'flex', alignItems:'center', gap:7, textTransform:'uppercase', letterSpacing:'0.05em' }}>
-                        <Clock width={15} height={15} color="#f97316" /> {t('orders.drawer.status_timeline')}
-                      </div>
-                      {drawerFull.status_logs.map((log, i) => {
-                        const m = STATUS_META[log.status] || STATUS_META.pending;
-                        return (
-                          <div key={i} style={{ display:'flex', gap:12, position:'relative', paddingBottom: i < drawerFull.status_logs.length-1 ? 16 : 0 }}>
-                            {i < drawerFull.status_logs.length - 1 && (
-                              <div style={{ position:'absolute', [isRTL?'right':'left']:11, top:24, bottom:0, width:2, background:'#e2e8f0' }} />
-                            )}
-                            <div style={{ width:24, height:24, borderRadius:'50%', background:m.bg, flexShrink:0,
-                              display:'flex', alignItems:'center', justifyContent:'center', zIndex:1 }}>
-                              <m.icon width={12} height={12} style={{ color:m.color }} />
-                            </div>
-                            <div style={{ flex:1 }}>
-                              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                                <span style={{ fontWeight:700, fontSize:13, color:m.color }}>{t(`orders.status.${log.status}`)}</span>
-                                <span style={{ fontSize:11, color:'#94a3b8' }}>{fmtDate(log.created_at)} {fmtTime(log.created_at)}</span>
+                      <div style={{ padding:'8px 12px' }}>
+                        {drawerPackages.map((pkg, i) => {
+                          const ps = PKG_STATUS_MAP[pkg.status] || PKG_STATUS_MAP.created;
+                          return (
+                            <div key={pkg.id || i} style={{
+                              display:'flex', alignItems:'center', gap:10, padding:'8px 0',
+                              borderBottom: i < drawerPackages.length - 1 ? '1px solid #f8fafc' : 'none',
+                            }}>
+                              <div style={{ width:28, height:28, borderRadius:8, background:ps.bg, flexShrink:0,
+                                display:'flex', alignItems:'center', justifyContent:'center',
+                                fontWeight:800, fontSize:10, color:ps.color }}>
+                                {pkg.sequence}
                               </div>
-                              {log.changed_by_name && <div style={{ fontSize:11, color:'#94a3b8', marginTop:2 }}>{t('orders.drawer.by')} {log.changed_by_name}</div>}
-                              {log.note && <div style={{ fontSize:12, color:'#64748b', marginTop:2 }}>{log.note}</div>}
+                              <div style={{ flex:1, minWidth:0 }}>
+                                <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:2 }}>
+                                  <span style={{ fontWeight:600, fontSize:12, color:'#1e293b' }}>
+                                    {pkg.recipient_name || `Package ${pkg.sequence}`}
+                                  </span>
+                                  <span style={{ fontSize:9, fontWeight:700, padding:'1px 6px', borderRadius:8,
+                                    background:ps.bg, color:ps.color }}>{ps.label}</span>
+                                </div>
+                                {pkg.barcode && <SidebarBarcode value={pkg.barcode} />}
+                                <div style={{ display:'flex', gap:6, marginTop:2, fontSize:10, color:'#94a3b8', flexWrap:'wrap' }}>
+                                  {pkg.payment_method && (
+                                    <span style={{ fontWeight:700, padding:'1px 5px', borderRadius:4,
+                                      background: pkg.payment_method === 'cod' ? '#fef3c7' : '#eff6ff',
+                                      color: pkg.payment_method === 'cod' ? '#b45309' : '#2563eb' }}>
+                                      {pkg.payment_method.toUpperCase()}
+                                    </span>
+                                  )}
+                                  {pkg.address && (
+                                    <span style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:200 }}>
+                                      {pkg.address}
+                                    </span>
+                                  )}
+                                  {pkg.cod_amount > 0 && (
+                                    <span style={{ fontWeight:700, color:'#d97706' }}>COD: {parseFloat(pkg.cod_amount).toFixed(0)}</span>
+                                  )}
+                                  {parseFloat(pkg.discount) > 0 && (
+                                    <span style={{ fontWeight:700, color:'#dc2626' }}>Disc: {parseFloat(pkg.discount).toFixed(0)}</span>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
-                  {/* Items */}
+                  {/* ── Sender + Recipient(s) ── */}
+                  {(() => {
+                    const isMultiRecipient = drawerPackages.length > 1;
+                    /* Collect unique recipients from packages for multi-stop */
+                    const recipients = isMultiRecipient
+                      ? drawerPackages.map((pkg, i) => ({
+                          seq: pkg.sequence || i + 1,
+                          name: pkg.recipient_name || `Package ${pkg.sequence || i + 1}`,
+                          phone: pkg.recipient_phone,
+                          address: pkg.address,
+                          area: pkg.area,
+                          emirate: pkg.emirate,
+                          status: pkg.status,
+                        }))
+                      : [];
+                    return (
+                      <div style={{ display:'grid', gridTemplateColumns: isMultiRecipient ? '1fr' : '1fr 1fr', gap:10, marginBottom:14 }}>
+                        {/* Client / Sender */}
+                        <div style={{ background:'#fff', borderRadius:12, padding:'12px 14px', border:'1px solid #e2e8f0' }}>
+                          <div style={{ fontWeight:700, fontSize:10, marginBottom:8, color:'#64748b',
+                            display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                            <Building width={12} height={12} color="#3b82f6" /> {t('orders.drawer.client_sender')}
+                          </div>
+                          {drawerFull.client_name ? (
+                            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                              <Avatar name={drawerFull.client_name} size={32} />
+                              <div>
+                                <div style={{ fontWeight:700, fontSize:13, color:'#0f172a' }}>{drawerFull.client_name}</div>
+                                {drawerFull.company_name && <div style={{ fontSize:10, color:'#64748b' }}>{drawerFull.company_name}</div>}
+                                {drawerFull.client_phone && <div style={{ fontSize:10, color:'#94a3b8' }}>{drawerFull.client_phone}</div>}
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <div style={{ fontWeight:700, fontSize:13, color:'#0f172a' }}>{drawerFull.sender_name || t('orders.walk_in')}</div>
+                              {drawerFull.sender_phone && <div style={{ fontSize:11, color:'#64748b', marginTop:2 }}>{drawerFull.sender_phone}</div>}
+                              {drawerFull.sender_address && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2, lineHeight:'1.3' }}>{drawerFull.sender_address}</div>}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Single Recipient (normal order) */}
+                        {!isMultiRecipient && (
+                          <div style={{ background:'#fff', borderRadius:12, padding:'12px 14px', border:'1px solid #e2e8f0' }}>
+                            <div style={{ fontWeight:700, fontSize:10, marginBottom:8, color:'#64748b',
+                              display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                              <User width={12} height={12} color="#f97316" /> {t('orders.drawer.recipient')}
+                            </div>
+                            <div style={{ fontWeight:700, fontSize:13, color:'#0f172a' }}>{drawerFull.recipient_name || '\u2014'}</div>
+                            {drawerFull.recipient_phone && (
+                              <a href={`tel:${drawerFull.recipient_phone}`} style={{ fontSize:11, color:'#3b82f6', textDecoration:'none', fontWeight:600, display:'block', marginTop:2 }}>
+                                {drawerFull.recipient_phone}
+                              </a>
+                            )}
+                            {drawerFull.recipient_address && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2, lineHeight:'1.3' }}>{drawerFull.recipient_address}</div>}
+                            {(drawerFull.recipient_area || drawerFull.recipient_emirate) && (
+                              <div style={{ fontSize:10, color:'#64748b', marginTop:1 }}>
+                                {[drawerFull.recipient_area, drawerFull.recipient_emirate].filter(Boolean).join(', ')}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Multiple Recipients (multi-stop) */}
+                        {isMultiRecipient && (
+                          <div style={{ background:'#fff', borderRadius:12, border:'1px solid #e2e8f0', overflow:'hidden' }}>
+                            <div style={{ padding:'10px 14px', borderBottom:'1px solid #f1f5f9',
+                              display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                              <span style={{ fontWeight:700, fontSize:10, color:'#64748b',
+                                display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                                <User width={12} height={12} color="#f97316" /> Recipients
+                              </span>
+                              <span style={{ fontSize:10, fontWeight:700, color:'#f97316',
+                                background:'#fff7ed', padding:'2px 8px', borderRadius:10 }}>
+                                {recipients.length} stops
+                              </span>
+                            </div>
+                            <div style={{ padding:'6px 10px' }}>
+                              {recipients.map((r, i) => {
+                                const ps = PKG_STATUS_MAP[r.status] || PKG_STATUS_MAP.created;
+                                return (
+                                  <div key={i} style={{
+                                    display:'flex', gap:10, padding:'8px 4px',
+                                    borderBottom: i < recipients.length - 1 ? '1px solid #f1f5f9' : 'none',
+                                  }}>
+                                    <div style={{
+                                      width:26, height:26, borderRadius:'50%', flexShrink:0,
+                                      background:'linear-gradient(135deg,#f97316,#fb923c)', color:'#fff',
+                                      display:'flex', alignItems:'center', justifyContent:'center',
+                                      fontWeight:800, fontSize:10,
+                                    }}>{r.seq}</div>
+                                    <div style={{ flex:1, minWidth:0 }}>
+                                      <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:1 }}>
+                                        <span style={{ fontWeight:700, fontSize:12, color:'#0f172a' }}>{r.name}</span>
+                                        <span style={{ fontSize:8, fontWeight:700, padding:'1px 5px', borderRadius:6,
+                                          background:ps.bg, color:ps.color }}>{ps.label}</span>
+                                      </div>
+                                      {r.phone && (
+                                        <a href={`tel:${r.phone}`} style={{ fontSize:10, color:'#3b82f6', textDecoration:'none', fontWeight:600 }}>
+                                          {r.phone}
+                                        </a>
+                                      )}
+                                      {r.address && (
+                                        <div style={{ fontSize:10, color:'#94a3b8', marginTop:1, lineHeight:'1.3' }}>{r.address}</div>
+                                      )}
+                                      {(r.area || r.emirate) && (
+                                        <div style={{ fontSize:9, color:'#64748b', marginTop:1 }}>
+                                          {[r.area, r.emirate].filter(Boolean).join(', ')}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* ── Delivery Details ── */}
+                  <div style={{ background:'#fff', borderRadius:12, padding:'12px 14px', border:'1px solid #e2e8f0', marginBottom:14 }}>
+                    <div style={{ fontWeight:700, fontSize:10, marginBottom:8, color:'#64748b',
+                      display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                      <DeliveryTruck width={12} height={12} color="#8b5cf6" /> {t('orders.drawer.delivery_details')}
+                    </div>
+                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'6px 16px' }}>
+                      {[
+                        { label:t('orders.drawer.zone'), value: drawerFull.zone_name },
+                        { label:t('orders.drawer.driver'), value: drawerFull.driver_name, assignable: !drawerFull.driver_name },
+                        { label:t('orders.drawer.category'), value: (() => { const cat = categories.find(c=>c.slug===drawerFull.category); return cat ? (isRTL && cat.name_ar ? cat.name_ar : cat.name) : fmtType(drawerFull.category); })() },
+                        { label:t('orders.drawer.payment'), value: t(`orders.payment.${drawerFull.payment_method}`) || drawerFull.payment_method },
+                        { label:t('orders.drawer.dimensions'), value: drawerFull.dimensions },
+                        { label:t('orders.drawer.scheduled'), value: drawerFull.scheduled_at ? `${fmtDate(drawerFull.scheduled_at)} ${fmtTime(drawerFull.scheduled_at)}` : null },
+                      ].filter(r=>r.value || r.assignable).map(row => (
+                        <div key={row.label} style={{ padding:'4px 0' }}>
+                          <div style={{ fontSize:9, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.04em', marginBottom:2 }}>{row.label}</div>
+                          {row.assignable ? (
+                            <button onClick={() => { setDriverPicker({ orderId: drawerFull.id }); setDriverSearch(''); }}
+                              style={{ background:'#eef2ff', color:'#6366f1', border:'none', borderRadius:6,
+                                padding:'3px 8px', fontSize:11, fontWeight:700, cursor:'pointer',
+                                display:'flex', alignItems:'center', gap:3 }}>
+                              <Plus width={10} height={10} /> Assign
+                            </button>
+                          ) : (
+                            <div style={{ fontSize:12, fontWeight:600, color:'#1e293b' }}>{row.value || '\u2014'}</div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* ── Notes ── */}
+                  {(drawerFull.description || drawerFull.special_instructions || drawerFull.notes) && (
+                    <div style={{ background:'#fffbeb', borderRadius:12, padding:'12px 14px', border:'1px solid #fef3c7', marginBottom:14 }}>
+                      <div style={{ fontWeight:700, fontSize:10, marginBottom:6, color:'#92400e',
+                        display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                        <Eye width={12} height={12} color="#d97706" /> {t('orders.drawer.notes_instructions')}
+                      </div>
+                      {[
+                        { label:t('orders.drawer.description'), text: drawerFull.description },
+                        { label:t('orders.drawer.special_instructions'), text: drawerFull.special_instructions },
+                        { label:t('orders.drawer.internal_notes'), text: drawerFull.notes },
+                      ].filter(n=>n.text).map(n => (
+                        <div key={n.label} style={{ marginBottom:4 }}>
+                          <div style={{ fontSize:9, fontWeight:700, color:'#b45309', textTransform:'uppercase', marginBottom:1 }}>{n.label}</div>
+                          <div style={{ fontSize:12, color:'#78350f', whiteSpace:'pre-wrap', lineHeight:'1.4' }}>{n.text}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* ── Delivery Stops ── */}
+                  {drawerStops.length > 0 && (
+                    <div style={{ background:'#fff', borderRadius:12, marginBottom:14, border:'1px solid #e2e8f0', overflow:'hidden' }}>
+                      <div style={{ padding:'12px 14px', borderBottom:'1px solid #f1f5f9',
+                        display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                        <span style={{ fontWeight:700, fontSize:12, color:'#0f172a',
+                          display:'flex', alignItems:'center', gap:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>
+                          <MapPin width={14} height={14} color="#f97316" /> Delivery Stops
+                        </span>
+                        <span style={{ fontSize:10, fontWeight:700, color:'#fff',
+                          background:'linear-gradient(135deg,#16a34a,#22c55e)', padding:'2px 8px', borderRadius:10 }}>
+                          {drawerStops.filter(s => s.status === 'completed').length}/{drawerStops.length}
+                        </span>
+                      </div>
+                      {/* Progress bar */}
+                      <div style={{ height:3, background:'#f1f5f9', margin:'0 14px' }}>
+                        <div style={{ height:'100%', borderRadius:2, background:'linear-gradient(90deg,#16a34a,#4ade80)', transition:'width .4s ease',
+                          width: `${(drawerStops.filter(s=>s.status==='completed').length / drawerStops.length)*100}%` }} />
+                      </div>
+                      <div style={{ padding:'10px 14px' }}>
+                        {drawerStops.map((stop, i) => {
+                          const statusColors = { pending:'#d97706', arrived:'#8b5cf6', completed:'#16a34a', failed:'#dc2626', skipped:'#94a3b8' };
+                          const statusBg     = { pending:'#fef3c7', arrived:'#f3e8ff', completed:'#dcfce7', failed:'#fee2e2', skipped:'#f1f5f9' };
+                          const typeBg       = { pickup:'#e0f2fe', delivery:'#eef2ff', return:'#fff7ed' };
+                          const typeColor    = { pickup:'#0369a1', delivery:'#6366f1', return:'#ea580c' };
+                          return (
+                            <div key={stop.id} style={{ display:'flex', gap:10, position:'relative',
+                              paddingBottom: i < drawerStops.length-1 ? 12 : 0 }}>
+                              {i < drawerStops.length-1 && (
+                                <div style={{ position:'absolute', [isRTL?'right':'left']:11, top:24, bottom:0, width:2,
+                                  background: stop.status === 'completed' ? '#16a34a' : '#e2e8f0' }} />
+                              )}
+                              <div style={{ width:24, height:24, borderRadius:8, flexShrink:0, zIndex:1,
+                                background: statusColors[stop.status] || '#94a3b8', color:'#fff',
+                                display:'flex', alignItems:'center', justifyContent:'center', fontWeight:800, fontSize:10 }}>
+                                {stop.sequence_number || i+1}
+                              </div>
+                              <div style={{ flex:1, minWidth:0 }}>
+                                <div style={{ display:'flex', alignItems:'center', gap:4, marginBottom:2 }}>
+                                  <span style={{ fontSize:8, fontWeight:800, textTransform:'uppercase', letterSpacing:'.4px',
+                                    padding:'1px 5px', borderRadius:3, background: typeBg[stop.stop_type] || '#f1f5f9',
+                                    color: typeColor[stop.stop_type] || '#64748b' }}>{stop.stop_type}</span>
+                                  <span style={{ fontSize:9, fontWeight:700, padding:'1px 6px', borderRadius:8,
+                                    background: statusBg[stop.status] || '#f1f5f9', color: statusColors[stop.status] || '#94a3b8' }}>
+                                    {stop.status}
+                                  </span>
+                                </div>
+                                {stop.contact_name && <div style={{ fontWeight:700, fontSize:12, color:'#1e293b' }}>{stop.contact_name}</div>}
+                                <div style={{ fontSize:11, color:'#64748b', display:'flex', alignItems:'flex-start', gap:3, marginTop:1, lineHeight:'1.3' }}>
+                                  <MapPin width={10} height={10} style={{ marginTop:2, flexShrink:0, color:'#94a3b8' }} />
+                                  <span style={{ overflow:'hidden', textOverflow:'ellipsis', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical' }}>{stop.address || 'No address'}</span>
+                                </div>
+                                {parseFloat(stop.cod_amount) > 0 && (
+                                  <div style={{ fontSize:10, fontWeight:700, color:'#d97706', marginTop:3,
+                                    background:'#fef3c7', display:'inline-flex', padding:'1px 6px', borderRadius:4 }}>
+                                    COD: AED {parseFloat(stop.cod_amount).toFixed(2)}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+
+
+                  {/* ── Status Timeline ── */}
+                  {drawerFull.status_logs && drawerFull.status_logs.length > 0 && (
+                    <details style={{ background:'#fff', borderRadius:12, marginBottom:14, border:'1px solid #e2e8f0', overflow:'hidden' }}>
+                      <summary style={{
+                        padding:'12px 14px', cursor:'pointer', userSelect:'none',
+                        display:'flex', alignItems:'center', justifyContent:'space-between',
+                        listStyle:'none', fontSize:12, fontWeight:700, color:'#0f172a',
+                      }}>
+                        <span style={{ display:'flex', alignItems:'center', gap:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>
+                          <Clock width={14} height={14} color="#64748b" /> {t('orders.drawer.status_timeline')}
+                        </span>
+                        <span style={{ fontSize:10, color:'#94a3b8', fontWeight:600 }}>{drawerFull.status_logs.length} events</span>
+                      </summary>
+                      <div style={{ padding:'0 14px 12px' }}>
+                        {drawerFull.status_logs.map((log, i) => {
+                          const m = STATUS_META[log.status] || STATUS_META.pending;
+                          return (
+                            <div key={i} style={{ display:'flex', gap:10, position:'relative',
+                              paddingBottom: i < drawerFull.status_logs.length-1 ? 12 : 0 }}>
+                              {i < drawerFull.status_logs.length - 1 && (
+                                <div style={{ position:'absolute', [isRTL?'right':'left']:9, top:20, bottom:0, width:2, background:'#e2e8f0' }} />
+                              )}
+                              <div style={{ width:20, height:20, borderRadius:'50%', background:m.bg, flexShrink:0,
+                                display:'flex', alignItems:'center', justifyContent:'center', zIndex:1 }}>
+                                <m.icon width={10} height={10} style={{ color:m.color }} />
+                              </div>
+                              <div style={{ flex:1 }}>
+                                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                                  <span style={{ fontWeight:700, fontSize:11, color:m.color }}>{t(`orders.status.${log.status}`)}</span>
+                                  <span style={{ fontSize:9, color:'#94a3b8' }}>{fmtDate(log.created_at)} {fmtTime(log.created_at)}</span>
+                                </div>
+                                {log.note && <div style={{ fontSize:10, color:'#64748b', marginTop:1 }}>{log.note}</div>}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </details>
+                  )}
+
+                  {/* ── Items ── */}
                   {drawerFull.items && drawerFull.items.length > 0 && (
-                    <div style={{ background:'#fff', borderRadius:14, padding:18, boxShadow:'0 1px 3px rgba(0,0,0,0.07)', marginBottom:16 }}>
-                      <div style={{ fontWeight:700, fontSize:13, marginBottom:13, color:'#374151',
-                        display:'flex', alignItems:'center', gap:7, textTransform:'uppercase', letterSpacing:'0.05em' }}>
-                        <Box3dPoint width={15} height={15} color="#f97316" /> {t('orders.drawer.items')} ({drawerFull.items.length})
+                    <div style={{ background:'#fff', borderRadius:12, padding:'12px 14px', border:'1px solid #e2e8f0', marginBottom:14 }}>
+                      <div style={{ fontWeight:700, fontSize:10, marginBottom:8, color:'#64748b',
+                        display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                        <Box3dPoint width={12} height={12} color="#64748b" /> {t('orders.drawer.items')} ({drawerFull.items.length})
                       </div>
                       {drawerFull.items.map((item, i) => (
                         <div key={i} style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
-                          padding:'8px 0', borderBottom: i < drawerFull.items.length-1 ? '1px solid #f8fafc' : 'none', fontSize:13 }}>
+                          padding:'5px 0', borderBottom: i < drawerFull.items.length-1 ? '1px solid #f8fafc' : 'none', fontSize:12 }}>
                           <div>
                             <div style={{ fontWeight:600, color:'#1e293b' }}>{item.name}</div>
-                            <div style={{ fontSize:11, color:'#94a3b8' }}>{t('orders.drawer.qty')} {item.quantity}{item.weight_kg ? ` \u00B7 ${item.weight_kg}kg` : ''}</div>
+                            <div style={{ fontSize:10, color:'#94a3b8' }}>Qty {item.quantity}{item.weight_kg ? ` · ${item.weight_kg}kg` : ''}</div>
                           </div>
                           {item.unit_price > 0 && (
-                            <span style={{ fontWeight:700, color:'#16a34a' }}>AED {parseFloat(item.unit_price).toFixed(2)}</span>
+                            <span style={{ fontWeight:700, color:'#16a34a', fontSize:11 }}>AED {parseFloat(item.unit_price).toFixed(2)}</span>
                           )}
                         </div>
                       ))}
                     </div>
                   )}
 
-                  {/* Stops (Multi-Stop) */}
-                  {drawerStops.length > 0 && (
-                    <div style={{ background:'#fff', borderRadius:16, padding:20, boxShadow:'0 2px 12px rgba(0,0,0,0.06)', marginBottom:16, border:'1px solid #f1f5f9' }}>
-                      <div style={{ fontWeight:800, fontSize:13, marginBottom:14, color:'#374151',
-                        display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-                        <span style={{ display:'flex', alignItems:'center', gap:8, textTransform:'uppercase', letterSpacing:'0.06em' }}>
-                          <MapPin width={15} height={15} color="#f97316" /> Delivery Stops
-                        </span>
-                        <span style={{ background:'linear-gradient(135deg,#244066,#3a5a8a)', color:'#fff', fontSize:10, fontWeight:700,
-                          padding:'3px 10px', borderRadius:20, boxShadow:'0 2px 6px rgba(36,64,102,.2)' }}>
-                          {drawerStops.filter(s => s.status === 'completed').length}/{drawerStops.length}
-                        </span>
-                      </div>
-                      {/* Progress bar */}
-                      <div style={{ height:5, background:'#e2e8f0', borderRadius:5, marginBottom:16, overflow:'hidden' }}>
-                        <div style={{ height:'100%', borderRadius:5, background:'linear-gradient(90deg,#16a34a,#4ade80)', transition:'width .4s ease',
-                          width: `${(drawerStops.filter(s=>s.status==='completed').length / drawerStops.length)*100}%` }} />
-                      </div>
-                      {drawerStops.map((stop, i) => {
-                        const statusColors = { pending:'#d97706', arrived:'#8b5cf6', completed:'#16a34a', failed:'#dc2626', skipped:'#94a3b8' };
-                        const statusBg     = { pending:'#fef3c7', arrived:'#f3e8ff', completed:'#dcfce7', failed:'#fee2e2', skipped:'#f1f5f9' };
-                        const typeBg       = { pickup:'#e0f2fe', delivery:'#ede9fe', return:'#fff7ed' };
-                        const typeColor    = { pickup:'#0369a1', delivery:'#7c3aed', return:'#ea580c' };
-                        return (
-                          <div key={stop.id} style={{ display:'flex', gap:10, position:'relative',
-                            paddingBottom: i < drawerStops.length-1 ? 14 : 0 }}>
-                            {i < drawerStops.length-1 && (
-                              <div style={{ position:'absolute', [isRTL?'right':'left']:13, top:28, bottom:0, width:2,
-                                background: stop.status === 'completed' ? '#16a34a' : '#e2e8f0' }} />
-                            )}
-                            <div style={{ width:28, height:28, borderRadius:'50%', flexShrink:0, zIndex:1,
-                              background: statusColors[stop.status] || '#94a3b8', color:'#fff',
-                              display:'flex', alignItems:'center', justifyContent:'center', fontWeight:800, fontSize:11,
-                              boxShadow: `0 2px 6px ${(statusColors[stop.status] || '#94a3b8')}40` }}>
-                              {stop.sequence_number || i+1}
-                            </div>
-                            <div style={{ flex:1, minWidth:0 }}>
-                              <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:4 }}>
-                                <span style={{ fontSize:9, fontWeight:800, textTransform:'uppercase', letterSpacing:'.5px',
-                                  padding:'2px 7px', borderRadius:4, background: typeBg[stop.stop_type] || '#f1f5f9',
-                                  color: typeColor[stop.stop_type] || '#64748b' }}>{stop.stop_type}</span>
-                                <span style={{ fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:12,
-                                  background: statusBg[stop.status] || '#f1f5f9', color: statusColors[stop.status] || '#94a3b8' }}>
-                                  {stop.status}
-                                </span>
-                              </div>
-                              {stop.contact_name && <div style={{ fontWeight:700, fontSize:13, color:'#1e293b' }}>{stop.contact_name}</div>}
-                              <div style={{ fontSize:12, color:'#64748b', display:'flex', alignItems:'flex-start', gap:4, marginTop:2, lineHeight:'1.4' }}>
-                                <MapPin width={11} height={11} style={{ marginTop:2, flexShrink:0, color:'#94a3b8' }} />
-                                <span>{stop.address || 'No address'}</span>
-                              </div>
-                              {parseFloat(stop.cod_amount) > 0 && (
-                                <div style={{ fontSize:11, fontWeight:700, color:'#d97706', marginTop:4,
-                                  background:'#fef3c7', display:'inline-flex', padding:'2px 8px', borderRadius:6 }}>
-                                  COD: AED {parseFloat(stop.cod_amount).toFixed(2)}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* View Full Details button */}
-                  <button onClick={() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); navigate(`/orders/${drawerFull.id}`); }}
-                    style={{ width:'100%', padding:'13px', borderRadius:12, border:'2px solid #244066',
-                      background:'rgba(36,64,102,0.03)', color:'#244066', cursor:'pointer', fontWeight:800, fontSize:14,
-                      display:'flex', alignItems:'center', justifyContent:'center', gap:8, marginBottom:16,
-                      transition:'all 0.2s ease', letterSpacing:'-0.2px' }}
-                    onMouseOver={e => { e.currentTarget.style.background='#244066'; e.currentTarget.style.color='#fff'; e.currentTarget.style.transform='translateY(-1px)'; e.currentTarget.style.boxShadow='0 4px 12px rgba(36,64,102,.25)'; }}
-                    onMouseOut={e => { e.currentTarget.style.background='rgba(36,64,102,0.03)'; e.currentTarget.style.color='#244066'; e.currentTarget.style.transform='translateY(0)'; e.currentTarget.style.boxShadow='none'; }}>
-                    <ArrowRight width={15} height={15} /> View Full Details & Manage Stops
-                  </button>
-
-                  {/* Meta timestamps */}
-                  <div style={{ background:'#f8fafc', borderRadius:12, padding:14, border:'1px solid #e2e8f0', fontSize:12, color:'#94a3b8' }}>
-                    <div>{t('orders.drawer.created')} {fmtDate(drawerFull.created_at)} {fmtTime(drawerFull.created_at)}</div>
-                    {drawerFull.picked_up_at && <div>{t('orders.drawer.picked_up')} {fmtDate(drawerFull.picked_up_at)} {fmtTime(drawerFull.picked_up_at)}</div>}
-                    {drawerFull.delivered_at && <div>{t('orders.drawer.delivered')} {fmtDate(drawerFull.delivered_at)} {fmtTime(drawerFull.delivered_at)}</div>}
-                    {drawerFull.failed_at && <div>{t('orders.drawer.failed')} {fmtDate(drawerFull.failed_at)} {fmtTime(drawerFull.failed_at)}</div>}
+                  {/* ── Meta timestamps ── */}
+                  <div style={{ fontSize:10, color:'#94a3b8', display:'flex', flexWrap:'wrap', gap:'4px 12px' }}>
+                    <span>Created: {fmtDate(drawerFull.created_at)} {fmtTime(drawerFull.created_at)}</span>
+                    {drawerFull.picked_up_at && <span>Picked up: {fmtDate(drawerFull.picked_up_at)} {fmtTime(drawerFull.picked_up_at)}</span>}
+                    {drawerFull.delivered_at && <span>Delivered: {fmtDate(drawerFull.delivered_at)} {fmtTime(drawerFull.delivered_at)}</span>}
+                    {drawerFull.failed_at && <span>Failed: {fmtDate(drawerFull.failed_at)} {fmtTime(drawerFull.failed_at)}</span>}
                   </div>
                 </>
               ) : null}
@@ -1484,6 +1824,7 @@ export default function Orders() {
                 </h3>
                 <p style={{ margin:'3px 0 0', color:'#94a3b8', fontSize: _mob ? 11 : 13 }}>
                   {t('common.step')} {step} {t('common.of')} {STEPS.length} \u2014 {t(STEPS[step-1].descKey)}
+                  {step > 1 && <span style={{ marginLeft:8, fontWeight:600, color:'#ea580c' }}>\u00B7 {stops.length} {stops.length===1 ? t('orders.stops.stop') : t('orders.stops.stops')} \u00B7 {stops.reduce((a,s)=>a+s.packages.length,0)} {t('orders.stops.packages_total')}</span>}
                 </p>
               </div>
               <button type="button" onClick={closeForm}
@@ -1509,26 +1850,50 @@ export default function Orders() {
                   </div>
                 )}
 
-                {/* Step 1: Client & Sender */}
+                {/* ── Order Mode Selector ── */}
+                {!selected && (
+                  <div style={{ display:'flex', gap:8, marginBottom:18, padding:6, background:'#f8fafc', borderRadius:12, border:'1px solid #e2e8f0' }}>
+                    {[
+                      { key:'single',     icon:<Mail width={16} height={16} />, label:t('orders.mode.single'),     desc:t('orders.mode.single_desc') },
+                      { key:'multi_stop', icon:<MapPin width={16} height={16} />, label:t('orders.mode.multi_stop'), desc:t('orders.mode.multi_stop_desc') },
+                      { key:'barcode',    icon:<ScanBarcode width={16} height={16} />, label:t('orders.mode.barcode'),    desc:t('orders.mode.barcode_desc') },
+                    ].map(m => (
+                      <button key={m.key} type="button" onClick={() => {
+                        setOrderMode(m.key);
+                        if (m.key === 'single' && stops.length > 1) setStops(prev => [prev[0]]);
+                      }}
+                        style={{ flex:1, padding: _mob ? '8px 4px' : '10px 8px', borderRadius:10,
+                          border: orderMode === m.key ? '2px solid #f97316' : '2px solid transparent',
+                          background: orderMode === m.key ? 'linear-gradient(135deg,#fff7ed,#fef3c7)' : '#fff',
+                          cursor:'pointer', textAlign:'center', transition:'all 0.15s' }}>
+                        <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:5 }}>
+                          <span style={{ display:'flex', color: orderMode === m.key ? '#ea580c' : '#94a3b8' }}>{m.icon}</span>
+                          <span style={{ fontWeight:700, fontSize: _mob ? 11 : 13, color: orderMode === m.key ? '#ea580c' : '#64748b' }}>{m.label}</span>
+                        </div>
+                        {!_mob && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2 }}>{m.desc}</div>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* ═══════ Step 1: Sender & Pickup ═══════ */}
                 {step === 1 && (() => { const _showMap = !form.client_id; return (
                   <div style={{ display:'flex',
                     flexDirection: (_mob || _tab) ? 'column' : (isRTL ? 'row-reverse' : 'row'),
                     gap: _mob ? 12 : 24 }}>
                     <div style={{ flex:1, minWidth:0 }}>
-                      <div style={{ display:'grid',
-                        gridTemplateColumns: _mob ? '1fr' : '1fr 1fr',
-                        gap: _mob ? 10 : 16 }}>
+                      <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr' : '1fr 1fr', gap: _mob ? 10 : 16 }}>
 
-                    {/* Pre-printed barcode scan (only on create, not edit) */}
+                    {/* Pre-printed barcode (only create, prominent in barcode mode) */}
                     {!selected && (
-                      <div style={{ gridColumn:'1/-1', marginBottom: 4 }}>
+                      <div style={{ gridColumn:'1/-1', marginBottom: 4,
+                        ...(orderMode === 'barcode' ? { padding:14, background:'linear-gradient(135deg,#eff6ff,#dbeafe)', borderRadius:12, border:'2px solid #93c5fd' } : {}) }}>
                         <label style={LABEL}>
-                          <ScanBarcode width={13} height={13} style={{ verticalAlign: -2, marginRight: 4 }} />
-                          Scan Pre-Printed Barcode (Optional)
+                          <ScanBarcode width={13} height={13} style={{ verticalAlign:-2, marginRight:4 }} />
+                          {t('orders.form.scan_barcode')}
                         </label>
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                          <input
-                            value={form.pregenerated_token}
+                        <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                          <input value={form.pregenerated_token}
                             onChange={async (e) => {
                               const val = e.target.value.toUpperCase();
                               set('pregenerated_token', val);
@@ -1537,34 +1902,23 @@ export default function Orders() {
                                 try {
                                   const res = await api.post('/orders/validate-pregenerated', { tracking_token: val });
                                   if (res.success) setPreTokenValidation(res.data);
-                                } catch { /* ignore */ }
+                                } catch {}
                               }
                             }}
-                            style={{ ...INPUT, flex: 1, fontFamily: 'monospace', fontSize: 15, letterSpacing: 1 }}
-                            placeholder="TRS-XXXXXXXX"
-                            autoComplete="off"
-                          />
+                            style={{ ...INPUT, flex:1, fontFamily:'monospace', fontSize:15, letterSpacing:1 }}
+                            placeholder="TRS-XXXXXXXX" autoComplete="off" autoFocus={orderMode === 'barcode'} />
                           {preTokenValidation && (
-                            <span style={{
-                              fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap',
-                              color: preTokenValidation.valid ? '#16a34a' : '#dc2626',
-                            }}>
-                              {preTokenValidation.valid
-                                ? '\u2713 Valid token'
-                                : preTokenValidation.reason === 'already_used'
-                                  ? `\u2717 Already linked to ${preTokenValidation.order_number}`
-                                  : preTokenValidation.reason === 'expired'
-                                    ? '\u2717 Token expired'
-                                    : '\u2717 Token not found'}
+                            <span style={{ fontSize:12, fontWeight:600, whiteSpace:'nowrap',
+                              color: preTokenValidation.valid ? '#16a34a' : '#dc2626' }}>
+                              {preTokenValidation.valid ? '\u2713 Valid' : preTokenValidation.reason === 'already_used'
+                                  ? `\u2717 Used (${preTokenValidation.order_number})` : preTokenValidation.reason === 'expired' ? '\u2717 Expired' : '\u2717 Not found'}
                             </span>
                           )}
                         </div>
-                        <p style={{ margin: '4px 0 0', fontSize: 11, color: '#94a3b8' }}>
-                          Scan or type a pre-printed barcode to link this order to a package you already labeled.
-                        </p>
                       </div>
                     )}
 
+                    {/* Client select */}
                     <div style={{ gridColumn:'1/-1' }}>
                       <label style={LABEL}>{t('orders.form.client_selection')}</label>
                       <select value={form.client_id} onChange={e=>set('client_id',e.target.value)} style={INPUT}>
@@ -1584,7 +1938,8 @@ export default function Orders() {
                       })()}
                     </div>
 
-                    <div style={{ gridColumn:'1/-1', padding:'10px 0' }}>
+                    {/* Divider */}
+                    <div style={{ gridColumn:'1/-1', padding:'8px 0' }}>
                       <div style={{ height:1, background:'#f1f5f9', position:'relative' }}>
                         <span style={{ position:'absolute', left:'50%', top:'50%', transform:'translate(-50%,-50%)',
                           background:'#fff', padding:'0 12px', fontSize:12, color:'#94a3b8', fontWeight:600 }}>
@@ -1593,27 +1948,33 @@ export default function Orders() {
                       </div>
                     </div>
 
+                    {/* Sender info */}
                     <div>
                       <label style={LABEL}>{t('orders.form.sender_name')} {form.client_id ? '' : '*'}</label>
                       <input value={form.sender_name} onChange={e=>set('sender_name',e.target.value)}
                         style={{ ...INPUT, background: form.client_id ? '#f8fafc' : '#fff' }}
-                        placeholder={t('orders.placeholders.company_or_person')}
-                        readOnly={!!form.client_id} />
+                        placeholder={t('orders.placeholders.company_or_person')} readOnly={!!form.client_id} />
                     </div>
                     <div>
                       <label style={LABEL}>{t('orders.form.sender_phone')} {form.client_id ? '' : '*'}</label>
                       <input value={form.sender_phone} onChange={e=>set('sender_phone',e.target.value)}
                         style={{ ...INPUT, background: form.client_id ? '#f8fafc' : '#fff' }}
-                        placeholder={t('orders.placeholders.phone')}
-                        readOnly={!!form.client_id} />
+                        placeholder={t('orders.placeholders.phone')} readOnly={!!form.client_id} />
                     </div>
                     <div style={{ gridColumn:'1/-1' }}>
                       <label style={LABEL}>{t('orders.form.sender_address')}</label>
                       <input value={form.sender_address} onChange={e=>set('sender_address',e.target.value)}
                         style={{ ...INPUT, background: form.client_id ? '#f8fafc' : '#fff' }}
-                        placeholder={t('orders.placeholders.pickup_address')}
-                        readOnly={!!form.client_id} />
+                        placeholder={t('orders.placeholders.pickup_address')} readOnly={!!form.client_id} />
                     </div>
+
+                    {/* Pickup settings */}
+                    <div>
+                      <label style={LABEL}>{t('orders.form.pickup_notes')}</label>
+                      <textarea rows={2} value={form.pickup_notes} onChange={e=>set('pickup_notes',e.target.value)}
+                        style={{ ...INPUT, resize:'vertical' }} placeholder={t('orders.placeholders.pickup_notes')} />
+                    </div>
+
                       </div>{/* close grid */}
                     </div>{/* close form column */}
                     {/* ─ Map Side Column ─ */}
@@ -1621,24 +1982,20 @@ export default function Orders() {
                       <div style={{ width: (_mob || _tab) ? '100%' : 380, flexShrink:0 }}>
                         <div style={{ position: (_mob || _tab) ? 'relative' : 'sticky', top:0 }}>
                           <AddressSearch onSelect={({ lat, lng, display }) => {
-                            set('sender_lat', lat);
-                            set('sender_lng', lng);
+                            set('sender_lat', lat); set('sender_lng', lng);
                             if (display) set('sender_address', display);
                           }} />
                           <div style={{ marginTop:12 }}>
-                            <LocationPickerMap
-                              lat={form.sender_lat} lng={form.sender_lng}
+                            <LocationPickerMap lat={form.sender_lat} lng={form.sender_lng}
                               height={_mob ? 160 : _tab ? 200 : 400}
                               onPick={async (lat, lng) => {
-                                set('sender_lat', lat);
-                                set('sender_lng', lng);
+                                set('sender_lat', lat); set('sender_lng', lng);
                                 try {
                                   const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
                                   const data = await r.json();
                                   if (data.display_name) set('sender_address', data.display_name);
                                 } catch {}
-                              }}
-                            />
+                              }} />
                           </div>
                         </div>
                       </div>
@@ -1646,172 +2003,486 @@ export default function Orders() {
                   </div>
                 ); })()}
 
-                {/* Step 2: Recipient & Delivery */}
-                {step === 2 && (() => {
-                  const selectedClient = form.client_id ? clients.find(cl => String(cl.id) === String(form.client_id)) : null;
-                  const hasClientLocation = selectedClient && (selectedClient.address_line1 || selectedClient.area || selectedClient.latitude);
-                  return (
-                    <div style={{ display:'flex',
-                      flexDirection: (_mob || _tab) ? 'column' : (isRTL ? 'row-reverse' : 'row'),
-                      gap: _mob ? 12 : 24 }}>
-                      <div style={{ flex:1, minWidth:0 }}>
-                        <div style={{ display:'grid',
-                          gridTemplateColumns: _mob ? '1fr' : '1fr 1fr',
-                          gap: _mob ? 10 : 16 }}>
-                      {/* Client location auto-fill notice */}
-                      {hasClientLocation && (
-                        <div style={{ gridColumn:'1/-1', padding:'10px 14px', background:'#eff6ff', borderRadius:10, border:'1px solid #dbeafe', fontSize:12, display:'flex', alignItems:'center', gap:8 }}>                          <MapPin width={15} height={15} color="#3b82f6" />
-                          <div>
-                            <div style={{ fontWeight:700, color:'#1d4ed8', marginBottom:2 }}>{t('orders.form.delivery_prefilled')} {selectedClient.full_name}</div>
-                            <div style={{ color:'#64748b' }}>{t('orders.form.change_fields')}</div>
-                          </div>
-                        </div>
+                {/* ═══════ Step 2: Recipients / Stops ═══════ */}
+                {step === 2 && (
+                  <div>
+                    {/* Stops summary bar */}
+                    <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:14,
+                      padding:'10px 16px', background:'linear-gradient(135deg,#fff7ed,#fffbeb)', borderRadius:12, border:'1px solid #fed7aa' }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+                        <MapPin width={16} height={16} color="#ea580c" />
+                        <span style={{ fontWeight:700, fontSize:14, color:'#1e293b' }}>
+                          {stops.length} {stops.length === 1 ? t('orders.stops.stop') : t('orders.stops.stops')}
+                        </span>
+                        <span style={{ fontSize:12, color:'#64748b' }}>
+                          \u00B7 {stops.reduce((a, s) => a + s.packages.length, 0)} {t('orders.stops.packages_total')}
+                        </span>
+                      </div>
+                      {orderMode !== 'single' && (
+                        <button type="button" onClick={addStop}
+                          style={{ padding:'6px 14px', borderRadius:10, border:'2px dashed #f97316', background:'#fff',
+                            cursor:'pointer', fontSize:12, fontWeight:700, color:'#ea580c', display:'flex', alignItems:'center', gap:5 }}>
+                          <Plus width={13} height={13} /> {t('orders.stops.add_stop')}
+                        </button>
                       )}
+                    </div>
 
-                      <div>
-                        <label style={LABEL}>{t('orders.form.recipient_name')} *</label>
-                        <input required value={form.recipient_name} onChange={e=>set('recipient_name',e.target.value)}
-                          style={INPUT} placeholder={t('orders.placeholders.full_name')} autoFocus />
-                      </div>
-                      <div>
-                        <label style={LABEL}>{t('orders.form.recipient_phone')} *</label>
-                        <input required value={form.recipient_phone} onChange={e=>set('recipient_phone',e.target.value)}
-                          style={INPUT} placeholder={t('orders.placeholders.phone')} />
-                      </div>
-                      <div>
-                        <label style={LABEL}>{t('orders.form.recipient_email')}</label>
-                        <input type="email" value={form.recipient_email} onChange={e=>set('recipient_email',e.target.value)}
-                          style={INPUT} placeholder={t('orders.placeholders.email')} />
-                      </div>
-
-                      <div style={{ gridColumn:'1/-1' }}>
-                        <label style={LABEL}>{t('orders.form.delivery_address')} *</label>
-                        <input required value={form.recipient_address} onChange={e=>set('recipient_address',e.target.value)}
-                          style={INPUT} placeholder={t('orders.placeholders.building_street')} />
-                      </div>
-                      <div>
-                        <label style={LABEL}>{t('orders.form.area')}</label>
-                        <input value={form.recipient_area} onChange={e=>set('recipient_area',e.target.value)}
-                          style={INPUT} placeholder={t('orders.placeholders.area')} />
-                      </div>
-                      <div>
-                        <label style={LABEL}>{t('orders.form.emirate')}</label>
-                        <select value={form.recipient_emirate} onChange={e=>set('recipient_emirate',e.target.value)} style={INPUT}>
-                          {EMIRATES.map(em => <option key={em} value={em}>{em}</option>)}
-                        </select>
-                      </div>
-                      <div style={{ gridColumn:'1/-1' }}>
-                        <label style={LABEL}>{t('orders.form.delivery_zone')}</label>
-                        <select value={form.zone_id} onChange={e=>set('zone_id',e.target.value)} style={INPUT}>
-                          <option value="">{t('orders.form.select_zone')}</option>
-                          {zones.filter(z=>z.is_active).map(z =>
-                            <option key={z.id} value={z.id}>{z.name} \u2014 {z.emirate}{z.base_delivery_fee ? ` (AED ${z.base_delivery_fee})` : ''}</option>
-                          )}
-                        </select>
-                      </div>
-                      <div>
-                        <label style={LABEL}>{t('orders.form.order_type')}</label>
-                        <select value={form.order_type} onChange={e=>set('order_type',e.target.value)} style={INPUT}>
-                          {ORDER_TYPES.map(t => <option key={t} value={t}>{fmtType(t)}</option>)}
-                        </select>
-                      </div>
-                      <div>
-                        <label style={LABEL}>{t('orders.form.scheduled_at')}</label>
-                        <input type="datetime-local" value={form.scheduled_at} onChange={e=>set('scheduled_at',e.target.value)}
-                          style={INPUT} />
-                      </div>
-                        </div>{/* close grid */}
-                      </div>{/* close form column */}
-                      {/* ─ Map Side Column ─ */}
-                      <div style={{ width: (_mob || _tab) ? '100%' : 380, flexShrink:0 }}>
-                        <div style={{ position: (_mob || _tab) ? 'relative' : 'sticky', top:0 }}>
-                          <AddressSearch onSelect={({ lat, lng, display }) => {
-                            set('recipient_lat', lat);
-                            set('recipient_lng', lng);
-                            if (display) set('recipient_address', display);
-                          }} />
-                          <div style={{ marginTop:12 }}>
-                            <LocationPickerMap
-                              lat={form.recipient_lat} lng={form.recipient_lng}
-                              height={_mob ? 160 : _tab ? 200 : 400}
-                              onPick={async (lat, lng) => {
-                                set('recipient_lat', lat);
-                                set('recipient_lng', lng);
-                                try {
-                                  const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
-                                  const data = await r.json();
-                                  if (data.display_name) set('recipient_address', data.display_name);
-                                  if (data.address?.suburb || data.address?.neighbourhood) set('recipient_area', data.address.suburb || data.address.neighbourhood);
-                                } catch {}
-                              }}
-                            />
+                    {/* Stop cards */}
+                    {stops.map((stop, sIdx) => (
+                      <div key={sIdx} style={{ background:'#fff', borderRadius:14, padding: _mob ? 12 : 16, marginBottom:12,
+                        border:'1px solid #e2e8f0', boxShadow:'0 2px 8px rgba(0,0,0,0.04)', transition:'all 0.2s' }}>
+                        {/* Stop header */}
+                        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
+                          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                            <div style={{ width:30, height:30, borderRadius:10,
+                              background:'linear-gradient(135deg,#3b82f6,#2563eb)',
+                              display:'flex', alignItems:'center', justifyContent:'center', color:'#fff', fontWeight:800, fontSize:13 }}>
+                              {sIdx + 1}
+                            </div>
+                            <div>
+                              <div style={{ fontWeight:700, fontSize:14, color:'#1e293b' }}>
+                                {t('orders.stops.stop_label')} {sIdx + 1}
+                                {stop.recipient_name && <span style={{ fontWeight:500, color:'#64748b' }}> \u2014 {stop.recipient_name}</span>}
+                              </div>
+                              {stop.zone_id && (() => {
+                                const z = zones.find(z => String(z.id) === String(stop.zone_id));
+                                return z ? <div style={{ fontSize:11, color:'#16a34a', fontWeight:600 }}>{z.name} \u00B7 {z.emirate}</div> : null;
+                              })()}
+                            </div>
+                          </div>
+                          <div style={{ display:'flex', alignItems:'center', gap:5 }}>
+                            {orderMode !== 'single' && (
+                              <>
+                                <button type="button" onClick={() => duplicateStop(sIdx)} title={t('orders.stops.duplicate')}
+                                  style={{ padding:'5px 8px', borderRadius:8, border:'1px solid #e2e8f0', background:'#f8fafc',
+                                    cursor:'pointer', color:'#64748b', display:'flex', alignItems:'center' }}>
+                                  <Copy width={13} height={13} />
+                                </button>
+                                <button type="button" onClick={() => removeStop(sIdx)} title={t('orders.stops.remove')}
+                                  style={{ padding:'5px 8px', borderRadius:8, border:'1px solid #fecaca', background:'#fef2f2',
+                                    color:'#dc2626', cursor:'pointer', display:'flex', alignItems:'center' }}>
+                                  <Xmark width={13} height={13} />
+                                </button>
+                              </>
+                            )}
                           </div>
                         </div>
+
+                        {/* Recipient fields */}
+                        <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr' : '1fr 1fr 1fr', gap:10, marginBottom:10 }}>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.recipient_name')} *</label>
+                            <input value={stop.recipient_name} placeholder={t('orders.placeholders.full_name')}
+                              onChange={e => updateStop(sIdx, 'recipient_name', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }} autoFocus={sIdx === 0} />
+                          </div>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.recipient_phone')} *</label>
+                            <input value={stop.recipient_phone} placeholder="+971..."
+                              onChange={e => updateStop(sIdx, 'recipient_phone', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }} />
+                          </div>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.delivery_zone')}</label>
+                            <select value={stop.zone_id || ''} onChange={e => handleStopZoneChange(sIdx, e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }}>
+                              <option value="">{t('orders.form.select_zone')}</option>
+                              {zones.filter(z => z.is_active).map(z =>
+                                <option key={z.id} value={z.id}>{z.name} \u2014 {z.emirate}{z.base_delivery_fee ? ` (AED ${z.base_delivery_fee})` : ''}</option>
+                              )}
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Address row */}
+                        <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr' : '2fr 1fr 1fr', gap:10, marginBottom:10 }}>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.delivery_address')} *</label>
+                            <input value={stop.recipient_address} placeholder={t('orders.placeholders.building_street')}
+                              onChange={e => updateStop(sIdx, 'recipient_address', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }} />
+                          </div>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.area')}</label>
+                            <input value={stop.recipient_area || ''} placeholder={t('orders.placeholders.area')}
+                              onChange={e => updateStop(sIdx, 'recipient_area', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13, background: stop.zone_id ? '#f0fdf4' : '#fff' }} />
+                          </div>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.emirate')}</label>
+                            <select value={stop.recipient_emirate || ''} onChange={e => updateStop(sIdx, 'recipient_emirate', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13, background: stop.zone_id ? '#f0fdf4' : '#fff' }}>
+                              {EMIRATES.map(em => <option key={em} value={em}>{em}</option>)}
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* Order type + scheduled */}
+                        <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr' : '1fr 1fr', gap:10, marginBottom:10 }}>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.order_type')}</label>
+                            <select value={stop.order_type} onChange={e => updateStop(sIdx, 'order_type', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }}>
+                              {ORDER_TYPES.map(ot => <option key={ot} value={ot}>{fmtType(ot)}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.scheduled_at')}</label>
+                            <input type="datetime-local" value={stop.scheduled_at}
+                              onChange={e => updateStop(sIdx, 'scheduled_at', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }} />
+                          </div>
+                        </div>
+
+                        {/* Location badge */}
+                        {(stop.recipient_lat && stop.recipient_lng) && (
+                          <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8, flexWrap:'wrap' }}>
+                            <span style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:11, fontWeight:700,
+                              padding:'4px 12px', borderRadius:20, background:'#f0fdf4', color:'#16a34a', border:'1px solid #bbf7d0' }}>
+                              <MapPin width={12} height={12} />
+                              {parseFloat(stop.recipient_lat).toFixed(5)}, {parseFloat(stop.recipient_lng).toFixed(5)}
+                            </span>
+                            {stop.zone_id && (
+                              <span style={{ fontSize:11, color:'#16a34a', fontWeight:600 }}>{t('orders.packages.location_auto')}</span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Map toggle */}
+                        <button type="button" onClick={() => updateStop(sIdx, '_mapOpen', !stop._mapOpen)}
+                          style={{ padding:'6px 14px', borderRadius:8, border:'1px solid #e2e8f0',
+                            background: stop._mapOpen ? '#eff6ff' : '#f8fafc', cursor:'pointer',
+                            fontSize:11, fontWeight:600, color: stop._mapOpen ? '#2563eb' : '#64748b',
+                            display:'flex', alignItems:'center', gap:5, marginBottom:4 }}>
+                          <MapPin width={12} height={12} />
+                          {stop._mapOpen ? t('orders.stops.hide_map') : t('orders.stops.pin_on_map')}
+                        </button>
+
+                        {/* Map (collapsible) */}
+                        {stop._mapOpen && (
+                          <div style={{ marginTop:8, padding:12, background:'#f8fafc', borderRadius:10, border:'1px solid #e2e8f0' }}>
+                            <AddressSearch onSelect={({ lat, lng, display }) => {
+                              updateStop(sIdx, 'recipient_lat', lat);
+                              updateStop(sIdx, 'recipient_lng', lng);
+                              if (display) updateStop(sIdx, 'recipient_address', display);
+                            }} />
+                            <div style={{ marginTop:8 }}>
+                              <LocationPickerMap lat={stop.recipient_lat} lng={stop.recipient_lng}
+                                height={_mob ? 140 : 200}
+                                onPick={async (lat, lng) => {
+                                  updateStop(sIdx, 'recipient_lat', lat);
+                                  updateStop(sIdx, 'recipient_lng', lng);
+                                  try {
+                                    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+                                    const data = await r.json();
+                                    if (data.display_name) updateStop(sIdx, 'recipient_address', data.display_name);
+                                    if (data.address?.suburb || data.address?.neighbourhood) updateStop(sIdx, 'recipient_area', data.address.suburb || data.address.neighbourhood);
+                                    if (data.address?.state) {
+                                      const match = EMIRATES.find(em => data.address.state?.includes(em));
+                                      if (match) updateStop(sIdx, 'recipient_emirate', match);
+                                    }
+                                  } catch {}
+                                }} />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+
+                    {/* Add another stop (bottom) */}
+                    {orderMode !== 'single' && (
+                      <button type="button" onClick={addStop}
+                        style={{ padding:'10px', borderRadius:12, border:'2px dashed #cbd5e1', background:'#fff', cursor:'pointer',
+                          fontSize:13, fontWeight:700, color:'#64748b', display:'flex', alignItems:'center', gap:6,
+                          width:'100%', justifyContent:'center', transition:'all 0.2s' }}>
+                        <Plus width={15} height={15} /> {t('orders.stops.add_another')}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* ═══════ Step 3: Packages & Charges ═══════ */}
+                {step === 3 && (
+                  <div>
+                    {/* Per-stop package sections */}
+                    {stops.map((stop, sIdx) => (
+                      <div key={sIdx} style={{ marginBottom:18 }}>
+                        {/* Stop header with delivery fee */}
+                        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10,
+                          padding:'10px 14px', background:'linear-gradient(135deg,#eff6ff,#dbeafe)', borderRadius:10, border:'1px solid #bfdbfe' }}>
+                          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                            <div style={{ width:24, height:24, borderRadius:8, background:'#3b82f6',
+                              display:'flex', alignItems:'center', justifyContent:'center', color:'#fff', fontWeight:800, fontSize:11 }}>{sIdx+1}</div>
+                            <div>
+                              <span style={{ fontWeight:700, fontSize:13, color:'#1e293b' }}>{stop.recipient_name || t('orders.stops.stop_label') + ' ' + (sIdx+1)}</span>
+                              <span style={{ fontSize:11, color:'#64748b', marginLeft:8 }}>
+                                {stop.packages.length} {stop.packages.length === 1 ? t('orders.stops.pkg') : t('orders.stops.packages_total')}
+                              </span>
+                            </div>
+                          </div>
+                          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                            <label style={{ fontSize:11, fontWeight:600, color:'#64748b' }}>{t('orders.form.fee_aed')}</label>
+                            <input type="number" min="0" step="0.01" value={stop.delivery_fee}
+                              onChange={e => updateStop(sIdx, 'delivery_fee', e.target.value)}
+                              style={{ width:100, padding:'5px 10px', borderRadius:8, border:'1px solid #bfdbfe', fontSize:13, boxSizing:'border-box',
+                                background: stop.zone_id ? '#f0fdf4' : '#fff', textAlign:'center' }}
+                              placeholder="0.00" />
+                          </div>
+                        </div>
+
+                        {/* Per-stop payment & discount */}
+                        <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr 1fr' : '1fr 1fr 1fr', gap:10, marginBottom:10 }}>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:10 }}>{t('orders.form.payment_method')}</label>
+                            <select value={stop.payment_method || 'cod'} onChange={e => updateStop(sIdx, 'payment_method', e.target.value)}
+                              style={{ ...INPUT, padding:'7px 10px', fontSize:12 }}>
+                              {Object.entries(PAYMENT_MAP).map(([k,v]) => <option key={k} value={k}>{t(`orders.payment.${k}`)}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:10 }}>{t('orders.form.discount_aed')}</label>
+                            <input type="number" min="0" step="0.01" value={stop.discount}
+                              onChange={e => updateStop(sIdx, 'discount', e.target.value)}
+                              style={{ ...INPUT, padding:'7px 10px', fontSize:12 }} placeholder="0.00" />
+                          </div>
+                        </div>
+
+                        {/* Package cards */}
+                        {stop.packages.map((pkg, pIdx) => (
+                          <div key={pIdx} style={{ background:'#fff', borderRadius:10, padding: _mob ? 10 : 14, marginBottom:8,
+                            border:'1px solid #e2e8f0', boxShadow:'0 1px 3px rgba(0,0,0,0.03)' }}>
+                            {/* Package header (only if multiple) */}
+                            {stop.packages.length > 1 && (
+                              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
+                                <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                                  <Package width={13} height={13} color="#f97316" />
+                                  <span style={{ fontWeight:700, fontSize:12, color:'#1e293b' }}>
+                                    {t('orders.stops.pkg')} {pIdx+1}
+                                  </span>
+                                </div>
+                                <button type="button" onClick={() => removePkg(sIdx, pIdx)}
+                                  style={{ padding:'3px 8px', borderRadius:6, border:'1px solid #fecaca', background:'#fef2f2',
+                                    color:'#dc2626', cursor:'pointer', display:'flex', alignItems:'center', fontSize:11 }}>
+                                  <Xmark width={12} height={12} />
+                                </button>
+                              </div>
+                            )}
+
+                            {/* Package fields row 1: category, weight, dimensions, COD */}
+                            <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr 1fr' : '1fr 1fr 1fr 1fr', gap:10, marginBottom:8 }}>
+                              <div>
+                                <label style={{ ...LABEL, fontSize:10 }}>{t('orders.form.category')}</label>
+                                <select value={pkg.category} onChange={e => updatePkg(sIdx, pIdx, 'category', e.target.value)}
+                                  style={{ ...INPUT, padding:'7px 10px', fontSize:12 }}>
+                                  {(categories.length > 0 ? categories : DEFAULT_CATEGORIES).map(c => (
+                                    <option key={c.slug} value={c.slug}>{isRTL && c.name_ar ? c.name_ar : c.name}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label style={{ ...LABEL, fontSize:10 }}>{t('orders.form.weight_kg')}</label>
+                                <input type="number" min="0" max="99999" step="0.1" value={pkg.weight_kg}
+                                  onChange={e => updatePkg(sIdx, pIdx, 'weight_kg', e.target.value)}
+                                  style={{ ...INPUT, padding:'7px 10px', fontSize:12 }} placeholder="0.0" />
+                              </div>
+                              <div>
+                                <label style={{ ...LABEL, fontSize:10 }}>{t('orders.form.dimensions')}</label>
+                                <input value={pkg.dimensions} onChange={e => updatePkg(sIdx, pIdx, 'dimensions', e.target.value)}
+                                  style={{ ...INPUT, padding:'7px 10px', fontSize:12 }} placeholder={t('orders.placeholders.dimensions')} />
+                              </div>
+                              <div>
+                                <label style={{ ...LABEL, fontSize:10 }}>{t('orders.form.cod_aed')}</label>
+                                <input type="number" min="0" step="0.01" value={pkg.cod_amount}
+                                  onChange={e => updatePkg(sIdx, pIdx, 'cod_amount', e.target.value)}
+                                  style={{ ...INPUT, padding:'7px 10px', fontSize:12, display: (stop.payment_method || 'cod') === 'cod' ? 'block' : 'none' }} placeholder="0.00" />
+                                {(stop.payment_method || 'cod') !== 'cod' && (
+                                  <div style={{ padding:'7px 10px', fontSize:12, color:'#94a3b8', fontStyle:'italic' }}>{t('orders.payment.'+(stop.payment_method || 'cod'))}</div>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Package fields row 2: description, instructions */}
+                            <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr' : '1fr 1fr', gap:10 }}>
+                              <div>
+                                <label style={{ ...LABEL, fontSize:10 }}>{t('orders.form.package_description')}</label>
+                                <textarea rows={1} value={pkg.description} onChange={e => updatePkg(sIdx, pIdx, 'description', e.target.value)}
+                                  style={{ ...INPUT, padding:'7px 10px', fontSize:12, resize:'vertical' }} placeholder={t('orders.placeholders.description')} />
+                              </div>
+                              <div>
+                                <label style={{ ...LABEL, fontSize:10 }}>{t('orders.form.special_instructions')}</label>
+                                <textarea rows={1} value={pkg.special_instructions} onChange={e => updatePkg(sIdx, pIdx, 'special_instructions', e.target.value)}
+                                  style={{ ...INPUT, padding:'7px 10px', fontSize:12, resize:'vertical' }} placeholder={t('orders.placeholders.instructions')} />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+
+                        {/* Add package button */}
+                        <button type="button" onClick={() => addPkg(sIdx)}
+                          style={{ padding:'6px 14px', borderRadius:8, border:'1px dashed #cbd5e1', background:'#fff', cursor:'pointer',
+                            fontSize:11, fontWeight:600, color:'#64748b', display:'flex', alignItems:'center', gap:5, marginTop:4 }}>
+                          <Plus width={12} height={12} /> {t('orders.stops.add_package')}
+                        </button>
+                      </div>
+                    ))}
+
+                    {/* ── Internal Notes ── */}
+                    <div style={{ marginTop:8, padding: _mob ? 12 : 16, background:'#f8fafc', borderRadius:12, border:'1px solid #e2e8f0' }}>
+                      <div style={{ fontWeight:700, fontSize:13, color:'#1e293b', marginBottom:12, display:'flex', alignItems:'center', gap:6 }}>
+                        <CreditCard width={14} height={14} color="#64748b" /> {t('orders.form.internal_notes')}
+                      </div>
+                      <textarea rows={2} value={form.internal_notes} onChange={e=>set('internal_notes',e.target.value)}
+                        style={{ ...INPUT, padding:'8px 12px', fontSize:13, resize:'vertical', width:'100%' }} placeholder={t('orders.placeholders.notes')} />
+                    </div>
+                  </div>
+                )}
+
+                {/* ═══════ Step 4: Review & Confirm ═══════ */}
+                {step === 4 && (
+                  <div>
+                    {/* Sender card */}
+                    <div style={{ padding:16, background:'linear-gradient(135deg,#f0fdf4,#ecfdf5)', borderRadius:12,
+                      border:'1px solid #bbf7d0', marginBottom:14 }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
+                        <User width={15} height={15} color="#16a34a" />
+                        <span style={{ fontWeight:700, fontSize:14, color:'#1e293b' }}>{t('orders.review.sender')}</span>
+                        <button type="button" onClick={() => setStep(1)}
+                          style={{ marginLeft:'auto', padding:'3px 10px', borderRadius:6, border:'1px solid #bbf7d0',
+                            background:'#fff', cursor:'pointer', fontSize:11, fontWeight:600, color:'#16a34a' }}>
+                          {t('orders.review.edit')}
+                        </button>
+                      </div>
+                      <div style={{ fontSize:13, color:'#374151', lineHeight:1.6 }}>
+                        <div><strong>{form.sender_name || '\u2014'}</strong> \u00B7 {form.sender_phone || '\u2014'}</div>
+                        {form.sender_address && <div style={{ fontSize:12, color:'#64748b' }}>{form.sender_address}</div>}
                       </div>
                     </div>
-                  );
-                })()}
 
-                {/* Step 3: Package & Payment */}
-                {step === 3 && (
-                  <div style={{ display:'grid', 
-                    gridTemplateColumns: _mob ? '1fr' : '1fr 1fr', 
-                    gap: _mob ? 10 : 16 }}>
-                    <div>
-                      <label style={LABEL}>{t('orders.form.category')}</label>
-                      <select value={form.category} onChange={e=>set('category',e.target.value)} style={INPUT}>
-                        {(categories.length > 0 ? categories : DEFAULT_CATEGORIES).map(c => (
-                          <option key={c.slug} value={c.slug}>
-                            {isRTL && c.name_ar ? c.name_ar : c.name}
-                          </option>
+                    {/* Stops + Packages */}
+                    <div style={{ marginBottom:14 }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10 }}>
+                        <MapPin width={15} height={15} color="#3b82f6" />
+                        <span style={{ fontWeight:700, fontSize:14, color:'#1e293b' }}>
+                          {t('orders.review.delivery_stops')} ({stops.length})
+                        </span>
+                        <button type="button" onClick={() => setStep(2)}
+                          style={{ marginLeft:'auto', padding:'3px 10px', borderRadius:6, border:'1px solid #bfdbfe',
+                            background:'#fff', cursor:'pointer', fontSize:11, fontWeight:600, color:'#3b82f6' }}>
+                          {t('orders.review.edit')}
+                        </button>
+                      </div>
+                      {stops.map((stop, sIdx) => (
+                        <div key={sIdx} style={{ padding:12, background:'#fff', borderRadius:10, border:'1px solid #e2e8f0', marginBottom:8 }}>
+                          <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
+                            <div style={{ width:22, height:22, borderRadius:6, background:'#3b82f6',
+                              display:'flex', alignItems:'center', justifyContent:'center', color:'#fff', fontWeight:800, fontSize:10 }}>{sIdx+1}</div>
+                            <div>
+                              <span style={{ fontWeight:700, fontSize:13, color:'#1e293b' }}>{stop.recipient_name}</span>
+                              <span style={{ fontSize:12, color:'#64748b', marginLeft:6 }}>{stop.recipient_phone}</span>
+                            </div>
+                          </div>
+                          <div style={{ fontSize:12, color:'#64748b', marginBottom:4 }}>{stop.recipient_address}</div>
+                          <div style={{ display:'flex', flexWrap:'wrap', gap:6, fontSize:11 }}>
+                            {stop.zone_id && (() => {
+                              const z = zones.find(z => String(z.id) === String(stop.zone_id));
+                              return z ? <span style={{ padding:'2px 8px', borderRadius:6, background:'#eff6ff', color:'#2563eb', fontWeight:600 }}>{z.name}</span> : null;
+                            })()}
+                            <span style={{ padding:'2px 8px', borderRadius:6, background:'#f1f5f9', color:'#64748b', fontWeight:600 }}>
+                              {fmtType(stop.order_type)}
+                            </span>
+                            {stop.delivery_fee && (
+                              <span style={{ padding:'2px 8px', borderRadius:6, background:'#fef3c7', color:'#b45309', fontWeight:600 }}>
+                                AED {parseFloat(stop.delivery_fee).toFixed(2)}
+                              </span>
+                            )}
+                          </div>
+                          {/* Package list */}
+                          <div style={{ marginTop:8, paddingTop:8, borderTop:'1px dashed #e2e8f0' }}>
+                            <div style={{ display:'flex', gap:6, marginBottom:6 }}>
+                              <span style={{ fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:6,
+                                background: (stop.payment_method || 'cod') === 'cod' ? '#fef3c7' : '#eff6ff',
+                                color: (stop.payment_method || 'cod') === 'cod' ? '#b45309' : '#2563eb' }}>
+                                {t(`orders.payment.${stop.payment_method || 'cod'}`)}
+                              </span>
+                              {parseFloat(stop.discount) > 0 && (
+                                <span style={{ fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:6,
+                                  background:'#fef2f2', color:'#dc2626' }}>
+                                  Disc: AED {parseFloat(stop.discount).toFixed(2)}
+                                </span>
+                              )}
+                            </div>
+                            {stop.packages.map((pkg, pIdx) => (
+                              <div key={pIdx} style={{ display:'flex', alignItems:'center', gap:10, padding:'4px 0', fontSize:12 }}>
+                                <Package width={12} height={12} color="#f97316" />
+                                <span style={{ fontWeight:600, color:'#1e293b' }}>
+                                  {(categories.length > 0 ? categories : DEFAULT_CATEGORIES).find(c => c.slug === pkg.category)?.name || pkg.category}
+                                </span>
+                                {pkg.weight_kg && <span style={{ color:'#64748b' }}>{pkg.weight_kg}kg</span>}
+                                {parseFloat(pkg.cod_amount) > 0 && (stop.payment_method || 'cod') === 'cod' && (
+                                  <span style={{ color:'#b45309', fontWeight:600 }}>COD: AED {parseFloat(pkg.cod_amount).toFixed(2)}</span>
+                                )}
+                                {pkg.description && <span style={{ color:'#94a3b8', fontStyle:'italic' }}>{pkg.description}</span>}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Totals summary */}
+                    <div style={{ padding:16, background:'linear-gradient(135deg,#fff7ed,#fffbeb)', borderRadius:12,
+                      border:'1px solid #fed7aa' }}>
+                      <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:12 }}>
+                        <DollarCircle width={15} height={15} color="#ea580c" />
+                        <span style={{ fontWeight:700, fontSize:14, color:'#1e293b' }}>{t('orders.review.summary')}</span>
+                        <button type="button" onClick={() => setStep(3)}
+                          style={{ marginLeft:'auto', padding:'3px 10px', borderRadius:6, border:'1px solid #fed7aa',
+                            background:'#fff', cursor:'pointer', fontSize:11, fontWeight:600, color:'#ea580c' }}>
+                          {t('orders.review.edit')}
+                        </button>
+                      </div>
+                      <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr 1fr' : '1fr 1fr 1fr 1fr 1fr 1fr', gap:12 }}>
+                        <div style={{ textAlign:'center', padding:10, background:'#fff', borderRadius:8 }}>
+                          <div style={{ fontSize:22, fontWeight:800, color:'#3b82f6' }}>{reviewTotals.stops}</div>
+                          <div style={{ fontSize:10, fontWeight:600, color:'#64748b', textTransform:'uppercase' }}>{t('orders.review.stops')}</div>
+                        </div>
+                        <div style={{ textAlign:'center', padding:10, background:'#fff', borderRadius:8 }}>
+                          <div style={{ fontSize:22, fontWeight:800, color:'#f97316' }}>{reviewTotals.packages}</div>
+                          <div style={{ fontSize:10, fontWeight:600, color:'#64748b', textTransform:'uppercase' }}>{t('orders.review.packages')}</div>
+                        </div>
+                        <div style={{ textAlign:'center', padding:10, background:'#fff', borderRadius:8 }}>
+                          <div style={{ fontSize:22, fontWeight:800, color:'#16a34a' }}>AED {reviewTotals.cod.toFixed(2)}</div>
+                          <div style={{ fontSize:10, fontWeight:600, color:'#64748b', textTransform:'uppercase' }}>{t('orders.review.total_cod')}</div>
+                        </div>
+                        <div style={{ textAlign:'center', padding:10, background:'#fff', borderRadius:8 }}>
+                          <div style={{ fontSize:22, fontWeight:800, color:'#ea580c' }}>AED {reviewTotals.fee.toFixed(2)}</div>
+                          <div style={{ fontSize:10, fontWeight:600, color:'#64748b', textTransform:'uppercase' }}>{t('orders.review.delivery_fees')}</div>
+                        </div>
+                        <div style={{ textAlign:'center', padding:10, background:'#fff', borderRadius:8 }}>
+                          <div style={{ fontSize:22, fontWeight:800, color:'#dc2626' }}>AED {reviewTotals.discount.toFixed(2)}</div>
+                          <div style={{ fontSize:10, fontWeight:600, color:'#64748b', textTransform:'uppercase' }}>{t('orders.review.discount')}</div>
+                        </div>
+                        <div style={{ textAlign:'center', padding:10, background:'linear-gradient(135deg,#f97316,#ea580c)', borderRadius:8 }}>
+                          <div style={{ fontSize:22, fontWeight:800, color:'#fff' }}>AED {reviewTotals.total.toFixed(2)}</div>
+                          <div style={{ fontSize:10, fontWeight:600, color:'rgba(255,255,255,0.8)', textTransform:'uppercase' }}>{t('orders.review.total')}</div>
+                        </div>
+                      </div>
+                      {/* Payment methods summary */}
+                      <div style={{ marginTop:12, display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+                        <CreditCard width={13} height={13} color="#64748b" />
+                        {stops.map((s, i) => (
+                          <span key={i} style={{ fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:6,
+                            background: (s.payment_method || 'cod') === 'cod' ? '#fef3c7' : '#eff6ff',
+                            color: (s.payment_method || 'cod') === 'cod' ? '#b45309' : '#2563eb' }}>
+                            Stop {i+1}: {t(`orders.payment.${s.payment_method || 'cod'}`)}
+                          </span>
                         ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label style={LABEL}>{t('orders.form.weight_kg')}</label>
-                      <input type="number" min="0" max="99999" step="0.1" value={form.weight_kg}
-                        onChange={e=>set('weight_kg',e.target.value)} style={INPUT} placeholder={t('orders.placeholders.weight')} />
-                    </div>
-                    <div>
-                      <label style={LABEL}>{t('orders.form.dimensions')}</label>
-                      <input value={form.dimensions} onChange={e=>set('dimensions',e.target.value)}
-                        style={INPUT} placeholder={t('orders.placeholders.dimensions')} />
-                    </div>
-                    <div>
-                      <label style={LABEL}>{t('orders.form.payment_method')}</label>
-                      <select value={form.payment_method} onChange={e=>set('payment_method',e.target.value)} style={INPUT}>
-                        {Object.entries(PAYMENT_MAP).map(([k,v]) => <option key={k} value={k}>{t(`orders.payment.${k}`)}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label style={LABEL}>{t('orders.form.cod_aed')}</label>
-                      <input type="number" min="0" step="0.01" value={form.cod_amount}
-                        onChange={e=>set('cod_amount',e.target.value)} style={INPUT} placeholder={t('orders.placeholders.cod_amount')} />
-                    </div>
-                    <div>
-                      <label style={LABEL}>{t('orders.form.fee_aed')}</label>
-                      <input type="number" min="0" step="0.01" value={form.delivery_fee}
-                        onChange={e=>set('delivery_fee',e.target.value)} style={INPUT} placeholder={t('orders.placeholders.delivery_fee')} />
-                    </div>
-                    <div>
-                      <label style={LABEL}>{t('orders.form.discount_aed')}</label>
-                      <input type="number" min="0" step="0.01" value={form.discount}
-                        onChange={e=>set('discount',e.target.value)} style={INPUT} placeholder={t('orders.placeholders.discount')} />
-                    </div>
-                    <div style={{ gridColumn:'1/-1' }}>
-                      <label style={LABEL}>{t('orders.form.package_description')}</label>
-                      <textarea rows={2} value={form.description} onChange={e=>set('description',e.target.value)}
-                        style={{ ...INPUT, resize:'vertical' }} placeholder={t('orders.placeholders.description')} />
-                    </div>
-                    <div style={{ gridColumn:'1/-1' }}>
-                      <label style={LABEL}>{t('orders.form.special_instructions')}</label>
-                      <textarea rows={2} value={form.special_instructions} onChange={e=>set('special_instructions',e.target.value)}
-                        style={{ ...INPUT, resize:'vertical' }} placeholder={t('orders.placeholders.instructions')} />
-                    </div>
-                    <div style={{ gridColumn:'1/-1' }}>
-                      <label style={LABEL}>{t('orders.form.internal_notes')}</label>
-                      <textarea rows={2} value={form.notes} onChange={e=>set('notes',e.target.value)}
-                        style={{ ...INPUT, resize:'vertical' }} placeholder={t('orders.placeholders.notes')} />
+                        {form.internal_notes && (
+                          <span style={{ fontSize:11, color:'#94a3b8', marginLeft:12 }}>
+                            \u2022 {t('orders.form.internal_notes')}: {form.internal_notes.substring(0,50)}{form.internal_notes.length > 50 ? '...' : ''}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}

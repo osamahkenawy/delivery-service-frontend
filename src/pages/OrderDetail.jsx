@@ -1,11 +1,12 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Package, DeliveryTruck, User, Phone, MapPin,
   Clock, Check, Xmark, Refresh, EditPencil, Hashtag,
   DollarCircle, Weight, Calendar, CreditCard, Box3dPoint,
   ArrowRight, Copy, WarningTriangle, Notes, Prohibition, Printer,
-  Plus, NavArrowUp, NavArrowDown, Trash
+  Plus, NavArrowUp, NavArrowDown, Trash, ScanBarcode, Eye,
+  OpenNewWindow, Globe
 } from 'iconoir-react';
 import { AuthContext } from '../App';
 import api from '../lib/api';
@@ -23,7 +24,7 @@ const WhatsAppIcon = ({ width = 16, height = 16, color = 'currentColor' }) => (
   </svg>
 );
 
-/* ── Status metadata (shared with Orders.jsx) ──────────────────── */
+/* ── Status metadata ──────────────────────────────────────── */
 const STATUS_META = {
   pending:    { label: 'Pending',    bg: '#fef3c7', color: '#d97706', icon: Clock },
   confirmed:  { label: 'Confirmed',  bg: '#dbeafe', color: '#2563eb', icon: Check },
@@ -36,7 +37,6 @@ const STATUS_META = {
   cancelled:  { label: 'Cancelled',  bg: '#f1f5f9', color: '#64748b', icon: Prohibition },
 };
 
-/* Status order for the progress bar */
 const STATUS_FLOW = ['pending', 'confirmed', 'assigned', 'picked_up', 'in_transit', 'delivered'];
 
 const NEXT_STATUSES = {
@@ -51,36 +51,57 @@ const NEXT_STATUSES = {
   cancelled:  [],
 };
 
-const PAYMENT_LABELS = { cod: 'Cash on Delivery', prepaid: 'Prepaid', credit: 'Credit Card', wallet: 'Wallet' };
+const PKG_STATUS = {
+  created:          { label: 'Created',          bg: '#f1f5f9', color: '#64748b' },
+  warehouse_in:     { label: 'Warehouse In',     bg: '#fef3c7', color: '#d97706' },
+  assigned:         { label: 'Assigned',         bg: '#ede9fe', color: '#7c3aed' },
+  picked_up:        { label: 'Picked Up',        bg: '#fce7f3', color: '#be185d' },
+  in_transit:       { label: 'In Transit',       bg: '#e0f2fe', color: '#0369a1' },
+  out_for_delivery: { label: 'Out for Delivery', bg: '#dbeafe', color: '#2563eb' },
+  delivered:        { label: 'Delivered',         bg: '#dcfce7', color: '#16a34a' },
+  failed:           { label: 'Failed',            bg: '#fee2e2', color: '#dc2626' },
+  returned:         { label: 'Returned',          bg: '#fff7ed', color: '#ea580c' },
+  cancelled:        { label: 'Cancelled',         bg: '#f1f5f9', color: '#94a3b8' },
+};
 
-/* ── Helpers ────────────────────────────────────────────────────── */
-const fmtDate = d => d ? new Date(d).toLocaleDateString('en-AE', { day:'2-digit', month:'short', year:'numeric' }) : '—';
+const PKG_NEXT = {
+  created: ['warehouse_in','cancelled'],
+  warehouse_in: ['assigned','cancelled'],
+  assigned: ['picked_up','cancelled'],
+  picked_up: ['in_transit'],
+  in_transit: ['out_for_delivery','failed','returned'],
+  out_for_delivery: ['delivered','failed','returned'],
+  delivered: [], failed: ['returned'], returned: [], cancelled: [],
+};
+
+const EMIRATES = ['Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'];
+
+/* ── Helpers ────────────────────────────────────────────────── */
 const fmtDatetime = d => d ? new Date(d).toLocaleString('en-AE', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
-const fmtAED  = v => { const n = parseFloat(v); return !isNaN(n) && n >= 0 ? `AED ${n.toFixed(2)}` : '—'; };
+const fmtAED = v => { const n = parseFloat(v); return !isNaN(n) && n >= 0 ? `AED ${n.toFixed(2)}` : '—'; };
 const fmtType = t => t ? t.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '—';
+const timeSince = d => {
+  if (!d) return '';
+  const sec = Math.floor((Date.now() - new Date(d).getTime()) / 1000);
+  if (sec < 60) return 'just now';
+  if (sec < 3600) return `${Math.floor(sec/60)}m ago`;
+  if (sec < 86400) return `${Math.floor(sec/3600)}h ago`;
+  return `${Math.floor(sec/86400)}d ago`;
+};
 
-/* ── StatusBadge ────────────────────────────────────────────────── */
-const StatusBadge = ({ status }) => {
+/* ── StatusBadge ────────────────────────────────────────────── */
+const StatusBadge = ({ status, size = 'md' }) => {
   const { t } = useTranslation();
   const m = STATUS_META[status] || STATUS_META.pending;
   const Icon = m.icon;
   return (
-    <span className="ord-status-badge lg" style={{ background: m.bg, color: m.color }}>
-      <Icon width={14} height={14} /> {t(`orderDetail.status.${status}`)}
+    <span className={`ord-status-badge ${size === 'lg' ? 'lg' : ''}`} style={{ background: m.bg, color: m.color }}>
+      <Icon width={size === 'lg' ? 14 : 12} height={size === 'lg' ? 14 : 12} /> {t(`orderDetail.status.${status}`)}
     </span>
   );
 };
 
-/* ── InfoRow ────────────────────────────────────────────────────── */
-const InfoRow = ({ icon: Icon, label, value, mono }) => (
-  <div className="od-info-row">
-    <Icon width={15} height={15} className="od-info-icon" />
-    <span className="od-info-label">{label}</span>
-    <span className={`od-info-value${mono ? ' mono' : ''}`}>{value || '—'}</span>
-  </div>
-);
-
-/* ── Progress bar ───────────────────────────────────────────────── */
+/* ── StatusProgress ─────────────────────────────────────────── */
 const StatusProgress = ({ status }) => {
   const { t } = useTranslation();
   const isTerminal = ['failed','returned','cancelled'].includes(status);
@@ -94,12 +115,8 @@ const StatusProgress = ({ status }) => {
         const active = s === status;
         return (
           <div key={s} className={`od-progress-step ${done ? 'done' : ''} ${active ? 'active' : ''}`}>
-            <div className="od-progress-dot">
-              <Icon width={12} height={12} />
-            </div>
-            {i < STATUS_FLOW.length - 1 && (
-              <div className={`od-progress-line ${done ? 'done' : ''}`} />
-            )}
+            <div className="od-progress-dot"><Icon width={12} height={12} /></div>
+            {i < STATUS_FLOW.length - 1 && <div className={`od-progress-line ${done ? 'done' : ''}`} />}
             <span className="od-progress-label">{t(`orderDetail.status.${s}`)}</span>
           </div>
         );
@@ -113,26 +130,46 @@ const StatusProgress = ({ status }) => {
   );
 };
 
-/* ══════════════════════════════════════════════════════════════════
+/* ── QuickStat ──────────────────────────────────────────────── */
+const QuickStat = ({ icon: Icon, label, value, color, bg }) => (
+  <div className="od-quick-stat" style={{ '--qs-color': color, '--qs-bg': bg }}>
+    <div className="od-quick-stat-icon"><Icon width={18} height={18} /></div>
+    <div className="od-quick-stat-body">
+      <span className="od-quick-stat-value">{value}</span>
+      <span className="od-quick-stat-label">{label}</span>
+    </div>
+  </div>
+);
+
+/* ── InfoRow ────────────────────────────────────────────────── */
+const InfoRow = ({ icon: Icon, label, value, mono, accent }) => (
+  <div className="od-info-row">
+    <Icon width={15} height={15} className="od-info-icon" style={accent ? { color: accent } : undefined} />
+    <span className="od-info-label">{label}</span>
+    <span className={`od-info-value${mono ? ' mono' : ''}`}>{value || '—'}</span>
+  </div>
+);
+
+/* ══════════════════════════════════════════════════════════════
    Main Component
-   ══════════════════════════════════════════════════════════════════ */
+   ══════════════════════════════════════════════════════════════ */
 export default function OrderDetail() {
   const { t } = useTranslation();
-  const { id }       = useParams();
-  const navigate     = useNavigate();
-  const { user }     = useContext(AuthContext);
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
 
-  const [order,      setOrder]      = useState(null);
-  const [drivers,    setDrivers]    = useState([]);
-  const [loading,    setLoading]    = useState(true);
+  const [order, setOrder] = useState(null);
+  const [drivers, setDrivers] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [statusNote, setStatusNote] = useState('');
-  const [newStatus,  setNewStatus]  = useState('');
+  const [newStatus, setNewStatus] = useState('');
   const [savingStatus, setSavingStatus] = useState(false);
   const [showReassign, setShowReassign] = useState(false);
   const [reassignDriver, setReassignDriver] = useState('');
   const [reassigning, setReassigning] = useState(false);
-  const [copied,     setCopied]     = useState(false);
-  const [activeTab,  setActiveTab]  = useState('details'); // details | timeline | items | stops
+  const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState('overview');
 
   /* ── Multi-stop state ── */
   const [stops, setStops] = useState([]);
@@ -143,157 +180,108 @@ export default function OrderDetail() {
   const emptyStop = { address:'', contact_name:'', contact_phone:'', stop_type:'delivery', cod_amount:'0', special_instructions:'', lat:'', lng:'' };
   const [newStop, setNewStop] = useState({...emptyStop});
 
+  /* ── Packages state ── */
+  const [packages, setPackages] = useState([]);
+  const [pkgSummary, setPkgSummary] = useState({ total: 0, delivered: 0, failed: 0, in_progress: 0 });
+  const [pkgLoading, setPkgLoading] = useState(false);
+  const [showAddPkg, setShowAddPkg] = useState(false);
+  const [pkgSaving, setPkgSaving] = useState(false);
+  const [pkgError, setPkgError] = useState('');
+  const [expandedPkg, setExpandedPkg] = useState(null);
+  const [pkgScanLogs, setPkgScanLogs] = useState({});
+  const emptyPkg = { recipient_name:'', recipient_phone:'', recipient_address:'', recipient_area:'', recipient_emirate:'', recipient_lat:'', recipient_lng:'', zone_id:'', weight_kg:'', cod_amount:'0', description:'', special_instructions:'', _expanded: false };
+  const [newPkgRows, setNewPkgRows] = useState([{...emptyPkg}]);
+  const [zones, setZones] = useState([]);
+  const autoStopsTriggered = useRef(false);
+
+  useEffect(() => { fetchOrder(); fetchDrivers(); fetchStops(); fetchPackages(); fetchZones(); }, [id]);
+
+  // Re-check stops auto-generation when packages load and stops are empty
   useEffect(() => {
-    fetchOrder();
-    fetchDrivers();
-    fetchStops();
-  }, [id]);
+    if (packages.length > 0 && stops.length === 0 && !autoStopsTriggered.current) {
+      fetchStops();
+    }
+  }, [packages]);
 
-  const fetchOrder = async () => {
-    setLoading(true);
-    const res = await api.get(`/orders/${id}`);
-    if (res.success) setOrder(res.data);
-    setLoading(false);
+  const fetchZones = async () => { try { const r = await api.get('/zones'); if (r.success) setZones(r.data || []); } catch {} };
+  const fetchOrder = async () => { setLoading(true); const r = await api.get(`/orders/${id}`); if (r.success) setOrder(r.data); setLoading(false); };
+  const fetchDrivers = async () => { const r = await api.get('/drivers?status=available&limit=100'); if (r.success) setDrivers(r.data || []); };
+
+  const fetchPackages = async () => {
+    setPkgLoading(true);
+    try { const r = await api.get(`/packages/order/${id}`); if (r.success) { setPackages(r.data?.packages || []); setPkgSummary(r.data?.summary || { total:0, delivered:0, failed:0, in_progress:0 }); } } catch {}
+    setPkgLoading(false);
   };
 
-  const fetchDrivers = async () => {
-    const res = await api.get('/drivers?status=available&limit=100');
-    if (res.success) setDrivers(res.data || []);
+  const handleAddPackages = async () => {
+    const valid = newPkgRows.filter(r => r.recipient_name && r.recipient_phone && r.recipient_address).map(({ _expanded, ...rest }) => rest);
+    if (!valid.length) { setPkgError(t('orders.packages.error_required')); return; }
+    setPkgSaving(true); setPkgError('');
+    try { const r = await api.post('/packages', { order_id: Number(id), packages: valid }); if (r.success) { setShowAddPkg(false); setNewPkgRows([{...emptyPkg}]); fetchPackages(); fetchOrder(); } else setPkgError(r.message || 'Failed'); } catch (e) { setPkgError(e.message); }
+    setPkgSaving(false);
   };
+
+  const handlePkgStatus = async (pkgId, status, extra = {}) => { try { const r = await api.patch(`/packages/${pkgId}/status`, { status, ...extra }); if (r.success) { fetchPackages(); fetchOrder(); } } catch {} };
+  const handleDeletePkg = async (pkgId) => { if (!window.confirm('Delete this package?')) return; try { const r = await api.delete(`/packages/${pkgId}`); if (r.success) { fetchPackages(); fetchOrder(); } } catch {} };
+  const fetchPkgScanLogs = async (pkgId) => { try { const r = await api.get(`/packages/${pkgId}`); if (r.success) setPkgScanLogs(prev => ({ ...prev, [pkgId]: r.data?.scan_logs || [] })); } catch {} };
+
+  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+  const openPdf = (url) => {
+    const token = localStorage.getItem('crm_token');
+    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => { if (r.status === 401) { localStorage.removeItem('crm_token'); window.location.href = '/login'; throw new Error('Session expired'); } if (!r.ok) throw new Error('Failed'); return r.blob(); })
+      .then(blob => { const u = URL.createObjectURL(blob); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); })
+      .catch(e => console.error('PDF error:', e));
+  };
+  const printPkgLabel = (pkgId) => openPdf(`${API_BASE_URL}/packages/${pkgId}/label`);
+  const printSingleLabel = () => openPdf(`${API_BASE_URL}/orders/${id}/label`);
+
+  const handleAutoStops = async () => { try { const r = await api.post(`/packages/order/${id}/auto-stops`); if (r.success) fetchStops(true); } catch {} };
 
   /* ── Multi-stop API calls ── */
-  const fetchStops = async () => {
+  const fetchStops = async (skipAutoGen) => {
     setStopsLoading(true);
     try {
-      const res = await api.get(`/multi-stop/orders/${id}/stops`);
-      if (res.success) setStops(res.data?.stops || []);
-    } catch { /* ignore */ }
+      const r = await api.get(`/multi-stop/orders/${id}/stops`);
+      const fetchedStops = r.success ? (r.data?.stops || []) : [];
+      setStops(fetchedStops);
+      // Auto-generate stops from packages if stops are empty and packages exist
+      if (!skipAutoGen && !autoStopsTriggered.current && fetchedStops.length === 0 && packages.length > 0) {
+        autoStopsTriggered.current = true;
+        try {
+          const ar = await api.post(`/packages/order/${id}/auto-stops`);
+          if (ar.success) {
+            const r2 = await api.get(`/multi-stop/orders/${id}/stops`);
+            if (r2.success) setStops(r2.data?.stops || []);
+          }
+        } catch {}
+      }
+    } catch {}
     setStopsLoading(false);
   };
+  const handleAddStop = async () => { if (!newStop.address) return; setStopSaving(true); try { const r = await api.post(`/multi-stop/orders/${id}/stops`, { stops: [{ ...newStop, cod_amount: parseFloat(newStop.cod_amount) || 0, lat: newStop.lat || null, lng: newStop.lng || null }] }); if (r.success) { setNewStop({...emptyStop}); setShowAddForm(false); fetchStops(); } } catch {} setStopSaving(false); };
+  const handleEditStop = async (stopId) => { const s = editingStop; if (!s) return; setStopSaving(true); try { const r = await api.put(`/multi-stop/orders/${id}/stops/${stopId}`, { address:s.address, contact_name:s.contact_name, contact_phone:s.contact_phone, stop_type:s.stop_type, cod_amount:parseFloat(s.cod_amount)||0, special_instructions:s.special_instructions, lat:s.lat||null, lng:s.lng||null }); if (r.success) { setEditingStop(null); fetchStops(); } } catch {} setStopSaving(false); };
+  const handleDeleteStop = async (stopId) => { if (!window.confirm('Delete this stop?')) return; await api.delete(`/multi-stop/orders/${id}/stops/${stopId}`); fetchStops(); };
+  const handleStopStatus = async (stopId, status, extra = {}) => { await api.patch(`/multi-stop/orders/${id}/stops/${stopId}/status`, { status, ...extra }); fetchStops(); };
+  const handleReorderStop = async (stopId, direction) => { await api.patch(`/multi-stop/orders/${id}/stops/${stopId}/reorder`, { direction }); fetchStops(); };
+  const updateStopField = (field, value) => { if (editingStop) setEditingStop(prev => ({ ...prev, [field]: value })); else setNewStop(prev => ({ ...prev, [field]: value })); };
 
-  const handleAddStop = async () => {
-    if (!newStop.address) return;
-    setStopSaving(true);
-    try {
-      const res = await api.post(`/multi-stop/orders/${id}/stops`, {
-        stops: [{
-          ...newStop,
-          cod_amount: parseFloat(newStop.cod_amount) || 0,
-          lat: newStop.lat || null,
-          lng: newStop.lng || null,
-        }]
-      });
-      if (res.success) {
-        setNewStop({...emptyStop});
-        setShowAddForm(false);
-        fetchStops();
-      }
-    } catch { /* ignore */ }
-    setStopSaving(false);
-  };
+  const handleStatusUpdate = async () => { if (!newStatus) return; setSavingStatus(true); const r = await api.patch(`/orders/${id}/status`, { status: newStatus, note: statusNote }); if (r.success) { setNewStatus(''); setStatusNote(''); fetchOrder(); } setSavingStatus(false); };
+  const handleReassign = async () => { if (!reassignDriver) return; setReassigning(true); const r = await api.post('/dispatch/assign', { order_id: Number(id), driver_id: Number(reassignDriver) }); if (r.success) { setShowReassign(false); setReassignDriver(''); fetchOrder(); fetchDrivers(); } setReassigning(false); };
+  const copyToken = () => { navigator.clipboard.writeText(order.tracking_token); setCopied(true); setTimeout(() => setCopied(false), 1500); };
 
-  const handleEditStop = async (stopId) => {
-    const stop = editingStop;
-    if (!stop) return;
-    setStopSaving(true);
-    try {
-      const res = await api.put(`/multi-stop/orders/${id}/stops/${stopId}`, {
-        address: stop.address,
-        contact_name: stop.contact_name,
-        contact_phone: stop.contact_phone,
-        stop_type: stop.stop_type,
-        cod_amount: parseFloat(stop.cod_amount) || 0,
-        special_instructions: stop.special_instructions,
-        lat: stop.lat || null,
-        lng: stop.lng || null,
-      });
-      if (res.success) { setEditingStop(null); fetchStops(); }
-    } catch { /* ignore */ }
-    setStopSaving(false);
-  };
+  const mapMarkers = useMemo(() => {
+    const m = [];
+    if (order?.sender_lat && order?.sender_lng) m.push({ lat: parseFloat(order.sender_lat), lng: parseFloat(order.sender_lng), type: 'pickup', label: t('orderDetail.pickup'), popup: order.sender_address || '' });
+    if (order?.recipient_lat && order?.recipient_lng) m.push({ lat: parseFloat(order.recipient_lat), lng: parseFloat(order.recipient_lng), type: 'delivery', label: t('orderDetail.delivery_label'), popup: order.recipient_address || '' });
+    return m;
+  }, [order, t]);
 
-  const handleDeleteStop = async (stopId) => {
-    if (!window.confirm('Delete this stop?')) return;
-    await api.delete(`/multi-stop/orders/${id}/stops/${stopId}`);
-    fetchStops();
-  };
-
-  const handleStopStatus = async (stopId, status, extra = {}) => {
-    await api.patch(`/multi-stop/orders/${id}/stops/${stopId}/status`, { status, ...extra });
-    fetchStops();
-  };
-
-  const handleReorderStop = async (stopId, direction) => {
-    await api.patch(`/multi-stop/orders/${id}/stops/${stopId}/reorder`, { direction });
-    fetchStops();
-  };
-
-  const updateStopField = (field, value) => {
-    if (editingStop) setEditingStop(prev => ({ ...prev, [field]: value }));
-    else setNewStop(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleStatusUpdate = async () => {
-    if (!newStatus) return;
-    setSavingStatus(true);
-    const res = await api.patch(`/orders/${id}/status`, { status: newStatus, note: statusNote });
-    if (res.success) {
-      setNewStatus('');
-      setStatusNote('');
-      fetchOrder();
-    }
-    setSavingStatus(false);
-  };
-
-  const handleReassign = async () => {
-    if (!reassignDriver) return;
-    setReassigning(true);
-    const res = await api.post('/dispatch/assign', { order_id: Number(id), driver_id: Number(reassignDriver) });
-    if (res.success) {
-      setShowReassign(false);
-      setReassignDriver('');
-      fetchOrder();
-      fetchDrivers();
-    }
-    setReassigning(false);
-  };
-
-  const copyToken = () => {
-    navigator.clipboard.writeText(order.tracking_token);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-
-  /* ── MODULE B: Print Shipping Label ── */
-  const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
-  const printSingleLabel = () => {
-    const token = localStorage.getItem('crm_token');
-    fetch(`${API_BASE_URL}/orders/${id}/label`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => {
-        if (r.status === 401) { localStorage.removeItem('crm_token'); window.location.href = '/login'; throw new Error('Session expired'); }
-        if (!r.ok) throw new Error('Label generation failed');
-        return r.blob();
-      })
-      .then(blob => {
-        const pdfUrl = URL.createObjectURL(blob);
-        window.open(pdfUrl, '_blank');
-        setTimeout(() => URL.revokeObjectURL(pdfUrl), 60000);
-      })
-      .catch(e => console.error('Print label error:', e));
-  };
-
-  /* ── Map markers ── */
-  const mapMarkers = [];
-  if (order?.sender_lat && order?.sender_lng) {
-    mapMarkers.push({ lat: parseFloat(order.sender_lat), lng: parseFloat(order.sender_lng), type: 'pickup', label: t('orderDetail.pickup'), popup: order.sender_address || t('orderDetail.pickup_location') });
-  }
-  if (order?.recipient_lat && order?.recipient_lng) {
-    mapMarkers.push({ lat: parseFloat(order.recipient_lat), lng: parseFloat(order.recipient_lng), type: 'delivery', label: t('orderDetail.delivery_label'), popup: order.recipient_address || t('orderDetail.delivery_location') });
-  }
-
-  /* ── Next possible statuses ── */
   const nextStatuses = NEXT_STATUSES[order?.status] || [];
+  const totalCOD = useMemo(() => packages.reduce((s, p) => s + (parseFloat(p.cod_amount) || 0), 0), [packages]);
+  const totalWeight = useMemo(() => packages.reduce((s, p) => s + (parseFloat(p.weight_kg) || 0), 0), [packages]);
 
+  /* ══ LOADING ══ */
   if (loading) return (
     <div className="page-container">
       <div className="od-loading">
@@ -308,73 +296,62 @@ export default function OrderDetail() {
       <div className="ord-empty">
         <Package width={48} height={48} />
         <h3>{t("orderDetail.order_not_found")}</h3>
-        <button className="module-btn module-btn-primary" onClick={() => navigate('/orders')}>
-          <ArrowLeft width={15} height={15} /> {t('orderDetail.back_to_orders')}
-        </button>
+        <button className="module-btn module-btn-primary" onClick={() => navigate('/orders')}><ArrowLeft width={15} height={15} /> {t('orderDetail.back_to_orders')}</button>
       </div>
     </div>
   );
 
-  const sm = STATUS_META[order.status] || STATUS_META.pending;
-
   return (
-    <div className="page-container">
+    <div className="page-container od-modern">
 
-      {/* ── Header ── */}
-      <div className="od-page-header">
-        <button className="od-back-btn" onClick={() => navigate('/orders')}>
-          <ArrowLeft width={16} height={16} /> {t('orderDetail.orders_back')}
-        </button>
-        <div className="od-header-main">
-          <div className="od-header-left">
-            <h2 className="od-order-number">{order.order_number}</h2>
-            <div className="od-header-meta">
-              <StatusBadge status={order.status} />
-              <span className="od-type-chip">{fmtType(order.order_type)}</span>
-              {order.zone_name && <span className="od-zone-chip">{order.zone_name}</span>}
-            </div>
-          </div>
-          <div className="od-header-actions">
-            <button className="module-btn module-btn-outline" onClick={fetchOrder}>
-              <Refresh width={14} height={14} /> {t('orderDetail.refresh')}
+      {/* ════════════════ HERO HEADER ════════════════ */}
+      <div className="od-hero">
+        <div className="od-hero-top">
+          <button className="od-back-btn" onClick={() => navigate('/orders')}><ArrowLeft width={16} height={16} /> {t('orderDetail.orders_back')}</button>
+          <div className="od-hero-actions">
+            <button className="od-icon-action" onClick={fetchOrder} title={t('orderDetail.refresh')}><Refresh width={16} height={16} /></button>
+            <button className="od-icon-action" onClick={copyToken} title={t('orderDetail.copy_tracking_link')}>
+              <Copy width={16} height={16} />
+              {copied && <span className="od-copied-toast">{t('orderDetail.copied')}</span>}
             </button>
-            <button className="module-btn module-btn-outline" title={t('orderDetail.copy_tracking_link')} onClick={copyToken}>
-              <Copy width={14} height={14} /> {copied ? t('orderDetail.copied') : order.tracking_token}
-            </button>
-            <a
-              href={`/track/${order.tracking_token}`}
-              target="_blank"
-              rel="noreferrer"
-              className="module-btn module-btn-outline"
-              style={{ textDecoration: 'none' }}
-            >
-              <Box3dPoint width={14} height={14} /> {t('orderDetail.track')}
-            </a>
-            <button className="module-btn module-btn-outline" onClick={() => navigate('/dispatch')}
-              style={{ color: '#16a34a', borderColor: '#bbf7d0' }}>
-              <DeliveryTruck width={14} height={14} /> {t('orderDetail.dispatch')}
-            </button>
-            <button className="module-btn module-btn-outline" onClick={() => navigate('/shipment-tracking')}
-              style={{ color: '#2563eb', borderColor: '#bfdbfe' }}>
-              <MapPin width={14} height={14} /> {t('orderDetail.all_tracking')}
-            </button>
-            <button className="module-btn module-btn-outline" onClick={printSingleLabel}
-              style={{ color: '#f97316', borderColor: '#fed7aa' }}
-              title={t('orderDetail.print_shipping_label', 'Print Shipping Label')}>
-              <Printer width={14} height={14} /> {t('orderDetail.print_label', 'Print Label')}
-            </button>
-            <button className="wa-share-btn" onClick={() => {
-              const trackingUrl = window.location.origin;
-              const msg = buildOrderMessage(order, t, trackingUrl);
-              shareViaWhatsApp(order.recipient_phone, msg);
-            }} title={t('whatsapp.share_via_whatsapp', 'Share via WhatsApp')}>
-              <WhatsAppIcon width={15} height={15} color="#fff" /> {t('whatsapp.share', 'Share')}
+            <a href={`/track/${order.tracking_token}`} target="_blank" rel="noreferrer" className="od-icon-action" title={t('orderDetail.track')}><OpenNewWindow width={16} height={16} /></a>
+            <button className="od-icon-action" onClick={printSingleLabel} title={t('orderDetail.print_label', 'Print Label')}><Printer width={16} height={16} /></button>
+            <button className="od-icon-action wa" onClick={() => shareViaWhatsApp(order.recipient_phone, buildOrderMessage(order, t, window.location.origin))} title="WhatsApp">
+              <WhatsAppIcon width={16} height={16} color="#fff" />
             </button>
           </div>
         </div>
+        <div className="od-hero-identity">
+          <div className="od-hero-left">
+            <div className="od-hero-number-row">
+              <h1 className="od-hero-number">{order.order_number}</h1>
+              <StatusBadge status={order.status} size="lg" />
+            </div>
+            <div className="od-hero-meta">
+              <span className="od-meta-chip type">{fmtType(order.order_type)}</span>
+              {order.zone_name && <span className="od-meta-chip zone">{order.zone_name}</span>}
+              {order.awb_number && <span className="od-meta-chip awb">AWB {order.awb_number}</span>}
+              <span className="od-meta-chip token" onClick={copyToken} style={{ cursor:'pointer' }}><Copy width={11} height={11} /> {order.tracking_token}</span>
+            </div>
+          </div>
+          <div className="od-hero-right">
+            <button className="od-hero-btn dispatch" onClick={() => navigate('/dispatch')}><DeliveryTruck width={15} height={15} /> {t('orderDetail.dispatch')}</button>
+            <button className="od-hero-btn track" onClick={() => navigate('/shipment-tracking')}><MapPin width={15} height={15} /> {t('orderDetail.all_tracking')}</button>
+          </div>
+        </div>
+
+        {/* Quick stats */}
+        <div className="od-quick-stats">
+          <QuickStat icon={DollarCircle} label={t('orderDetail.cod_amount')} value={fmtAED(order.cod_amount)} color="#d97706" bg="#fef3c7" />
+          <QuickStat icon={DollarCircle} label={t('orderDetail.delivery_fee')} value={fmtAED(order.delivery_fee)} color="#16a34a" bg="#dcfce7" />
+          <QuickStat icon={Weight} label={t('orderDetail.weight')} value={order.weight_kg ? `${order.weight_kg} kg` : '—'} color="#0369a1" bg="#e0f2fe" />
+          <QuickStat icon={Package} label={t('orderDetail.tab_packages', 'Packages')} value={`${pkgSummary.delivered}/${pkgSummary.total}`} color="#7c3aed" bg="#ede9fe" />
+          <QuickStat icon={Clock} label={t('orderDetail.created')} value={timeSince(order.created_at)} color="#64748b" bg="#f1f5f9" />
+          <QuickStat icon={CreditCard} label={t('orderDetail.payment')} value={t(`orderDetail.payment_labels.${order.payment_method}`, { defaultValue: fmtType(order.payment_method) })} color="#6366f1" bg="#eef2ff" />
+        </div>
       </div>
 
-      {/* ── Status Progress ── */}
+      {/* ════════════════ PROGRESS ════════════════ */}
       <div className="od-progress-card">
         <StatusProgress status={order.status} />
         <div className="od-timestamps">
@@ -385,259 +362,314 @@ export default function OrderDetail() {
         </div>
       </div>
 
-      {/* ── Tabs ── */}
+      {/* ════════════════ TABS ════════════════ */}
       <div className="od-tabs">
-        {['details','timeline','items','stops'].map(tab => (
-          <button key={tab} className={`od-tab ${activeTab === tab ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab)}>
-            {tab === 'stops' ? 'Stops' : t(`orderDetail.tab_${tab}`)}
-            {tab === 'timeline' && order.status_logs?.length > 0 && (
-              <span className="od-tab-badge">{order.status_logs.length}</span>
-            )}
-            {tab === 'items' && order.items?.length > 0 && (
-              <span className="od-tab-badge">{order.items.length}</span>
-            )}
-            {tab === 'stops' && stops.length > 0 && (
-              <span className="od-tab-badge">{stops.length}</span>
-            )}
+        {[
+          { key:'overview', label:t('orderDetail.tab_details'), icon:Eye },
+          { key:'packages', label:t('orderDetail.tab_packages', 'Packages'), icon:Package, badge:pkgSummary.total||null, badgeColor:pkgSummary.delivered>=pkgSummary.total&&pkgSummary.total>0?'#16a34a':pkgSummary.delivered>0?'#d97706':undefined },
+          { key:'timeline', label:t('orderDetail.tab_timeline'), icon:Clock, badge:order.status_logs?.length||null },
+          { key:'items', label:t('orderDetail.tab_items'), icon:Box3dPoint, badge:order.items?.length||null },
+          { key:'stops', label:'Stops', icon:MapPin, badge:stops.length||null },
+        ].map(tab => (
+          <button key={tab.key} className={`od-tab ${activeTab===tab.key?'active':''}`} onClick={() => setActiveTab(tab.key)}>
+            <tab.icon width={14} height={14} />
+            {tab.label}
+            {tab.badge && <span className="od-tab-badge" style={tab.badgeColor?{background:tab.badgeColor}:undefined}>{tab.badge}</span>}
           </button>
         ))}
       </div>
 
       <div className="od-body">
 
-        {/* ════════════════ DETAILS TAB ════════════════ */}
-        {activeTab === 'details' && (
-          <div className="od-grid">
-
-            {/* Recipient */}
-            <div className="od-card">
-              <h4 className="od-card-title"><User width={15} height={15} /> {t('orderDetail.section.recipient')}</h4>
-              <InfoRow icon={User}    label={t('orderDetail.name')}    value={order.recipient_name} />
-              <InfoRow icon={Phone}   label={t('orderDetail.phone')}   value={
-                <span style={{ display:'flex', alignItems:'center', gap:6 }}>
-                  <span style={{ fontFamily:'monospace' }}>{order.recipient_phone}</span>
-                  {order.recipient_phone && (
-                    <button className="wa-share-inline" onClick={() => {
-                      const msg = buildOrderMessage(order, t, window.location.origin);
-                      shareViaWhatsApp(order.recipient_phone, msg);
-                    }} title={t('whatsapp.share_via_whatsapp')}>
-                      <WhatsAppIcon width={18} height={18} color="#fff" />
-                    </button>
-                  )}
-                </span>
-              } />
-              <InfoRow icon={MapPin}  label={t('orderDetail.address')} value={order.recipient_address} />
-              {order.recipient_area && <InfoRow icon={MapPin} label={t('orderDetail.area')} value={order.recipient_area} />}
-              <InfoRow icon={MapPin}  label={t('orderDetail.emirate')} value={order.recipient_emirate} />
-            </div>
-
-            {/* Order Info */}
-            <div className="od-card">
-              <h4 className="od-card-title"><Package width={15} height={15} /> {t('orderDetail.section.order_info')}</h4>
-              <InfoRow icon={Hashtag}      label={t('orderDetail.order_num')}    value={order.order_number} mono />
-              {order.awb_number && <InfoRow icon={Hashtag} label={t('orderDetail.awb_number', 'AWB Number')} value={order.awb_number} mono />}
-              <InfoRow icon={Box3dPoint}   label={t('orderDetail.type')}       value={fmtType(order.order_type)} />
-              <InfoRow icon={CreditCard}   label={t('orderDetail.payment')}    value={t(`orderDetail.payment_labels.${order.payment_method}`, { defaultValue: order.payment_method })} />
-              <InfoRow icon={DollarCircle} label={t('orderDetail.cod_amount')} value={fmtAED(order.cod_amount)} />
-              <InfoRow icon={DollarCircle} label={t('orderDetail.delivery_fee')} value={fmtAED(order.delivery_fee)} />
-              {parseFloat(order.discount) > 0 && <InfoRow icon={DollarCircle} label={t('orderDetail.discount')} value={`- ${fmtAED(order.discount)}`} />}
-              <InfoRow icon={Weight}       label={t('orderDetail.weight')}     value={order.weight_kg ? `${order.weight_kg} kg` : '—'} />
-              {order.client_name && <InfoRow icon={User} label={t('orderDetail.client')} value={order.client_name} />}
-            </div>
-
-            {/* Financial Breakdown (#60 #61 #62) */}
-            {(parseFloat(order.commission_amount) > 0 || parseFloat(order.vat_amount) > 0 || parseFloat(order.net_payable) > 0) && (
-              <div className="od-card" style={{background:'linear-gradient(135deg,#f0fdf4 0%,#ecfdf5 100%)',border:'1px solid #bbf7d0'}}>
-                <h4 className="od-card-title" style={{color:'#16a34a'}}><DollarCircle width={15} height={15} /> {t('orderDetail.section.financial')}</h4>
-                <div style={{display:'flex',flexDirection:'column',gap:6}}>
-                  <div style={{display:'flex',justifyContent:'space-between',fontSize:13,color:'#334155'}}>
-                    <span>{t('orderDetail.fin.subtotal')}</span>
-                    <span style={{fontWeight:600}}>{fmtAED(order.delivery_fee)}</span>
-                  </div>
-                  {parseFloat(order.discount) > 0 && (
-                    <div style={{display:'flex',justifyContent:'space-between',fontSize:13,color:'#dc2626'}}>
-                      <span>{t('orderDetail.fin.discount')}</span>
-                      <span>- {fmtAED(order.discount)}</span>
-                    </div>
-                  )}
-                  {parseFloat(order.commission_amount) > 0 && (
-                    <div style={{display:'flex',justifyContent:'space-between',fontSize:13,color:'#d97706'}}>
-                      <span>{t('orderDetail.fin.commission')} ({order.commission_rate}%)</span>
-                      <span>- {fmtAED(order.commission_amount)}</span>
-                    </div>
-                  )}
-                  {parseFloat(order.vat_amount) > 0 && (
-                    <div style={{display:'flex',justifyContent:'space-between',fontSize:13,color:'#6366f1'}}>
-                      <span>{t('orderDetail.fin.vat')} ({order.vat_rate}%)</span>
-                      <span>{fmtAED(order.vat_amount)}</span>
-                    </div>
-                  )}
-                  {parseFloat(order.platform_fee) > 0 && (
-                    <div style={{display:'flex',justifyContent:'space-between',fontSize:13,color:'#64748b'}}>
-                      <span>{t('orderDetail.fin.platform_fee')}</span>
-                      <span>- {fmtAED(order.platform_fee)}</span>
-                    </div>
-                  )}
-                  <div style={{borderTop:'1.5px solid #16a34a',paddingTop:8,marginTop:4,display:'flex',justifyContent:'space-between',fontSize:14,fontWeight:700,color:'#16a34a'}}>
-                    <span>{t('orderDetail.fin.net_payable')}</span>
-                    <span>{fmtAED(order.net_payable)}</span>
-                  </div>
-                  <div style={{display:'flex',justifyContent:'space-between',fontSize:14,fontWeight:700,color:'#1e293b',paddingTop:2}}>
-                    <span>{t('orderDetail.fin.total')}</span>
-                    <span>{fmtAED(order.total_amount)}</span>
-                  </div>
+        {/* ════════════════ OVERVIEW ════════════════ */}
+        {activeTab === 'overview' && (
+          <>
+            {/* Sender + Recipient */}
+            <div className="od-overview-grid">
+              <div className="od-card od-card-sender">
+                <div className="od-card-header"><div className="od-card-icon sender"><MapPin width={16} height={16} /></div><h4>{t('orderDetail.section.sender', 'Sender / Pickup')}</h4></div>
+                <div className="od-card-body">
+                  <InfoRow icon={User} label={t('orderDetail.name')} value={order.sender_name} />
+                  <InfoRow icon={Phone} label={t('orderDetail.phone')} value={<span className="od-phone-row"><span className="mono">{order.sender_phone}</span>{order.sender_phone && <button className="wa-share-inline sm" onClick={() => shareViaWhatsApp(order.sender_phone, buildOrderMessage(order, t, window.location.origin))}><WhatsAppIcon width={14} height={14} color="#fff" /></button>}</span>} />
+                  <InfoRow icon={MapPin} label={t('orderDetail.address')} value={order.sender_address} />
                 </div>
               </div>
-            )}
-
-            {/* Driver */}
-            <div className="od-card">
-              <div className="od-card-title-row">
-                <h4 className="od-card-title"><DeliveryTruck width={15} height={15} /> {t('orderDetail.section.driver')}</h4>
-                {['pending','confirmed','assigned'].includes(order.status) && (
-                  <button className="od-action-btn" onClick={() => setShowReassign(v => !v)}>
-                    <EditPencil width={13} height={13} /> {order.driver_id ? t('orderDetail.reassign') : t('orderDetail.assign_driver')}
-                  </button>
-                )}
-              </div>
-              {order.driver_name ? (
-                <>
-                  <InfoRow icon={User}         label={t('orderDetail.name')}    value={order.driver_name} />
-                  <InfoRow icon={Phone}         label={t('orderDetail.phone')}   value={
-                    <span style={{ display:'flex', alignItems:'center', gap:6 }}>
-                      <span style={{ fontFamily:'monospace' }}>{order.driver_phone}</span>
-                      {order.driver_phone && (
-                        <button className="wa-share-inline" onClick={() => {
-                          const msg = buildOrderMessage(order, t, window.location.origin);
-                          shareViaWhatsApp(order.driver_phone, msg);
-                        }} title={t('whatsapp.share_via_whatsapp')}>
-                          <WhatsAppIcon width={18} height={18} color="#fff" />
-                        </button>
-                      )}
-                    </span>
-                  } />
-                  <InfoRow icon={DeliveryTruck} label={t('orderDetail.vehicle')} value={fmtType(order.vehicle_type)} />
-                  {order.vehicle_plate && <InfoRow icon={Hashtag} label={t('orderDetail.plate')} value={order.vehicle_plate} mono />}
-                </>
-              ) : (
-                <p className="od-no-driver">{t("orderDetail.no_driver")}</p>
-              )}
-              {showReassign && (
-                <div className="od-reassign-row">
-                  <select className="od-select" value={reassignDriver}
-                    onChange={e => setReassignDriver(e.target.value)}>
-                    <option value="">{t('orderDetail.select_driver')}</option>
-                    {drivers.map(d => (
-                      <option key={d.id} value={d.id}>
-                        {d.full_name} ({fmtType(d.vehicle_type)})
-                      </option>
-                    ))}
-                  </select>
-                  <button className="module-btn module-btn-primary" onClick={handleReassign} disabled={!reassignDriver || reassigning}>
-                    {reassigning ? t('orderDetail.assigning') : t('orderDetail.confirm')}
-                  </button>
-                  <button className="module-btn module-btn-outline" onClick={() => setShowReassign(false)}>{t("common.cancel")}</button>
+              <div className="od-card od-card-recipient">
+                <div className="od-card-header"><div className="od-card-icon recipient"><User width={16} height={16} /></div><h4>{t('orderDetail.section.recipient')}</h4></div>
+                <div className="od-card-body">
+                  <InfoRow icon={User} label={t('orderDetail.name')} value={order.recipient_name} />
+                  <InfoRow icon={Phone} label={t('orderDetail.phone')} value={<span className="od-phone-row"><span className="mono">{order.recipient_phone}</span>{order.recipient_phone && <button className="wa-share-inline sm" onClick={() => shareViaWhatsApp(order.recipient_phone, buildOrderMessage(order, t, window.location.origin))}><WhatsAppIcon width={14} height={14} color="#fff" /></button>}</span>} />
+                  <InfoRow icon={MapPin} label={t('orderDetail.address')} value={order.recipient_address} />
+                  {order.recipient_area && <InfoRow icon={MapPin} label={t('orderDetail.area')} value={order.recipient_area} />}
+                  <InfoRow icon={Globe} label={t('orderDetail.emirate')} value={order.recipient_emirate} />
                 </div>
-              )}
+              </div>
             </div>
 
-            {/* Notes */}
-            {(order.notes || order.description || order.special_instructions) && (
+            {/* Order Info + Financial + Driver */}
+            <div className="od-overview-grid three-col">
               <div className="od-card">
-                <h4 className="od-card-title"><Notes width={15} height={15} /> {t('orderDetail.section.notes')}</h4>
-                {order.notes && <p className="od-note-text">{order.notes}</p>}
-                {order.description && <p className="od-note-text">{order.description}</p>}
-                {order.special_instructions && (
-                  <p className="od-note-text od-note-warn">
-                    <WarningTriangle width={13} height={13} /> {order.special_instructions}
-                  </p>
-                )}
+                <div className="od-card-header"><div className="od-card-icon info"><Package width={16} height={16} /></div><h4>{t('orderDetail.section.order_info')}</h4></div>
+                <div className="od-card-body">
+                  <InfoRow icon={Hashtag} label={t('orderDetail.order_num')} value={order.order_number} mono />
+                  {order.awb_number && <InfoRow icon={Hashtag} label="AWB" value={order.awb_number} mono />}
+                  <InfoRow icon={Box3dPoint} label={t('orderDetail.type')} value={fmtType(order.order_type)} />
+                  <InfoRow icon={CreditCard} label={t('orderDetail.payment')} value={t(`orderDetail.payment_labels.${order.payment_method}`, { defaultValue: order.payment_method })} />
+                  <InfoRow icon={Weight} label={t('orderDetail.weight')} value={order.weight_kg ? `${order.weight_kg} kg` : '—'} />
+                  {order.client_name && <InfoRow icon={User} label={t('orderDetail.client')} value={order.client_name} />}
+                </div>
+              </div>
+
+              <div className="od-card od-card-financial">
+                <div className="od-card-header"><div className="od-card-icon financial"><DollarCircle width={16} height={16} /></div><h4>{t('orderDetail.section.financial')}</h4></div>
+                <div className="od-card-body">
+                  <div className="od-fin-rows">
+                    <div className="od-fin-row"><span>{t('orderDetail.fin.subtotal')}</span><span className="od-fin-amount">{fmtAED(order.delivery_fee)}</span></div>
+                    <div className="od-fin-row"><span>{t('orderDetail.cod_amount')}</span><span className="od-fin-amount cod">{fmtAED(order.cod_amount)}</span></div>
+                    {parseFloat(order.discount) > 0 && <div className="od-fin-row discount"><span>{t('orderDetail.fin.discount')}</span><span>- {fmtAED(order.discount)}</span></div>}
+                    {parseFloat(order.commission_amount) > 0 && <div className="od-fin-row commission"><span>{t('orderDetail.fin.commission')} ({order.commission_rate}%)</span><span>- {fmtAED(order.commission_amount)}</span></div>}
+                    {parseFloat(order.vat_amount) > 0 && <div className="od-fin-row vat"><span>{t('orderDetail.fin.vat')} ({order.vat_rate}%)</span><span>{fmtAED(order.vat_amount)}</span></div>}
+                    {parseFloat(order.platform_fee) > 0 && <div className="od-fin-row platform"><span>{t('orderDetail.fin.platform_fee')}</span><span>- {fmtAED(order.platform_fee)}</span></div>}
+                    <div className="od-fin-divider" />
+                    {parseFloat(order.net_payable) > 0 && <div className="od-fin-row total net"><span>{t('orderDetail.fin.net_payable')}</span><span>{fmtAED(order.net_payable)}</span></div>}
+                    <div className="od-fin-row total"><span>{t('orderDetail.fin.total')}</span><span>{fmtAED(order.total_amount)}</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="od-card">
+                <div className="od-card-header">
+                  <div className="od-card-icon driver"><DeliveryTruck width={16} height={16} /></div>
+                  <h4>{t('orderDetail.section.driver')}</h4>
+                  {['pending','confirmed','assigned'].includes(order.status) && (
+                    <button className="od-card-action" onClick={() => setShowReassign(v => !v)}><EditPencil width={12} height={12} /> {order.driver_id ? t('orderDetail.reassign') : t('orderDetail.assign_driver')}</button>
+                  )}
+                </div>
+                <div className="od-card-body">
+                  {order.driver_name ? (
+                    <>
+                      <div className="od-driver-hero">
+                        <div className="od-driver-avatar">{order.driver_name.charAt(0).toUpperCase()}</div>
+                        <div><div className="od-driver-name">{order.driver_name}</div><div className="od-driver-vehicle">{fmtType(order.vehicle_type)} {order.vehicle_plate && `\u2022 ${order.vehicle_plate}`}</div></div>
+                      </div>
+                      <InfoRow icon={Phone} label={t('orderDetail.phone')} value={<span className="od-phone-row"><span className="mono">{order.driver_phone}</span>{order.driver_phone && <button className="wa-share-inline sm" onClick={() => shareViaWhatsApp(order.driver_phone, buildOrderMessage(order, t, window.location.origin))}><WhatsAppIcon width={14} height={14} color="#fff" /></button>}</span>} />
+                    </>
+                  ) : (
+                    <div className="od-no-driver-box"><DeliveryTruck width={24} height={24} /><span>{t("orderDetail.no_driver")}</span></div>
+                  )}
+                  {showReassign && (
+                    <div className="od-reassign-row">
+                      <select className="od-select" value={reassignDriver} onChange={e => setReassignDriver(e.target.value)}>
+                        <option value="">{t('orderDetail.select_driver')}</option>
+                        {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name} ({fmtType(d.vehicle_type)})</option>)}
+                      </select>
+                      <button className="module-btn module-btn-primary sm" onClick={handleReassign} disabled={!reassignDriver || reassigning}>{reassigning ? t('orderDetail.assigning') : t('orderDetail.confirm')}</button>
+                      <button className="module-btn module-btn-outline sm" onClick={() => setShowReassign(false)}>{t("common.cancel")}</button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Notes + Status Update */}
+            <div className="od-overview-grid">
+              {(order.notes || order.description || order.special_instructions) && (
+                <div className="od-card">
+                  <div className="od-card-header"><div className="od-card-icon notes"><Notes width={16} height={16} /></div><h4>{t('orderDetail.section.notes')}</h4></div>
+                  <div className="od-card-body">
+                    {order.notes && <p className="od-note-text">{order.notes}</p>}
+                    {order.description && <p className="od-note-text">{order.description}</p>}
+                    {order.special_instructions && <div className="od-note-warn"><WarningTriangle width={14} height={14} /> {order.special_instructions}</div>}
+                  </div>
+                </div>
+              )}
+              {nextStatuses.length > 0 && (
+                <div className="od-card od-card-status">
+                  <div className="od-card-header"><div className="od-card-icon status"><ArrowRight width={16} height={16} /></div><h4>{t('orderDetail.update_status')}</h4></div>
+                  <div className="od-card-body">
+                    <div className="od-status-actions">
+                      {nextStatuses.map(s => { const m = STATUS_META[s]; const Icon = m.icon; return (
+                        <button key={s} className={`od-status-btn ${newStatus===s?'selected':''}`} style={{'--s-color':m.color,'--s-bg':m.bg}} onClick={() => setNewStatus(ns => ns===s?'':s)}><Icon width={14} height={14} /> {t(`orderDetail.status.${s}`)}</button>
+                      ); })}
+                    </div>
+                    {newStatus && (
+                      <div className="od-status-confirm">
+                        <input type="text" className="od-note-input" placeholder={t("orderDetail.add_note")} value={statusNote} onChange={e => setStatusNote(e.target.value)} />
+                        <button className="module-btn module-btn-primary" onClick={handleStatusUpdate} disabled={savingStatus}>{savingStatus ? t('orderDetail.saving') : t('orderDetail.mark_as', { status: t(`orderDetail.status.${newStatus}`) })}</button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Map */}
+            {mapMarkers.length > 0 && (
+              <div className="od-card od-card-map">
+                <div className="od-card-header"><div className="od-card-icon map"><MapPin width={16} height={16} /></div><h4>{t('orderDetail.section.location')}</h4></div>
+                <div className="od-map-body">
+                  <MapView markers={mapMarkers} height={280} zoom={12} center={mapMarkers[mapMarkers.length-1] ? [mapMarkers[mapMarkers.length-1].lat, mapMarkers[mapMarkers.length-1].lng] : undefined} />
+                </div>
               </div>
             )}
+          </>
+        )}
 
-            {/* Status Update */}
-            {nextStatuses.length > 0 && (
-              <div className="od-card od-status-card">
-                <h4 className="od-card-title"><ArrowRight width={15} height={15} /> {t('orderDetail.update_status')}</h4>
-                <div className="od-status-actions">
-                  {nextStatuses.map(s => {
-                    const m = STATUS_META[s];
-                    const Icon = m.icon;
-                    return (
-                      <button key={s}
-                        className={`od-status-btn ${newStatus === s ? 'selected' : ''}`}
-                        style={{ '--s-color': m.color, '--s-bg': m.bg }}
-                        onClick={() => setNewStatus(ns => ns === s ? '' : s)}>
-                        <Icon width={14} height={14} /> {t(`orderDetail.status.${s}`)}
-                      </button>
-                    );
-                  })}
-                </div>
-                {newStatus && (
-                  <div className="od-status-confirm">
-                    <input
-                      type="text"
-                      className="od-note-input"
-                      placeholder={t("orderDetail.add_note")}
-                      value={statusNote}
-                      onChange={e => setStatusNote(e.target.value)}
-                    />
-                    <button className="module-btn module-btn-primary" onClick={handleStatusUpdate} disabled={savingStatus}>
-                      {savingStatus ? t('orderDetail.saving') : t('orderDetail.mark_as', { status: t(`orderDetail.status.${newStatus}`) })}
-                    </button>
+        {/* ════════════════ PACKAGES ════════════════ */}
+        {activeTab === 'packages' && (
+          <div className="od-packages-section">
+            <div className="od-pkg-header">
+              <div className="od-pkg-header-left">
+                <h3><Package width={18} height={18} /> {t('orders.packages.add_packages', 'Packages')}</h3>
+                {pkgSummary.total > 0 && (
+                  <div className="od-pkg-stats-row">
+                    <span className="od-pkg-stat delivered">{pkgSummary.delivered} delivered</span>
+                    {pkgSummary.failed > 0 && <span className="od-pkg-stat failed">{pkgSummary.failed} failed</span>}
+                    <span className="od-pkg-stat total">{pkgSummary.total} total</span>
+                    {totalCOD > 0 && <span className="od-pkg-stat cod">COD {fmtAED(totalCOD)}</span>}
+                    {totalWeight > 0 && <span className="od-pkg-stat weight">{totalWeight.toFixed(1)} kg</span>}
                   </div>
                 )}
               </div>
-            )}
+              <div className="od-pkg-header-actions">
+                {packages.length > 0 && <button className="module-btn module-btn-outline sm" onClick={handleAutoStops}><MapPin width={13} height={13} /> {t('orders.packages.auto_stops')}</button>}
+                <button className="module-btn module-btn-primary sm" onClick={() => setShowAddPkg(true)}><Plus width={13} height={13} /> {t('orders.packages.add_packages')}</button>
+              </div>
+            </div>
 
-            {/* Mini Map */}
-            {mapMarkers.length > 0 && (
-              <div className="od-card od-map-card">
-                <h4 className="od-card-title"><MapPin width={15} height={15} /> {t('orderDetail.section.location')}</h4>
-                <MapView
-                  markers={mapMarkers}
-                  height={260}
-                  zoom={12}
-                  center={mapMarkers[mapMarkers.length - 1] ? [mapMarkers[mapMarkers.length-1].lat, mapMarkers[mapMarkers.length-1].lng] : undefined}
-                />
+            {pkgSummary.total > 0 && (
+              <div className="od-pkg-progress">
+                <div className="od-pkg-progress-bar">
+                  <div className="od-pkg-progress-fill delivered" style={{ width: `${(pkgSummary.delivered/pkgSummary.total)*100}%` }} />
+                  <div className="od-pkg-progress-fill failed" style={{ width: `${(pkgSummary.failed/pkgSummary.total)*100}%` }} />
+                </div>
+                <span className="od-pkg-progress-text">{pkgSummary.delivered+pkgSummary.failed}/{pkgSummary.total} completed</span>
               </div>
             )}
 
+            {/* Add packages form */}
+            {showAddPkg && (
+              <div className="od-pkg-add-form">
+                <div className="od-pkg-add-header"><h5><Package width={15} height={15} /> {t('orders.packages.new_packages')}</h5><span className="od-pkg-add-count">{newPkgRows.filter(r => r.recipient_name).length} packages</span></div>
+                {pkgError && <div className="od-pkg-error"><WarningTriangle width={14} height={14} /> {pkgError}</div>}
+                <div className="od-pkg-hint"><Package width={13} height={13} /> {t('orders.packages.section_hint')}</div>
+                {newPkgRows.map((row, idx) => {
+                  const isExpanded = row._expanded;
+                  const updateRow = (field, value) => { const r = [...newPkgRows]; r[idx] = { ...r[idx], [field]: value }; setNewPkgRows(r); };
+                  const handleZoneChange = (zoneId) => { const r = [...newPkgRows]; r[idx] = { ...r[idx], zone_id: zoneId }; const z = zones.find(z => String(z.id) === String(zoneId)); if(z){r[idx].recipient_area=z.name||'';r[idx].recipient_emirate=z.emirate||'';r[idx].recipient_lat=z.center_lat||'';r[idx].recipient_lng=z.center_lng||'';} setNewPkgRows(r); };
+                  return (
+                    <div key={idx} className="od-pkg-form-card">
+                      <div className="od-pkg-form-card-header">
+                        <div className="od-pkg-form-num">{idx+1}</div>
+                        <span className="od-pkg-form-title">{t('orders.packages.package_num', { num: idx+1 })}</span>
+                        {row.recipient_name && <span className="od-pkg-form-preview">— {row.recipient_name}</span>}
+                        <div className="od-pkg-form-controls">
+                          <button className="od-pkg-form-toggle" onClick={() => updateRow('_expanded', !isExpanded)}>{isExpanded ? t('orders.packages.collapse_details') : t('orders.packages.expand_details')}</button>
+                          <button className="od-pkg-form-delete" onClick={() => { const r = newPkgRows.filter((_,i)=>i!==idx); setNewPkgRows(r.length?r:[{...emptyPkg}]); }}><Trash width={13} height={13} /></button>
+                        </div>
+                      </div>
+                      <div className="od-pkg-form-grid">
+                        <div className="od-field"><label>{t('orders.packages.name')} *</label><input value={row.recipient_name} placeholder={t('orders.packages.name')} onChange={e => updateRow('recipient_name', e.target.value)} /></div>
+                        <div className="od-field"><label>{t('orders.packages.phone')} *</label><input value={row.recipient_phone} placeholder="+971..." onChange={e => updateRow('recipient_phone', e.target.value)} /></div>
+                        <div className="od-field"><label>{t('orders.packages.zone')}</label><select value={row.zone_id||''} onChange={e => handleZoneChange(e.target.value)}><option value="">{t('orders.packages.select_zone')}</option>{zones.filter(z => z.is_active).map(z => <option key={z.id} value={z.id}>{z.name} — {z.emirate}</option>)}</select></div>
+                      </div>
+                      <div className="od-pkg-form-grid wide">
+                        <div className="od-field span-2"><label>{t('orders.packages.address')} *</label><input value={row.recipient_address} placeholder={t('orders.packages.address')} onChange={e => updateRow('recipient_address', e.target.value)} /></div>
+                        <div className="od-field"><label>{t('orders.packages.area')}</label><input value={row.recipient_area||''} placeholder={t('orders.packages.area')} onChange={e => updateRow('recipient_area', e.target.value)} /></div>
+                        <div className="od-field"><label>{t('orders.packages.emirate')}</label><select value={row.recipient_emirate||''} onChange={e => updateRow('recipient_emirate', e.target.value)}><option value="">—</option>{EMIRATES.map(em => <option key={em} value={em}>{em}</option>)}</select></div>
+                      </div>
+                      <div className="od-pkg-form-grid"><div className="od-field"><label>{t('orders.packages.weight')}</label><input type="number" step="0.1" value={row.weight_kg} placeholder="0.0" onChange={e => updateRow('weight_kg', e.target.value)} /></div><div className="od-field"><label>{t('orders.packages.cod')}</label><input type="number" step="0.01" value={row.cod_amount} placeholder="0.00" onChange={e => updateRow('cod_amount', e.target.value)} /></div></div>
+                      {(row.recipient_lat && row.recipient_lng) && <div className="od-pkg-location-badge"><MapPin width={12} height={12} /> {parseFloat(row.recipient_lat).toFixed(5)}, {parseFloat(row.recipient_lng).toFixed(5)}{row.zone_id && <span className="od-pkg-auto-tag">{t('orders.packages.location_auto')}</span>}</div>}
+                      {isExpanded && (
+                        <div className="od-pkg-form-expanded">
+                          <LocationPicker lat={row.recipient_lat||''} lng={row.recipient_lng||''} address={row.recipient_address||''} height={200} markerType="delivery" onChange={({ lat, lng, address }) => { updateRow('recipient_lat', lat); updateRow('recipient_lng', lng); if(address)updateRow('recipient_address', address); }} />
+                          <div className="od-pkg-form-grid"><div className="od-field"><label>{t('orders.packages.description')}</label><textarea rows={2} value={row.description||''} onChange={e => updateRow('description', e.target.value)} /></div><div className="od-field"><label>{t('orders.packages.special_instructions')}</label><textarea rows={2} value={row.special_instructions||''} onChange={e => updateRow('special_instructions', e.target.value)} /></div></div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                <div className="od-pkg-form-actions">
+                  <button className="od-pkg-add-row-btn" onClick={() => setNewPkgRows(prev => [...prev, {...emptyPkg}])}><Plus width={14} height={14} /> {t('orders.packages.add_row')}</button>
+                  <button className="module-btn module-btn-outline sm" onClick={() => { setShowAddPkg(false); setPkgError(''); setNewPkgRows([{...emptyPkg}]); }}>{t('orders.form.cancel', 'Cancel')}</button>
+                  <button className="module-btn module-btn-primary sm" onClick={handleAddPackages} disabled={pkgSaving}>{pkgSaving ? t('orders.packages.creating') : t('orders.packages.create_btn', { count: newPkgRows.filter(r => r.recipient_name).length })}</button>
+                </div>
+              </div>
+            )}
+
+            {/* Package list */}
+            <div className="od-pkg-list">
+              {pkgLoading ? (
+                <div className="od-loading"><div className="skeleton-pulse" style={{ height:90, borderRadius:12 }} /><div className="skeleton-pulse" style={{ height:90, borderRadius:12, marginTop:8 }} /></div>
+              ) : packages.length === 0 ? (
+                <div className="od-pkg-empty"><Package width={40} height={40} /><div className="od-pkg-empty-title">{t('orders.packages.no_packages')}</div><div className="od-pkg-empty-hint">{t('orders.packages.no_packages_hint')}</div></div>
+              ) : packages.map(pkg => {
+                const ps = PKG_STATUS[pkg.status] || PKG_STATUS.created;
+                const isOpen = expandedPkg === pkg.id;
+                const nextSteps = PKG_NEXT[pkg.status] || [];
+                return (
+                  <div key={pkg.id} className={`od-pkg-card ${isOpen ? 'expanded' : ''}`}>
+                    <div className="od-pkg-card-main" onClick={() => { setExpandedPkg(isOpen ? null : pkg.id); if (!isOpen && !pkgScanLogs[pkg.id]) fetchPkgScanLogs(pkg.id); }}>
+                      <div className="od-pkg-seq">{pkg.sequence_number || '#'}</div>
+                      <div className="od-pkg-card-info">
+                        <div className="od-pkg-card-top"><span className="od-pkg-name">{pkg.recipient_name}</span><span className="od-pkg-barcode">{pkg.barcode}</span></div>
+                        <div className="od-pkg-card-addr">{pkg.recipient_address?.length > 70 ? pkg.recipient_address.slice(0,70)+'...' : pkg.recipient_address}</div>
+                      </div>
+                      <div className="od-pkg-card-badges">
+                        {parseFloat(pkg.cod_amount) > 0 && <span className="od-pkg-badge cod">COD {fmtAED(pkg.cod_amount)}</span>}
+                        {pkg.weight_kg > 0 && <span className="od-pkg-badge weight">{pkg.weight_kg} kg</span>}
+                        <span className="od-pkg-badge status" style={{ background:ps.bg, color:ps.color }}>{ps.label}</span>
+                      </div>
+                    </div>
+                    {isOpen && (
+                      <div className="od-pkg-card-expanded">
+                        <div className="od-pkg-detail-grid">
+                          <div className="od-pkg-detail"><span className="od-pkg-detail-label">{t('orders.packages.phone')}</span><div className="mono">{pkg.recipient_phone || '—'}</div></div>
+                          <div className="od-pkg-detail"><span className="od-pkg-detail-label">{t('orders.packages.area')}</span><div>{pkg.recipient_area || pkg.recipient_city || '—'}</div></div>
+                          <div className="od-pkg-detail"><span className="od-pkg-detail-label">{t('orders.packages.emirate')}</span><div>{pkg.recipient_emirate || '—'}</div></div>
+                          <div className="od-pkg-detail"><span className="od-pkg-detail-label">{t('orders.packages.description')}</span><div>{pkg.description || '—'}</div></div>
+                          <div className="od-pkg-detail"><span className="od-pkg-detail-label">{t('orders.packages.special_instructions')}</span><div>{pkg.special_instructions || '—'}</div></div>
+                          <div className="od-pkg-detail"><span className="od-pkg-detail-label">Tracking #</span><div className="mono">{pkg.tracking_number || '—'}</div></div>
+                          {(pkg.recipient_lat||pkg.recipient_lng) && <div className="od-pkg-detail"><span className="od-pkg-detail-label">Coordinates</span><div className="mono" style={{fontSize:12}}>{pkg.recipient_lat}, {pkg.recipient_lng}</div></div>}
+                          <div className="od-pkg-detail"><span className="od-pkg-detail-label">Created</span><div>{fmtDatetime(pkg.created_at)}</div></div>
+                          {pkg.delivered_at && <div className="od-pkg-detail"><span className="od-pkg-detail-label">Delivered</span><div style={{color:'#16a34a',fontWeight:600}}>{fmtDatetime(pkg.delivered_at)}</div></div>}
+                          {pkg.failed_reason && <div className="od-pkg-detail"><span className="od-pkg-detail-label">Failure</span><div style={{color:'#dc2626',fontWeight:600}}>{pkg.failed_reason}</div></div>}
+                        </div>
+                        <div className="od-pkg-actions">
+                          {nextSteps.map(ns => { const nsMeta = PKG_STATUS[ns]||PKG_STATUS.created; return (
+                            <button key={ns} className="od-pkg-action-btn" style={{'--pa-bg':nsMeta.bg,'--pa-color':nsMeta.color}} onClick={() => { if(ns==='failed'){const reason=window.prompt('Failure reason:');if(reason)handlePkgStatus(pkg.id,ns,{failure_reason:reason});}else handlePkgStatus(pkg.id,ns); }}><ArrowRight width={11} height={11} /> {nsMeta.label}</button>
+                          ); })}
+                          <button className="od-pkg-action-btn label" onClick={() => printPkgLabel(pkg.id)}><Printer width={11} height={11} /> Label</button>
+                          {['created','warehouse_in'].includes(pkg.status) && <button className="od-pkg-action-btn delete" onClick={() => handleDeletePkg(pkg.id)}><Trash width={11} height={11} /> Delete</button>}
+                        </div>
+                        {pkgScanLogs[pkg.id]?.length > 0 && (
+                          <div className="od-pkg-scan-history"><h5><ScanBarcode width={13} height={13} /> Scan History</h5><div className="od-pkg-scan-list">{pkgScanLogs[pkg.id].map((log,i) => (<div key={i} className="od-pkg-scan-item"><span className="od-pkg-scan-time">{fmtDatetime(log.scanned_at||log.created_at)}</span><span className="od-pkg-scan-type">{(log.scan_type||log.event_type||'').replace(/_/g,' ')}</span>{log.location && <span className="od-pkg-scan-loc">@ {log.location}</span>}</div>))}</div></div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
-        {/* ════════════════ TIMELINE TAB ════════════════ */}
+        {/* ════════════════ TIMELINE ════════════════ */}
         {activeTab === 'timeline' && (
           <div className="od-timeline-wrap">
-            {!order.status_logs?.length ? (
-              <p className="od-empty-tab">{t("orderDetail.no_history")}</p>
-            ) : (
+            {!order.status_logs?.length ? <p className="od-empty-tab">{t("orderDetail.no_history")}</p> : (
               <div className="od-timeline">
                 {order.status_logs.map((log, i) => {
-                  const m = STATUS_META[log.status] || STATUS_META.pending;
-                  const Icon = m.icon;
-                  const isLast = i === order.status_logs.length - 1;
+                  const m = STATUS_META[log.status]||STATUS_META.pending; const Icon = m.icon; const isLast = i===order.status_logs.length-1;
                   return (
-                    <div key={log.id} className={`od-tl-item ${isLast ? 'latest' : ''}`}>
-                      <div className="od-tl-dot" style={{ background: m.color }}>
-                        <Icon width={11} height={11} color="#fff" />
-                      </div>
+                    <div key={log.id} className={`od-tl-item ${isLast?'latest':''}`}>
+                      <div className="od-tl-dot" style={{background:m.color}}><Icon width={11} height={11} color="#fff" /></div>
                       {!isLast && <div className="od-tl-line" />}
                       <div className="od-tl-content">
-                        <div className="od-tl-header">
-                          <span className="od-tl-status" style={{ color: m.color }}>{t(`orderDetail.status.${log.status}`)}</span>
-                          <span className="od-tl-time">{fmtDatetime(log.created_at)}</span>
-                        </div>
+                        <div className="od-tl-header"><span className="od-tl-status" style={{color:m.color}}>{t(`orderDetail.status.${log.status}`)}</span><span className="od-tl-time">{fmtDatetime(log.created_at)}</span></div>
                         {log.note && <p className="od-tl-note">{log.note}</p>}
-                        {log.changed_by_name && (
-                          <span className="od-tl-by">{t('orderDetail.by')} {log.changed_by_name}</span>
-                        )}
-                        {(log.lat && log.lng) && (
-                          <span className="od-tl-gps">
-                            <MapPin width={11} height={11} /> {parseFloat(log.lat).toFixed(5)}, {parseFloat(log.lng).toFixed(5)}
-                          </span>
-                        )}
+                        {log.changed_by_name && <span className="od-tl-by">{t('orderDetail.by')} {log.changed_by_name}</span>}
+                        {(log.lat&&log.lng) && <span className="od-tl-gps"><MapPin width={11} height={11} /> {parseFloat(log.lat).toFixed(5)}, {parseFloat(log.lng).toFixed(5)}</span>}
                       </div>
                     </div>
                   );
@@ -647,237 +679,72 @@ export default function OrderDetail() {
           </div>
         )}
 
-        {/* ════════════════ ITEMS TAB ════════════════ */}
+        {/* ════════════════ ITEMS ════════════════ */}
         {activeTab === 'items' && (
           <div className="od-items-wrap">
-            {!order.items?.length ? (
-              <p className="od-empty-tab">{t('orderDetail.no_items')}</p>
-            ) : (
+            {!order.items?.length ? <p className="od-empty-tab">{t('orderDetail.no_items')}</p> : (
               <table className="od-items-table">
-                <thead>
-                  <tr>
-                    <th>{t('orderDetail.item')}</th>
-                    <th>{t('orderDetail.qty')}</th>
-                    <th>{t('orderDetail.weight')}</th>
-                    <th>{t('orderDetail.unit_price')}</th>
-                    <th>{t('orderDetail.notes')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {order.items.map(item => (
-                    <tr key={item.id}>
-                      <td className="od-item-name">{item.name}</td>
-                      <td>{item.quantity}</td>
-                      <td>{item.weight_kg ? `${item.weight_kg} kg` : '—'}</td>
-                      <td>{fmtAED(item.unit_price)}</td>
-                      <td className="od-item-notes">{item.notes || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
+                <thead><tr><th>{t('orderDetail.item')}</th><th>{t('orderDetail.qty')}</th><th>{t('orderDetail.weight')}</th><th>{t('orderDetail.unit_price')}</th><th>{t('orderDetail.notes')}</th></tr></thead>
+                <tbody>{order.items.map(item => (<tr key={item.id}><td className="od-item-name">{item.name}</td><td>{item.quantity}</td><td>{item.weight_kg?`${item.weight_kg} kg`:'—'}</td><td>{fmtAED(item.unit_price)}</td><td className="od-item-notes">{item.notes||'—'}</td></tr>))}</tbody>
               </table>
             )}
           </div>
         )}
 
-        {/* ════════════════ STOPS TAB ════════════════ */}
+        {/* ════════════════ STOPS ════════════════ */}
         {activeTab === 'stops' && (
-          <div className="od-grid" style={{ gridTemplateColumns: '1fr' }}>
+          <div className="od-grid" style={{ gridTemplateColumns:'1fr' }}>
             <div className="od-card ms-panel">
-              {/* Header */}
               <div className="ms-header">
-                <div className="ms-header-left">
-                  <h4>Multi-Stop Deliveries</h4>
-                  {stops.length > 0 && <span className="ms-stop-count">{stops.length}</span>}
-                </div>
+                <div className="ms-header-left"><h4>Multi-Stop Deliveries</h4>{stops.length > 0 && <span className="ms-stop-count">{stops.length}</span>}</div>
                 <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-                  {stops.length > 0 && (
-                    <div className="ms-progress-mini">
-                      <div className="ms-progress-bar">
-                        <div className="ms-progress-fill" style={{ width: `${(stops.filter(s=>s.status==='completed').length / stops.length)*100}%` }} />
-                      </div>
-                      <span>{stops.filter(s=>s.status==='completed').length}/{stops.length} done</span>
-                    </div>
-                  )}
-                  <button className="ms-add-btn" onClick={() => { setShowAddForm(v => !v); setEditingStop(null); }}>
-                    <Plus width={14} height={14} /> Add Stop
-                  </button>
+                  {stops.length > 0 && <div className="ms-progress-mini"><div className="ms-progress-bar"><div className="ms-progress-fill" style={{ width:`${(stops.filter(s=>s.status==='completed').length/stops.length)*100}%` }} /></div><span>{stops.filter(s=>s.status==='completed').length}/{stops.length} done</span></div>}
+                  <button className="ms-add-btn" onClick={() => { setShowAddForm(v=>!v); setEditingStop(null); }}><Plus width={14} height={14} /> Add Stop</button>
                 </div>
               </div>
-
-              {/* Add / Edit Form */}
-              {(showAddForm || editingStop) && (
+              {(showAddForm||editingStop) && (
                 <div className="ms-add-form">
-                  <h5>{editingStop ? 'Edit Stop' : 'New Stop'}</h5>
+                  <h5>{editingStop?'Edit Stop':'New Stop'}</h5>
                   <div className="ms-form-grid">
-                    {/* Address with LocationPicker dropdown */}
-                    <div className="ms-form-group full">
-                      <label className="ms-form-label">Address *</label>
-                      <LocationPicker
-                        lat={editingStop ? editingStop.lat : newStop.lat}
-                        lng={editingStop ? editingStop.lng : newStop.lng}
-                        address={editingStop ? editingStop.address : newStop.address}
-                        onChange={({ lat, lng, address }) => {
-                          if (editingStop) setEditingStop(prev => ({ ...prev, lat, lng, address }));
-                          else setNewStop(prev => ({ ...prev, lat, lng, address }));
-                        }}
-                        height={220}
-                        markerType="delivery"
-                      />
-                    </div>
-                    <div className="ms-form-group">
-                      <label className="ms-form-label">Contact Name</label>
-                      <input className="ms-form-input" placeholder="Recipient name"
-                        value={editingStop ? editingStop.contact_name || '' : newStop.contact_name}
-                        onChange={e => updateStopField('contact_name', e.target.value)} />
-                    </div>
-                    <div className="ms-form-group">
-                      <label className="ms-form-label">Phone</label>
-                      <input className="ms-form-input" placeholder="+971..."
-                        value={editingStop ? editingStop.contact_phone || '' : newStop.contact_phone}
-                        onChange={e => updateStopField('contact_phone', e.target.value)} />
-                    </div>
-                    <div className="ms-form-group">
-                      <label className="ms-form-label">Stop Type</label>
-                      <select className="ms-form-select"
-                        value={editingStop ? editingStop.stop_type : newStop.stop_type}
-                        onChange={e => updateStopField('stop_type', e.target.value)}>
-                        <option value="delivery">Delivery</option>
-                        <option value="pickup">Pickup</option>
-                        <option value="return">Return</option>
-                      </select>
-                    </div>
-                    <div className="ms-form-group">
-                      <label className="ms-form-label">COD Amount</label>
-                      <input className="ms-form-input" type="number" step="0.01" placeholder="0.00"
-                        value={editingStop ? editingStop.cod_amount || '' : newStop.cod_amount}
-                        onChange={e => updateStopField('cod_amount', e.target.value)} />
-                    </div>
-                    <div className="ms-form-group full">
-                      <label className="ms-form-label">Special Instructions</label>
-                      <input className="ms-form-input" placeholder="e.g., Ring doorbell twice"
-                        value={editingStop ? editingStop.special_instructions || '' : newStop.special_instructions}
-                        onChange={e => updateStopField('special_instructions', e.target.value)} />
-                    </div>
+                    <div className="ms-form-group full"><label className="ms-form-label">Address *</label><LocationPicker lat={editingStop?editingStop.lat:newStop.lat} lng={editingStop?editingStop.lng:newStop.lng} address={editingStop?editingStop.address:newStop.address} onChange={({lat,lng,address})=>{if(editingStop)setEditingStop(p=>({...p,lat,lng,address}));else setNewStop(p=>({...p,lat,lng,address}));}} height={220} markerType="delivery" /></div>
+                    <div className="ms-form-group"><label className="ms-form-label">Contact Name</label><input className="ms-form-input" placeholder="Recipient name" value={editingStop?editingStop.contact_name||'':newStop.contact_name} onChange={e=>updateStopField('contact_name',e.target.value)} /></div>
+                    <div className="ms-form-group"><label className="ms-form-label">Phone</label><input className="ms-form-input" placeholder="+971..." value={editingStop?editingStop.contact_phone||'':newStop.contact_phone} onChange={e=>updateStopField('contact_phone',e.target.value)} /></div>
+                    <div className="ms-form-group"><label className="ms-form-label">Stop Type</label><select className="ms-form-select" value={editingStop?editingStop.stop_type:newStop.stop_type} onChange={e=>updateStopField('stop_type',e.target.value)}><option value="delivery">Delivery</option><option value="pickup">Pickup</option><option value="return">Return</option></select></div>
+                    <div className="ms-form-group"><label className="ms-form-label">COD Amount</label><input className="ms-form-input" type="number" step="0.01" placeholder="0.00" value={editingStop?editingStop.cod_amount||'':newStop.cod_amount} onChange={e=>updateStopField('cod_amount',e.target.value)} /></div>
+                    <div className="ms-form-group full"><label className="ms-form-label">Special Instructions</label><input className="ms-form-input" placeholder="e.g., Ring doorbell twice" value={editingStop?editingStop.special_instructions||'':newStop.special_instructions} onChange={e=>updateStopField('special_instructions',e.target.value)} /></div>
                     <div className="ms-form-actions">
-                      {editingStop ? (
-                        <>
-                          <button className="module-btn module-btn-primary" onClick={() => handleEditStop(editingStop.id)} disabled={stopSaving}>
-                            {stopSaving ? 'Saving…' : 'Save Changes'}
-                          </button>
-                          <button className="module-btn module-btn-outline" onClick={() => setEditingStop(null)}>Cancel</button>
-                        </>
-                      ) : (
-                        <>
-                          <button className="module-btn module-btn-primary" onClick={handleAddStop} disabled={stopSaving || !newStop.address}>
-                            {stopSaving ? 'Adding…' : 'Add Stop'}
-                          </button>
-                          <button className="module-btn module-btn-outline" onClick={() => setShowAddForm(false)}>Cancel</button>
-                        </>
-                      )}
+                      {editingStop ? (<><button className="module-btn module-btn-primary" onClick={()=>handleEditStop(editingStop.id)} disabled={stopSaving}>{stopSaving?'Saving...':'Save Changes'}</button><button className="module-btn module-btn-outline" onClick={()=>setEditingStop(null)}>Cancel</button></>) : (<><button className="module-btn module-btn-primary" onClick={handleAddStop} disabled={stopSaving||!newStop.address}>{stopSaving?'Adding...':'Add Stop'}</button><button className="module-btn module-btn-outline" onClick={()=>setShowAddForm(false)}>Cancel</button></>)}
                     </div>
                   </div>
                 </div>
               )}
-
-              {/* Stops list */}
-              {stopsLoading ? (
-                <div className="od-loading">
-                  <div className="skeleton-pulse" style={{ height: 80, borderRadius: 12 }} />
-                  <div className="skeleton-pulse" style={{ height: 80, borderRadius: 12, marginTop: 8 }} />
-                </div>
-              ) : stops.length === 0 ? (
-                <div className="od-empty-tab" style={{ padding: '40px 0' }}>
-                  <MapPin width={32} height={32} style={{ color: 'var(--gray-300)', marginBottom: 8 }} />
-                  <div>No stops added yet</div>
-                  <div style={{ fontSize:12, color:'var(--gray-400)', marginTop:4 }}>Click "Add Stop" to create multi-stop deliveries</div>
-                </div>
+              {stopsLoading ? (<div className="od-loading"><div className="skeleton-pulse" style={{height:80,borderRadius:12}} /><div className="skeleton-pulse" style={{height:80,borderRadius:12,marginTop:8}} /></div>
+              ) : stops.length === 0 ? (<div className="od-empty-tab" style={{padding:'40px 0'}}><MapPin width={32} height={32} style={{color:'var(--gray-300)',marginBottom:8}} /><div>No stops added yet</div><div style={{fontSize:12,color:'var(--gray-400)',marginTop:4}}>Click "Add Stop" to create multi-stop deliveries</div></div>
               ) : (
                 <div className="ms-stops-list">
                   {stops.map((stop, i) => {
-                    const statusColors = { pending:'#d97706', arrived:'#8b5cf6', completed:'#16a34a', failed:'#dc2626', skipped:'#94a3b8' };
-                    const statusBg = { pending:'#fef3c7', arrived:'#f3e8ff', completed:'#dcfce7', failed:'#fee2e2', skipped:'#f1f5f9' };
-                    const typeBg = { pickup:'#e0f2fe', delivery:'#ede9fe', return:'#fff7ed' };
-                    const typeColor = { pickup:'#0369a1', delivery:'#7c3aed', return:'#ea580c' };
+                    const statusColors={pending:'#d97706',arrived:'#8b5cf6',completed:'#16a34a',failed:'#dc2626',skipped:'#94a3b8'};
+                    const statusBg={pending:'#fef3c7',arrived:'#f3e8ff',completed:'#dcfce7',failed:'#fee2e2',skipped:'#f1f5f9'};
+                    const typeBg={pickup:'#e0f2fe',delivery:'#ede9fe',return:'#fff7ed'};
+                    const typeColor={pickup:'#0369a1',delivery:'#7c3aed',return:'#ea580c'};
                     return (
                       <div key={stop.id} className="ms-stop-item">
-                        <div className="ms-stop-timeline">
-                          <div className={`ms-stop-dot ${stop.status === 'completed' ? 'completed' : stop.status === 'failed' ? 'failed' : stop.stop_type}`}>
-                            {stop.sequence_number || i+1}
-                          </div>
-                          {i < stops.length - 1 && (
-                            <div className={`ms-stop-connector ${stop.status === 'completed' ? 'done' : ''}`} />
-                          )}
-                        </div>
+                        <div className="ms-stop-timeline"><div className={`ms-stop-dot ${stop.status==='completed'?'completed':stop.status==='failed'?'failed':stop.stop_type}`}>{stop.sequence_number||i+1}</div>{i<stops.length-1&&<div className={`ms-stop-connector ${stop.status==='completed'?'done':''}`} />}</div>
                         <div className={`ms-stop-card ${stop.status}`}>
-                          <div className="ms-stop-top">
-                            <div style={{ display:'flex', gap:6, alignItems:'center' }}>
-                              <span className={`ms-stop-type ${stop.stop_type}`} style={{ background: typeBg[stop.stop_type], color: typeColor[stop.stop_type] }}>
-                                {stop.stop_type}
-                              </span>
-                              <span className={`ms-stop-status ${stop.status}`} style={{ background: statusBg[stop.status], color: statusColors[stop.status] }}>
-                                {stop.status}
-                              </span>
-                            </div>
-                            <div style={{ display:'flex', gap:4 }}>
-                              <button className="ms-action" onClick={() => handleReorderStop(stop.id, 'up')} title="Move up">
-                                <NavArrowUp width={13} height={13} />
-                              </button>
-                              <button className="ms-action" onClick={() => handleReorderStop(stop.id, 'down')} title="Move down">
-                                <NavArrowDown width={13} height={13} />
-                              </button>
-                            </div>
-                          </div>
+                          <div className="ms-stop-top"><div style={{display:'flex',gap:6,alignItems:'center'}}><span className={`ms-stop-type ${stop.stop_type}`} style={{background:typeBg[stop.stop_type],color:typeColor[stop.stop_type]}}>{stop.stop_type}</span><span className={`ms-stop-status ${stop.status}`} style={{background:statusBg[stop.status],color:statusColors[stop.status]}}>{stop.status}</span></div><div style={{display:'flex',gap:4}}><button className="ms-action" onClick={()=>handleReorderStop(stop.id,'up')} title="Move up"><NavArrowUp width={13} height={13} /></button><button className="ms-action" onClick={()=>handleReorderStop(stop.id,'down')} title="Move down"><NavArrowDown width={13} height={13} /></button></div></div>
                           {stop.contact_name && <div className="ms-stop-contact">{stop.contact_name}</div>}
                           {stop.contact_phone && <div className="ms-stop-phone">{stop.contact_phone}</div>}
-                          <div className="ms-stop-address">
-                            <MapPin width={13} height={13} />
-                            <span>{stop.address || 'No address'}</span>
-                          </div>
-                          {stop.lat && stop.lng && (
-                            <div style={{ fontSize:11, color:'var(--gray-400)', marginTop:4 }}>
-                              📍 {parseFloat(stop.lat).toFixed(5)}, {parseFloat(stop.lng).toFixed(5)}
-                            </div>
-                          )}
-                          {parseFloat(stop.cod_amount) > 0 && (
-                            <div className={`ms-stop-cod ${stop.cod_collected ? 'collected' : ''}`}>
-                              <DollarCircle width={12} height={12} />
-                              AED {parseFloat(stop.cod_amount).toFixed(2)}
-                              {stop.cod_collected && ' ✓ Collected'}
-                            </div>
-                          )}
-                          {stop.failure_reason && (
-                            <div className="ms-stop-failure">
-                              <WarningTriangle width={12} height={12} /> {stop.failure_reason}
-                            </div>
-                          )}
-                          {stop.special_instructions && (
-                            <div className="ms-stop-instructions">{stop.special_instructions}</div>
-                          )}
+                          <div className="ms-stop-address"><MapPin width={13} height={13} /><span>{stop.address||'No address'}</span></div>
+                          {stop.lat&&stop.lng&&<div style={{fontSize:11,color:'var(--gray-400)',marginTop:4,display:'flex',alignItems:'center',gap:4}}><MapPin width={11} height={11} /> {parseFloat(stop.lat).toFixed(5)}, {parseFloat(stop.lng).toFixed(5)}</div>}
+                          {parseFloat(stop.cod_amount)>0&&<div className={`ms-stop-cod ${stop.cod_collected?'collected':''}`}><DollarCircle width={12} height={12} /> AED {parseFloat(stop.cod_amount).toFixed(2)}{stop.cod_collected&&<><Check width={11} height={11} /> Collected</>}</div>}
+                          {stop.failure_reason&&<div className="ms-stop-failure"><WarningTriangle width={12} height={12} /> {stop.failure_reason}</div>}
+                          {stop.special_instructions&&<div className="ms-stop-instructions">{stop.special_instructions}</div>}
                           <div className="ms-stop-actions">
-                            {stop.status === 'pending' && (
-                              <button className="ms-action primary" onClick={() => handleStopStatus(stop.id, 'arrived')}>
-                                <MapPin width={12} height={12} /> Arrived
-                              </button>
-                            )}
-                            {stop.status === 'arrived' && (
-                              <button className="ms-action success" onClick={() => handleStopStatus(stop.id, 'completed')}>
-                                <Check width={12} height={12} /> Complete
-                              </button>
-                            )}
-                            {['pending','arrived'].includes(stop.status) && (
-                              <button className="ms-action warning" onClick={() => {
-                                const reason = window.prompt('Failure reason:');
-                                if (reason) handleStopStatus(stop.id, 'failed', { failure_reason: reason });
-                              }}>
-                                <Xmark width={12} height={12} /> Fail
-                              </button>
-                            )}
-                            <button className="ms-action" onClick={() => { setEditingStop({...stop}); setShowAddForm(false); }}>
-                              <EditPencil width={12} height={12} /> Edit
-                            </button>
-                            <button className="ms-action danger" onClick={() => handleDeleteStop(stop.id)}>
-                              <Trash width={12} height={12} /> Delete
-                            </button>
+                            {stop.status==='pending'&&<button className="ms-action primary" onClick={()=>handleStopStatus(stop.id,'arrived')}><MapPin width={12} height={12} /> Arrived</button>}
+                            {stop.status==='arrived'&&<button className="ms-action success" onClick={()=>handleStopStatus(stop.id,'completed')}><Check width={12} height={12} /> Complete</button>}
+                            {['pending','arrived'].includes(stop.status)&&<button className="ms-action warning" onClick={()=>{const reason=window.prompt('Failure reason:');if(reason)handleStopStatus(stop.id,'failed',{failure_reason:reason});}}><Xmark width={12} height={12} /> Fail</button>}
+                            <button className="ms-action" onClick={()=>{setEditingStop({...stop});setShowAddForm(false);}}><EditPencil width={12} height={12} /> Edit</button>
+                            <button className="ms-action danger" onClick={()=>handleDeleteStop(stop.id)}><Trash width={12} height={12} /> Delete</button>
                           </div>
                         </div>
                       </div>

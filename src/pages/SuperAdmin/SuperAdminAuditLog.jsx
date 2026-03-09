@@ -2,22 +2,24 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Activity, Search, Calendar, Filter, Download, Refresh, User,
-  Eye, Settings, Building, Trash, EditPencil
+  Eye, Settings, Building, Trash, EditPencil, Package, CreditCard,
+  Page, Megaphone, Flash, Mail, Sparks, ShareAndroid,
+  ColorFilter, Label, Notes, Check,
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 
 const ACTION_ICONS = {
-  plan_created: '📦', plan_updated: '📦', plan_deleted: '📦',
-  subscription_updated: '💳', invoice_created: '🧾', invoice_updated: '🧾',
-  announcement_created: '📢', announcement_updated: '📢', announcement_deleted: '📢',
-  bulk_status_change: '⚡', bulk_module_change: '⚡', bulk_plan_change: '⚡', bulk_tenant_delete: '⚡',
-  template_created: '✉️', template_updated: '✉️', template_deleted: '✉️', template_test_sent: '✉️',
-  tenant_onboarded: '🎉', tenant_data_exported: '📤', tenants_csv_exported: '📤',
-  audit_logs_exported: '📤', branding_updated: '🎨', branding_reset: '🎨',
-  ticket_created: '🎫', ticket_updated: '🎫', ticket_reply_added: '🎫', ticket_deleted: '🎫',
-  default: '📋'
+  plan_created: <Package width={14} height={14} />, plan_updated: <Package width={14} height={14} />, plan_deleted: <Package width={14} height={14} />,
+  subscription_updated: <CreditCard width={14} height={14} />, invoice_created: <Page width={14} height={14} />, invoice_updated: <Page width={14} height={14} />,
+  announcement_created: <Megaphone width={14} height={14} />, announcement_updated: <Megaphone width={14} height={14} />, announcement_deleted: <Megaphone width={14} height={14} />,
+  bulk_status_change: <Flash width={14} height={14} />, bulk_module_change: <Flash width={14} height={14} />, bulk_plan_change: <Flash width={14} height={14} />, bulk_tenant_delete: <Flash width={14} height={14} />,
+  template_created: <Mail width={14} height={14} />, template_updated: <Mail width={14} height={14} />, template_deleted: <Mail width={14} height={14} />, template_test_sent: <Mail width={14} height={14} />,
+  tenant_onboarded: <Sparks width={14} height={14} />, tenant_data_exported: <ShareAndroid width={14} height={14} />, tenants_csv_exported: <ShareAndroid width={14} height={14} />,
+  audit_logs_exported: <ShareAndroid width={14} height={14} />, branding_updated: <ColorFilter width={14} height={14} />, branding_reset: <ColorFilter width={14} height={14} />,
+  ticket_created: <Label width={14} height={14} />, ticket_updated: <Label width={14} height={14} />, ticket_reply_added: <Label width={14} height={14} />, ticket_deleted: <Label width={14} height={14} />,
+  default: <Notes width={14} height={14} />
 };
 
 const ACTION_COLORS = {
@@ -257,7 +259,7 @@ const SuperAdminAuditLog = () => {
                 <div className="sa-detail-row">
                   <label>Action</label>
                   <span className="sa-badge-pill" style={{ background: `${getActionColor(selectedLog.action)}20`, color: getActionColor(selectedLog.action) }}>
-                    {ACTION_ICONS[selectedLog.action] || '📋'} {formatAction(selectedLog.action)}
+                    {ACTION_ICONS[selectedLog.action] || <Notes width={14} height={14} />} {formatAction(selectedLog.action)}
                   </span>
                 </div>
                 <div className="sa-detail-row"><label>Admin</label><span>{selectedLog.admin_name || 'System'}</span></div>

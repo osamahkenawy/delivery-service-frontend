@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { StatsUpSquare, Home, Car, Scissor } from 'iconoir-react';
 import './BusinessTypeSelector.css';
 
 const businessTypes = [
   {
     id: 'crm',
-    icon: '📊',
+    icon: <StatsUpSquare width={24} height={24} />,
     title: 'General CRM',
     subtitle: 'Sales, leads & contacts',
     description: 'Full CRM suite with pipelines, deals, campaigns, and more.',
@@ -16,7 +17,7 @@ const businessTypes = [
   },
   {
     id: 'beauty',
-    icon: '💇‍♀️',
+    icon: <Scissor width={24} height={24} />,
     title: 'Beauty Center',
     subtitle: 'Salon & spa management',
     description: 'Appointments, services, staff scheduling, and loyalty programs.',
@@ -27,7 +28,7 @@ const businessTypes = [
   },
   {
     id: 'realestate',
-    icon: '🏠',
+    icon: <Home width={24} height={24} />,
     title: 'Real Estate',
     subtitle: 'Properties & listings',
     description: 'Manage properties, listings, tenants, and real estate deals.',
@@ -39,7 +40,7 @@ const businessTypes = [
   },
   {
     id: 'auto',
-    icon: '🚗',
+    icon: <Car width={24} height={24} />,
     title: 'Auto Dealership',
     subtitle: 'Vehicle sales & service',
     description: 'Inventory, test drives, financing, and service management.',

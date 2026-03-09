@@ -41,7 +41,7 @@ export default function ClientBulkImport() {
   };
 
   const downloadTemplate = () => {
-    const csv = 'recipient_name,recipient_phone,recipient_address,recipient_area,recipient_emirate,payment_method,cod_amount,delivery_fee,description,notes\n';
+    const csv = 'recipient_name,recipient_phone,recipient_address,recipient_area,recipient_emirate,payment_method,cod_amount,delivery_fee,description,notes,packages_count\n';
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'order_import_template.csv'; a.click();
@@ -61,7 +61,8 @@ export default function ClientBulkImport() {
         <h3 className="cp-card-title">Upload CSV File</h3>
         <p className="cp-detail-sub" style={{ marginBottom: 16 }}>
           Upload a CSV with columns: <code>recipient_name</code>, <code>recipient_phone</code>, <code>recipient_address</code> (required).
-          Optional: <code>recipient_area</code>, <code>recipient_emirate</code>, <code>payment_method</code>, <code>cod_amount</code>, <code>delivery_fee</code>, <code>description</code>, <code>notes</code>.
+          Optional: <code>recipient_area</code>, <code>recipient_emirate</code>, <code>payment_method</code>, <code>cod_amount</code>, <code>delivery_fee</code>, <code>description</code>, <code>notes</code>, <code>packages_count</code>.
+          <br /><small style={{ color: '#64748b' }}>Set <code>packages_count</code> {'>'} 1 to auto-create multiple packages with individual barcodes per order.</small>
         </p>
 
         <form onSubmit={handleUpload}>

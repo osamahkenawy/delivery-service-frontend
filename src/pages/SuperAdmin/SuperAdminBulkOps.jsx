@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
   Building, CheckCircle, WarningTriangle, Refresh,
-  Package, CreditCard, Trash, Play, Pause
+  Package, CreditCard, Trash, Play, Pause, Check,
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
@@ -193,7 +193,7 @@ const SuperAdminBulkOps = () => {
                               background: on ? '#ede9fe' : '#fff', color: on ? '#7c3aed' : '#374151',
                               fontWeight: on ? 600 : 400
                             }}>
-                              {on ? '✓ ' : ''}{m.replace(/_/g, ' ')}
+                              {on ? <><Check width={13} height={13} /> </> : ''}{m.replace(/_/g, ' ')}
                             </button>
                           );
                         })}

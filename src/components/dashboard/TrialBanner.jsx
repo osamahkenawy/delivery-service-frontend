@@ -3,6 +3,7 @@
  * Shows when trial is expiring soon or has expired (grace period)
  */
 import { useState } from 'react';
+import { WarningTriangle, Clock } from 'iconoir-react';
 import usePlanUsage from '../../hooks/usePlanUsage';
 import UpgradeModal from './UpgradeModal';
 import './PlanBadge.css';
@@ -24,8 +25,8 @@ export default function TrialBanner() {
       <div className={`trial-banner ${isExpired ? 'expired' : ''}`}>
         <span className="trial-banner-text">
           {isExpired
-            ? `⚠️ Your trial has expired. Subscribe to a plan to continue using the platform.`
-            : `⏰ Your trial expires in ${trialDaysRemaining} day${trialDaysRemaining !== 1 ? 's' : ''}. Subscribe now to avoid interruption.`
+            ? <><WarningTriangle width={14} height={14} /> Your trial has expired. Subscribe to a plan to continue using the platform.</>
+            : <><Clock width={14} height={14} /> Your trial expires in {trialDaysRemaining} day{trialDaysRemaining !== 1 ? 's' : ''}. Subscribe now to avoid interruption.</>
           }
         </span>
         <button className="trial-banner-btn" onClick={() => setShowUpgrade(true)}>

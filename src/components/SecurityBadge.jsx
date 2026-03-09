@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Lock } from 'iconoir-react';
 import './SecurityBadge.css';
 
 /**
@@ -64,7 +65,7 @@ const SecurityBadge = ({
         </div>
         {isExpanded && (
           <div className="security-badge__tooltip">
-            <div className="security-badge__tooltip-title">🔒 Protected</div>
+            <div className="security-badge__tooltip-title"><Lock width={14} height={14} /> Protected</div>
             <div className="security-badge__tooltip-text">
               {protectionCount} security features active
             </div>

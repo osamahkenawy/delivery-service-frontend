@@ -5,7 +5,7 @@
 import { useState, useEffect, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeClosed, WarningTriangle, CheckCircle } from 'iconoir-react';
+import { Eye, EyeClosed, WarningTriangle, CheckCircle, Building, ShoppingBag, User, Flash, MapPin, Lock, SmartphoneDevice } from 'iconoir-react';
 import { AuthContext } from '../../App';
 import './ClientAuth.css';
 
@@ -174,7 +174,7 @@ export default function ClientRegister() {
                 onClick={() => update('type', typ)}
               >
                 <span className="ca-type-icon">
-                  {typ === 'corporate' ? '🏢' : typ === 'ecommerce' ? '🛒' : typ === 'restaurant' ? '🍽️' : '👤'}
+                  {typ === 'corporate' ? <Building width={18} height={18} /> : typ === 'ecommerce' ? <ShoppingBag width={18} height={18} /> : typ === 'restaurant' ? <ShoppingBag width={18} height={18} /> : <User width={18} height={18} />}
                 </span>
                 <span>{typ.charAt(0).toUpperCase() + typ.slice(1)}</span>
               </button>
@@ -220,10 +220,10 @@ export default function ClientRegister() {
           <h2 className="ca-hero-title">Join Our Delivery Network</h2>
           <p className="ca-hero-text">Thousands of businesses trust us for fast, reliable delivery across the UAE.</p>
           <div className="ca-hero-features">
-            <div className="ca-hero-feature"><span className="ca-feature-icon">⚡</span> Same-day delivery</div>
-            <div className="ca-hero-feature"><span className="ca-feature-icon">📍</span> Full UAE coverage</div>
-            <div className="ca-hero-feature"><span className="ca-feature-icon">🔒</span> Secure COD handling</div>
-            <div className="ca-hero-feature"><span className="ca-feature-icon">📱</span> Real-time tracking</div>
+            <div className="ca-hero-feature"><span className="ca-feature-icon"><Flash width={18} height={18} /></span> Same-day delivery</div>
+            <div className="ca-hero-feature"><span className="ca-feature-icon"><MapPin width={18} height={18} /></span> Full UAE coverage</div>
+            <div className="ca-hero-feature"><span className="ca-feature-icon"><Lock width={18} height={18} /></span> Secure COD handling</div>
+            <div className="ca-hero-feature"><span className="ca-feature-icon"><SmartphoneDevice width={18} height={18} /></span> Real-time tracking</div>
           </div>
         </div>
       </div>

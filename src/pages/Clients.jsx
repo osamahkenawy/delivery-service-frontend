@@ -210,7 +210,7 @@ function AddressSearch({ onSelect }) {
                   cursor:'pointer', textAlign: isRTL ? 'right' : 'left', borderBottom: i < results.length-1 ? '1px solid #f1f5f9':'none' }}
                 onMouseEnter={e => e.currentTarget.style.background='#f8fafc'}
                 onMouseLeave={e => e.currentTarget.style.background='none'}>
-                <span style={{ color:'#f97316', flexShrink:0, marginTop:2 }}>📍</span>
+                <span style={{ color:'#f97316', flexShrink:0, marginTop:2 }}><MapPin width={14} height={14} /></span>
                 <div>
                   <div style={{ fontWeight:600, fontSize:13, color:'#1e293b' }}>{title}</div>
                   <div style={{ fontSize:11, color:'#94a3b8', marginTop:2, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis', maxWidth:480 }}>{sub}</div>

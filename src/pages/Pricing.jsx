@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, EditPencil, Trash, Xmark, Calculator } from 'iconoir-react';
+import { Plus, EditPencil, Trash, Xmark, Calculator, Notes, Sparks, Flash } from 'iconoir-react';
 import api from '../lib/api';
 import './Pricing.css';
 
@@ -178,7 +178,7 @@ export default function Pricing() {
             <div className="prc-loading"><span className="prc-spinner" /> {t('common.loading')}</div>
           ) : rules.length === 0 ? (
             <div className="prc-empty">
-              <div className="prc-empty-icon">📋</div>
+              <div className="prc-empty-icon"><Notes width={32} height={32} /></div>
               <h4>{t('pricing.no_rules')}</h4>
               <p>{t('pricing.no_rules_sub')}</p>
             </div>
@@ -307,7 +307,7 @@ export default function Pricing() {
                 <div className="prc-calc-result-top">
                   <div className="prc-calc-result-label">{t('pricing.estimated_price')}</div>
                   {calcResult.free_delivery ? (
-                    <div className="prc-calc-result-free">{t('pricing.free_delivery')} 🎉</div>
+                    <div className="prc-calc-result-free">{t('pricing.free_delivery')} <Sparks width={16} height={16} /></div>
                   ) : (
                     <div className="prc-calc-result-value">
                       {t('pricing.currency_value', { value: parseFloat(calcResult.estimated_fee || 0).toFixed(2) })}
@@ -334,7 +334,7 @@ export default function Pricing() {
       {/* ── Surge Pricing Section ── */}
       <div className="prc-surge-section">
         <div className="prc-surge-header">
-          <h3>⚡ {t('pricing.surge_title')}</h3>
+          <h3><Flash width={16} height={16} /> {t('pricing.surge_title')}</h3>
           <button className="prc-add-btn" onClick={openNewSurge} style={{ fontSize: '0.8rem', padding: '8px 16px' }}>
             <Plus width={14} height={14} />
             {t('pricing.add_surge')}

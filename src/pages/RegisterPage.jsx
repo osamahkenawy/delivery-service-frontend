@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { StatsUpSquare, Rocket, Globe, Lock, Check } from 'iconoir-react';
 import SEO from '../components/SEO';
 import './RegisterPage.css';
 
@@ -109,28 +110,28 @@ This inquiry was submitted through the Free Trial registration form.
 
             <ul className="features-list">
               <li>
-                <div className="feature-icon gradient-1">📊</div>
+                <div className="feature-icon gradient-1"><StatsUpSquare width={24} height={24} /></div>
                 <div className="feature-content">
                   <strong>{t('auth.completeCrmSolution')}</strong>
                   <p>{t('auth.manageLeadsDeals')}</p>
                 </div>
               </li>
               <li>
-                <div className="feature-icon gradient-2">🚀</div>
+                <div className="feature-icon gradient-2"><Rocket width={24} height={24} /></div>
                 <div className="feature-content">
                   <strong>{t('auth.builtForGrowth')}</strong>
                   <p>{t('auth.scaleSeamlessly')}</p>
                 </div>
               </li>
               <li>
-                <div className="feature-icon gradient-3">🌍</div>
+                <div className="feature-icon gradient-3"><Globe width={24} height={24} /></div>
                 <div className="feature-content">
                   <strong>{t('auth.multiLanguageCurrency')}</strong>
                   <p>{t('auth.supportForArabic')}</p>
                 </div>
               </li>
               <li>
-                <div className="feature-icon gradient-4">🔒</div>
+                <div className="feature-icon gradient-4"><Lock width={24} height={24} /></div>
                 <div className="feature-content">
                   <strong>{t('auth.enterpriseSecurity')}</strong>
                   <p>{t('auth.roleBasedAccess')}</p>
@@ -142,7 +143,7 @@ This inquiry was submitted through the Free Trial registration form.
           {/* Right Side - Success Message */}
           <div className="register-form-section">
             <div className="register-card success-card">
-              <div className="success-icon">✓</div>
+              <div className="success-icon"><Check width={32} height={32} /></div>
               <h1>{t('auth.thankYou', { defaultValue: 'Thank You!' })}</h1>
               <p className="success-message">
                 {t('auth.freeTrialRequestReceived', { defaultValue: 'Your free trial request has been received. Our team will contact you shortly to set up your account.' })}
@@ -179,28 +180,28 @@ This inquiry was submitted through the Free Trial registration form.
 
           <ul className="features-list">
             <li>
-              <div className="feature-icon gradient-1">📊</div>
+              <div className="feature-icon gradient-1"><StatsUpSquare width={24} height={24} /></div>
               <div className="feature-content">
                 <strong>{t('auth.completeCrmSolution')}</strong>
                 <p>{t('auth.manageLeadsDeals')}</p>
               </div>
             </li>
             <li>
-              <div className="feature-icon gradient-2">🚀</div>
+              <div className="feature-icon gradient-2"><Rocket width={24} height={24} /></div>
               <div className="feature-content">
                 <strong>{t('auth.builtForGrowth')}</strong>
                 <p>{t('auth.scaleSeamlessly')}</p>
               </div>
             </li>
             <li>
-              <div className="feature-icon gradient-3">🌍</div>
+              <div className="feature-icon gradient-3"><Globe width={24} height={24} /></div>
               <div className="feature-content">
                 <strong>{t('auth.multiLanguageCurrency')}</strong>
                 <p>{t('auth.supportForArabic')}</p>
               </div>
             </li>
             <li>
-              <div className="feature-icon gradient-4">🔒</div>
+              <div className="feature-icon gradient-4"><Lock width={24} height={24} /></div>
               <div className="feature-content">
                 <strong>{t('auth.enterpriseSecurity')}</strong>
                 <p>{t('auth.roleBasedAccess')}</p>
@@ -340,9 +341,9 @@ This inquiry was submitted through the Free Trial registration form.
               </button>
 
               <div className="trial-benefits">
-                <span><span className="check-icon">✓</span> {t('auth.dayFreeTrial')}</span>
-                <span><span className="check-icon">✓</span> {t('auth.noCreditCard')}</span>
-                <span><span className="check-icon">✓</span> {t('auth.cancelAnytime')}</span>
+                <span><span className="check-icon"><Check width={14} height={14} /></span> {t('auth.dayFreeTrial')}</span>
+                <span><span className="check-icon"><Check width={14} height={14} /></span> {t('auth.noCreditCard')}</span>
+                <span><span className="check-icon"><Check width={14} height={14} /></span> {t('auth.cancelAnytime')}</span>
               </div>
             </form>
 

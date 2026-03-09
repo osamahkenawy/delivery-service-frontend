@@ -4,6 +4,7 @@ import jsQR from 'jsqr';
 import {
   Camera, RotateCameraRight, VideoCamera, MapPin, Phone,
   WarningTriangle, Clock, XmarkCircle, NavArrowRight, ScanBarcode,
+  Package as PackageIcon, CheckCircle,
 } from 'iconoir-react';
 import api from '../lib/api';
 import './CRMPages.css';
@@ -55,13 +56,18 @@ function getGPS() {
 }
 
 /* ─────────────────── Order Card ──────────────────────────────────── */
-function OrderCard({ order, onStatusUpdate, onScan, loading }) {
+function OrderCard({ order, onStatusUpdate, onScan, loading, scannedPackageId }) {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
   const [statusNote, setStatusNote] = useState('');
   const [codAmt, setCodAmt]         = useState(order.cod_amount || '');
   const [updating, setUpdating]     = useState(false);
   const [scanResult, setScanResult] = useState(null);
+  const [showPackages, setShowPackages] = useState(!!scannedPackageId);
+
+  const packages = order.packages || [];
+  const hasPackages = packages.length > 0;
+  const deliveredPkgs = packages.filter(p => p.status === 'delivered').length;
 
   const nextStatuses = VALID_NEXT[order.status] || [];
   const meta = STATUS_META[order.status] || {};
@@ -111,6 +117,11 @@ function OrderCard({ order, onStatusUpdate, onScan, loading }) {
                 COD AED {order.cod_amount}
               </span>
             )}
+            {hasPackages && (
+              <span style={{ background: 'rgba(255,255,255,0.25)', padding: '1px 8px', borderRadius: 10, fontSize: '.75rem', fontWeight: 700 }}>
+                <PackageIcon width={11} height={11} style={{ verticalAlign: '-1px' }} /> {deliveredPkgs}/{packages.length}
+              </span>
+            )}
           </div>
         </div>
         <div style={{ width: 48, height: 48, borderRadius: 12, background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -152,6 +163,58 @@ function OrderCard({ order, onStatusUpdate, onScan, loading }) {
             <MapPin width={15} height={15} /> {t('driverScan.search_maps')}
           </a>
         ) : null}
+
+        {/* Packages Section */}
+        {hasPackages && (
+          <div style={{ marginBottom: 14 }}>
+            <button onClick={() => setShowPackages(v => !v)}
+              style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg-hover)', cursor: 'pointer', color: 'var(--text-primary)' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: '.85rem' }}>
+                <PackageIcon width={16} height={16} />
+                {t('driverScan.packages', { defaultValue: 'Packages' })} ({deliveredPkgs}/{packages.length})
+              </span>
+              <NavArrowRight width={16} height={16} style={{ transform: showPackages ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }} />
+            </button>
+            {showPackages && (
+              <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {packages.map(pkg => {
+                  const pkgMeta = STATUS_META[pkg.status] || {};
+                  const isScanned = pkg.id === scannedPackageId;
+                  return (
+                    <div key={pkg.id} style={{
+                      background: isScanned ? '#eff6ff' : 'var(--bg-card)',
+                      border: `1px solid ${isScanned ? '#3b82f6' : 'var(--border)'}`,
+                      borderRadius: 10, padding: '10px 14px',
+                    }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: '.85rem', fontFamily: 'monospace' }}>{pkg.barcode}</div>
+                          {pkg.description && <div style={{ fontSize: '.75rem', color: 'var(--text-muted)', marginTop: 2 }}>{pkg.description}</div>}
+                          {pkg.recipient_name && pkg.recipient_name !== order.recipient_name && (
+                            <div style={{ fontSize: '.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>{pkg.recipient_name}</div>
+                          )}
+                        </div>
+                        <span style={{ padding: '2px 10px', borderRadius: 10, fontSize: '.72rem', fontWeight: 700, color: '#fff', background: pkgMeta.color || '#94a3b8' }}>
+                          {t(`orders.status.${pkgMeta.labelKey || pkg.status}`, { defaultValue: pkg.status })}
+                        </span>
+                      </div>
+                      {pkg.weight && (
+                        <div style={{ fontSize: '.72rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                          {pkg.weight} kg {pkg.dimensions ? `• ${pkg.dimensions}` : ''}
+                        </div>
+                      )}
+                      {isScanned && (
+                        <div style={{ marginTop: 6, fontSize: '.75rem', color: '#3b82f6', fontWeight: 600 }}>
+                          {t('driverScan.scanned_package', { defaultValue: 'Scanned package' })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* COD Collection */}
         {order.payment_method === 'cod' && order.status === 'in_transit' && (
@@ -252,6 +315,7 @@ export default function DriverScan() {
   const [fetchError, setFetchError] = useState('');
   const [lastToken,  setLastToken]  = useState('');
   const [facingMode, setFacingMode] = useState('environment'); // rear camera default
+  const [scannedPackageId, setScannedPackageId] = useState(null);
 
   /* ─── Camera ─────────────────────────────────────────────────── */
   const stopCamera = useCallback(() => {
@@ -327,9 +391,11 @@ export default function DriverScan() {
     setLoadingOrder(true);
     setFetchError('');
     setOrder(null);
+    setScannedPackageId(null);
     const res = await api.get(`/tracking/${token}/order`);
     if (res.success) {
       setOrder(res.data);
+      if (res.scanned_package_id) setScannedPackageId(res.scanned_package_id);
       // Auto-log the scan
       await api.post(`/tracking/${token}/scan`, { scan_type: 'driver_scan' }).catch(() => {});
     } else {
@@ -363,6 +429,7 @@ export default function DriverScan() {
     setFetchError('');
     setLastToken('');
     setManualToken('');
+    setScannedPackageId(null);
   };
 
   /* ─── Render ─────────────────────────────────────────────────── */
@@ -473,6 +540,7 @@ export default function DriverScan() {
           onStatusUpdate={handleStatusUpdate}
           onScan={handleScan}
           loading={loadingOrder}
+          scannedPackageId={scannedPackageId}
         />
       )}
     </div>

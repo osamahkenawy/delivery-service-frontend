@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { NavArrowLeft, NavArrowRight, Plus } from 'iconoir-react';
+import { NavArrowLeft, NavArrowRight, Plus, Check, Xmark } from 'iconoir-react';
 import './AppointmentCalendar.css';
 
 const STATUS_COLORS = {
@@ -227,8 +227,8 @@ export default function AppointmentCalendar({
                         >
                           <span className="apt-time">{formatTime(apt.start_time)}</span>
                           <span className="apt-client">{apt.customer_first_name}</span>
-                          {apt.status === 'completed' && <span className="apt-status-icon">✓</span>}
-                          {apt.status === 'cancelled' && <span className="apt-status-icon">✗</span>}
+                          {apt.status === 'completed' && <span className="apt-status-icon"><Check width={12} height={12} /></span>}
+                          {apt.status === 'cancelled' && <span className="apt-status-icon"><Xmark width={12} height={12} /></span>}
                         </div>
                       ))}
                       {dayAppointments.length > 3 && (

@@ -36,6 +36,14 @@ const SYSTEM_FIELDS = [
   { key: 'client_id', label: 'Client ID', required: false },
   { key: 'notes', label: 'Notes', required: false },
   { key: 'pregenerated_token', label: 'Pre-Printed Barcode', required: false },
+  // Package fields (for multi-parcel import)
+  { key: 'order_reference', label: 'Order Reference (group)', required: false },
+  { key: 'pkg_recipient_name', label: 'Package Recipient Name', required: false },
+  { key: 'pkg_recipient_phone', label: 'Package Recipient Phone', required: false },
+  { key: 'pkg_recipient_address', label: 'Package Recipient Address', required: false },
+  { key: 'pkg_weight_kg', label: 'Package Weight (kg)', required: false },
+  { key: 'pkg_cod_amount', label: 'Package COD Amount', required: false },
+  { key: 'pkg_description', label: 'Package Description', required: false },
 ];
 
 function parseCSV(text) {
@@ -160,8 +168,10 @@ export default function BulkImport() {
   const warningCount = validatedRows.filter(r => r.__warnings?.length > 0).length;
 
   // Build mapped data — trim values and lowercase ENUM fields
+  // Separates order fields from pkg_* fields
   const buildOrderData = (row) => {
     const data = {};
+    const pkg = {};
     SYSTEM_FIELDS.forEach(f => {
       const csvCol = mapping[f.key];
       if (csvCol && row[csvCol]?.trim()) {
@@ -170,13 +180,25 @@ export default function BulkImport() {
         if (['order_type', 'category', 'payment_method'].includes(f.key)) {
           val = val.toLowerCase().replace(/\s+/g, '_');
         }
-        data[f.key] = val;
+        if (f.key.startsWith('pkg_')) {
+          // Strip pkg_ prefix for package payload
+          pkg[f.key.replace('pkg_', '')] = val;
+        } else if (f.key !== 'order_reference') {
+          data[f.key] = val;
+        }
       }
     });
-    return data;
+    return { data, pkg };
   };
 
-  // Import
+  // Check if package fields are mapped
+  const hasPkgMapping = useMemo(() => {
+    return SYSTEM_FIELDS.some(f => f.key.startsWith('pkg_') && mapping[f.key]);
+  }, [mapping]);
+
+  const hasRefMapping = useMemo(() => !!mapping['order_reference'], [mapping]);
+
+  // Import — supports package grouping via order_reference
   const runImport = async () => {
     setImporting(true);
     setStep(4);
@@ -184,21 +206,59 @@ export default function BulkImport() {
     let success = 0, failed = 0;
     const errors = [];
 
-    for (let i = 0; i < validRows.length; i++) {
+    // Group rows by order_reference when mapped, else each row = 1 order
+    const groups = [];
+    if (hasRefMapping && hasPkgMapping) {
+      const refCol = mapping['order_reference'];
+      const grouped = {};
+      const order = [];
+      validRows.forEach(row => {
+        const ref = row[refCol]?.trim() || '';
+        if (!grouped[ref]) { grouped[ref] = []; order.push(ref); }
+        grouped[ref].push(row);
+      });
+      order.forEach(ref => groups.push(grouped[ref]));
+    } else {
+      validRows.forEach(row => groups.push([row]));
+    }
+
+    const total = groups.length;
+    for (let g = 0; g < groups.length; g++) {
       try {
-        const orderData = buildOrderData(validRows[i]);
+        const group = groups[g];
+        // Build order from first row
+        const { data: orderData, pkg: firstPkg } = buildOrderData(group[0]);
         const res = await api.post('/orders', orderData);
-        if (res?.success) success++;
-        else { failed++; errors.push({ row: i + 1, error: res?.message || t('bulkImport.unknown_error') }); }
+        if (!res?.success) {
+          failed++;
+          errors.push({ row: g + 1, error: res?.message || t('bulkImport.unknown_error') });
+        } else {
+          // Create packages if pkg fields are mapped
+          if (hasPkgMapping && res.data?.id) {
+            const pkgPayloads = group.map(row => {
+              const { pkg } = buildOrderData(row);
+              return pkg;
+            }).filter(p => Object.keys(p).length > 0);
+
+            if (pkgPayloads.length) {
+              try {
+                await api.post('/packages', { order_id: res.data.id, packages: pkgPayloads });
+              } catch (pkgErr) {
+                errors.push({ row: g + 1, error: `Order created but packages failed: ${pkgErr.message}` });
+              }
+            }
+          }
+          success++;
+        }
       } catch (err) {
         failed++;
-        errors.push({ row: i + 1, error: err.message });
+        errors.push({ row: g + 1, error: err.message });
       }
-      setImportProgress(Math.round(((i + 1) / validRows.length) * 100));
+      setImportProgress(Math.round(((g + 1) / total) * 100));
     }
 
     const result = {
-      total: validRows.length,
+      total,
       success,
       failed,
       errors,

@@ -161,6 +161,33 @@ export default function ClientOrderDetail() {
             {o.special_instructions && <div className="cp-detail-row"><span>Instructions:</span><span>{o.special_instructions}</span></div>}
           </div>
 
+          {/* Packages */}
+          {o.packages?.length > 0 && (
+            <div className="cp-detail-card">
+              <h3 className="cp-detail-card-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span>Packages</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#f97316', background: '#fff7ed', padding: '2px 10px', borderRadius: 10 }}>
+                  {o.packages.filter(p => p.status === 'delivered').length}/{o.packages.length}
+                </span>
+              </h3>
+              {o.packages.map((pkg, idx) => (
+                <div key={pkg.id || idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', borderBottom: idx < o.packages.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 13, fontFamily: 'monospace', color: '#1e293b' }}>{pkg.barcode}</div>
+                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                      {pkg.description || `Package #${pkg.sequence}`}
+                      {pkg.weight ? ` · ${pkg.weight} kg` : ''}
+                    </div>
+                  </div>
+                  <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 10, fontWeight: 700, textTransform: 'uppercase', color: '#fff',
+                    background: STATUS_COLORS[pkg.status] || '#94a3b8' }}>
+                    {pkg.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="cp-detail-card">
             <h3 className="cp-detail-card-title">Payment</h3>
             <div className="cp-detail-row"><span>Method:</span><span className="cp-badge">{o.payment_method?.toUpperCase()}</span></div>

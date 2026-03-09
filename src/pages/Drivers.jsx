@@ -4,7 +4,7 @@ import {
   Plus, Search, EditPencil, Eye, Refresh, NavArrowLeft, NavArrowRight,
   StatsReport, Medal, Timer, TruckLength, Clock, Calendar, Bicycle, XmarkCircle,
   MoreHoriz, Prohibition, Gps, DollarCircle, ArrowRight, Copy,
-  Motorcycle, Car, Truck, Bus
+  Motorcycle, Car, Truck, Bus, Key as KeyIcon,
 } from 'iconoir-react';
 import { AuthContext } from '../App';
 import api from '../lib/api';
@@ -1020,7 +1020,7 @@ export default function Drivers() {
                   padding:'10px 14px', display:'flex', gap:10, alignItems:'flex-start',
                   marginBottom:18,
                 }}>
-                  <span style={{ fontSize:16, flexShrink:0, marginTop:1 }}>🔑</span>
+                  <span style={{ fontSize:16, flexShrink:0, marginTop:1 }}><KeyIcon width={16} height={16} /></span>
                   <p style={{ margin:0, fontSize:'0.78rem', color:'#92400e', lineHeight:1.55, fontWeight:500 }}>
                     {t('drivers.credentials.warning')}
                   </p>

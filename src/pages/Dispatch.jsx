@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Package, DeliveryTruck, MapPin, Refresh, Check, Xmark, WarningTriangle, Map as MapIcon, ViewGrid,
   Weight, Wallet, CreditCard, Box3dPoint, Clock, Calendar, User, Phone, ArrowRight, HandBrake,
-  Search, ScanBarcode, QrCode, Camera,
+  Search, ScanBarcode, QrCode, Camera, Building, Notes,
 } from 'iconoir-react';
 import JsBarcode from 'jsbarcode';
 import api from '../lib/api';
@@ -12,39 +12,54 @@ import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
 
 /* ── Barcode SVG ─────────────────────────────────────────── */
-function OrderBarcode({ value }) {
+function BarcodeDisplay({ value, small }) {
   const svgRef = useRef(null);
   useEffect(() => {
     if (!svgRef.current || !value) return;
     try {
       JsBarcode(svgRef.current, String(value), {
         format: 'CODE128',
-        width: 1.4,
-        height: 36,
+        width: small ? 1 : 1.4,
+        height: small ? 24 : 36,
         displayValue: false,
         margin: 0,
         background: 'transparent',
         lineColor: '#1e293b',
       });
     } catch {}
-  }, [value]);
+  }, [value, small]);
   if (!value) return null;
   return (
-    <div style={{ background:'#f8fafc', borderRadius:8, padding:'8px 10px', textAlign:'center',
-      border:'1px solid #e2e8f0', margin:'10px 0 4px' }}>
-      <svg ref={svgRef} style={{ width:'100%', maxWidth:220, height:36 }} />
-      <div style={{ fontFamily:'monospace', fontSize:10, color:'#64748b', letterSpacing:'0.12em',
-        marginTop:2, fontWeight:600 }}>{String(value)}</div>
+    <div style={{ background:'#f8fafc', borderRadius: small ? 6 : 8, padding: small ? '4px 6px' : '8px 10px', textAlign:'center',
+      border:'1px solid #e2e8f0', margin: small ? '0' : '10px 0 4px' }}>
+      <svg ref={svgRef} style={{ width:'100%', maxWidth: small ? 140 : 220, height: small ? 24 : 36 }} />
+      <div style={{ fontFamily:'monospace', fontSize: small ? 8 : 10, color:'#64748b', letterSpacing:'0.08em',
+        marginTop:1, fontWeight:600 }}>{String(value)}</div>
     </div>
   );
 }
 
+const PKG_STATUS_STYLE = {
+  created:      { bg: '#f1f5f9', color: '#64748b', label: 'Created' },
+  assigned:     { bg: '#ede9fe', color: '#7c3aed', label: 'Assigned' },
+  warehouse_in: { bg: '#dbeafe', color: '#1d4ed8', label: 'Warehouse' },
+  picked_up:    { bg: '#fce7f3', color: '#be185d', label: 'Picked Up' },
+  in_transit:   { bg: '#e0f2fe', color: '#0369a1', label: 'In Transit' },
+  out_for_delivery: { bg: '#fef3c7', color: '#d97706', label: 'Out for Delivery' },
+  delivered:    { bg: '#dcfce7', color: '#16a34a', label: 'Delivered' },
+  failed:       { bg: '#fee2e2', color: '#dc2626', label: 'Failed' },
+  returned:     { bg: '#fff7ed', color: '#ea580c', label: 'Returned' },
+};
+
 const STATUS_STYLE = {
-  pending:    { background: '#fef3c7', color: '#d97706' },
-  confirmed:  { background: '#dbeafe', color: '#1d4ed8' },
-  assigned:   { background: '#ede9fe', color: '#7c3aed' },
-  picked_up:  { background: '#fce7f3', color: '#be185d' },
-  in_transit: { background: '#e0f2fe', color: '#0369a1' },
+  pending:    { background: '#fef3c7', color: '#d97706', border: '#f59e0b' },
+  confirmed:  { background: '#dbeafe', color: '#1d4ed8', border: '#3b82f6' },
+  assigned:   { background: '#ede9fe', color: '#7c3aed', border: '#8b5cf6' },
+  picked_up:  { background: '#fce7f3', color: '#be185d', border: '#ec4899' },
+  in_transit: { background: '#e0f2fe', color: '#0369a1', border: '#0ea5e9' },
+  delivered:  { background: '#dcfce7', color: '#16a34a', border: '#22c55e' },
+  cancelled:  { background: '#f1f5f9', color: '#64748b', border: '#94a3b8' },
+  returned:   { background: '#fff7ed', color: '#ea580c', border: '#f97316' },
 };
 
 export default function Dispatch() {
@@ -159,8 +174,23 @@ export default function Dispatch() {
       (o.sender_name || '').toLowerCase().includes(q) ||
       (o.recipient_phone || '').toLowerCase().includes(q) ||
       (o.recipient_area || '').toLowerCase().includes(q) ||
-      (o.barcode || '').toLowerCase().includes(q)
+      (o.barcode || '').toLowerCase().includes(q) ||
+      (o.tracking_token || '').toLowerCase().includes(q)
     );
+  };
+
+  /* ── Package barcode scan → auto-select order ── */
+  const handlePackageScan = async (barcode) => {
+    if (!barcode) return;
+    try {
+      const res = await api.get(`/packages/scan/${encodeURIComponent(barcode)}`);
+      if (res.success && res.data?.order_id) {
+        const orderId = res.data.order_id;
+        // Auto-select the parent order for assignment
+        setSelectedOrder(orderId);
+        setSearchQuery(String(res.data.order_number || orderId));
+      }
+    } catch { /* not a package barcode — leave search as-is */ }
   };
 
   const filteredUnassigned = filterOrders(board.unassigned || []);
@@ -397,11 +427,11 @@ export default function Dispatch() {
           <div>
             <div style={popupStyles.label}>{t('dispatch.popup.recipient')}</div>
             <div style={{ ...popupStyles.row, fontWeight: 600, fontSize: '0.88rem' }}>
-              <span>👤</span> {o.recipient_name || '—'}
+              <User width={13} height={13} /> {o.recipient_name || '—'}
             </div>
             {o.recipient_phone && (
               <div style={popupStyles.row}>
-                <span>📱</span> <span style={popupStyles.value}>{o.recipient_phone}</span>
+                <Phone width={13} height={13} /> <span style={popupStyles.value}>{o.recipient_phone}</span>
               </div>
             )}
           </div>
@@ -412,16 +442,16 @@ export default function Dispatch() {
           <div>
             <div style={popupStyles.label}>{t('dispatch.popup.delivery_address')}</div>
             <div style={popupStyles.row}>
-              <span>📍</span> <span style={popupStyles.value}>{o.recipient_address || '—'}</span>
+              <MapPin width={13} height={13} /> <span style={popupStyles.value}>{o.recipient_address || '—'}</span>
             </div>
             {(o.recipient_area || o.recipient_emirate) && (
               <div style={{ ...popupStyles.row, fontSize: '0.78rem', color: '#6b7280' }}>
-                <span>🏙️</span> {[o.recipient_area, o.recipient_emirate].filter(Boolean).join(', ')}
+                <Building width={13} height={13} /> {[o.recipient_area, o.recipient_emirate].filter(Boolean).join(', ')}
               </div>
             )}
             {o.zone_name && (
               <div style={{ ...popupStyles.row, fontSize: '0.78rem', color: '#6b7280' }}>
-                <span>🗺️</span> {t('dispatch.popup.zone')} {o.zone_name}
+                <MapIcon width={13} height={13} /> {t('dispatch.popup.zone')} {o.zone_name}
               </div>
             )}
           </div>
@@ -449,7 +479,7 @@ export default function Dispatch() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {o.payment_method && (
                   <span style={popupStyles.badge('#f3f4f6', '#374151')}>
-                    {o.payment_method === 'cod' ? `💵 ${t('dispatch.popup.cod')}` : o.payment_method === 'prepaid' ? `💳 ${t('dispatch.popup.prepaid')}` : o.payment_method}
+                    {o.payment_method === 'cod' ? <><Wallet width={12} height={12} /> {t('dispatch.popup.cod')}</> : o.payment_method === 'prepaid' ? <><CreditCard width={12} height={12} /> {t('dispatch.popup.prepaid')}</> : o.payment_method}
                   </span>
                 )}
                 {o.cod_amount > 0 && (
@@ -467,7 +497,7 @@ export default function Dispatch() {
             <>
               <div style={popupStyles.divider} />
               <div style={{ fontSize: '0.76rem', color: '#6b7280', fontStyle: 'italic', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                📋 {o.special_instructions || o.description}
+                <Notes width={12} height={12} /> {o.special_instructions || o.description}
               </div>
             </>
           )}
@@ -492,7 +522,7 @@ export default function Dispatch() {
         <div>
           <div style={popupStyles.label}>{t('dispatch.popup.vehicle')}</div>
           <div style={popupStyles.row}>
-            <span>🚗</span>
+            <DeliveryTruck width={13} height={13} />
             <span style={{ ...popupStyles.value, textTransform: 'capitalize' }}>{d.vehicle_type || '—'}</span>
             <span style={{ color: '#9ca3af' }}>•</span>
             <span style={{ fontFamily: 'monospace', fontWeight: 600, background: '#f3f4f6', padding: '1px 6px', borderRadius: 4 }}>{d.vehicle_plate || '—'}</span>
@@ -502,7 +532,7 @@ export default function Dispatch() {
           <>
             <div style={popupStyles.divider} />
             <div style={popupStyles.row}>
-              <span>📱</span> <span style={popupStyles.value}>{d.phone}</span>
+              <Phone width={13} height={13} /> <span style={popupStyles.value}>{d.phone}</span>
             </div>
           </>
         )}
@@ -510,7 +540,7 @@ export default function Dispatch() {
           <>
             <div style={popupStyles.divider} />
             <div style={popupStyles.row}>
-              <span>🗺️</span> <span style={popupStyles.value}>{t('dispatch.popup.zone')} {d.zone_name}</span>
+              <MapIcon width={13} height={13} /> <span style={popupStyles.value}>{t('dispatch.popup.zone')} {d.zone_name}</span>
             </div>
           </>
         )}
@@ -518,7 +548,7 @@ export default function Dispatch() {
           <>
             <div style={popupStyles.divider} />
             <div style={popupStyles.row}>
-              <span>📦</span> <span style={popupStyles.value}>{t('dispatch.popup.active_orders', { count: d.active_orders })}</span>
+              <Package width={13} height={13} /> <span style={popupStyles.value}>{t('dispatch.popup.active_orders', { count: d.active_orders })}</span>
             </div>
           </>
         )}
@@ -566,7 +596,8 @@ export default function Dispatch() {
   const OrderCard = ({ order, showUnassign, mini }) => {
     const sc = STATUS_STYLE[order.status] || STATUS_STYLE.pending;
     const isSelected = selectedOrder === order.id;
-    const barcodeValue = order.order_number || String(order.id);
+    const pkgs = order.packages || [];
+    const [expanded, setExpanded] = useState(false);
 
     const paymentLabel = {
       cod: t('dispatch.payment.cod'),
@@ -575,9 +606,9 @@ export default function Dispatch() {
       wallet: t('dispatch.payment.wallet'),
     }[order.payment_method] || order.payment_method;
 
-    return (
-      <div className={mini ? 'dispatch-mini-card' : 'dispatch-card'}>
-        {/* Header: order # + status */}
+    /* ── Mini card (sidebar map view) ── */
+    if (mini) return (
+      <div className="dispatch-mini-card">
         <div className="dispatch-card-header">
           <div>
             <div className="dispatch-order-id">#{order.order_number || order.id}</div>
@@ -585,23 +616,155 @@ export default function Dispatch() {
           </div>
           <span className="status-badge" style={sc}>{t(`dispatch.status.${order.status}`, order.status)}</span>
         </div>
+      </div>
+    );
 
-        {/* Barcode */}
-        {!mini && <OrderBarcode value={barcodeValue} />}
+    /* ── Full card ── */
+    return (
+      <div className="dispatch-card" style={{ borderColor: isSelected ? sc.border : undefined }}>
+        {/* Color accent bar */}
+        <div className="dispatch-card-accent" style={{ background: sc.border || sc.color }} />
+        <div className="dispatch-card-inner">
 
-        {/* Details rows */}
-        {!mini && (
+          {/* Header: order # + status + time */}
+          <div className="dispatch-card-header">
+            <div style={{ flex:1, minWidth:0 }}>
+              <div className="dispatch-order-id">
+                #{order.order_number || order.id}
+                {order.total_packages > 0 && (
+                  <span style={{ display:'inline-flex', alignItems:'center', gap:3, fontSize:10, fontWeight:700,
+                    padding:'2px 8px', borderRadius:12,
+                    background: order.delivered_packages >= order.total_packages ? '#dcfce7'
+                      : order.delivered_packages > 0 ? '#fef3c7' : '#f1f5f9',
+                    color: order.delivered_packages >= order.total_packages ? '#16a34a'
+                      : order.delivered_packages > 0 ? '#d97706' : '#64748b' }}>
+                    <Package width={10} height={10} />
+                    {order.delivered_packages || 0}/{order.total_packages}
+                  </span>
+                )}
+              </div>
+              <div className="dispatch-recipient">
+                {pkgs.length > 1 ? (
+                  <span style={{ display:'flex', alignItems:'center', gap:4, flexWrap:'wrap' }}>
+                    {pkgs.slice(0, 2).map((p, i) => (
+                      <span key={i} style={{ display:'inline-flex', alignItems:'center', gap:3 }}>
+                        <span style={{ width:16, height:16, borderRadius:'50%', background:sc.border || '#f97316', color:'#fff',
+                          display:'inline-flex', alignItems:'center', justifyContent:'center',
+                          fontSize:8, fontWeight:800, flexShrink:0 }}>{p.sequence}</span>
+                        <span style={{ maxWidth:100, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                          {p.recipient_name || 'Recipient'}
+                        </span>
+                        {i < Math.min(pkgs.length, 2) - 1 && <span style={{ color:'#cbd5e1' }}>·</span>}
+                      </span>
+                    ))}
+                    {pkgs.length > 2 && (
+                      <span style={{ fontSize:10, color:'#94a3b8', fontWeight:600, background:'#f1f5f9',
+                        padding:'1px 6px', borderRadius:8 }}>+{pkgs.length - 2}</span>
+                    )}
+                  </span>
+                ) : order.recipient_name}
+              </div>
+            </div>
+            <span className="status-badge" style={{
+              ...sc, fontSize:11, fontWeight:700, padding:'4px 10px', borderRadius:20,
+              border:`1px solid ${sc.color}25`, letterSpacing:'0.01em',
+            }}>{t(`dispatch.status.${order.status}`, order.status)}</span>
+          </div>
+
+          {/* ── Per-Package Section ── */}
+          {pkgs.length > 0 && (
+            <div style={{ margin:'0 0 6px', background:'#f8fafc', borderRadius:10, border:'1px solid #e2e8f0', overflow:'hidden' }}>
+              {/* Package header + expand toggle */}
+              <div onClick={() => setExpanded(!expanded)} style={{
+                display:'flex', alignItems:'center', justifyContent:'space-between',
+                padding:'8px 12px', cursor:'pointer', userSelect:'none',
+                background: expanded ? 'linear-gradient(135deg,#eef2ff,#e0e7ff)' : 'transparent',
+                transition:'background 0.2s',
+              }}>
+                <span style={{ fontSize:11, fontWeight:700, color:'#475569', display:'flex', alignItems:'center', gap:5 }}>
+                  <Package width={13} height={13} color="#6366f1" />
+                  {pkgs.length} Package{pkgs.length !== 1 ? 's' : ''}
+                </span>
+                <span style={{ fontSize:10, color:'#94a3b8', fontWeight:600, display:'flex', alignItems:'center', gap:2 }}>
+                  {expanded ? '▲ Collapse' : '▼ Expand'}
+                </span>
+              </div>
+              {/* Mini-summary of packages */}
+              {!expanded && (
+                <div style={{ padding:'4px 12px 8px', display:'flex', flexWrap:'wrap', gap:4 }}>
+                  {pkgs.map((p, i) => {
+                    const ps = PKG_STATUS_STYLE[p.status] || PKG_STATUS_STYLE.created;
+                    return (
+                      <span key={p.id || i} style={{
+                        display:'inline-flex', alignItems:'center', gap:3,
+                        padding:'2px 8px', borderRadius:8, fontSize:9, fontWeight:700,
+                        background: ps.bg, color: ps.color, border:`1px solid ${ps.color}20`,
+                      }}>
+                        PKG-{p.sequence} · {ps.label}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+              {/* Expanded: full package details with barcodes */}
+              {expanded && (
+                <div style={{ padding:'0 12px 10px', display:'flex', flexDirection:'column', gap:8 }}>
+                  {pkgs.map((p, i) => {
+                    const ps = PKG_STATUS_STYLE[p.status] || PKG_STATUS_STYLE.created;
+                    return (
+                      <div key={p.id || i} style={{
+                        background:'#fff', borderRadius:10, padding:'10px 12px',
+                        border:`1px solid ${ps.color}30`, transition:'box-shadow 0.2s',
+                      }}>
+                        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:5 }}>
+                          <span style={{ fontWeight:700, fontSize:12, color:'#1e293b', display:'flex', alignItems:'center', gap:5 }}>
+                            <Package width={12} height={12} color={ps.color} />
+                            Package {p.sequence}
+                          </span>
+                          <span style={{ fontSize:9, fontWeight:700, padding:'2px 9px', borderRadius:10,
+                            background:ps.bg, color:ps.color }}>{ps.label}</span>
+                        </div>
+                        {p.barcode && <BarcodeDisplay value={p.barcode} small />}
+                        <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginTop:5, fontSize:10, color:'#64748b' }}>
+                          {p.recipient_name && (
+                            <span style={{ display:'flex', alignItems:'center', gap:2 }}>
+                              <User width={9} height={9} /> {p.recipient_name}
+                            </span>
+                          )}
+                          {p.address && (
+                            <span style={{ display:'flex', alignItems:'center', gap:2, maxWidth:180, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                              <MapPin width={9} height={9} /> {p.address}
+                            </span>
+                          )}
+                          {p.cod_amount > 0 && (
+                            <span style={{ fontWeight:700, color:'#d97706', background:'#fef3c7', padding:'1px 6px', borderRadius:6 }}>
+                              COD: AED {parseFloat(p.cod_amount).toFixed(0)}
+                            </span>
+                          )}
+                          {p.weight_kg > 0 && (
+                            <span><Weight width={9} height={9} /> {p.weight_kg}kg</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Details rows */}
           <div className="dispatch-meta">
             {order.recipient_address && (
-              <span><MapPin width={13} height={13} />
-                {order.recipient_address.length > 50
-                  ? order.recipient_address.slice(0, 50) + '…'
+              <span><MapPin width={13} height={13} color="#94a3b8" />
+                {order.recipient_address.length > 45
+                  ? order.recipient_address.slice(0, 45) + '…'
                   : order.recipient_address}
               </span>
             )}
             {(order.recipient_area || order.recipient_emirate) && (
-              <span style={{ color:'#64748b', fontSize:11 }}>
-                🏙️ {[order.recipient_area, order.recipient_emirate].filter(Boolean).join(', ')}
+              <span>
+                <Building width={12} height={12} color="#94a3b8" /> {[order.recipient_area, order.recipient_emirate].filter(Boolean).join(', ')}
               </span>
             )}
             {order.zone_name && (
@@ -615,65 +778,55 @@ export default function Dispatch() {
               </span>
             )}
           </div>
-        )}
 
-        {/* Extra chips: COD / fee / weight / category */}
-        {!mini && (
-          <div style={{ display:'flex', flexWrap:'wrap', gap:5, margin:'8px 0 4px' }}>
+          {/* Chips: COD / fee / weight / category */}
+          <div className="dispatch-chips">
             {order.payment_method && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:3,
-                padding:'2px 8px', borderRadius:20, fontSize:11, fontWeight:700,
+              <span className="dispatch-chip" style={{
                 background: order.payment_method === 'cod' ? '#fef3c7' : '#dbeafe',
-                color:       order.payment_method === 'cod' ? '#92400e' : '#1d4ed8' }}>
+                color: order.payment_method === 'cod' ? '#92400e' : '#1d4ed8' }}>
                 <CreditCard width={11} height={11} /> {paymentLabel}
               </span>
             )}
             {order.cod_amount > 0 && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:3,
-                padding:'2px 8px', borderRadius:20, fontSize:11, fontWeight:700,
-                background:'#fef9c3', color:'#713f12' }}>
+              <span className="dispatch-chip" style={{ background:'#fef9c3', color:'#713f12' }}>
                 <Wallet width={11} height={11} /> AED {parseFloat(order.cod_amount).toFixed(0)}
               </span>
             )}
             {order.delivery_fee > 0 && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:3,
-                padding:'2px 8px', borderRadius:20, fontSize:11, fontWeight:600,
-                background:'#f0fdf4', color:'#166534' }}>
+              <span className="dispatch-chip" style={{ background:'#f0fdf4', color:'#166534' }}>
                 {t('dispatch.fee')}: AED {parseFloat(order.delivery_fee).toFixed(0)}
               </span>
             )}
             {order.weight_kg > 0 && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:3,
-                padding:'2px 8px', borderRadius:20, fontSize:11, fontWeight:600,
-                background:'#f3f4f6', color:'#374151' }}>
+              <span className="dispatch-chip" style={{ background:'#f3f4f6', color:'#374151' }}>
                 <Weight width={11} height={11} /> {order.weight_kg} kg
               </span>
             )}
             {order.category && order.category !== 'other' && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:3,
-                padding:'2px 8px', borderRadius:20, fontSize:11, fontWeight:600,
-                background:'#ede9fe', color:'#5b21b6' }}>
+              <span className="dispatch-chip" style={{ background:'#ede9fe', color:'#5b21b6' }}>
                 <Box3dPoint width={11} height={11} />
                 {order.category.replace(/_/g,' ')}
               </span>
             )}
           </div>
-        )}
 
-        <div className="dispatch-actions">
-          {!showUnassign && (
-            <button
-              className={`btn-sm ${isSelected ? 'btn-sm-primary' : 'btn-sm-outline'}`}
-              onClick={() => setSelectedOrder(isSelected ? null : order.id)}
-            >
-              {isSelected ? <><Check width={14} height={14} /> {t('dispatch.selected')}</> : t('dispatch.select')}
-            </button>
-          )}
-          {showUnassign && (
-            <button className="btn-sm btn-sm-danger" onClick={() => handleUnassign(order.id)}>
-              <Xmark width={14} height={14} /> {t('dispatch.unassign')}
-            </button>
-          )}
+          {/* Action buttons */}
+          <div className="dispatch-actions">
+            {!showUnassign && (
+              <button
+                className={`btn-sm ${isSelected ? 'btn-sm-primary' : 'btn-sm-outline'}`}
+                onClick={() => setSelectedOrder(isSelected ? null : order.id)}
+              >
+                {isSelected ? <><Check width={14} height={14} /> {t('dispatch.selected')}</> : t('dispatch.select')}
+              </button>
+            )}
+            {showUnassign && (
+              <button className="btn-sm btn-sm-danger" onClick={() => handleUnassign(order.id)}>
+                <Xmark width={14} height={14} /> {t('dispatch.unassign')}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -816,9 +969,15 @@ export default function Dispatch() {
           }} />
           <input
             type="text"
-            placeholder={t('dispatch.search_placeholder')}
+            placeholder={t('dispatch.search_placeholder') + ' (or scan package barcode)'}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && searchQuery.trim()) {
+                // Try to look up as package barcode
+                handlePackageScan(searchQuery.trim());
+              }
+            }}
             style={{
               width: '100%', padding: '11px 40px 11px 40px', borderRadius: 12,
               border: '2px solid #e2e8f0', fontSize: 14, fontWeight: 500,
@@ -1200,7 +1359,7 @@ export default function Dispatch() {
                       {/* Notes */}
                       {p.pickup_notes && (
                         <div style={{ fontSize: 11, color: '#64748b', fontStyle: 'italic', padding: '0 2px' }}>
-                          📋 {p.pickup_notes}
+                          <Notes width={12} height={12} /> {p.pickup_notes}
                         </div>
                       )}
 

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
+import { MapPin, Xmark } from 'iconoir-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -116,14 +117,14 @@ function AddressSearch({ onSelect }) {
         />
         {loading && <span className="location-search-spinner" />}
         {query && !loading && (
-          <button className="location-search-clear" onClick={() => { setQuery(''); setResults([]); setOpen(false); }}>✕</button>
+          <button className="location-search-clear" onClick={() => { setQuery(''); setResults([]); setOpen(false); }}><Xmark width={14} height={14} /></button>
         )}
       </div>
       {open && results.length > 0 && (
         <ul className="location-search-results">
           {results.map((item, i) => (
             <li key={i} onClick={() => handleSelect(item)} className="location-search-item">
-              <span className="location-search-icon">📍</span>
+              <span className="location-search-icon"><MapPin width={14} height={14} /></span>
               <div>
                 <div className="location-search-name">{item.display_name.split(',').slice(0, 3).join(', ')}</div>
                 <div className="location-search-detail">{item.display_name}</div>
@@ -213,7 +214,7 @@ export default function LocationPicker({
       </div>
       {hasCoords && (
         <div className="location-picker-coords">
-          <span>📍 {parseFloat(lat).toFixed(6)}, {parseFloat(lng).toFixed(6)}</span>
+          <span><MapPin width={12} height={12} /> {parseFloat(lat).toFixed(6)}, {parseFloat(lng).toFixed(6)}</span>
           {!readOnly && (
             <button className="location-picker-clear" onClick={() => onChange?.({ lat: '', lng: '', address: '' })}>
               Clear

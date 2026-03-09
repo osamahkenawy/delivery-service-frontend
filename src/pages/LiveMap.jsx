@@ -7,7 +7,8 @@ import { connectSocket } from '../lib/socketClient';
 import api from '../lib/api';
 import {
   NavArrowRight, Truck, Phone, MapPin, Package, Clock,
-  Expand, Compress, Refresh, Search, User, Gps, Check, Prohibition
+  Expand, Compress, Refresh, Search, User, Gps, Check, Prohibition,
+  Map as MapIcon,
 } from 'iconoir-react';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
@@ -534,10 +535,10 @@ export default function LiveMap() {
                     <div style={{ fontSize: '.75rem', fontWeight: 600, padding: '4px 2px' }}>
                       <div style={{ marginBottom: 4 }}>{d.full_name} → {d.recipient_name || t('liveMap.delivery_fallback')}</div>
                       <div style={{ display: 'flex', gap: 12, color: '#374151' }}>
-                        <span>📍 {t('liveMap.distance_km', { distance: dist.toFixed(1) })}</span>
-                        <span>⏱ ~{etaStr}</span>
+                        <span><MapPin width={12} height={12} /> {t('liveMap.distance_km', { distance: dist.toFixed(1) })}</span>
+                        <span><Clock width={12} height={12} /> ~{etaStr}</span>
                       </div>
-                      <div style={{ fontSize: '.65rem', color: '#9ca3af', marginTop: 3 }}>{cached ? '🛣 ' + t('liveMap.road_route_info') : '→ ' + t('liveMap.straight_line_info')} · {t('liveMap.click_for_details')}</div>
+                      <div style={{ fontSize: '.65rem', color: '#9ca3af', marginTop: 3, display: 'flex', alignItems: 'center', gap: 3 }}>{cached ? <><MapIcon width={11} height={11} /> {t('liveMap.road_route_info')}</> : <><span>→</span> {t('liveMap.straight_line_info')}</>} · {t('liveMap.click_for_details')}</div>
                     </div>
                   </Tooltip>
                 </Polyline>

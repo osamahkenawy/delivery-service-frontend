@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Package, DeliveryTruck, Check, Xmark, MapPin, User,
   CheckCircle, WarningTriangle, DollarCircle, Refresh,
-  NavArrowRight, Calendar, Clock, QrCode,
+  NavArrowRight, Calendar, Clock, QrCode, Phone,
 } from 'iconoir-react';
 import api from '../lib/api';
 import Toast, { useToast } from '../components/Toast';
@@ -280,10 +280,10 @@ export default function DriverHome() {
           <div className="dh-profile-info">
             <div className="dh-profile-name">{driver.name}</div>
             {driver.phone && (
-              <div className="dh-profile-detail">📞 {driver.phone}</div>
+              <div className="dh-profile-detail"><Phone width={14} height={14} /> {driver.phone}</div>
             )}
             {driver.vehicle_type && (
-              <div className="dh-profile-detail">🚚 {driver.vehicle_type}{driver.plate_number ? ` · ${driver.plate_number}` : ''}</div>
+              <div className="dh-profile-detail"><DeliveryTruck width={14} height={14} /> {driver.vehicle_type}{driver.plate_number ? ` · ${driver.plate_number}` : ''}</div>
             )}
           </div>
           <div className={`dh-profile-status ${driver.status || 'offline'}`}>

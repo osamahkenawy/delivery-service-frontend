@@ -5,7 +5,7 @@
 import { useState, useEffect, useRef, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeClosed, Mail, Language, WarningTriangle } from 'iconoir-react';
+import { Eye, EyeClosed, Mail, Language, WarningTriangle, Package, Label as Tag, StatsUpSquare, Wallet } from 'iconoir-react';
 import { AuthContext } from '../../App';
 import './ClientAuth.css';
 
@@ -198,7 +198,7 @@ export default function ClientLogin() {
 
         {view === 'sent' && (
           <div className="ca-form" style={{ textAlign: 'center' }}>
-            <div className="ca-success-icon">✉️</div>
+            <div className="ca-success-icon"><Mail width={32} height={32} /></div>
             <h1 className="ca-title">{t('merchant.check_email', 'Check Your Email')}</h1>
             <p className="ca-subtitle">{t('merchant.reset_sent', "If that email is registered, you'll receive a reset link shortly.")}</p>
             <button type="button" className="ca-btn ca-btn-outline" onClick={() => setView('login')}>
@@ -214,10 +214,10 @@ export default function ClientLogin() {
           <h2 className="ca-hero-title">{t('merchant.hero_title', 'Ship Smarter, Grow Faster')}</h2>
           <p className="ca-hero-text">{t('merchant.hero_text', 'Create orders, print labels, track shipments, and manage invoices — all from one place.')}</p>
           <div className="ca-hero-features">
-            <div className="ca-hero-feature"><span className="ca-feature-icon">📦</span> Create & track orders</div>
-            <div className="ca-hero-feature"><span className="ca-feature-icon">🏷️</span> Print shipping labels</div>
-            <div className="ca-hero-feature"><span className="ca-feature-icon">📊</span> Real-time dashboard</div>
-            <div className="ca-hero-feature"><span className="ca-feature-icon">💰</span> COD & invoice management</div>
+            <div className="ca-hero-feature"><span className="ca-feature-icon"><Package width={18} height={18} /></span> Create & track orders</div>
+            <div className="ca-hero-feature"><span className="ca-feature-icon"><Tag width={18} height={18} /></span> Print shipping labels</div>
+            <div className="ca-hero-feature"><span className="ca-feature-icon"><StatsUpSquare width={18} height={18} /></span> Real-time dashboard</div>
+            <div className="ca-hero-feature"><span className="ca-feature-icon"><Wallet width={18} height={18} /></span> COD & invoice management</div>
           </div>
         </div>
       </div>

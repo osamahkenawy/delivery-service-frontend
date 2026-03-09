@@ -6,6 +6,7 @@ import {
   Label as Tag, Plus, Trash, CheckCircle, WarningCircle, Globe, Phone,
   MapPin, Wallet, Clock, EditPencil, Xmark, Upload, Eye, EyeClosed,
   NavArrowRight, SwitchOn as ToggleOn, ShieldCheck, Printer,
+  Home, Package, StatsUpSquare, Wrench, Page, WarningTriangle, Check,
 } from 'iconoir-react';
 import api from '../lib/api';
 import Toast, { useToast } from '../components/Toast';
@@ -868,13 +869,13 @@ function CategoriesTab({ toast }) {
 ═══════════════════════════════════════════════════════════════ */
 
 const MODULE_SECTIONS = {
-  main:       { label: 'Main', icon: '🏠' },
-  operations: { label: 'Operations', icon: '📦' },
-  finance:    { label: 'Finance', icon: '💰' },
-  analytics:  { label: 'Analytics', icon: '📊' },
-  config:     { label: 'Configuration', icon: '⚙️' },
-  system:     { label: 'System', icon: '🔧' },
-  driver:     { label: 'Driver Tools', icon: '🚗' },
+  main:       { label: 'Main', icon: <Home width={16} height={16} /> },
+  operations: { label: 'Operations', icon: <Package width={16} height={16} /> },
+  finance:    { label: 'Finance', icon: <Wallet width={16} height={16} /> },
+  analytics:  { label: 'Analytics', icon: <StatsUpSquare width={16} height={16} /> },
+  config:     { label: 'Configuration', icon: <SettingsIcon width={16} height={16} /> },
+  system:     { label: 'System', icon: <Wrench width={16} height={16} /> },
+  driver:     { label: 'Driver Tools', icon: <DeliveryTruck width={16} height={16} /> },
 };
 
 function RolesTab({ toast }) {
@@ -1060,7 +1061,7 @@ function RolesTab({ toast }) {
 
             <div style={{ display: 'grid', gap: 16 }}>
               {Object.entries(grouped).map(([section, mods]) => {
-                const sectionMeta = MODULE_SECTIONS[section] || { label: section, icon: '📄' };
+                const sectionMeta = MODULE_SECTIONS[section] || { label: section, icon: <Page width={16} height={16} /> };
                 const allChecked = mods.every(m => form.modules.includes(m.key));
                 const someChecked = mods.some(m => form.modules.includes(m.key));
                 return (
@@ -1079,7 +1080,7 @@ function RolesTab({ toast }) {
                       <input type="checkbox" checked={allChecked} readOnly
                              style={{ accentColor: '#7c3aed', width: 16, height: 16 }}
                              ref={el => { if (el) el.indeterminate = someChecked && !allChecked; }} />
-                      <span style={{ fontSize: 16 }}>{sectionMeta.icon}</span>
+                      <span style={{ display: 'flex', alignItems: 'center' }}>{sectionMeta.icon}</span>
                       <span style={{ fontWeight: 700, fontSize: 13, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                         {t('settings.roles_tab.section_' + section, sectionMeta.label)}
                       </span>
@@ -1495,8 +1496,8 @@ function SubscriptionTab({ toast }) {
         {isTrial && trialDaysRemaining !== null && (
           <div style={{ background: trialExpired ? '#fee2e2' : '#fef3c7', color: trialExpired ? '#dc2626' : '#92400e', padding: '8px 14px', borderRadius: 8, fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
             {trialExpired
-              ? '⚠️ Your trial has expired. Subscribe to continue.'
-              : `⏰ Trial expires in ${trialDaysRemaining} day${trialDaysRemaining !== 1 ? 's' : ''}`}
+              ? <><WarningTriangle width={14} height={14} /> Your trial has expired. Subscribe to continue.</>
+              : <><Clock width={14} height={14} /> Trial expires in {trialDaysRemaining} day{trialDaysRemaining !== 1 ? 's' : ''}</>}
           </div>
         )}
 
@@ -1530,7 +1531,7 @@ function SubscriptionTab({ toast }) {
           }}>
             <span style={{ color: '#4b5563' }}>{key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</span>
             <span style={{ fontWeight: 700, color: val === true ? '#10b981' : val === false ? '#dc2626' : planColor }}>
-              {val === true ? '✓' : val === false ? '✗' : typeof val === 'number' ? (val >= 999 ? '∞' : val) : String(val)}
+              {val === true ? <Check width={14} height={14} style={{color:'#10b981'}} /> : val === false ? <Xmark width={14} height={14} style={{color:'#dc2626'}} /> : typeof val === 'number' ? (val >= 999 ? '∞' : val) : String(val)}
             </span>
           </div>
         ))}

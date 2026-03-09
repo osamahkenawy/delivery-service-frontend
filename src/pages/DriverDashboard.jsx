@@ -743,6 +743,11 @@ export default function DriverDashboard() {
                   </div>
                   <div className="dp-order-badges">
                     <span className="dp-status-pill">{t('driverDashboard.status_' + order.status)}</span>
+                    {order.total_packages > 1 && (
+                      <span className="dp-status-pill" style={{ background: 'rgba(255,255,255,0.25)' }}>
+                        <Package width={10} height={10} /> {order.delivered_packages || 0}/{order.total_packages}
+                      </span>
+                    )}
                     <button onClick={() => copyToken(order.tracking_token)} title={t('driverDashboard.copy_tracking')} className="dp-copy-btn">
                       <Copy width={14} height={14} />
                     </button>
@@ -835,6 +840,33 @@ export default function DriverDashboard() {
                         {order.in_transit_at && <div className="dp-timestamp"><DeliveryTruck width={12} height={12} /> {t('driverDashboard.in_transit_at', { time: fmtFull(order.in_transit_at) })}</div>}
                         {order.delivered_at && <div className="dp-timestamp" style={{ color: '#16a34a' }}><Check width={12} height={12} /> {t('driverDashboard.delivered_at', { time: fmtFull(order.delivered_at) })}</div>}
                         {order.failed_at && <div className="dp-timestamp" style={{ color: '#dc2626' }}><Xmark width={12} height={12} /> {t('driverDashboard.failed_at', { time: fmtFull(order.failed_at) })}</div>}
+                      </div>
+                    )}
+
+                    {/* Per-Package Breakdown */}
+                    {order.packages?.length > 0 && (
+                      <div style={{ marginTop: 12 }}>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <Package width={12} height={12} /> {t('driverDashboard.packages', { defaultValue: 'Packages' })} ({order.packages.filter(p => p.status === 'delivered').length}/{order.packages.length})
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {order.packages.map(pkg => {
+                            const pkgM = STATUS_META[pkg.status] || {};
+                            return (
+                              <div key={pkg.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', borderRadius: 8, padding: '8px 10px' }}>
+                                <div>
+                                  <div style={{ fontWeight: 700, fontSize: 12, fontFamily: 'monospace', color: '#334155' }}>{pkg.barcode}</div>
+                                  {pkg.recipient_name && pkg.recipient_name !== order.recipient_name && (
+                                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>{pkg.recipient_name}</div>
+                                  )}
+                                </div>
+                                <span style={{ padding: '2px 8px', borderRadius: 8, fontSize: 10, fontWeight: 700, color: '#fff', background: pkgM.color || '#94a3b8' }}>
+                                  {t(`driverDashboard.status_${pkg.status}`, { defaultValue: pkg.status })}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>

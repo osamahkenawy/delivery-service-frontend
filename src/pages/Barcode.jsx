@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 import {
   Printer, ScanBarcode, Package, Search, XmarkCircle,
   CheckSquareSolid, Square, Plus, Trash, Link as LinkIcon,
-  Xmark,
+  Xmark, Check,
 } from 'iconoir-react';
 import api from '../lib/api';
 import './CRMPages.css';
@@ -131,7 +131,7 @@ function PreGenCard({ token, highlighted }) {
             background: isUsed ? '#dcfce7' : isExpired ? '#fee2e2' : '#fef3c7',
             color: isUsed ? '#16a34a' : isExpired ? '#dc2626' : '#d97706'
           }}>
-            {isUsed ? `✓ ${token.order_number || t('barcode.status_linked')}` : isExpired ? t('barcode.status_expired') : t('barcode.status_available')}
+            {isUsed ? <><Check width={12} height={12} /> {token.order_number || t('barcode.status_linked')}</> : isExpired ? t('barcode.status_expired') : t('barcode.status_available')}
           </span>
         </div>
         <div className="bc-meta">
@@ -156,9 +156,23 @@ function PreGenCard({ token, highlighted }) {
   );
 }
 
+/* ── Package barcode SVG ──────────────────────────────────── */
+function PkgBarcodeSvg({ value }) {
+  const svgRef = useRef(null);
+  useEffect(() => {
+    if (svgRef.current && value) renderBarcode(svgRef.current, value);
+  }, [value]);
+  if (!value) return null;
+  return (
+    <div style={{ textAlign:'center' }}>
+      <svg ref={svgRef} style={{ width:'100%', maxWidth:220 }} />
+    </div>
+  );
+}
+
 export default function Barcode() {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'preprint'
+  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'preprint' | 'packages'
   const [orders,      setOrders]      = useState([]);
   const [loading,     setLoading]     = useState(true);
   const [search,      setSearch]      = useState('');
@@ -170,6 +184,15 @@ export default function Barcode() {
   const [highlightId, setHighlightId] = useState(null);
   const [printMode,   setPrintMode]   = useState('barcode'); // MODULE B: 'barcode' | 'label'
   const cardRefs = useRef({});
+
+  // ── Packages tab state ──
+  const [pkgOrders,      setPkgOrders]      = useState([]); // orders that have packages
+  const [pkgList,        setPkgList]        = useState([]);
+  const [pkgLoading,     setPkgLoading]     = useState(false);
+  const [pkgSearch,      setPkgSearch]      = useState('');
+  const [pkgSelected,    setPkgSelected]    = useState(new Set());
+  const [selectedOrderId, setSelectedOrderId] = useState('');
+  const pkgCardRefs = useRef({});
 
   // ── Pre-Print tab state ──
   const [preTokens,       setPreTokens]       = useState([]);
@@ -200,6 +223,36 @@ export default function Barcode() {
       setLoading(false);
     });
   }, []);
+
+  // Fetch packages when Packages tab is active — parallel fetch to avoid N+1
+  useEffect(() => {
+    if (activeTab !== 'packages') return;
+    setPkgLoading(true);
+    api.get('/orders?limit=500').then(async (res) => {
+      if (res.success) {
+        const ordersWithPkgs = (res.data || []).filter(o => o.total_packages > 0);
+        setPkgOrders(ordersWithPkgs);
+        const targetOrders = selectedOrderId
+          ? ordersWithPkgs.filter(o => String(o.id) === String(selectedOrderId))
+          : ordersWithPkgs.slice(0, 50);
+        // Parallel fetch all package lists
+        const results = await Promise.allSettled(
+          targetOrders.map(o =>
+            api.get(`/packages/order/${o.id}`).then(pkgRes =>
+              pkgRes.success && pkgRes.data?.packages
+                ? pkgRes.data.packages.map(p => ({ ...p, order_number: o.order_number, order_tracking: o.tracking_token }))
+                : []
+            )
+          )
+        );
+        const allPkgs = results
+          .filter(r => r.status === 'fulfilled')
+          .flatMap(r => r.value);
+        setPkgList(allPkgs);
+      }
+      setPkgLoading(false);
+    }).catch(() => setPkgLoading(false));
+  }, [activeTab, selectedOrderId]);
 
   // Fetch pre-generated tokens when tab is active
   useEffect(() => {
@@ -550,6 +603,24 @@ export default function Barcode() {
               </span>
             )}
           </button>
+          <button
+            onClick={() => setActiveTab('packages')}
+            style={{
+              padding: '10px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer',
+              background: 'none', border: 'none',
+              borderBottom: activeTab === 'packages' ? '2px solid #f97316' : '2px solid transparent',
+              color: activeTab === 'packages' ? '#f97316' : '#64748b',
+              marginBottom: -2,
+            }}
+          >
+            <Package width={14} height={14} style={{ marginRight: 6, verticalAlign: -2 }} />
+            Packages
+            {pkgList.length > 0 && (
+              <span style={{ background: '#ede9fe', color: '#7c3aed', fontSize: 11, padding: '2px 7px', borderRadius: 10, marginLeft: 8 }}>
+                {pkgList.length}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* ── ORDERS TAB ─────────────────────────────── */}
@@ -863,6 +934,145 @@ export default function Barcode() {
                   </div>
                   );
                 })}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* ── PACKAGES TAB ───────────────────────────── */}
+        {activeTab === 'packages' && (
+          <>
+            {/* Order filter */}
+            <div style={{ display:'flex', gap:12, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
+              <div style={{ flex:1, minWidth:200 }}>
+                <select
+                  value={selectedOrderId}
+                  onChange={e => setSelectedOrderId(e.target.value)}
+                  style={{ width:'100%', padding:'10px 13px', borderRadius:10, border:'1px solid #e2e8f0', fontSize:13, background:'#fff' }}>
+                  <option value="">All Orders with Packages ({pkgOrders.length})</option>
+                  {pkgOrders.map(o => (
+                    <option key={o.id} value={o.id}>
+                      #{o.order_number} — {o.recipient_name} ({o.total_packages} pkgs)
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="search-box" style={{ flex:1, minWidth:200 }}>
+                <Search width={15} height={15} className="search-icon" />
+                <input
+                  type="text"
+                  className="search-input"
+                  placeholder="Search packages by barcode, name, address..."
+                  value={pkgSearch}
+                  onChange={e => setPkgSearch(e.target.value)}
+                />
+              </div>
+              {pkgSelected.size > 0 && (
+                <button
+                  className="module-btn module-btn-primary"
+                  onClick={() => {
+                    const ids = Array.from(pkgSelected);
+                    setPrinting(true);
+                    const token = getAuthToken();
+                    fetch(`${API_BASE_URL}/packages/labels`, {
+                      method: 'POST',
+                      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ package_ids: ids }),
+                    })
+                      .then(r => { if (!r.ok) throw new Error('Failed'); return r.blob(); })
+                      .then(blob => { window.open(URL.createObjectURL(blob), '_blank'); })
+                      .catch(e => console.error(e))
+                      .finally(() => setPrinting(false));
+                  }}
+                  disabled={printing}
+                  style={{ background:'#f97316', borderColor:'#f97316', fontSize:13 }}
+                >
+                  <Printer width={14} height={14} /> Print {pkgSelected.size} Labels
+                </button>
+              )}
+            </div>
+
+            {/* Package list */}
+            {pkgLoading ? (
+              <div style={{ padding:60, textAlign:'center', color:'#94a3b8' }}>Loading packages...</div>
+            ) : pkgList.length === 0 ? (
+              <div style={{ padding:60, textAlign:'center' }}>
+                <Package width={48} height={48} style={{ color:'#cbd5e1', marginBottom:16 }} />
+                <h3 style={{ color:'#1e293b', fontSize:16, fontWeight:700 }}>No packages found</h3>
+                <p style={{ color:'#94a3b8', fontSize:14 }}>Create packages in the Order Detail → Packages tab</p>
+              </div>
+            ) : (
+              <div className="bc-grid">
+                {pkgList
+                  .filter(p => {
+                    if (!pkgSearch) return true;
+                    const q = pkgSearch.toLowerCase();
+                    return (p.barcode || '').toLowerCase().includes(q) ||
+                      (p.recipient_name || '').toLowerCase().includes(q) ||
+                      (p.recipient_address || '').toLowerCase().includes(q) ||
+                      (p.order_number || '').toLowerCase().includes(q) ||
+                      (p.tracking_number || '').toLowerCase().includes(q);
+                  })
+                  .map(pkg => {
+                    const PKG_SC = {
+                      delivered:  { bg:'#dcfce7', color:'#16a34a' },
+                      in_transit: { bg:'#e0f2fe', color:'#0369a1' },
+                      out_for_delivery: { bg:'#dbeafe', color:'#2563eb' },
+                      failed:     { bg:'#fee2e2', color:'#dc2626' },
+                      cancelled:  { bg:'#f1f5f9', color:'#64748b' },
+                      created:    { bg:'#f1f5f9', color:'#64748b' },
+                      warehouse_in: { bg:'#fef3c7', color:'#d97706' },
+                      assigned:   { bg:'#ede9fe', color:'#7c3aed' },
+                      picked_up:  { bg:'#fce7f3', color:'#be185d' },
+                      returned:   { bg:'#fff7ed', color:'#ea580c' },
+                    };
+                    const sc = PKG_SC[pkg.status] || PKG_SC.created;
+                    const isSel = pkgSelected.has(pkg.id);
+
+                    return (
+                      <div key={pkg.id}
+                        ref={el => { pkgCardRefs.current[pkg.id] = el; }}
+                        className="bc-card"
+                        style={{ border: isSel ? '2px solid #f97316' : undefined, cursor:'pointer' }}
+                        onClick={() => {
+                          setPkgSelected(prev => {
+                            const next = new Set(prev);
+                            if (next.has(pkg.id)) next.delete(pkg.id);
+                            else next.add(pkg.id);
+                            return next;
+                          });
+                        }}>
+                        <div className="bc-card-header">
+                          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:8 }}>
+                            <div>
+                              <div className="bc-order-number" style={{ fontSize:13 }}>
+                                <span style={{ color:'#94a3b8', fontWeight:500 }}>#{pkg.order_number}</span>
+                                {' '}→ Pkg {pkg.sequence_number}
+                              </div>
+                            </div>
+                            <span className="bc-status-pill" style={{ background:sc.bg, color:sc.color }}>
+                              {pkg.status?.replace(/_/g,' ')}
+                            </span>
+                          </div>
+                          <div className="bc-meta">
+                            {pkg.recipient_name}
+                            {pkg.recipient_city && <> · {pkg.recipient_city}</>}
+                          </div>
+                        </div>
+                        <div className="bc-body">
+                          <div className="bc-barcode-wrap">
+                            <PkgBarcodeSvg value={pkg.barcode} />
+                          </div>
+                        </div>
+                        <div className="bc-footer">
+                          <span className="bc-token">{pkg.barcode}</span>
+                          {pkg.weight_kg > 0 && (
+                            <span className="bc-type">{pkg.weight_kg} KG</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
               </div>
             )}
           </>

@@ -5,7 +5,7 @@ import { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../../App';
-import { Package, DeliveryTruck, CheckCircle, Clock, Plus, DollarCircle, WarningTriangle } from 'iconoir-react';
+import { Package, DeliveryTruck, CheckCircle, Clock, Plus, DollarCircle, WarningTriangle, PeaceHand } from 'iconoir-react';
 import api from '../../lib/api';
 import './ClientPages.css';
 
@@ -40,7 +40,7 @@ export default function ClientDashboard() {
       {/* Welcome banner */}
       <div className="cp-welcome-banner">
         <div>
-          <h1 className="cp-welcome-title">Welcome back, {user?.full_name || 'Merchant'} 👋</h1>
+          <h1 className="cp-welcome-title">Welcome back, {user?.full_name || 'Merchant'} <PeaceHand width={24} height={24} /></h1>
           <p className="cp-welcome-sub">Here's your shipping overview for today</p>
         </div>
         <Link to="/merchant/create-order" className="cp-btn cp-btn-primary">

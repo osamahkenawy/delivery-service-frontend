@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   Key, Network, DataTransferBoth, Plus, Trash, RefreshDouble,
-  Copy, Check, ArrowUpRight, Lock, CheckCircle, Clock, Book
+  Copy, Check, ArrowUpRight, Lock, CheckCircle, Clock, Book, Xmark,
 } from 'iconoir-react';
 import api from '../lib/api';
 import './Integrations.css';
@@ -119,7 +119,7 @@ function APIKeysTab() {
       {showCreate && (
         <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setShowCreate(false)}>
           <div className="modal-box">
-            <div className="modal-header"><h3>{t("integrations.generate_key")}</h3><button className="modal-close" onClick={()=>setShowCreate(false)}>✕</button></div>
+            <div className="modal-header"><h3>{t("integrations.generate_key")}</h3><button className="modal-close" onClick={()=>setShowCreate(false)}><Xmark width={16} height={16} /></button></div>
             <form onSubmit={handleCreate}>
               <div className="form-group"><label>{t('integrations.form.key_name')}</label><input required value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder={t('integrations.form.key_name_placeholder')} className="form-input" /></div>
               <div className="form-group"><label>{t('integrations.form.permissions')}</label>
@@ -253,7 +253,7 @@ function WebhooksTab() {
           <div className="modal-box modal-lg">
             <div className="modal-header">
               <h3>{editId?t('integrations.modal.edit_webhook'):t('integrations.modal.add_webhook')}</h3>
-              <button className="modal-close" onClick={()=>setShowModal(false)}>✕</button>
+              <button className="modal-close" onClick={()=>setShowModal(false)}><Xmark width={16} height={16} /></button>
             </div>
             <form onSubmit={handleSave}>
               <div className="form-grid-2">

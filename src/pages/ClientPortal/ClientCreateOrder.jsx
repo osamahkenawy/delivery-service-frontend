@@ -6,7 +6,7 @@ import { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../../App';
-import { Plus, ArrowLeft, QrCode, MapPin } from 'iconoir-react';
+import { Plus, ArrowLeft, QrCode, MapPin, Package, CreditCard, CheckCircle } from 'iconoir-react';
 import api from '../../lib/api';
 import './ClientPages.css';
 
@@ -31,7 +31,7 @@ export default function ClientCreateOrder() {
     order_type: 'standard', category: 'parcel',
     payment_method: 'cod', cod_amount: '', delivery_fee: '',
     weight_kg: '', description: '', special_instructions: '', notes: '',
-    zone_id: '',
+    zone_id: '', packages_count: 1,
   });
 
   // Load profile & saved addresses
@@ -81,6 +81,7 @@ export default function ClientCreateOrder() {
         delivery_fee: parseFloat(form.delivery_fee) || 0,
         weight_kg: form.weight_kg ? parseFloat(form.weight_kg) : null,
         zone_id: form.zone_id ? parseInt(form.zone_id) : null,
+        packages_count: parseInt(form.packages_count) || 1,
       };
       if (useScan && scanToken) body.pregenerated_token = scanToken;
 
@@ -101,7 +102,7 @@ export default function ClientCreateOrder() {
     return (
       <div className="cp-page">
         <div className="cp-success-page">
-          <div className="cp-success-icon-lg">✅</div>
+          <div className="cp-success-icon-lg"><CheckCircle width={48} height={48} /></div>
           <h2>Order Created Successfully!</h2>
           <p className="cp-detail-sub">Order Number: <strong>{success.order_number}</strong></p>
           <p className="cp-detail-sub">Tracking: <strong>{success.tracking_token}</strong></p>
@@ -176,7 +177,7 @@ export default function ClientCreateOrder() {
 
         {/* Recipient Section */}
         <div className="cp-form-section">
-          <h3 className="cp-form-section-title">📍 Delivery (Recipient)</h3>
+          <h3 className="cp-form-section-title"><MapPin width={18} height={18} /> Delivery (Recipient)</h3>
           <div className="cp-form-grid-2">
             <div>
               <label className="cp-form-label">Recipient Name *</label>
@@ -211,7 +212,7 @@ export default function ClientCreateOrder() {
 
         {/* Shipment Details */}
         <div className="cp-form-section">
-          <h3 className="cp-form-section-title">📦 Shipment Details</h3>
+          <h3 className="cp-form-section-title"><Package width={18} height={18} /> Shipment Details</h3>
           <div className="cp-form-grid-3">
             <div>
               <label className="cp-form-label">Order Type</label>
@@ -234,6 +235,15 @@ export default function ClientCreateOrder() {
               <label className="cp-form-label">Weight (kg)</label>
               <input className="cp-form-input" type="number" step="0.1" value={form.weight_kg} onChange={e => update('weight_kg', e.target.value)} />
             </div>
+            <div>
+              <label className="cp-form-label">Number of Packages</label>
+              <input className="cp-form-input" type="number" min="1" max="50" value={form.packages_count} onChange={e => update('packages_count', e.target.value)} />
+              {form.packages_count > 1 && (
+                <div style={{ fontSize: 11, color: '#f97316', marginTop: 4, fontWeight: 600 }}>
+                  {form.packages_count} packages will be created with individual barcodes
+                </div>
+              )}
+            </div>
           </div>
           <div>
             <label className="cp-form-label">Description</label>
@@ -247,7 +257,7 @@ export default function ClientCreateOrder() {
 
         {/* Payment */}
         <div className="cp-form-section">
-          <h3 className="cp-form-section-title">💳 Payment</h3>
+          <h3 className="cp-form-section-title"><CreditCard width={18} height={18} /> Payment</h3>
           <div className="cp-form-grid-3">
             <div>
               <label className="cp-form-label">Payment Method</label>

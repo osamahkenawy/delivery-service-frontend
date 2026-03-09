@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
   Building, User, CheckCircle, ArrowRight, ArrowLeft,
-  Palette, Box, CreditCard, Mail
+  Palette, Box, CreditCard, Mail, WarningTriangle, Check, Rocket,
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
@@ -119,7 +119,7 @@ const SuperAdminOnboarding = () => {
             </>
           ) : (
             <>
-              <div style={{ fontSize: 64, marginBottom: 16 }}>⚠️</div>
+              <div style={{ fontSize: 64, marginBottom: 16 }}><WarningTriangle width={64} height={64} style={{ color: '#ef4444' }} /></div>
               <h2 style={{ color: '#ef4444', margin: '0 0 8px' }}>Onboarding Failed</h2>
               <p style={{ color: '#6b7280', marginBottom: 24 }}>{result.message}</p>
               <button className="sa-secondary-btn" onClick={() => setResult(null)}>Try Again</button>
@@ -272,7 +272,7 @@ const SuperAdminOnboarding = () => {
                             background: selected ? '#fff7ed' : '#fff', color: selected ? '#f97316' : '#374151',
                             fontWeight: selected ? 600 : 400, transition: 'all 0.15s'
                           }}>
-                            {selected ? '✓ ' : ''}{moduleName}
+                            {selected ? <><Check width={13} height={13} /> </> : ''}{moduleName}
                           </button>
                         );
                       })}
@@ -384,7 +384,7 @@ const SuperAdminOnboarding = () => {
                 <h4 style={{ margin: '0 0 8px', color: '#f97316' }}><User size={16} style={{ verticalAlign: 'middle' }} /> Admin</h4>
                 <p style={{ margin: '4px 0', fontSize: 14 }}><strong>{form.admin_name}</strong></p>
                 <p style={{ margin: '4px 0', fontSize: 13, color: '#6b7280' }}>{form.admin_email}</p>
-                {form.send_welcome_email && <p style={{ margin: '4px 0', fontSize: 12, color: '#22c55e' }}>✉ Welcome email will be sent</p>}
+                {form.send_welcome_email && <p style={{ margin: '4px 0', fontSize: 12, color: '#22c55e' }}><Mail width={12} height={12} /> Welcome email will be sent</p>}
               </div>
             </div>
             {(form.primary_color !== '#f97316' || form.logo_url) && (
@@ -413,7 +413,7 @@ const SuperAdminOnboarding = () => {
           </button>
         ) : (
           <button className="sa-primary-btn" onClick={handleSubmit} disabled={submitting}>
-            {submitting ? 'Creating...' : '🚀 Create Tenant'}
+            {submitting ? 'Creating...' : <><Rocket width={16} height={16} /> Create Tenant</>}
           </button>
         )}
       </div>
