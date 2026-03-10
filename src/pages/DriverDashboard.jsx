@@ -22,7 +22,7 @@ const STATUS_META = {
   cancelled:  { label: 'Cancelled',  bg: '#f1f5f9', color: '#64748b', icon: Prohibition,    gradient: 'linear-gradient(135deg, #94a3b8, #64748b)' },
 };
 
-const NEXT_STATUS = { assigned: 'in_transit', picked_up: 'in_transit', in_transit: 'delivered' };
+const NEXT_STATUS = { assigned: 'picked_up', picked_up: 'in_transit', in_transit: 'delivered' };
 
 const fmtTime = d => d ? new Date(d).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }) : '';
 const fmtDate = d => d ? new Date(d).toLocaleDateString('en-AE', { day: '2-digit', month: 'short' }) : '';
@@ -88,6 +88,8 @@ export default function DriverDashboard() {
   const [myPickups, setMyPickups] = useState([]);
   const [pickupsLoading, setPickupsLoading] = useState(false);
   const [pickupUpdating, setPickupUpdating] = useState(null);
+  const [stopUpdating, setStopUpdating] = useState(null);
+  const [stopCodInput, setStopCodInput] = useState({});
   const refreshRef              = useRef(null);
   const gpsRef                  = useRef(null);
   const watchRef                = useRef(null);
@@ -242,7 +244,7 @@ export default function DriverDashboard() {
     finally { setUpdating(null); }
   };
 
-  /* Proof-of-delivery photo upload */
+  /* Proof-of-delivery photo upload (order-level) */
   const uploadProof = async (orderId, file) => {
     if (!file) return;
     setProofUploading(orderId);
@@ -265,6 +267,33 @@ export default function DriverDashboard() {
       showToast(t('driverDashboard.network_error_upload'), 'error');
     } finally {
       setProofUploading(null);
+    }
+  };
+
+  /* Per-stop proof photo upload */
+  const [stopProofUploading, setStopProofUploading] = useState(null);
+  const uploadStopProof = async (stopId, file) => {
+    if (!file) return;
+    setStopProofUploading(stopId);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(`/api/uploads/stops/${stopId}/proof`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('auth_token')}` },
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(t('driverDashboard.proof_uploaded_toast'));
+        fetchOrders();
+      } else {
+        showToast(data.message || t('driverDashboard.upload_failed'), 'error');
+      }
+    } catch {
+      showToast(t('driverDashboard.network_error_upload'), 'error');
+    } finally {
+      setStopProofUploading(null);
     }
   };
 
@@ -359,6 +388,101 @@ export default function DriverDashboard() {
       } else showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
     } catch { showToast(t('driverDashboard.network_error'), 'error'); }
     finally { setPickupUpdating(null); }
+  };
+
+  /* ── Per-order pickup confirm (assigned → picked_up) ── */
+  const confirmPickup = async (order) => {
+    setUpdating(order.id);
+    const gps = await getGPS();
+    try {
+      const res = await api.patch(`/tracking/${order.tracking_token}/status`, {
+        status: 'picked_up', lat: gps?.lat, lng: gps?.lng, note: 'Pickup confirmed by driver',
+      });
+      if (res.success) {
+        showToast(t('driverDashboard.pickup_confirmed_toast', { defaultValue: 'Pickup confirmed!' }));
+        fetchOrders();
+      } else {
+        showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
+      }
+    } catch { showToast(t('driverDashboard.network_error'), 'error'); }
+    finally { setUpdating(null); }
+  };
+
+  /* ── Start delivery (picked_up → in_transit) ── */
+  const startDelivery = async (order) => {
+    setUpdating(order.id);
+    const gps = await getGPS();
+    try {
+      const res = await api.patch(`/tracking/${order.tracking_token}/status`, {
+        status: 'in_transit', lat: gps?.lat, lng: gps?.lng, note: 'Delivery started by driver',
+      });
+      if (res.success) {
+        showToast(t('driverDashboard.delivery_started', { defaultValue: 'Delivery started!' }));
+        fetchOrders();
+      } else {
+        showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
+      }
+    } catch { showToast(t('driverDashboard.network_error'), 'error'); }
+    finally { setUpdating(null); }
+  };
+
+  /* ── Stop-level actions for multi-stop delivery ── */
+  const markStopArrived = async (orderId, stopId) => {
+    setStopUpdating(stopId);
+    const gps = await getGPS();
+    try {
+      const res = await api.patch(`/multi-stop/orders/${orderId}/stops/${stopId}/status`, {
+        status: 'arrived', lat: gps?.lat, lng: gps?.lng,
+      });
+      if (res.success) {
+        showToast(t('driverDashboard.stop_arrived', { defaultValue: 'Arrived at stop' }));
+        fetchOrders();
+      } else showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
+    } catch { showToast(t('driverDashboard.network_error'), 'error'); }
+    finally { setStopUpdating(null); }
+  };
+
+  const markStopCompleted = async (orderId, stopId) => {
+    setStopUpdating(stopId);
+    const gps = await getGPS();
+    try {
+      const res = await api.patch(`/multi-stop/orders/${orderId}/stops/${stopId}/status`, {
+        status: 'completed', lat: gps?.lat, lng: gps?.lng,
+      });
+      if (res.success) {
+        showToast(
+          res.data?.order_auto_completed
+            ? t('driverDashboard.all_stops_done', { defaultValue: 'All stops delivered! Order complete.' })
+            : t('driverDashboard.stop_delivered', { defaultValue: 'Stop delivered!' })
+        );
+        fetchOrders();
+      } else showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
+    } catch { showToast(t('driverDashboard.network_error'), 'error'); }
+    finally { setStopUpdating(null); }
+  };
+
+  const markStopFailed = async (orderId, stopId, currentStopStatus) => {
+    const reason = prompt(t('driverDashboard.failure_reason_prompt'));
+    if (!reason && reason !== '') return; // user cancelled prompt
+    setStopUpdating(stopId);
+    const gps = await getGPS();
+    try {
+      // Stops must be "arrived" before they can transition to "failed"
+      if (currentStopStatus === 'pending') {
+        const arrRes = await api.patch(`/multi-stop/orders/${orderId}/stops/${stopId}/status`, {
+          status: 'arrived', lat: gps?.lat, lng: gps?.lng,
+        });
+        if (!arrRes.success) { showToast(arrRes.message || t('driverDashboard.failed_to_update'), 'error'); return; }
+      }
+      const res = await api.patch(`/multi-stop/orders/${orderId}/stops/${stopId}/status`, {
+        status: 'failed', failure_reason: reason || 'Delivery failed', lat: gps?.lat, lng: gps?.lng,
+      });
+      if (res.success) {
+        showToast(t('driverDashboard.stop_failed_toast', { defaultValue: 'Stop marked as failed' }), 'error');
+        fetchOrders();
+      } else showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
+    } catch { showToast(t('driverDashboard.network_error'), 'error'); }
+    finally { setStopUpdating(null); }
   };
 
   const stats = data?.stats || {};
@@ -491,8 +615,8 @@ export default function DriverDashboard() {
       {/* ═══ Start Trip Banner ═══ */}
       {tab === 'active' && assignedCount > 0 && (
         <button onClick={startTrip} disabled={starting} className="dp-start-trip">
-          <DeliveryTruck width={20} height={20} />
-          {starting ? t('driverDashboard.starting_trip') : t(assignedCount > 1 ? 'driverDashboard.start_trip_other' : 'driverDashboard.start_trip_one', { count: assignedCount })}
+          <Package width={20} height={20} />
+          {starting ? t('driverDashboard.starting_trip') : t('driverDashboard.confirm_all_pickups', { defaultValue: `Confirm Pickups \u2014 ${assignedCount} Order${assignedCount > 1 ? 's' : ''}`, count: assignedCount })}
         </button>
       )}
 
@@ -726,10 +850,43 @@ export default function DriverDashboard() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {orders.map(order => {
             const m = STATUS_META[order.status] || STATUS_META.assigned;
-            const next = NEXT_STATUS[order.status];
             const isUpdating = updating === order.id;
-            const showCod = next === 'delivered' && order.payment_method === 'cod';
-            const isExpanded = expanded === order.id;
+
+            // Phase detection
+            const isPickupPhase = order.status === 'assigned';
+            const isPickupDone = ['picked_up', 'in_transit', 'delivered'].includes(order.status);
+            const isDeliveryPhase = ['picked_up', 'in_transit'].includes(order.status);
+            const isTerminal = ['delivered', 'failed', 'returned', 'cancelled'].includes(order.status);
+
+            // Stops and packages
+            const stops = order.stops || [];
+            const packages = order.packages || [];
+            const deliveryStops = stops.filter(s => s.stop_type === 'delivery' || !s.stop_type || s.stop_type === '');
+            const completedStops = deliveryStops.filter(s => s.status === 'completed').length;
+            const totalStopsCount = deliveryStops.length;
+
+            // COD summary
+            const totalStopCod = deliveryStops.reduce((sum, s) => sum + (parseFloat(s.cod_amount) || 0), 0);
+            const totalCod = totalStopCod > 0 ? totalStopCod : parseFloat(order.cod_amount) || 0;
+
+            // Match packages to stops
+            const getStopPackages = (stop) => {
+              if (stop.package_id) return packages.filter(p => p.id === stop.package_id);
+              return packages.filter(p =>
+                (p.recipient_name || '').trim().toLowerCase() === (stop.contact_name || '').trim().toLowerCase()
+              );
+            };
+
+            // For single-stop orders with no order_stops rows, create virtual stop
+            const effectiveStops = deliveryStops.length > 0 ? deliveryStops : [{
+              id: null, sequence_number: 1, stop_type: 'delivery',
+              contact_name: order.recipient_name, contact_phone: order.recipient_phone,
+              address: order.recipient_address, area: order.recipient_area,
+              emirate: order.recipient_emirate, lat: order.recipient_lat, lng: order.recipient_lng,
+              status: isTerminal ? (order.status === 'delivered' ? 'completed' : 'failed') : 'pending',
+              cod_amount: order.cod_amount, special_instructions: order.special_instructions,
+              _virtual: true,
+            }];
 
             return (
               <div key={order.id} className="dp-order-card">
@@ -737,15 +894,13 @@ export default function DriverDashboard() {
                 <div className="dp-order-header" style={{ background: m.gradient }}>
                   <div>
                     <div className="dp-order-number">{order.order_number}</div>
-                    <div className="dp-order-time">
-                      <Clock width={10} height={10} /> {fmtFull(order.created_at)}
-                    </div>
+                    <div className="dp-order-time"><Clock width={10} height={10} /> {fmtFull(order.created_at)}</div>
                   </div>
                   <div className="dp-order-badges">
                     <span className="dp-status-pill">{t('driverDashboard.status_' + order.status)}</span>
-                    {order.total_packages > 1 && (
+                    {totalStopsCount > 0 && (
                       <span className="dp-status-pill" style={{ background: 'rgba(255,255,255,0.25)' }}>
-                        <Package width={10} height={10} /> {order.delivered_packages || 0}/{order.total_packages}
+                        <Package width={10} height={10} /> {completedStops}/{totalStopsCount}
                       </span>
                     )}
                     <button onClick={() => copyToken(order.tracking_token)} title={t('driverDashboard.copy_tracking')} className="dp-copy-btn">
@@ -755,224 +910,394 @@ export default function DriverDashboard() {
                 </div>
 
                 {/* Progress Steps */}
-                {['assigned', 'picked_up', 'in_transit'].includes(order.status) && (
-                  <div className="dp-progress-wrap"><ProgressSteps current={order.status} /></div>
-                )}
+                {!isTerminal && <div className="dp-progress-wrap"><ProgressSteps current={order.status} /></div>}
 
-                {/* ── Recipient Info ── */}
-                <div className="dp-recipient">
-                  <div className="dp-recipient-row">
-                    <div className="dp-recipient-avatar" style={{ background: m.bg }}>
-                      <User width={18} height={18} color={m.color} />
+                {/* ═══ PICKUP SECTION (Assigned orders) ═══ */}
+                {isPickupPhase && (
+                  <div style={{ margin: '0 16px 12px' }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: '#7c3aed', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 5 }}>
+                      <Package width={12} height={12} /> {t('driverDashboard.pickup_from', { defaultValue: 'PICKUP FROM' })}
                     </div>
-                    <div style={{ flex: 1 }}>
-                      <div className="dp-recipient-name">{order.recipient_name}</div>
-                      <a href={`tel:${order.recipient_phone}`} className="dp-recipient-phone">
-                        <Phone width={11} height={11} />
-                        {order.recipient_phone}
-                      </a>
-                    </div>
-                    <button onClick={() => setExpanded(isExpanded ? null : order.id)}
-                      className={`dp-expand-btn ${isExpanded ? 'open' : ''}`}>
-                      <ArrowRight width={14} height={14} />
-                    </button>
-                  </div>
 
-                  {/* Address */}
-                  <div className="dp-address">
-                    <MapPin width={14} height={14} color="#94a3b8" style={{ marginTop: 2, flexShrink: 0 }} />
-                    <span>
-                      {order.recipient_address}
-                      {order.recipient_area ? `, ${order.recipient_area}` : ''}
-                      {order.recipient_emirate ? ` — ${order.recipient_emirate}` : ''}
-                    </span>
-                  </div>
-
-                  {/* Navigate — uses Google Maps directions so the phone navigates from current GPS location */}
-                  {(order.recipient_lat && order.recipient_lng) ? (
-                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${order.recipient_lat},${order.recipient_lng}`}
-                      target="_blank" rel="noreferrer" className="dp-navigate has-coords">
-                      <MapPin width={14} height={14} /> {t('driverDashboard.navigate')}
-                    </a>
-                  ) : order.recipient_address && (
-                    <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.recipient_address + ' ' + (order.recipient_emirate || 'Dubai'))}`}
-                      target="_blank" rel="noreferrer" className="dp-navigate no-coords">
-                      <MapPin width={14} height={14} /> {t('driverDashboard.navigate')}
-                    </a>
-                  )}
-                </div>
-
-                {/* ── Expanded Details ── */}
-                {isExpanded && (
-                  <div className="dp-expanded">
-                    {/* Order details grid */}
-                    <div className="dp-details-grid">
-                      {[
-                        { label: t('driverDashboard.type'), value: order.order_type?.replace(/_/g, ' ') || t('driverDashboard.standard') },
-                        { label: t('driverDashboard.category'), value: order.category || '—' },
-                        { label: t('driverDashboard.weight'), value: order.weight_kg ? `${order.weight_kg} kg` : '—' },
-                        { label: t('driverDashboard.zone'), value: order.zone_name || '—' },
-                        { label: t('driverDashboard.client'), value: order.client_name || '—' },
-                        { label: t('driverDashboard.sender'), value: order.sender_name || '—' },
-                      ].map(d => (
-                        <div key={d.label} className="dp-detail-cell">
-                          <div className="dc-label">{d.label}</div>
-                          <div className="dc-value">{d.value}</div>
+                    {/* Sender info card */}
+                    <div style={{ background: '#faf5ff', borderRadius: 12, padding: '12px 14px', border: '1.5px solid #e9d5ff' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                        <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#ede9fe', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <User width={18} height={18} color="#7c3aed" />
                         </div>
-                      ))}
-                    </div>
-
-                    {/* Tracking Token */}
-                    <div className="dp-tracking-row">
-                      <div>
-                        <div className="dp-tracking-label">{t("driverDashboard.tracking_token")}</div>
-                        <div className="dp-tracking-value">{order.tracking_token}</div>
-                      </div>
-                      <button onClick={() => copyToken(order.tracking_token)} className="dp-copy-link">
-                        <Copy width={12} height={12} /> {t('driverDashboard.copy_link')}
-                      </button>
-                    </div>
-
-                    {/* Timestamps */}
-                    {(order.picked_up_at || order.in_transit_at || order.delivered_at || order.failed_at) && (
-                      <div className="dp-timestamps">
-                        {order.picked_up_at && <div className="dp-timestamp"><Timer width={12} height={12} /> {t('driverDashboard.picked_up_at', { time: fmtFull(order.picked_up_at) })}</div>}
-                        {order.in_transit_at && <div className="dp-timestamp"><DeliveryTruck width={12} height={12} /> {t('driverDashboard.in_transit_at', { time: fmtFull(order.in_transit_at) })}</div>}
-                        {order.delivered_at && <div className="dp-timestamp" style={{ color: '#16a34a' }}><Check width={12} height={12} /> {t('driverDashboard.delivered_at', { time: fmtFull(order.delivered_at) })}</div>}
-                        {order.failed_at && <div className="dp-timestamp" style={{ color: '#dc2626' }}><Xmark width={12} height={12} /> {t('driverDashboard.failed_at', { time: fmtFull(order.failed_at) })}</div>}
-                      </div>
-                    )}
-
-                    {/* Per-Package Breakdown */}
-                    {order.packages?.length > 0 && (
-                      <div style={{ marginTop: 12 }}>
-                        <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 4 }}>
-                          <Package width={12} height={12} /> {t('driverDashboard.packages', { defaultValue: 'Packages' })} ({order.packages.filter(p => p.status === 'delivered').length}/{order.packages.length})
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          {order.packages.map(pkg => {
-                            const pkgM = STATUS_META[pkg.status] || {};
-                            return (
-                              <div key={pkg.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', borderRadius: 8, padding: '8px 10px' }}>
-                                <div>
-                                  <div style={{ fontWeight: 700, fontSize: 12, fontFamily: 'monospace', color: '#334155' }}>{pkg.barcode}</div>
-                                  {pkg.recipient_name && pkg.recipient_name !== order.recipient_name && (
-                                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>{pkg.recipient_name}</div>
-                                  )}
-                                </div>
-                                <span style={{ padding: '2px 8px', borderRadius: 8, fontSize: 10, fontWeight: 700, color: '#fff', background: pkgM.color || '#94a3b8' }}>
-                                  {t(`driverDashboard.status_${pkg.status}`, { defaultValue: pkg.status })}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* ── Payment Strip ── */}
-                <div className="dp-payment-strip">
-                  <div className="dp-payment-cell">
-                    <div className="pc-label">{t('driverDashboard.payment')}</div>
-                    <div className="pc-value" style={{ color: order.payment_method === 'cod' ? '#d97706' : '#2563eb', textTransform: 'uppercase' }}>{order.payment_method || '—'}</div>
-                  </div>
-                  <div className="dp-payment-cell">
-                    <div className="pc-label">{t('driverDashboard.fee')}</div>
-                    <div className="pc-value">{fmtAED(order.delivery_fee)}</div>
-                  </div>
-                  {order.payment_method === 'cod' && parseFloat(order.cod_amount) > 0 && (
-                    <div className="dp-payment-cell cod-collect">
-                      <div className="pc-label"><Wallet width={12} height={12} style={{ [isRTL?'marginLeft':'marginRight']: 4, verticalAlign: 'middle' }} /> {t('driverDashboard.collect')}</div>
-                      <div className="pc-value">{t('driverDashboard.currency_aed')} {parseFloat(order.cod_amount).toFixed(0)}</div>
-                    </div>
-                  )}
-                </div>
-
-                {/* ── Special Instructions ── */}
-                {order.special_instructions && (
-                  <div className="dp-instructions">
-                    <WarningTriangle width={14} height={14} style={{ flexShrink: 0, marginTop: 1 }} />
-                    <span><strong>{t('driverDashboard.note')}</strong> {order.special_instructions}</span>
-                  </div>
-                )}
-
-                {/* ── Action Buttons ── */}
-                {tab === 'active' && (
-                  <div className="dp-actions">
-                    {showCod && (
-                      <div className="dp-cod-box">
-                        <label className="dp-cod-label">
-                          <Wallet width={13} height={13} /> {t('driverDashboard.cod_amount_collected')}
-                        </label>
-                        <input type="number" step="0.01" className="dp-cod-input"
-                          placeholder={order.cod_amount ? t('driverDashboard.enter_amount_expected', { amount: parseFloat(order.cod_amount).toFixed(0) }) : t('driverDashboard.enter_amount')}
-                          value={codInput[order.id] || ''}
-                          onChange={e => setCodInput(prev => ({ ...prev, [order.id]: e.target.value }))}
-                        />
-                      </div>
-                    )}
-                    <div className="dp-action-row">
-                      {next && (
-                        <button onClick={() => advanceStatus(order)} disabled={isUpdating}
-                          className="dp-btn-advance"
-                          style={{ background: STATUS_META[next]?.gradient || '#f97316', boxShadow: `0 4px 16px ${STATUS_META[next]?.color || '#f97316'}40` }}>
-                          {isUpdating ? (
-                            <><div className="dp-btn-spinner" /> {t('driverDashboard.processing')}</>
-                          ) : (
-                            <>
-                              {next === 'in_transit' && <><DeliveryTruck width={16} height={16} /> {order.status === 'assigned' ? t('driverDashboard.start_order') : t('driverDashboard.start_delivery')}</>}
-                              {next === 'delivered'   && <><CheckCircle width={16} height={16} /> {t('driverDashboard.mark_delivered')}</>}
-                            </>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 700, fontSize: 14, color: '#1e1b4b' }}>{order.sender_name || order.client_name || '\u2014'}</div>
+                          {order.sender_phone && (
+                            <a href={`tel:${order.sender_phone}`} style={{ fontSize: 12, color: '#7c3aed', fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                              <Phone width={11} height={11} /> {order.sender_phone}
+                            </a>
                           )}
-                        </button>
+                        </div>
+                      </div>
+
+                      {/* Pickup address */}
+                      {order.sender_address && (
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 10, paddingLeft: 2 }}>
+                          <MapPin width={14} height={14} color="#7c3aed" style={{ marginTop: 2, flexShrink: 0 }} />
+                          <span style={{ fontSize: 13, color: '#334155', lineHeight: 1.4 }}>{order.sender_address}</span>
+                        </div>
                       )}
-                      {/* Proof-of-delivery photo upload (shown when in_transit) */}
-                      {order.status === 'in_transit' && !order.proof_of_delivery_url && (
-                        <label style={{
-                          display: 'flex', alignItems: 'center', gap: 6,
-                          padding: '8px 14px', borderRadius: 10, border: '1.5px dashed #94a3b8',
-                          cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#64748b',
-                          background: '#f8fafc',
-                        }}>
-                          {proofUploading === order.id
-                            ? <><div className="dp-btn-spinner" /> {t('driverDashboard.uploading')}</>
-                            : <><Eye width={14} height={14} /> {t('driverDashboard.add_proof_photo')}</>
-                          }
-                          <input
-                            type="file" accept="image/*" capture="environment"
-                            style={{ display: 'none' }}
-                            disabled={!!proofUploading}
-                            onChange={e => uploadProof(order.id, e.target.files?.[0])}
-                          />
-                        </label>
-                      )}
-                      {order.proof_of_delivery_url && (
-                        <a href={order.proof_of_delivery_url} target="_blank" rel="noreferrer"
-                          style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#16a34a', fontWeight: 600 }}>
-                          <CheckCircle width={13} height={13} /> {t('driverDashboard.proof_uploaded')}
+
+                      {/* Navigate to pickup */}
+                      {order.sender_address && (
+                        <a href={order.sender_lat && order.sender_lng
+                          ? `https://www.google.com/maps/dir/?api=1&destination=${order.sender_lat},${order.sender_lng}`
+                          : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(order.sender_address)}`}
+                          target="_blank" rel="noreferrer"
+                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 0', borderRadius: 8, background: '#7c3aed', color: '#fff', fontWeight: 700, fontSize: 13, textDecoration: 'none', marginBottom: 10 }}>
+                          <MapPin width={14} height={14} /> {t('driverDashboard.navigate_to_pickup', { defaultValue: 'Navigate to Pickup' })}
                         </a>
                       )}
-                      {['assigned', 'picked_up', 'in_transit'].includes(order.status) && (
-                        <button onClick={() => markFailed(order)} disabled={isUpdating} className="dp-btn-fail">
-                          <Xmark width={14} height={14} /> {t('driverDashboard.failed_btn')}
-                        </button>
+
+                      {/* Package summary tiles */}
+                      <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                        <div style={{ flex: 1, background: '#ede9fe', borderRadius: 8, padding: '8px 10px', textAlign: 'center' }}>
+                          <div style={{ fontSize: 16, fontWeight: 800, color: '#7c3aed' }}>{packages.length || order.total_packages || 1}</div>
+                          <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600, textTransform: 'uppercase' }}>{t('driverDashboard.packages_lbl', { defaultValue: 'Packages' })}</div>
+                        </div>
+                        <div style={{ flex: 1, background: '#ede9fe', borderRadius: 8, padding: '8px 10px', textAlign: 'center' }}>
+                          <div style={{ fontSize: 16, fontWeight: 800, color: '#7c3aed' }}>{effectiveStops.length}</div>
+                          <div style={{ fontSize: 10, color: '#7c3aed', fontWeight: 600, textTransform: 'uppercase' }}>{t('driverDashboard.stops_lbl', { defaultValue: 'Stops' })}</div>
+                        </div>
+                        {totalCod > 0 && (
+                          <div style={{ flex: 1, background: '#fef3c7', borderRadius: 8, padding: '8px 10px', textAlign: 'center' }}>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: '#d97706' }}>AED {totalCod.toFixed(0)}</div>
+                            <div style={{ fontSize: 10, color: '#d97706', fontWeight: 600, textTransform: 'uppercase' }}>COD</div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Package barcodes */}
+                      {packages.length > 0 && (
+                        <div style={{ marginTop: 10 }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 4 }}>
+                            {t('driverDashboard.package_barcodes', { defaultValue: 'Package Barcodes' })}
+                          </div>
+                          {packages.map(pkg => (
+                            <div key={pkg.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#fff', borderRadius: 6, padding: '5px 8px', marginBottom: 3, fontSize: 12 }}>
+                              <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#334155' }}>{pkg.barcode}</span>
+                              {parseFloat(pkg.cod_amount) > 0 && <span style={{ color: '#d97706', fontWeight: 600, fontSize: 11 }}>COD {parseFloat(pkg.cod_amount).toFixed(0)}</span>}
+                            </div>
+                          ))}
+                        </div>
                       )}
+                    </div>
+
+                    {/* Delivery stops preview */}
+                    {effectiveStops.length > 0 && (
+                      <div style={{ marginTop: 12, background: '#f8fafc', borderRadius: 10, padding: '10px 12px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
+                          {t('driverDashboard.delivery_stops_preview', { defaultValue: 'DELIVERY STOPS' })} ({effectiveStops.length})
+                        </div>
+                        {effectiveStops.slice(0, 4).map((stop, i) => (
+                          <div key={stop.id || i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: i < Math.min(effectiveStops.length, 4) - 1 ? '1px solid #e2e8f0' : 'none' }}>
+                            <div style={{ width: 22, height: 22, borderRadius: '50%', background: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: '#94a3b8', flexShrink: 0 }}>{i + 1}</div>
+                            <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: '#64748b' }}>{stop.contact_name || '\u2014'}</div>
+                            {parseFloat(stop.cod_amount) > 0 && (
+                              <span style={{ fontSize: 11, fontWeight: 700, color: '#d97706' }}>AED {parseFloat(stop.cod_amount).toFixed(0)}</span>
+                            )}
+                          </div>
+                        ))}
+                        {effectiveStops.length > 4 && (
+                          <div style={{ fontSize: 11, color: '#94a3b8', textAlign: 'center', marginTop: 4 }}>+{effectiveStops.length - 4} {t('driverDashboard.more_stops', { defaultValue: 'more stops' })}</div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Pickup action buttons */}
+                    <div style={{ marginTop: 14, display: 'flex', gap: 10 }}>
+                      <button onClick={() => confirmPickup(order)} disabled={isUpdating}
+                        style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px', borderRadius: 12, border: 'none', fontWeight: 700, fontSize: 14, color: '#fff', cursor: 'pointer', background: 'linear-gradient(135deg, #22c55e, #16a34a)', boxShadow: '0 4px 16px rgba(34,197,94,0.35)' }}>
+                        {isUpdating
+                          ? <><div className="dp-btn-spinner" /> {t('driverDashboard.processing')}</>
+                          : <><CheckCircle width={16} height={16} /> {t('driverDashboard.confirm_pickup', { defaultValue: 'Confirm Pickup' })}</>}
+                      </button>
+                      <button onClick={() => markFailed(order)} disabled={isUpdating} className="dp-btn-fail" style={{ padding: '12px 16px' }}>
+                        <Xmark width={14} height={14} /> {t('driverDashboard.failed_btn')}
+                      </button>
                     </div>
                   </div>
                 )}
 
-                {/* ── Completed/Failed timestamp strip ── */}
-                {tab !== 'active' && (
-                  <div className="dp-completed-strip">
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <Calendar width={12} height={12} /> {fmtDate(order.created_at)}
-                    </span>
-                    <span style={{ fontWeight: 600, color: order.delivered_at ? '#16a34a' : '#dc2626' }}>
-                      {order.delivered_at && t('driverDashboard.delivered_stamp', { time: fmtTime(order.delivered_at) })}
-                      {order.failed_at && t('driverDashboard.failed_stamp', { time: fmtTime(order.failed_at) })}
-                    </span>
+                {/* ═══ PICKUP COMPLETED BANNER ═══ */}
+                {isPickupDone && !isTerminal && (
+                  <div style={{ margin: '0 16px 8px', display: 'flex', alignItems: 'center', gap: 8, background: '#f0fdf4', borderRadius: 10, padding: '8px 12px', border: '1px solid #bbf7d0' }}>
+                    <CheckCircle width={16} height={16} color="#16a34a" />
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#16a34a' }}>{t('driverDashboard.pickup_completed_banner', { defaultValue: 'Pickup Completed' })}</span>
+                    {order.picked_up_at && <span style={{ fontSize: 11, color: '#86efac', marginLeft: 'auto' }}>{fmtTime(order.picked_up_at)}</span>}
+                  </div>
+                )}
+
+                {/* ═══ START DELIVERY BUTTON (picked_up → in_transit) ═══ */}
+                {order.status === 'picked_up' && (
+                  <div style={{ margin: '0 16px 12px' }}>
+                    <button onClick={() => startDelivery(order)} disabled={isUpdating}
+                      style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px', borderRadius: 12, border: 'none', fontWeight: 700, fontSize: 14, color: '#fff', cursor: 'pointer', background: 'linear-gradient(135deg, #0ea5e9, #0369a1)', boxShadow: '0 4px 16px rgba(14,165,233,0.35)' }}>
+                      {isUpdating
+                        ? <><div className="dp-btn-spinner" /> {t('driverDashboard.processing')}</>
+                        : <><DeliveryTruck width={16} height={16} /> {t('driverDashboard.start_delivery', { defaultValue: 'Start Delivery' })}</>}
+                    </button>
+                  </div>
+                )}
+
+                {/* ═══ DELIVERY STOPS SECTION (in_transit) ═══ */}
+                {order.status === 'in_transit' && (
+                  <div style={{ margin: '0 16px 12px' }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 5 }}>
+                      <DeliveryTruck width={12} height={12} /> {t('driverDashboard.delivery_stops_heading', { defaultValue: 'DELIVERY STOPS' })} ({completedStops}/{effectiveStops.length})
+                    </div>
+
+                    {effectiveStops.map((stop, idx) => {
+                      const isActive = stop.status === 'pending' || stop.status === 'arrived';
+                      const isCompleted = stop.status === 'completed';
+                      const isFailed = stop.status === 'failed';
+                      const isSkipped = stop.status === 'skipped';
+                      const isStopUpdating = stop.id != null && stopUpdating === stop.id;
+                      const stopPkgs = stop._virtual ? packages : getStopPackages(stop);
+                      const stopCod = parseFloat(stop.cod_amount) || 0;
+                      const showStopCodInput = isActive && stop.status === 'arrived' && stopCod > 0 && order.payment_method === 'cod';
+
+                      return (
+                        <div key={stop.id || idx} style={{
+                          background: isActive ? '#f0f9ff' : isCompleted ? '#f0fdf4' : isFailed ? '#fef2f2' : '#f8fafc',
+                          borderRadius: 12, padding: isActive ? '12px 14px' : '10px 12px', marginBottom: 10,
+                          border: isActive ? '1.5px solid #bae6fd' : isCompleted ? '1px solid #bbf7d0' : isFailed ? '1px solid #fecaca' : '1px solid #e2e8f0',
+                        }}>
+                          {/* Stop header */}
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: isActive ? 10 : 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <div style={{
+                                width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                fontSize: 11, fontWeight: 700, flexShrink: 0,
+                                background: isCompleted ? '#16a34a' : isFailed ? '#dc2626' : isActive ? '#0369a1' : '#94a3b8', color: '#fff',
+                              }}>
+                                {isCompleted ? <Check width={12} height={12} /> : isFailed ? <Xmark width={12} height={12} /> : idx + 1}
+                              </div>
+                              <div>
+                                <div style={{ fontWeight: 700, fontSize: 13, color: '#1e293b' }}>{stop.contact_name || order.recipient_name || '\u2014'}</div>
+                                {!isActive && stopCod > 0 && <span style={{ fontSize: 11, color: '#d97706', fontWeight: 600 }}>COD AED {stopCod.toFixed(0)}</span>}
+                              </div>
+                            </div>
+                            <span style={{
+                              padding: '2px 8px', borderRadius: 8, fontSize: 10, fontWeight: 700,
+                              color: isCompleted ? '#16a34a' : isFailed ? '#dc2626' : isActive ? '#0369a1' : '#94a3b8',
+                              background: isCompleted ? '#dcfce7' : isFailed ? '#fee2e2' : isActive ? '#e0f2fe' : '#f1f5f9',
+                            }}>
+                              {isCompleted ? t('driverDashboard.stop_delivered_lbl', { defaultValue: 'Delivered' })
+                                : isFailed ? t('driverDashboard.stop_failed_lbl', { defaultValue: 'Failed' })
+                                : isSkipped ? t('driverDashboard.stop_skipped_lbl', { defaultValue: 'Skipped' })
+                                : stop.status === 'arrived' ? t('driverDashboard.stop_arrived_lbl', { defaultValue: 'Arrived' })
+                                : t('driverDashboard.stop_pending_lbl', { defaultValue: 'Pending' })}
+                            </span>
+                          </div>
+
+                          {/* Active stop full details */}
+                          {isActive && (
+                            <div>
+                              {/* Phone */}
+                              {(stop.contact_phone || order.recipient_phone) && (
+                                <a href={`tel:${stop.contact_phone || order.recipient_phone}`}
+                                  style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, color: '#0369a1', fontWeight: 600, textDecoration: 'none', marginBottom: 8 }}>
+                                  <Phone width={12} height={12} /> {stop.contact_phone || order.recipient_phone}
+                                </a>
+                              )}
+
+                              {/* Address */}
+                              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 10 }}>
+                                <MapPin width={14} height={14} color="#94a3b8" style={{ marginTop: 2, flexShrink: 0 }} />
+                                <span style={{ fontSize: 13, color: '#334155', lineHeight: 1.4 }}>
+                                  {stop.address || order.recipient_address}
+                                  {(stop.area || order.recipient_area) ? `, ${stop.area || order.recipient_area}` : ''}
+                                  {(stop.emirate || order.recipient_emirate) ? ` \u2014 ${stop.emirate || order.recipient_emirate}` : ''}
+                                </span>
+                              </div>
+
+                              {/* Navigate */}
+                              <a href={stop.lat && stop.lng
+                                ? `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}`
+                                : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((stop.address || order.recipient_address || '') + ' ' + (stop.emirate || order.recipient_emirate || 'Dubai'))}`}
+                                target="_blank" rel="noreferrer"
+                                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 0', borderRadius: 8, background: '#0369a1', color: '#fff', fontWeight: 700, fontSize: 13, textDecoration: 'none', marginBottom: 10 }}>
+                                <MapPin width={14} height={14} /> {t('driverDashboard.navigate')}
+                              </a>
+
+                              {/* Special instructions */}
+                              {(stop.special_instructions || order.special_instructions) && (
+                                <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', marginBottom: 10, background: '#fef3c7', borderRadius: 8, padding: '8px 10px' }}>
+                                  <WarningTriangle width={14} height={14} color="#d97706" style={{ marginTop: 1, flexShrink: 0 }} />
+                                  <span style={{ fontSize: 12, color: '#92400e' }}>{stop.special_instructions || order.special_instructions}</span>
+                                </div>
+                              )}
+
+                              {/* Packages for this stop */}
+                              {stopPkgs.length > 0 && (
+                                <div style={{ marginBottom: 10 }}>
+                                  <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                                    <Package width={11} height={11} /> {t('driverDashboard.packages_lbl', { defaultValue: 'Packages' })} ({stopPkgs.length})
+                                  </div>
+                                  {stopPkgs.map(pkg => (
+                                    <div key={pkg.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#fff', borderRadius: 6, padding: '6px 8px', marginBottom: 3, fontSize: 12, border: '1px solid #e2e8f0' }}>
+                                      <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#334155' }}>{pkg.barcode}</span>
+                                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                        {parseFloat(pkg.cod_amount) > 0 && <span style={{ color: '#d97706', fontWeight: 600, fontSize: 11 }}>COD {parseFloat(pkg.cod_amount).toFixed(0)}</span>}
+                                        <span style={{ padding: '1px 6px', borderRadius: 6, fontSize: 9, fontWeight: 700, background: STATUS_META[pkg.status]?.bg || '#f1f5f9', color: STATUS_META[pkg.status]?.color || '#64748b' }}>
+                                          {pkg.status}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {/* Payment info strip */}
+                              <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+                                <div style={{ flex: 1, background: '#fff', borderRadius: 8, padding: '8px 10px', textAlign: 'center', border: '1px solid #e2e8f0' }}>
+                                  <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase' }}>{t('driverDashboard.payment')}</div>
+                                  <div style={{ fontSize: 13, fontWeight: 700, color: order.payment_method === 'cod' ? '#d97706' : '#2563eb', textTransform: 'uppercase' }}>{order.payment_method || '\u2014'}</div>
+                                </div>
+                                <div style={{ flex: 1, background: '#fff', borderRadius: 8, padding: '8px 10px', textAlign: 'center', border: '1px solid #e2e8f0' }}>
+                                  <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase' }}>{t('driverDashboard.fee')}</div>
+                                  <div style={{ fontSize: 13, fontWeight: 700, color: '#334155' }}>{fmtAED(order.delivery_fee)}</div>
+                                </div>
+                                {stopCod > 0 && (
+                                  <div style={{ flex: 1, background: '#fef3c7', borderRadius: 8, padding: '8px 10px', textAlign: 'center', border: '1px solid #fde68a' }}>
+                                    <div style={{ fontSize: 10, color: '#d97706', fontWeight: 600, textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}><Wallet width={10} height={10} /> {t('driverDashboard.collect')}</div>
+                                    <div style={{ fontSize: 13, fontWeight: 700, color: '#d97706' }}>AED {stopCod.toFixed(0)}</div>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* COD collection input */}
+                              {showStopCodInput && (
+                                <div className="dp-cod-box" style={{ marginBottom: 10 }}>
+                                  <label className="dp-cod-label"><Wallet width={13} height={13} /> {t('driverDashboard.cod_amount_collected')}</label>
+                                  <input type="number" step="0.01" className="dp-cod-input"
+                                    placeholder={t('driverDashboard.enter_amount_expected', { amount: stopCod.toFixed(0) })}
+                                    value={stopCodInput[stop.id] || ''}
+                                    onChange={e => setStopCodInput(prev => ({ ...prev, [stop.id]: e.target.value }))}
+                                  />
+                                </div>
+                              )}
+
+                              {/* Stop action buttons */}
+                              <div style={{ display: 'flex', gap: 8 }}>
+                                {stop.status === 'pending' && !stop._virtual && (
+                                  <button onClick={() => markStopArrived(order.id, stop.id)} disabled={isStopUpdating}
+                                    style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px', borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 13, color: '#fff', cursor: 'pointer', background: 'linear-gradient(135deg, #3b82f6, #2563eb)', boxShadow: '0 3px 12px rgba(59,130,246,0.3)' }}>
+                                    {isStopUpdating ? <div className="dp-btn-spinner" /> : <><MapPin width={14} height={14} /> {t('driverDashboard.mark_arrived_btn', { defaultValue: 'Mark Arrived' })}</>}
+                                  </button>
+                                )}
+                                {(stop.status === 'arrived' || stop._virtual) && (
+                                  <button onClick={() => {
+                                    if (stop._virtual) { advanceStatus(order); }
+                                    else { markStopCompleted(order.id, stop.id); }
+                                  }} disabled={isStopUpdating || isUpdating}
+                                    style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px', borderRadius: 10, border: 'none', fontWeight: 700, fontSize: 13, color: '#fff', cursor: 'pointer', background: 'linear-gradient(135deg, #22c55e, #16a34a)', boxShadow: '0 3px 12px rgba(34,197,94,0.3)' }}>
+                                    {(isStopUpdating || isUpdating) ? <div className="dp-btn-spinner" /> : <><CheckCircle width={14} height={14} /> {t('driverDashboard.mark_delivered')}</>}
+                                  </button>
+                                )}
+                                <button onClick={() => {
+                                  if (stop._virtual) { markFailed(order); }
+                                  else { markStopFailed(order.id, stop.id, stop.status); }
+                                }} disabled={isStopUpdating || isUpdating}
+                                  className="dp-btn-fail" style={{ padding: '10px 14px' }}>
+                                  <Xmark width={14} height={14} /> {t('driverDashboard.failed_btn')}
+                                </button>
+                              </div>
+
+                              {/* Per-stop proof photo */}
+                              {!stop._virtual && (stop.status === 'arrived' || stop.status === 'completed') && (
+                                !stop.proof_photo_url ? (
+                                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 8, border: '1.5px dashed #94a3b8', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#64748b', background: '#f8fafc', marginTop: 8 }}>
+                                    {stopProofUploading === stop.id
+                                      ? <><div className="dp-btn-spinner" /> {t('driverDashboard.uploading')}</>
+                                      : <><Eye width={12} height={12} /> {t('driverDashboard.add_proof_photo')}</>}
+                                    <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} disabled={!!stopProofUploading} onChange={e => uploadStopProof(stop.id, e.target.files?.[0])} />
+                                  </label>
+                                ) : (
+                                  <div style={{ marginTop: 8 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#16a34a', fontWeight: 600, marginBottom: 4 }}>
+                                      <CheckCircle width={11} height={11} /> {t('driverDashboard.proof_uploaded')}
+                                    </div>
+                                    <img src={stop.proof_photo_url} alt="Stop proof" style={{ width: '100%', maxHeight: 140, objectFit: 'cover', borderRadius: 8, border: '1px solid #e2e8f0' }} onClick={() => window.open(stop.proof_photo_url, '_blank')} />
+                                  </div>
+                                )
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {/* Total COD summary for multi-stop */}
+                    {totalCod > 0 && effectiveStops.length > 1 && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#fef3c7', borderRadius: 10, padding: '10px 14px', border: '1.5px solid #fde68a', marginTop: 4 }}>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: '#92400e', display: 'flex', alignItems: 'center', gap: 5 }}>
+                          <Wallet width={14} height={14} /> {t('driverDashboard.total_cod', { defaultValue: 'Total COD' })}
+                        </span>
+                        <span style={{ fontSize: 16, fontWeight: 800, color: '#d97706' }}>AED {totalCod.toFixed(2)}</span>
+                      </div>
+                    )}
+
+                    {/* Proof photo upload */}
+                    {!order.proof_of_delivery_url ? (
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, border: '1.5px dashed #94a3b8', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#64748b', background: '#f8fafc', marginTop: 10 }}>
+                        {proofUploading === order.id
+                          ? <><div className="dp-btn-spinner" /> {t('driverDashboard.uploading')}</>
+                          : <><Eye width={14} height={14} /> {t('driverDashboard.add_proof_photo')}</>}
+                        <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} disabled={!!proofUploading} onChange={e => uploadProof(order.id, e.target.files?.[0])} />
+                      </label>
+                    ) : (
+                      <div style={{ marginTop: 10 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#16a34a', fontWeight: 600, marginBottom: 6 }}>
+                          <CheckCircle width={13} height={13} /> {t('driverDashboard.proof_uploaded')}
+                        </div>
+                        <img src={order.proof_of_delivery_url} alt="Proof" style={{ width: '100%', maxHeight: 200, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0' }} onClick={() => window.open(order.proof_of_delivery_url, '_blank')} />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* ═══ TERMINAL STATE (delivered/failed/returned/cancelled) ═══ */}
+                {isTerminal && (
+                  <div style={{ margin: '0 16px 12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                      <div style={{ width: 32, height: 32, borderRadius: '50%', background: m.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <User width={16} height={16} color={m.color} />
+                      </div>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 14, color: '#1e293b' }}>{order.recipient_name}</div>
+                        <span style={{ fontSize: 12, color: '#64748b' }}>{order.recipient_area || order.recipient_emirate || ''}</span>
+                      </div>
+                    </div>
+                    <div className="dp-payment-strip">
+                      <div className="dp-payment-cell">
+                        <div className="pc-label">{t('driverDashboard.payment')}</div>
+                        <div className="pc-value" style={{ color: order.payment_method === 'cod' ? '#d97706' : '#2563eb', textTransform: 'uppercase' }}>{order.payment_method || '\u2014'}</div>
+                      </div>
+                      <div className="dp-payment-cell">
+                        <div className="pc-label">{t('driverDashboard.fee')}</div>
+                        <div className="pc-value">{fmtAED(order.delivery_fee)}</div>
+                      </div>
+                      {order.payment_method === 'cod' && parseFloat(order.cod_amount) > 0 && (
+                        <div className="dp-payment-cell cod-collect">
+                          <div className="pc-label"><Wallet width={12} height={12} style={{ marginRight: 4, verticalAlign: 'middle' }} /> COD</div>
+                          <div className="pc-value">AED {parseFloat(order.cod_amount).toFixed(0)}</div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="dp-completed-strip">
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Calendar width={12} height={12} /> {fmtDate(order.created_at)}</span>
+                      <span style={{ fontWeight: 600, color: order.delivered_at ? '#16a34a' : '#dc2626' }}>
+                        {order.delivered_at && t('driverDashboard.delivered_stamp', { time: fmtTime(order.delivered_at) })}
+                        {order.failed_at && t('driverDashboard.failed_stamp', { time: fmtTime(order.failed_at) })}
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>

@@ -167,8 +167,8 @@ function RouteInfoModal({ info, onClose }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 16 }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
               <div style={{ width: 10, height: 10, borderRadius: '50%', background: STATUS_COLOR[info.status] || '#f97316', border: '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,.2)' }} />
-              <div style={{ width: 2, height: 28, background: 'linear-gradient(to bottom, ' + (STATUS_COLOR[info.status] || '#f97316') + ', #ef4444)', borderRadius: 1 }} />
-              <div style={{ width: 10, height: 10, borderRadius: '50% 50% 50% 0', background: '#ef4444', transform: 'rotate(-45deg)', border: '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,.2)' }} />
+              <div style={{ width: 2, height: 28, background: 'linear-gradient(to bottom, ' + (STATUS_COLOR[info.status] || '#f97316') + ', ' + (info.phase === 'pickup' ? '#3b82f6' : '#ef4444') + ')', borderRadius: 1 }} />
+              <div style={{ width: 10, height: 10, borderRadius: '50% 50% 50% 0', background: info.phase === 'pickup' ? '#3b82f6' : '#ef4444', transform: 'rotate(-45deg)', border: '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,.2)' }} />
             </div>
             <div style={{ flex: 1, [isRTL?'marginRight':'marginLeft']: 12, display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
@@ -176,20 +176,34 @@ function RouteInfoModal({ info, onClose }) {
                 <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', marginTop: 1 }}>{info.driverName}</div>
               </div>
               <div>
-                <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>{t("liveMap.delivery_to")}</div>
+                <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>
+                  {info.phase === 'pickup' ? (t("liveMap.pickup_destination") || 'Pickup') : info.phase === 'stop' ? (t("liveMap.stop_label") || 'Stop') : t("liveMap.delivery_to")}
+                </div>
                 <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', marginTop: 1 }}>{info.recipientName || t('liveMap.unknown_recipient')}</div>
                 {info.recipientAddress && <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>{info.recipientAddress}</div>}
               </div>
             </div>
           </div>
 
+          {/* Multi-stop progress */}
+          {info.isMultiStop && info.totalStops > 0 && (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10,
+              padding: '6px 12px', background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0',
+              fontSize: 12, color: '#475569', fontWeight: 600,
+            }}>
+              <Package width={13} color="#6b7280" />
+              {t('liveMap.stop_progress') || 'Stops'}: {info.completedStops || 0} / {info.totalStops}
+            </div>
+          )}
+
           {info.orderNum && (
             <div style={{
               display: 'flex', alignItems: 'center', gap: 8,
-              padding: '8px 14px', background: '#fff7ed', borderRadius: 8, border: '1px solid #fed7aa',
+              padding: '8px 14px', background: info.phase === 'pickup' ? '#eff6ff' : '#fff7ed', borderRadius: 8, border: '1px solid ' + (info.phase === 'pickup' ? '#bfdbfe' : '#fed7aa'),
             }}>
-              <Package width={14} color="#ea580c" />
-              <span style={{ fontWeight: 700, color: '#ea580c', fontSize: 13 }}>{info.orderNum}</span>
+              <Package width={14} color={info.phase === 'pickup' ? '#3b82f6' : '#ea580c'} />
+              <span style={{ fontWeight: 700, color: info.phase === 'pickup' ? '#3b82f6' : '#ea580c', fontSize: 13 }}>{info.orderNum}</span>
               <span style={{
                 [isRTL?'marginRight':'marginLeft']: 'auto', fontSize: 11, fontWeight: 600, color: '#fff',
                 padding: '2px 8px', borderRadius: 99,
@@ -325,20 +339,38 @@ export default function LiveMap() {
     };
   }, [tenant]);
 
+  /* ── Phase-aware destination helper ────────────────────────── */
+  const getDriverDest = (d) => {
+    const isPickupPhase = d.order_status === 'assigned' || d.order_status === 'picked_up';
+    const isDeliveryPhase = d.order_status === 'in_transit';
+    if (isPickupPhase && d.pickup_lat && d.pickup_lng) {
+      return { lat: d.pickup_lat, lng: d.pickup_lng, phase: 'pickup', name: d.sender_name || d.sender_phone_num || '', address: d.sender_address || '', label: 'pickup' };
+    }
+    if (isDeliveryPhase && d.is_multi_stop && d.active_stop_lat && d.active_stop_lng) {
+      return { lat: d.active_stop_lat, lng: d.active_stop_lng, phase: 'stop', name: d.active_stop_name || '', address: d.active_stop_address || '', label: `stop ${d.active_stop_number || ''}`, stopNum: d.active_stop_number, totalStops: d.total_stops, completedStops: d.completed_stops };
+    }
+    if (d.delivery_lat && d.delivery_lng) {
+      return { lat: d.delivery_lat, lng: d.delivery_lng, phase: 'delivery', name: d.recipient_name || '', address: d.recipient_address || '', label: 'delivery' };
+    }
+    return null;
+  };
+
   /* ── Derived data ──────────────────────────────────────────── */
   const allDrivers = Object.values(drivers);
   const filtered = (filter === 'all' ? allDrivers : allDrivers.filter(d => d.status === filter))
     .filter(d => !searchTerm || d.full_name?.toLowerCase().includes(searchTerm.toLowerCase()));
   const withGPS = filtered.filter(d => d.last_lat && d.last_lng);
-  const driversWithRoute = allDrivers.filter(d => d.delivery_lat && d.delivery_lng && d.last_lat && d.last_lng);
+  const driversWithRoute = allDrivers.filter(d => d.last_lat && d.last_lng && getDriverDest(d));
 
   /* ── Fetch OSRM routes ────────────────────────────────────── */
   useEffect(() => {
     driversWithRoute.forEach(d => {
-      const cacheKey = `${d.id}-${parseFloat(d.last_lat).toFixed(4)}-${parseFloat(d.last_lng).toFixed(4)}-${parseFloat(d.delivery_lat).toFixed(4)}-${parseFloat(d.delivery_lng).toFixed(4)}`;
+      const dest = getDriverDest(d);
+      if (!dest) return;
+      const cacheKey = `${d.id}-${parseFloat(d.last_lat).toFixed(4)}-${parseFloat(d.last_lng).toFixed(4)}-${parseFloat(dest.lat).toFixed(4)}-${parseFloat(dest.lng).toFixed(4)}`;
       if (routeFetchedRef.current.has(cacheKey)) return;
       routeFetchedRef.current.add(cacheKey);
-      const url = `https://router.project-osrm.org/route/v1/driving/${d.last_lng},${d.last_lat};${d.delivery_lng},${d.delivery_lat}?overview=full&geometries=geojson`;
+      const url = `https://router.project-osrm.org/route/v1/driving/${d.last_lng},${d.last_lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
       fetch(url).then(r => r.json()).then(data => {
         if (data.code === 'Ok' && data.routes?.[0]) {
           const route = data.routes[0];
@@ -350,7 +382,7 @@ export default function LiveMap() {
         }
       }).catch(() => { /* fallback to straight line */ });
     });
-  }, [driversWithRoute.map(d => d.id + d.last_lat + d.delivery_lat).join(',')]);
+  }, [driversWithRoute.map(d => { const dest = getDriverDest(d); return d.id + d.last_lat + (dest?.lat || ''); }).join(',')])
 
   const counts = allDrivers.reduce((a, d) => { a[d.status] = (a[d.status] || 0) + 1; return a; }, {});
 
@@ -502,14 +534,21 @@ export default function LiveMap() {
             {fitBounds && <FitBounds bounds={fitBounds} />}
             {flyTarget && <FlyTo center={flyTarget} zoom={15} />}
 
-            {/* Route lines: driver --> delivery (OSRM road route) */}
+            {/* Route lines: driver --> current destination (phase-aware) */}
             {showRoutes && driversWithRoute.map(d => {
+              const dest = getDriverDest(d);
+              if (!dest) return null;
               const dP = [parseFloat(d.last_lat), parseFloat(d.last_lng)];
-              const delP = [parseFloat(d.delivery_lat), parseFloat(d.delivery_lng)];
+              const destP = [parseFloat(dest.lat), parseFloat(dest.lng)];
+              const isPickup = dest.phase === 'pickup';
+              const isStop = dest.phase === 'stop';
               const cached = routeCache[d.id];
-              const dist = cached ? cached.distance : haversineKm(...dP, ...delP);
-              const routePositions = cached ? cached.coords : [dP, delP];
+              const dist = cached ? cached.distance : haversineKm(...dP, ...destP);
+              const routePositions = cached ? cached.coords : [dP, destP];
               const elems = [];
+
+              const routeColor = isPickup ? '#3b82f6' : '#f97316';
+              const destLabel = isPickup ? (d.sender_name || t('liveMap.pickup_label')) : isStop ? `${t('liveMap.stop_label') || 'Stop'} ${dest.stopNum || ''}` : (d.recipient_name || t('liveMap.delivery_fallback'));
 
               const mins = cached ? Math.ceil(cached.duration) : Math.ceil((dist / 40) * 60);
               const hrs  = Math.floor(mins / 60);
@@ -518,22 +557,27 @@ export default function LiveMap() {
 
               elems.push(
                 <Polyline key={'route-' + d.id} positions={routePositions}
-                  pathOptions={{ color: '#f97316', weight: 4, opacity: 0.8, dashArray: cached ? null : '10 7', lineCap: 'round', lineJoin: 'round' }}
+                  pathOptions={{ color: routeColor, weight: 4, opacity: 0.8, dashArray: cached ? null : '10 7', lineCap: 'round', lineJoin: 'round' }}
                   eventHandlers={{
                     click: () => setRouteModal({
                       driverName: d.full_name,
-                      recipientName: d.recipient_name,
-                      recipientAddress: d.recipient_address,
+                      recipientName: dest.name,
+                      recipientAddress: dest.address,
                       orderNum: d.current_order,
                       status: d.status,
+                      phase: dest.phase,
                       dist,
                       duration: mins,
                       isRoad: !!cached,
+                      isMultiStop: d.is_multi_stop,
+                      totalStops: d.total_stops,
+                      completedStops: d.completed_stops,
                     }),
                   }}>
                   <Tooltip sticky direction="top">
                     <div style={{ fontSize: '.75rem', fontWeight: 600, padding: '4px 2px' }}>
-                      <div style={{ marginBottom: 4 }}>{d.full_name} → {d.recipient_name || t('liveMap.delivery_fallback')}</div>
+                      <div style={{ marginBottom: 4 }}>{d.full_name} → {destLabel}</div>
+                      {isStop && <div style={{ fontSize: '.65rem', color: '#6b7280', marginBottom: 3 }}>{t('liveMap.stop_progress') || 'Stops'}: {d.completed_stops || 0}/{d.total_stops || '?'}</div>}
                       <div style={{ display: 'flex', gap: 12, color: '#374151' }}>
                         <span><MapPin width={12} height={12} /> {t('liveMap.distance_km', { distance: dist.toFixed(1) })}</span>
                         <span><Clock width={12} height={12} /> ~{etaStr}</span>
@@ -544,13 +588,21 @@ export default function LiveMap() {
                 </Polyline>
               );
 
-              if (d.pickup_lat && d.pickup_lng && d.order_status === 'assigned') {
+              {/* Pickup marker: show during assigned/picked_up phase */}
+              if (d.pickup_lat && d.pickup_lng && (d.order_status === 'assigned' || d.order_status === 'picked_up')) {
                 const pP = [parseFloat(d.pickup_lat), parseFloat(d.pickup_lng)];
+                /* Only draw separate dashed line if NOT the primary route target (i.e. during in_transit it would be secondary) */
+                if (!isPickup) {
+                  elems.push(
+                    <Polyline key={'pickup-rt-' + d.id} positions={[dP, pP]}
+                      pathOptions={{ color: '#3b82f6', weight: 2, opacity: 0.5, dashArray: '4 6' }} />
+                  );
+                }
                 elems.push(
-                  <Polyline key={'pickup-rt-' + d.id} positions={[dP, pP]}
-                    pathOptions={{ color: '#3b82f6', weight: 2, opacity: 0.5, dashArray: '4 6' }} />,
                   <Marker key={'pickup-' + d.id} position={pP} icon={pickupIcon()}>
-                    <Popup><div style={{ fontSize: '.8rem', fontWeight: 600 }}>{t('liveMap.pickup_label')} &mdash; {d.current_order}</div></Popup>
+                    <Popup><div style={{ fontSize: '.8rem', fontWeight: 600 }}>{t('liveMap.pickup_label')} &mdash; {d.sender_name || d.current_order}</div>
+                      {d.sender_address && <div style={{ fontSize: '.7rem', color: '#64748b', marginTop: 2 }}>{d.sender_address}</div>}
+                    </Popup>
                   </Marker>
                 );
               }
@@ -562,13 +614,20 @@ export default function LiveMap() {
               const destRem  = destMins % 60;
               const destEta  = destHrs > 0 ? t('liveMap.time_hours_minutes', { hours: destHrs, minutes: destRem }) : t('liveMap.time_minutes', { minutes: destMins });
 
+              const destIconFn = isPickup ? pickupIcon : deliveryIcon;
+              const popupHeaderBg = isPickup ? 'linear-gradient(135deg, #3b82f6, #2563eb)' : 'linear-gradient(135deg, #ef4444, #dc2626)';
+              const popupTitle = isPickup ? t('liveMap.pickup_destination') || 'Pickup Destination' : isStop ? `${t('liveMap.stop_label') || 'Stop'} ${dest.stopNum || ''} — ${t('liveMap.delivery_destination')}` : t('liveMap.delivery_destination');
+              const popupName = dest.name || '—';
+              const popupAddr = dest.address;
+              const popupPhone = isPickup ? d.sender_phone_num : (isStop ? d.active_stop_phone : d.recipient_phone);
+
               elems.push(
-                <Marker key={'dest-' + d.id} position={delP} icon={deliveryIcon()}>
+                <Marker key={'dest-' + d.id} position={destP} icon={destIconFn()}>
                   <Popup minWidth={260}>
                     <div style={{ fontFamily: 'Inter, system-ui, sans-serif', borderRadius: 12, overflow: 'hidden', margin: -1 }}>
                       {/* Header */}
                       <div style={{
-                        background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                        background: popupHeaderBg,
                         padding: '12px 14px',
                         display: 'flex', alignItems: 'center', gap: 8,
                       }}>
@@ -580,27 +639,35 @@ export default function LiveMap() {
                           <Package width={16} color="#fff" />
                         </div>
                         <div>
-                          <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>{t("liveMap.delivery_destination")}</div>
-                          <div style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>{d.recipient_name || '—'}</div>
+                          <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em' }}>{popupTitle}</div>
+                          <div style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>{popupName}</div>
                         </div>
                       </div>
 
                       {/* Details */}
                       <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {d.recipient_phone && (
+                        {popupPhone && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#374151' }}>
                             <div style={{ width: 24, height: 24, borderRadius: 6, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                               <Phone width={12} color="#64748b" />
                             </div>
-                            <span style={{ fontWeight: 500 }}>{d.recipient_phone}</span>
+                            <span style={{ fontWeight: 500 }}>{popupPhone}</span>
                           </div>
                         )}
-                        {d.recipient_address && (
+                        {popupAddr && (
                           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 12, color: '#374151' }}>
                             <div style={{ width: 24, height: 24, borderRadius: 6, background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
                               <MapPin width={12} color="#d97706" />
                             </div>
-                            <span style={{ color: '#475569', lineHeight: 1.45 }}>{d.recipient_address}</span>
+                            <span style={{ color: '#475569', lineHeight: 1.45 }}>{popupAddr}</span>
+                          </div>
+                        )}
+
+                        {/* Multi-stop progress */}
+                        {d.is_multi_stop && d.total_stops > 0 && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#6b7280', padding: '4px 8px', background: '#f8fafc', borderRadius: 6, border: '1px solid #e2e8f0' }}>
+                            <Package width={12} color="#6b7280" />
+                            <span style={{ fontWeight: 600 }}>{t('liveMap.stop_progress') || 'Stops'}: {d.completed_stops || 0} / {d.total_stops}</span>
                           </div>
                         )}
 
@@ -648,10 +715,12 @@ export default function LiveMap() {
             {/* Driver markers */}
             {withGPS.map(d => {
               const isSelected = d.id === selectedDriver;
-              const dist = (d.delivery_lat && d.delivery_lng)
-                ? haversineKm(parseFloat(d.last_lat), parseFloat(d.last_lng), parseFloat(d.delivery_lat), parseFloat(d.delivery_lng))
+              const driverDest = getDriverDest(d);
+              const dist = driverDest
+                ? haversineKm(parseFloat(d.last_lat), parseFloat(d.last_lng), parseFloat(driverDest.lat), parseFloat(driverDest.lng))
                 : null;
               const eta = dist ? Math.ceil((dist / 40) * 60) : null;
+              const phaseLabel = driverDest ? (driverDest.phase === 'pickup' ? (t('liveMap.heading_to_pickup') || 'To Pickup') : driverDest.phase === 'stop' ? `${t('liveMap.stop_label') || 'Stop'} ${driverDest.stopNum || ''}` : (t('liveMap.heading_to_delivery') || 'To Delivery')) : null;
 
               return (
                 <Marker key={d.id}
@@ -696,8 +765,14 @@ export default function LiveMap() {
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', background: '#fff7ed', borderRadius: 6, border: '1px solid #fed7aa' }}>
                               <Package width={13} color="#ea580c" />
                               <span style={{ fontWeight: 700, color: '#ea580c', fontSize: '.82rem' }}>{d.current_order}</span>
+                              {phaseLabel && <span style={{ fontSize: '.65rem', color: driverDest?.phase === 'pickup' ? '#3b82f6' : '#f97316', fontWeight: 600, [isRTL?'marginRight':'marginLeft']: 4 }}>{phaseLabel}</span>}
                               {dist != null && <span style={{ [isRTL?'marginRight':'marginLeft']: 'auto', fontSize: '.7rem', color: '#6b7280' }}>{t('liveMap.distance_km', { distance: dist.toFixed(1) })}</span>}
                             </div>
+                            {d.is_multi_stop && d.total_stops > 0 && (
+                              <div style={{ fontSize: '.68rem', color: '#6b7280', display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 10 }}>
+                                <Package width={10} /> {t('liveMap.stop_progress') || 'Stops'}: {d.completed_stops || 0}/{d.total_stops}
+                              </div>
+                            )}
                           </>
                         )}
                         <div style={{ display: 'flex', gap: 12, marginTop: 2 }}>
@@ -745,7 +820,13 @@ export default function LiveMap() {
               <span style={{ width: 20, height: 0, borderTop: '2px dashed #f97316' }} /> {t('liveMap.legend_route')}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ width: 20, height: 0, borderTop: '2px dashed #3b82f6' }} /> {t('liveMap.legend_pickup_route') || 'Pickup'}
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <span style={{ width: 10, height: 14, borderRadius: '50% 50% 50% 0', background: '#ef4444', border: '1px solid #fff', transform: 'rotate(-45deg)', display: 'inline-block' }} /> {t('liveMap.legend_delivery')}
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ width: 10, height: 14, borderRadius: '50% 50% 50% 0', background: '#3b82f6', border: '1px solid #fff', transform: 'rotate(-45deg)', display: 'inline-block' }} /> {t('liveMap.legend_pickup') || 'Pickup'}
             </span>
           </div>
         </div>
@@ -775,10 +856,12 @@ export default function LiveMap() {
               <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)', fontSize: '.84rem' }}>{t("liveMap.no_drivers")}</div>
             ) : filtered.map(d => {
               const isSelected = d.id === selectedDriver;
-              const dist = (d.delivery_lat && d.delivery_lng && d.last_lat && d.last_lng)
-                ? haversineKm(parseFloat(d.last_lat), parseFloat(d.last_lng), parseFloat(d.delivery_lat), parseFloat(d.delivery_lng))
+              const sidebarDest = getDriverDest(d);
+              const dist = (sidebarDest && d.last_lat && d.last_lng)
+                ? haversineKm(parseFloat(d.last_lat), parseFloat(d.last_lng), parseFloat(sidebarDest.lat), parseFloat(sidebarDest.lng))
                 : null;
               const eta = dist ? Math.ceil((dist / 40) * 60) : null;
+              const sidebarPhaseLabel = sidebarDest ? (sidebarDest.phase === 'pickup' ? (t('liveMap.pickup_label') || 'Pickup') : sidebarDest.phase === 'stop' ? `${t('liveMap.stop_label') || 'Stop'} ${sidebarDest.stopNum || ''}` : '') : '';
 
               return (
                 <div key={d.id} onClick={() => handleDriverClick(d)}
@@ -808,9 +891,11 @@ export default function LiveMap() {
                       )}
                     </div>
                     {d.current_order && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2, fontSize: '.68rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2, fontSize: '.68rem', flexWrap: 'wrap' }}>
                         <Package width={11} color="#ea580c" />
                         <span style={{ fontWeight: 600, color: '#ea580c' }}>{d.current_order}</span>
+                        {sidebarPhaseLabel && <span style={{ color: sidebarDest?.phase === 'pickup' ? '#3b82f6' : '#f97316', fontWeight: 600, fontSize: '.6rem', padding: '0 4px', borderRadius: 4, background: sidebarDest?.phase === 'pickup' ? '#3b82f620' : '#f9731620' }}>{sidebarPhaseLabel}</span>}
+                        {d.is_multi_stop && d.total_stops > 0 && <span style={{ color: '#6b7280', fontSize: '.6rem' }}>{d.completed_stops || 0}/{d.total_stops}</span>}
                         {dist != null && <span style={{ color: '#6b7280', [isRTL?'marginRight':'marginLeft']: 4 }}>{t('liveMap.distance_km', { distance: dist.toFixed(1) })}</span>}
                         {eta != null && <span style={{ color: '#f97316', fontWeight: 600, [isRTL?'marginRight':'marginLeft']: 4 }}>{t('liveMap.eta_short_minutes', { minutes: eta })}</span>}
                       </div>

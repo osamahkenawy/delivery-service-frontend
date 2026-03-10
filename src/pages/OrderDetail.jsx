@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useMemo } from 'react';
+import { useState, useEffect, useContext, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Package, DeliveryTruck, User, Phone, MapPin,
@@ -272,10 +272,39 @@ export default function OrderDetail() {
 
   const mapMarkers = useMemo(() => {
     const m = [];
-    if (order?.sender_lat && order?.sender_lng) m.push({ lat: parseFloat(order.sender_lat), lng: parseFloat(order.sender_lng), type: 'pickup', label: t('orderDetail.pickup'), popup: order.sender_address || '' });
-    if (order?.recipient_lat && order?.recipient_lng) m.push({ lat: parseFloat(order.recipient_lat), lng: parseFloat(order.recipient_lng), type: 'delivery', label: t('orderDetail.delivery_label'), popup: order.recipient_address || '' });
+    // Pickup / Sender location
+    if (order?.sender_lat && order?.sender_lng) m.push({ lat: parseFloat(order.sender_lat), lng: parseFloat(order.sender_lng), type: 'pickup', label: t('orderDetail.pickup'), popup: order.sender_address || order.sender_name || '' });
+
+    // All stops from order_stops
+    if (stops.length > 0) {
+      stops.forEach((stop, idx) => {
+        if (stop.lat && stop.lng) {
+          m.push({ lat: parseFloat(stop.lat), lng: parseFloat(stop.lng), type: 'delivery', label: `${t('orderDetail.delivery_label')} #${idx+1}: ${stop.contact_name || ''}`, popup: stop.address || '' });
+        }
+      });
+    }
+
+    // Also add package recipient locations (unique by lat/lng)
+    const addedCoords = new Set(m.map(mk => `${mk.lat},${mk.lng}`));
+    packages.forEach((pkg, idx) => {
+      const lat = parseFloat(pkg.recipient_lat || pkg.lat);
+      const lng = parseFloat(pkg.recipient_lng || pkg.lng);
+      if (lat && lng && !addedCoords.has(`${lat},${lng}`)) {
+        addedCoords.add(`${lat},${lng}`);
+        m.push({ lat, lng, type: 'delivery', label: `${pkg.recipient_name || `Package ${idx+1}`}`, popup: pkg.address || pkg.recipient_address || '' });
+      }
+    });
+
+    // Fallback: single recipient from order if no stops/packages have coords
+    if (m.length <= 1 && order?.recipient_lat && order?.recipient_lng) {
+      const key = `${parseFloat(order.recipient_lat)},${parseFloat(order.recipient_lng)}`;
+      if (!addedCoords.has(key)) {
+        m.push({ lat: parseFloat(order.recipient_lat), lng: parseFloat(order.recipient_lng), type: 'delivery', label: t('orderDetail.delivery_label'), popup: order.recipient_address || '' });
+      }
+    }
+
     return m;
-  }, [order, t]);
+  }, [order, stops, packages, t]);
 
   const nextStatuses = NEXT_STATUSES[order?.status] || [];
   const totalCOD = useMemo(() => packages.reduce((s, p) => s + (parseFloat(p.cod_amount) || 0), 0), [packages]);
@@ -346,7 +375,7 @@ export default function OrderDetail() {
           <QuickStat icon={DollarCircle} label={t('orderDetail.delivery_fee')} value={fmtAED(order.delivery_fee)} color="#16a34a" bg="#dcfce7" />
           <QuickStat icon={Weight} label={t('orderDetail.weight')} value={order.weight_kg ? `${order.weight_kg} kg` : '—'} color="#0369a1" bg="#e0f2fe" />
           <QuickStat icon={Package} label={t('orderDetail.tab_packages', 'Packages')} value={`${pkgSummary.delivered}/${pkgSummary.total}`} color="#7c3aed" bg="#ede9fe" />
-          <QuickStat icon={Clock} label={t('orderDetail.created')} value={timeSince(order.created_at)} color="#64748b" bg="#f1f5f9" />
+          <QuickStat icon={MapPin} label="Stops" value={stops.length > 0 ? `${stops.filter(s=>s.status==='completed').length}/${stops.length}` : '—'} color="#ea580c" bg="#fff7ed" />
           <QuickStat icon={CreditCard} label={t('orderDetail.payment')} value={t(`orderDetail.payment_labels.${order.payment_method}`, { defaultValue: fmtType(order.payment_method) })} color="#6366f1" bg="#eef2ff" />
         </div>
       </div>
@@ -502,6 +531,43 @@ export default function OrderDetail() {
                 </div>
               )}
             </div>
+
+            {/* Proof & Evidence */}
+            {(order.proof_of_delivery_url || order.signature_url || (stops && stops.some(s => s.proof_photo_url))) && (
+              <div className="od-card">
+                <div className="od-card-header"><div className="od-card-icon notes"><Eye width={16} height={16} /></div><h4>{t('orderDetail.section.proof', { defaultValue: 'Proof & Evidence' })}</h4></div>
+                <div className="od-card-body">
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+                    {order.proof_of_delivery_url && (
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>{t('orderDetail.proof_of_delivery', { defaultValue: 'Proof of Delivery' })}</div>
+                        <a href={order.proof_of_delivery_url} target="_blank" rel="noopener noreferrer">
+                          <img src={order.proof_of_delivery_url} alt="Proof of delivery" style={{ width: 180, height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
+                        </a>
+                      </div>
+                    )}
+                    {order.signature_url && (
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>{t('orderDetail.signature', { defaultValue: 'Recipient Signature' })}</div>
+                        <a href={order.signature_url} target="_blank" rel="noopener noreferrer">
+                          <img src={order.signature_url} alt="Signature" style={{ width: 180, height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
+                        </a>
+                      </div>
+                    )}
+                    {stops && stops.filter(s => s.proof_photo_url).map((s, i) => (
+                      <div key={s.id || i}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>
+                          {t('orderDetail.stop_proof', { defaultValue: 'Stop {{num}} Proof', num: s.stop_order || (i + 1) })}
+                        </div>
+                        <a href={s.proof_photo_url} target="_blank" rel="noopener noreferrer">
+                          <img src={s.proof_photo_url} alt={`Stop ${s.stop_order || i+1} proof`} style={{ width: 180, height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Map */}
             {mapMarkers.length > 0 && (

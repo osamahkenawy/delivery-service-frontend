@@ -62,6 +62,108 @@ const STATUS_STYLE = {
   returned:   { background: '#fff7ed', color: '#ea580c', border: '#f97316' },
 };
 
+/* ── Custom Driver Dropdown ─────────────────────────────── */
+const DRIVER_STATUS_META = {
+  available: { label: 'Available', bg: '#dcfce7', color: '#16a34a', dot: '#22c55e' },
+  busy:      { label: 'Busy',      bg: '#fee2e2', color: '#dc2626', dot: '#ef4444' },
+  on_break:  { label: 'On Break',  bg: '#fef3c7', color: '#d97706', dot: '#f59e0b' },
+  offline:   { label: 'Offline',   bg: '#f1f5f9', color: '#64748b', dot: '#94a3b8' },
+};
+const VEHICLE_ICONS = { motorcycle: '🏍️', car: '🚗', van: '🚐', truck: '🚛', bicycle: '🚲' };
+
+function DriverDropdown({ drivers, value, onChange, placeholder, t: translate }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const ref = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    const handle = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handle);
+    return () => document.removeEventListener('mousedown', handle);
+  }, []);
+
+  useEffect(() => { if (open && inputRef.current) inputRef.current.focus(); }, [open]);
+
+  const selected = drivers?.find(d => String(d.id) === String(value));
+  const filtered = (drivers || []).filter(d => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return d.full_name?.toLowerCase().includes(q) || d.phone?.includes(q) || d.vehicle_plate?.toLowerCase().includes(q);
+  });
+
+  const handleSelect = (d) => { onChange(String(d.id)); setOpen(false); setSearch(''); };
+
+  return (
+    <div className="drv-dd" ref={ref}>
+      <button type="button" className={`drv-dd-trigger ${open ? 'open' : ''} ${value ? 'has-value' : ''}`}
+        onClick={() => setOpen(o => !o)}>
+        {selected ? (
+          <span className="drv-dd-selected">
+            <span className="drv-dd-avatar" style={{ background: DRIVER_STATUS_META[selected.status]?.bg, color: DRIVER_STATUS_META[selected.status]?.color }}>
+              {selected.full_name?.charAt(0)}
+            </span>
+            <span className="drv-dd-sel-info">
+              <span className="drv-dd-sel-name">{selected.full_name}</span>
+              <span className="drv-dd-sel-meta">{selected.vehicle_type} • {selected.vehicle_plate}</span>
+            </span>
+            <span className="drv-dd-sel-status" style={{ background: DRIVER_STATUS_META[selected.status]?.bg, color: DRIVER_STATUS_META[selected.status]?.color }}>
+              <span className="drv-dd-dot" style={{ background: DRIVER_STATUS_META[selected.status]?.dot }} />
+              {DRIVER_STATUS_META[selected.status]?.label}
+            </span>
+          </span>
+        ) : (
+          <span className="drv-dd-placeholder">
+            <DeliveryTruck width={16} height={16} /> {placeholder || 'Select driver'}
+          </span>
+        )}
+        <NavArrowDown width={16} height={16} className={`drv-dd-chevron ${open ? 'flip' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="drv-dd-menu">
+          <div className="drv-dd-search-wrap">
+            <Search width={14} height={14} />
+            <input ref={inputRef} className="drv-dd-search" placeholder={translate?.('dispatch.search_driver') || 'Search driver...'}
+              value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <div className="drv-dd-list">
+            {filtered.length === 0 ? (
+              <div className="drv-dd-empty">{translate?.('dispatch.no_drivers') || 'No drivers found'}</div>
+            ) : filtered.map(d => {
+              const sm = DRIVER_STATUS_META[d.status] || DRIVER_STATUS_META.offline;
+              return (
+                <button key={d.id} type="button" className={`drv-dd-item ${String(d.id) === String(value) ? 'active' : ''}`}
+                  onClick={() => handleSelect(d)}>
+                  <span className="drv-dd-item-avatar" style={{ background: sm.bg, color: sm.color }}>
+                    {d.full_name?.charAt(0)}
+                  </span>
+                  <span className="drv-dd-item-body">
+                    <span className="drv-dd-item-row1">
+                      <span className="drv-dd-item-name">{d.full_name}</span>
+                      <span className="drv-dd-item-status" style={{ background: sm.bg, color: sm.color }}>
+                        <span className="drv-dd-dot" style={{ background: sm.dot }} />
+                        {sm.label}
+                      </span>
+                    </span>
+                    <span className="drv-dd-item-row2">
+                      <span>{VEHICLE_ICONS[d.vehicle_type] || '🚗'} {d.vehicle_type}</span>
+                      {d.vehicle_plate && <span>• {d.vehicle_plate}</span>}
+                      {d.active_orders > 0 && <span className="drv-dd-item-orders">{d.active_orders} active</span>}
+                      {d.zone_name && <span>• {d.zone_name}</span>}
+                    </span>
+                  </span>
+                  {String(d.id) === String(value) && <Check width={16} height={16} className="drv-dd-check" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Dispatch() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -183,7 +285,8 @@ export default function Dispatch() {
       (o.recipient_phone || '').toLowerCase().includes(q) ||
       (o.recipient_area || '').toLowerCase().includes(q) ||
       (o.barcode || '').toLowerCase().includes(q) ||
-      (o.tracking_token || '').toLowerCase().includes(q)
+      (o.tracking_token || '').toLowerCase().includes(q) ||
+      (o.stops || []).some(s => (s.contact_name || '').toLowerCase().includes(q) || (s.address || '').toLowerCase().includes(q))
     );
   };
 
@@ -221,7 +324,8 @@ export default function Dispatch() {
       String(o.order_number || o.id).toLowerCase().includes(q) ||
       (o.recipient_name || '').toLowerCase().includes(q) ||
       (o.recipient_address || '').toLowerCase().includes(q) ||
-      (o.zone_name || '').toLowerCase().includes(q)
+      (o.zone_name || '').toLowerCase().includes(q) ||
+      (o.stops || []).some(s => (s.contact_name || '').toLowerCase().includes(q))
     );
   }, [mapSidebarSearch]);
 
@@ -254,7 +358,12 @@ export default function Dispatch() {
 
   /* ── Sidebar card click → fly to marker on map ── */
   const handleSidebarCardClick = useCallback((order, prefix) => {
-    if (order.recipient_lat && order.recipient_lng) {
+    const stops = order.stops || [];
+    if (stops.length > 0 && stops[0].lat && stops[0].lng) {
+      // Fly to first stop (or could fitBounds for all stops)
+      setFlyTarget({ lat: stops[0].lat, lng: stops[0].lng });
+      setHighlightedCard(`${prefix}-stop-${order.id}-0`);
+    } else if (order.recipient_lat && order.recipient_lng) {
       setFlyTarget({ lat: order.recipient_lat, lng: order.recipient_lng });
       setHighlightedCard(`${prefix}-${order.id}`);
     }
@@ -643,6 +752,7 @@ export default function Dispatch() {
     const markers = [];
     const addOrderMarkers = (o, variant) => {
       const type = variant === 'unassigned' ? 'delivery' : 'order';
+      const stops = o.stops || [];
       const pkgs = o.packages || [];
 
       /* — Sender / pickup location — */
@@ -655,58 +765,50 @@ export default function Dispatch() {
         });
       }
 
-      /* — Individual package stops (each may have its own recipient) — */
-      if (pkgs.length > 0) {
+      /* — Use order_stops as the primary source for delivery markers — */
+      if (stops.length > 0) {
+        stops.forEach((stop, idx) => {
+          const sLat = parseFloat(stop.lat);
+          const sLng = parseFloat(stop.lng);
+          if (!sLat || !sLng) return;
+          // Find packages linked to this stop
+          const stopPkgs = stop.package_id
+            ? pkgs.filter(p => p.id === stop.package_id)
+            : pkgs.filter(p => (p.recipient_name || '').trim() === (stop.contact_name || '').trim());
+          markers.push({
+            lat: sLat, lng: sLng,
+            type, label: `#${o.id}${stops.length > 1 ? `-${idx + 1}` : ''}`,
+            popup: <OrderPopup o={o} variant={variant} stopPkgs={stopPkgs} stopName={stop.contact_name} />,
+            id: `${variant}-stop-${o.id}-${idx}`,
+          });
+        });
+      } else if (pkgs.length > 0) {
+        /* — Fallback: derive stops from packages — */
         const stopMap = {};
         pkgs.forEach(p => {
-          /* Group by unique recipient (name + phone + address), NOT by coordinates.
-             Packages often lack their own lat/lng, so grouping by coords would
-             collapse all stops into the single order-level point. */
           const rName  = (p.recipient_name  || '').trim();
           const rPhone = (p.recipient_phone || '').trim();
           const rAddr  = (p.address         || '').trim();
           const key = `${rName}|${rPhone}|${rAddr}`;
-
           if (!stopMap[key]) {
             stopMap[key] = {
               lat:  parseFloat(p.lat) || null,
               lng:  parseFloat(p.lng) || null,
               name: rName || o.recipient_name,
-              addr: rAddr || o.recipient_address,
               pkgs: [],
             };
           }
-          // If this package has coords, prefer them
           if (p.lat && p.lng) {
             stopMap[key].lat = parseFloat(p.lat);
             stopMap[key].lng = parseFloat(p.lng);
           }
           stopMap[key].pkgs.push(p);
         });
-
-        const stopEntries = Object.values(stopMap);
-        /* Assign fallback coords: spread stops that lack their own lat/lng
-           slightly around the order's recipient point so they don't all overlap */
-        const baseLat = parseFloat(o.recipient_lat) || 0;
-        const baseLng = parseFloat(o.recipient_lng) || 0;
-        let offsetIdx = 0;
-        stopEntries.forEach(stop => {
-          if (!stop.lat || !stop.lng) {
-            if (baseLat && baseLng) {
-              // Offset each stop by ~50m so pins don't stack on top of each other
-              const angle = (2 * Math.PI * offsetIdx) / Math.max(stopEntries.filter(s => !s.lat).length, 1);
-              stop.lat = baseLat + 0.0004 * Math.cos(angle);
-              stop.lng = baseLng + 0.0004 * Math.sin(angle);
-              offsetIdx++;
-            }
-          }
-        });
-
-        stopEntries.forEach((stop, idx) => {
+        Object.values(stopMap).forEach((stop, idx, arr) => {
           if (!stop.lat || !stop.lng) return;
           markers.push({
             lat: stop.lat, lng: stop.lng,
-            type, label: `#${o.id}${stopEntries.length > 1 ? `-${idx + 1}` : ''}`,
+            type, label: `#${o.id}${arr.length > 1 ? `-${idx + 1}` : ''}`,
             popup: <OrderPopup o={o} variant={variant} stopPkgs={stop.pkgs} stopName={stop.name} />,
             id: `${variant}-stop-${o.id}-${idx}`,
           });
@@ -742,6 +844,7 @@ export default function Dispatch() {
     const sc = STATUS_STYLE[order.status] || STATUS_STYLE.pending;
     const isSelected = selectedOrder === order.id;
     const pkgs = order.packages || [];
+    const stops = order.stops || [];
     const [expanded, setExpanded] = useState(false);
 
     const paymentLabel = {
@@ -757,7 +860,11 @@ export default function Dispatch() {
         <div className="dispatch-card-header">
           <div>
             <div className="dispatch-order-id">#{order.order_number || order.id}</div>
-            <div className="dispatch-recipient">{order.recipient_name}</div>
+            <div className="dispatch-recipient">
+              {stops.length > 1
+                ? stops.map(s => s.contact_name).filter(Boolean).join(' → ')
+                : order.recipient_name}
+            </div>
           </div>
           <span className="status-badge" style={sc}>{t(`dispatch.status.${order.status}`, order.status)}</span>
         </div>
@@ -787,9 +894,36 @@ export default function Dispatch() {
                     {order.delivered_packages || 0}/{order.total_packages}
                   </span>
                 )}
+                {stops.length > 1 && (
+                  <span style={{ display:'inline-flex', alignItems:'center', gap:3, fontSize:10, fontWeight:700,
+                    padding:'2px 8px', borderRadius:12, background:'#dbeafe', color:'#1d4ed8' }}>
+                    <MapPin width={10} height={10} />
+                    {stops.filter(s => s.status === 'completed').length}/{stops.length} stops
+                  </span>
+                )}
               </div>
               <div className="dispatch-recipient">
-                {pkgs.length > 1 ? (
+                {stops.length > 1 ? (
+                  <span style={{ display:'flex', alignItems:'center', gap:4, flexWrap:'wrap' }}>
+                    {stops.slice(0, 3).map((s, i) => (
+                      <span key={s.id || i} style={{ display:'inline-flex', alignItems:'center', gap:3 }}>
+                        <span style={{ width:16, height:16, borderRadius:'50%',
+                          background: s.status === 'completed' ? '#16a34a' : s.status === 'arrived' ? '#3b82f6' : (sc.border || '#f97316'),
+                          color:'#fff',
+                          display:'inline-flex', alignItems:'center', justifyContent:'center',
+                          fontSize:8, fontWeight:800, flexShrink:0 }}>{s.sequence_number}</span>
+                        <span style={{ maxWidth:100, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                          {s.contact_name || 'Stop'}
+                        </span>
+                        {i < Math.min(stops.length, 3) - 1 && <span style={{ color:'#cbd5e1' }}>·</span>}
+                      </span>
+                    ))}
+                    {stops.length > 3 && (
+                      <span style={{ fontSize:10, color:'#94a3b8', fontWeight:600, background:'#f1f5f9',
+                        padding:'1px 6px', borderRadius:8 }}>+{stops.length - 3}</span>
+                    )}
+                  </span>
+                ) : pkgs.length > 1 ? (
                   <span style={{ display:'flex', alignItems:'center', gap:4, flexWrap:'wrap' }}>
                     {pkgs.slice(0, 2).map((p, i) => (
                       <span key={i} style={{ display:'inline-flex', alignItems:'center', gap:3 }}>
@@ -900,17 +1034,33 @@ export default function Dispatch() {
 
           {/* Details rows */}
           <div className="dispatch-meta">
-            {order.recipient_address && (
-              <span><MapPin width={13} height={13} color="#94a3b8" />
-                {order.recipient_address.length > 45
-                  ? order.recipient_address.slice(0, 45) + '…'
-                  : order.recipient_address}
+            {/* Show per-stop addresses when order has multiple stops */}
+            {stops.length > 1 ? stops.map((s, si) => (
+              <span key={s.id || si} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ width: 14, height: 14, borderRadius: '50%', flexShrink: 0,
+                  background: s.status === 'completed' ? '#dcfce7' : '#f1f5f9',
+                  color: s.status === 'completed' ? '#16a34a' : '#64748b',
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 7, fontWeight: 800 }}>{s.sequence_number}</span>
+                <MapPin width={11} height={11} color="#94a3b8" />
+                {(s.address || '').length > 38 ? s.address.slice(0, 38) + '…' : (s.address || '—')}
+                {s.area && <span style={{ color: '#94a3b8', fontSize: '0.8em' }}>({s.area})</span>}
               </span>
-            )}
-            {(order.recipient_area || order.recipient_emirate) && (
-              <span>
-                <Building width={12} height={12} color="#94a3b8" /> {[order.recipient_area, order.recipient_emirate].filter(Boolean).join(', ')}
-              </span>
+            )) : (
+              <>
+                {order.recipient_address && (
+                  <span><MapPin width={13} height={13} color="#94a3b8" />
+                    {order.recipient_address.length > 45
+                      ? order.recipient_address.slice(0, 45) + '…'
+                      : order.recipient_address}
+                  </span>
+                )}
+                {(order.recipient_area || order.recipient_emirate) && (
+                  <span>
+                    <Building width={12} height={12} color="#94a3b8" /> {[order.recipient_area, order.recipient_emirate].filter(Boolean).join(', ')}
+                  </span>
+                )}
+              </>
             )}
             {order.zone_name && (
               <span style={{ color:'#7c3aed', fontWeight:600 }}>
@@ -1213,15 +1363,13 @@ export default function Dispatch() {
             <Package width={16} height={16} />
             {t('dispatch.order_label')} <strong>#{selectedOrder}</strong> {t('dispatch.order_selected_suffix')}
           </div>
-          <select className="assign-select" value={selectedDriver}
-            onChange={e => setSelectedDriver(e.target.value)}>
-            <option value="">{t('dispatch.select_driver')}</option>
-            {(board.all_drivers || board.available_drivers)?.map(d => (
-              <option key={d.id} value={d.id}>
-                {d.full_name} — {d.vehicle_type} ({d.vehicle_plate}) [{d.status}]
-              </option>
-            ))}
-          </select>
+          <DriverDropdown
+            drivers={board.all_drivers || board.available_drivers || []}
+            value={selectedDriver}
+            onChange={setSelectedDriver}
+            placeholder={t('dispatch.select_driver')}
+            t={t}
+          />
           <button className="module-btn module-btn-primary" onClick={handleAssign}
             disabled={!selectedDriver || assigning}>
             {assigning ? t('dispatch.assigning') : t('dispatch.assign_driver')}
@@ -1388,8 +1536,33 @@ export default function Dispatch() {
                               {t(`dispatch.status.${o.status}`, o.status)}
                             </span>
                           </div>
-                          <div className="map-mini-card-name">{o.recipient_name || '—'}</div>
-                          {o.recipient_address && (
+                          {/* Show all stops, not just order-level recipient */}
+                          {(o.stops || []).length > 0 ? (
+                            <div style={{ margin: '4px 0 2px' }}>
+                              {o.stops.map((stop, si) => (
+                                <div key={stop.id || si} style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}>
+                                  <span style={{
+                                    width: 16, height: 16, borderRadius: '50%', flexShrink: 0,
+                                    background: stop.status === 'completed' ? '#dcfce7' : '#fef3c7',
+                                    color: stop.status === 'completed' ? '#16a34a' : '#d97706',
+                                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                    fontSize: 8, fontWeight: 800,
+                                  }}>{stop.sequence_number}</span>
+                                  <span style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 160 }}>
+                                    {stop.contact_name || '—'}
+                                  </span>
+                                  {stop.cod_amount > 0 && (
+                                    <span style={{ fontSize: 9, fontWeight: 700, color: '#92400e', background: '#fef3c7', padding: '1px 5px', borderRadius: 4 }}>
+                                      COD {parseFloat(stop.cod_amount).toFixed(0)}
+                                    </span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="map-mini-card-name">{o.recipient_name || '—'}</div>
+                          )}
+                          {(o.stops || []).length === 0 && o.recipient_address && (
                             <div className="map-mini-card-address">
                               <MapPin width={10} height={10} /> {o.recipient_address.length > 40 ? o.recipient_address.slice(0, 40) + '…' : o.recipient_address}
                             </div>
@@ -1408,6 +1581,11 @@ export default function Dispatch() {
                             {o.zone_name && (
                               <span className="map-mini-chip" style={{ background: '#ede9fe', color: '#5b21b6' }}>
                                 {o.zone_name}
+                              </span>
+                            )}
+                            {(o.stops || []).length > 0 && (
+                              <span className="map-mini-chip" style={{ background: '#dbeafe', color: '#1d4ed8' }}>
+                                <MapPin width={9} height={9} /> {o.stops.filter(s => s.status === 'completed').length}/{o.stops.length} stops
                               </span>
                             )}
                             {o.total_packages > 0 && (
@@ -1452,14 +1630,34 @@ export default function Dispatch() {
                                 {t(`dispatch.status.${o.status}`, o.status)}
                               </span>
                             </div>
-                            <div className="map-mini-card-name">{o.recipient_name || '—'}</div>
+                            {/* Show all stops, not just order-level recipient */}
+                            {(o.stops || []).length > 0 ? (
+                              <div style={{ margin: '4px 0 2px' }}>
+                                {o.stops.map((stop, si) => (
+                                  <div key={stop.id || si} style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}>
+                                    <span style={{
+                                      width: 16, height: 16, borderRadius: '50%', flexShrink: 0,
+                                      background: stop.status === 'completed' ? '#dcfce7' : stop.status === 'arrived' ? '#dbeafe' : '#fef3c7',
+                                      color: stop.status === 'completed' ? '#16a34a' : stop.status === 'arrived' ? '#1d4ed8' : '#d97706',
+                                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                      fontSize: 8, fontWeight: 800,
+                                    }}>{stop.sequence_number}</span>
+                                    <span style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>
+                                      {stop.contact_name || '—'}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="map-mini-card-name">{o.recipient_name || '—'}</div>
+                            )}
                             {o.driver_name && (
                               <div className="map-mini-card-driver">
                                 <span className="map-mini-driver-avatar">{o.driver_name.charAt(0)}</span>
                                 {o.driver_name}
                               </div>
                             )}
-                            {o.recipient_address && (
+                            {(o.stops || []).length === 0 && o.recipient_address && (
                               <div className="map-mini-card-address">
                                 <MapPin width={10} height={10} /> {o.recipient_address.length > 40 ? o.recipient_address.slice(0, 40) + '…' : o.recipient_address}
                               </div>
@@ -1473,6 +1671,11 @@ export default function Dispatch() {
                               {o.cod_amount > 0 && (
                                 <span className="map-mini-chip" style={{ background: '#fef9c3', color: '#713f12' }}>
                                   AED {parseFloat(o.cod_amount).toFixed(0)}
+                                </span>
+                              )}
+                              {(o.stops || []).length > 0 && (
+                                <span className="map-mini-chip" style={{ background: '#dbeafe', color: '#1d4ed8' }}>
+                                  <MapPin width={9} height={9} /> {o.stops.filter(s => s.status === 'completed').length}/{o.stops.length} stops
                                 </span>
                               )}
                               {o.total_packages > 0 && (

@@ -1618,6 +1618,7 @@
     "no_pending": "No pending orders",
     "no_drivers": "No available drivers",
     "select_driver": "Select Driver...",
+    "search_driver": "Search by name, phone, plate...",
     "select_orders": "Select orders to assign",
     "loading": "Loading dispatch data...",
     "live_map": "Live Map",

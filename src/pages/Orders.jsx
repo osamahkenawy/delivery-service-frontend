@@ -884,7 +884,7 @@ export default function Orders() {
         });
       });
       const validPkgs = allPkgs.filter(p => p.recipient_name && p.recipient_phone && p.recipient_address);
-      if (validPkgs.length > 0 && !selected) payload.packages = validPkgs;
+      if (validPkgs.length > 0) payload.packages = validPkgs;
 
       const res = selected
         ? await api.put(`/orders/${selected.id}`, payload)
