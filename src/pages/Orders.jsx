@@ -1114,7 +1114,7 @@ export default function Orders() {
                       <input type="checkbox" checked={orders.length > 0 && labelSelected.size === orders.length} readOnly
                         style={{ cursor:'pointer', width:15, height:15, accentColor:'#f97316' }} title="Select all for label printing" />
                     </th>
-                    {[t('orders.table.order_num'),t('orders.table.status'),t('orders.table.client_sender'),t('orders.table.recipient'),t('orders.table.packages','Packages'),t('orders.table.zone'),t('orders.table.type'),t('orders.table.payment'),t('orders.table.fee'),t('orders.table.date'),''].map(h => (
+                    {[t('orders.table.order_num'),t('orders.table.status'),t('orders.table.client_sender'),t('orders.table.recipient'),t('orders.table.packages','Packages'),t('orders.table.zone'),t('orders.table.type'),t('orders.table.date'),''].map(h => (
                       <th key={h} style={{ padding:'12px 16px', textAlign: isRTL ? 'right' : 'left', fontWeight:700, fontSize:12,
                         color:'#64748b', textTransform:'uppercase', letterSpacing:'0.04em', whiteSpace:'nowrap' }}>{h}</th>
                     ))}
@@ -1191,17 +1191,6 @@ export default function Orders() {
                           background:'#f1f5f9', color:'#475569' }}>
                           {fmtType(o.order_type)}
                         </span>
-                      </td>
-                      <td style={{ padding:'13px 16px', fontSize:12, color:'#64748b' }}>
-                        {t(`orders.payment.${o.payment_method}`) || o.payment_method}
-                        {parseFloat(o.cod_amount) > 0 && (
-                          <div style={{ fontSize:11, color:'#d97706', fontWeight:600, marginTop:2 }}>
-                            COD {fmtAED(o.cod_amount)}
-                          </div>
-                        )}
-                      </td>
-                      <td style={{ padding:'13px 16px', fontWeight:700, color:'#1e293b', fontSize:14 }}>
-                        {fmtAED(o.delivery_fee)}
                       </td>
                       <td style={{ padding:'13px 16px' }}>
                         <div style={{ fontSize:13, color:'#475569' }}>{fmtDate(o.created_at)}</div>

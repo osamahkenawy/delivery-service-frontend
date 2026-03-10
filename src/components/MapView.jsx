@@ -1,8 +1,16 @@
-import { useEffect } from 'react';
+import { useEffect, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { MARKER_ICONS } from './LocationPicker';
 import 'leaflet/dist/leaflet.css';
+
+/* ── Tile providers ──────────────────────────────────────────── */
+const TILES = {
+  street:    { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',       label: 'Street',    icon: '🗺️' },
+  satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', label: 'Satellite', icon: '🛰️' },
+  dark:      { url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', label: 'Dark',  icon: '🌙' },
+  light:     { url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', label: 'Light', icon: '☀️' },
+};
 
 /* ── Auto-fit bounds to markers ──────────────────────────────── */
 function FitBounds({ markers, polygons }) {
@@ -19,35 +27,91 @@ function FitBounds({ markers, polygons }) {
   return null;
 }
 
+/* ── Fly-to a specific marker ────────────────────────────────── */
+function FlyToMarker({ target }) {
+  const map = useMap();
+  useEffect(() => {
+    if (target?.lat && target?.lng) {
+      map.flyTo([parseFloat(target.lat), parseFloat(target.lng)], 16, { duration: 0.8 });
+    }
+  }, [target, map]);
+  return null;
+}
+
+/* ── Expose map methods via ref ──────────────────────────────── */
+function MapController({ mapRef }) {
+  const map = useMap();
+  useImperativeHandle(mapRef, () => ({
+    flyTo: (lat, lng, zoom = 16) => map.flyTo([lat, lng], zoom, { duration: 0.8 }),
+    fitBounds: () => {
+      const bounds = map.getBounds();
+      if (bounds.isValid()) map.fitBounds(bounds.pad(0.1));
+    },
+    getMap: () => map,
+  }), [map]);
+  return null;
+}
+
 /* ══════════════════════════════════════════════════════════════
-   MapView — read-only map with markers, popups & polygons
+   MapView — Enhanced map with tile switching, fullscreen,
+             marker interactions, and floating controls
    Props:
-     markers   — [{ lat, lng, type, label, popup, id }]
-     polygons  — [{ coords: [[lat,lng],...], color, label }]
-     center    — [lat, lng] (default UAE)
-     zoom      — initial zoom (default 10)
-     height    — CSS height (default 400)
-     onMarkerClick(marker) — callback
+     markers       — [{ lat, lng, type, label, popup, id }]
+     polygons      — [{ coords: [[lat,lng],...], color, label }]
+     center        — [lat, lng] (default UAE)
+     zoom          — initial zoom (default 10)
+     height        — CSS height (default 400)
+     onMarkerClick — callback(marker)
+     flyTarget     — { lat, lng } to fly to
+     mapRef        — ref to expose flyTo/fitBounds
+     showControls  — show tile switcher + fullscreen (default true)
+     stats         — { unassigned, active, drivers } for overlay
    ══════════════════════════════════════════════════════════════ */
-export default function MapView({
+const MapView = forwardRef(function MapView({
   markers = [], polygons = [],
   center = [25.2048, 55.2708], zoom = 10,
-  height = 400, onMarkerClick,
-}) {
+  height = 400, onMarkerClick, flyTarget,
+  showControls = true, stats,
+}, ref) {
+  const [tile, setTile] = useState('street');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showLegend, setShowLegend] = useState(true);
+
+  const toggleFullscreen = useCallback(() => {
+    setIsFullscreen(f => !f);
+  }, []);
+
+  // Escape key to exit fullscreen
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handler = (e) => { if (e.key === 'Escape') setIsFullscreen(false); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [isFullscreen]);
+
+  const containerStyle = isFullscreen ? {
+    position: 'fixed', inset: 0, zIndex: 9999, height: '100vh',
+    borderRadius: 0, background: '#000',
+  } : { height };
+
   return (
-    <div className="mapview-container" style={{ height }}>
+    <div className={`mapview-container ${isFullscreen ? 'mapview-fullscreen' : ''}`} style={containerStyle}>
       <MapContainer
         center={center}
         zoom={zoom}
-        style={{ height: '100%', width: '100%', borderRadius: 12, zIndex: 1 }}
+        style={{ height: '100%', width: '100%', borderRadius: isFullscreen ? 0 : 14, zIndex: 1 }}
         scrollWheelZoom={true}
         attributionControl={false}
       >
         <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          key={tile}
+          url={TILES[tile].url}
           attribution='&copy; OpenStreetMap'
+          maxZoom={19}
         />
         <FitBounds markers={markers} polygons={polygons} />
+        {flyTarget && <FlyToMarker target={flyTarget} />}
+        {ref && <MapController mapRef={ref} />}
 
         {/* Polygon overlays */}
         {polygons.map((poly, i) => (
@@ -65,9 +129,7 @@ export default function MapView({
             >
               {poly.label && (
                 <Popup>
-                  <div className="map-popup">
-                    <strong>{poly.label}</strong>
-                  </div>
+                  <div className="map-popup"><strong>{poly.label}</strong></div>
                 </Popup>
               )}
             </Polygon>
@@ -107,6 +169,80 @@ export default function MapView({
           </div>
         )}
       </MapContainer>
+
+      {/* ── Floating Controls ── */}
+      {showControls && (
+        <>
+          {/* Tile Switcher — top right */}
+          <div className="mapview-tile-switcher">
+            {Object.entries(TILES).map(([key, t]) => (
+              <button
+                key={key}
+                className={`mapview-tile-btn ${tile === key ? 'active' : ''}`}
+                onClick={() => setTile(key)}
+                title={t.label}
+              >
+                <span className="mapview-tile-icon">{t.icon}</span>
+                <span className="mapview-tile-label">{t.label}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Fullscreen Toggle — top left */}
+          <button className="mapview-fullscreen-btn" onClick={toggleFullscreen} title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
+            {isFullscreen ? '✕' : '⛶'}
+          </button>
+
+          {/* Marker Stats Overlay — bottom left */}
+          {stats && (
+            <div className="mapview-stats-overlay">
+              {stats.unassigned != null && (
+                <div className="mapview-stat">
+                  <span className="mapview-stat-dot" style={{ background: '#f59e0b' }} />
+                  <span className="mapview-stat-val">{stats.unassigned}</span>
+                  <span className="mapview-stat-label">Unassigned</span>
+                </div>
+              )}
+              {stats.active != null && (
+                <div className="mapview-stat">
+                  <span className="mapview-stat-dot" style={{ background: '#3b82f6' }} />
+                  <span className="mapview-stat-val">{stats.active}</span>
+                  <span className="mapview-stat-label">Active</span>
+                </div>
+              )}
+              {stats.drivers != null && (
+                <div className="mapview-stat">
+                  <span className="mapview-stat-dot" style={{ background: '#22c55e' }} />
+                  <span className="mapview-stat-val">{stats.drivers}</span>
+                  <span className="mapview-stat-label">Drivers</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Floating Legend — bottom right */}
+          <div className={`mapview-legend ${showLegend ? '' : 'collapsed'}`}>
+            <button className="mapview-legend-toggle" onClick={() => setShowLegend(l => !l)}>
+              {showLegend ? '▾ Legend' : '▸ Legend'}
+            </button>
+            {showLegend && (
+              <div className="mapview-legend-items">
+                <div className="mapview-legend-item">
+                  <span className="mapview-legend-dot" style={{ background: '#f2421b' }} /> Unassigned
+                </div>
+                <div className="mapview-legend-item">
+                  <span className="mapview-legend-dot" style={{ background: '#8b5cf6' }} /> In Progress
+                </div>
+                <div className="mapview-legend-item">
+                  <span className="mapview-legend-dot" style={{ background: '#22c55e' }} /> Drivers
+                </div>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
-}
+});
+
+export default MapView;

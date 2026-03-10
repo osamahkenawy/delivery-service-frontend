@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Package, DeliveryTruck, MapPin, Refresh, Check, Xmark, WarningTriangle, Map as MapIcon, ViewGrid,
   Weight, Wallet, CreditCard, Box3dPoint, Clock, Calendar, User, Phone, ArrowRight, HandBrake,
-  Search, ScanBarcode, QrCode, Camera, Building, Notes,
+  Search, ScanBarcode, QrCode, Camera, Building, Notes, NavArrowDown, Filter, Eye,
 } from 'iconoir-react';
 import JsBarcode from 'jsbarcode';
 import api from '../lib/api';
@@ -85,6 +85,14 @@ export default function Dispatch() {
   /* ── Search & Scanner state ── */
   const [searchQuery, setSearchQuery] = useState('');
   const [showScanner, setShowScanner] = useState(false);
+
+  /* ── Map sidebar state ── */
+  const [mapSidebarTab, setMapSidebarTab] = useState('unassigned'); // 'unassigned' | 'active' | 'drivers'
+  const [mapSidebarSearch, setMapSidebarSearch] = useState('');
+  const [mapSidebarCollapsed, setMapSidebarCollapsed] = useState(false);
+  const [flyTarget, setFlyTarget] = useState(null);
+  const [highlightedCard, setHighlightedCard] = useState(null);
+  const mapRef = useRef(null);
 
   useEffect(() => {
     fetchBoard();
@@ -204,6 +212,60 @@ export default function Dispatch() {
           (p.barcode || '').toLowerCase().includes(q);
       })
     : pickups;
+
+  /* ── Map sidebar filter by local search ── */
+  const mapSidebarFilter = useCallback((list) => {
+    if (!mapSidebarSearch.trim()) return list;
+    const q = mapSidebarSearch.trim().toLowerCase();
+    return list.filter(o =>
+      String(o.order_number || o.id).toLowerCase().includes(q) ||
+      (o.recipient_name || '').toLowerCase().includes(q) ||
+      (o.recipient_address || '').toLowerCase().includes(q) ||
+      (o.zone_name || '').toLowerCase().includes(q)
+    );
+  }, [mapSidebarSearch]);
+
+  const mapFilteredUnassigned = mapSidebarFilter(filteredUnassigned);
+  const mapFilteredActive = mapSidebarFilter(filteredActive);
+  const mapFilteredDrivers = mapSidebarSearch.trim()
+    ? (board.available_drivers || []).filter(d => {
+        const q = mapSidebarSearch.trim().toLowerCase();
+        return (d.full_name || '').toLowerCase().includes(q) ||
+          (d.vehicle_plate || '').toLowerCase().includes(q) ||
+          (d.zone_name || '').toLowerCase().includes(q);
+      })
+    : (board.available_drivers || []);
+
+  /* ── Map marker click → highlight sidebar card ── */
+  const handleMapMarkerClick = useCallback((marker) => {
+    if (marker.id) {
+      setHighlightedCard(marker.id);
+      // auto-switch to correct tab
+      if (marker.id.startsWith('unassigned-')) setMapSidebarTab('unassigned');
+      else if (marker.id.startsWith('active-')) setMapSidebarTab('active');
+      else if (marker.id.startsWith('driver-')) setMapSidebarTab('drivers');
+      // scroll sidebar to card
+      setTimeout(() => {
+        const el = document.getElementById(`map-card-${marker.id}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 100);
+    }
+  }, []);
+
+  /* ── Sidebar card click → fly to marker on map ── */
+  const handleSidebarCardClick = useCallback((order, prefix) => {
+    if (order.recipient_lat && order.recipient_lng) {
+      setFlyTarget({ lat: order.recipient_lat, lng: order.recipient_lng });
+      setHighlightedCard(`${prefix}-${order.id}`);
+    }
+  }, []);
+
+  const handleDriverCardClick = useCallback((driver) => {
+    if (driver.last_lat && driver.last_lng) {
+      setFlyTarget({ lat: driver.last_lat, lng: driver.last_lng });
+      setHighlightedCard(`driver-${driver.id}`);
+    }
+  }, []);
 
   /* ── Barcode / QR Scanner Component ── */
   const ScannerModal = () => {
@@ -1145,7 +1207,7 @@ export default function Dispatch() {
         </div>
       ) : (
         /* ═══════ MAP VIEW ═══════ */
-        <div className="dispatch-map-layout">
+        <div className={`dispatch-map-layout ${mapSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
           <div className="dispatch-map-main">
             {mapMarkers.length === 0 ? (
               <div className="empty-state-mini" style={{ padding: '4rem 0', textAlign: 'center' }}>
@@ -1156,39 +1218,246 @@ export default function Dispatch() {
                 </p>
               </div>
             ) : (
-              <MapView markers={mapMarkers} height={520} />
+              <MapView
+                ref={mapRef}
+                markers={mapMarkers}
+                height="100%"
+                onMarkerClick={handleMapMarkerClick}
+                flyTarget={flyTarget}
+                stats={{
+                  unassigned: filteredUnassigned.length,
+                  active: filteredActive.length,
+                  drivers: board.available_drivers?.length || 0,
+                }}
+              />
             )}
-            {/* Legend */}
-            <div style={{ display:'flex', gap:20, marginTop:10, fontSize:'0.82rem', color:'var(--gray-500)' }}>
-              <span style={{ display:'flex', alignItems:'center', gap:5 }}>
-                <span style={{ width:10, height:10, borderRadius:'50%', background:'#f59e0b', display:'inline-block' }}/>
-                {t('dispatch.legend.unassigned')}
-              </span>
-              <span style={{ display:'flex', alignItems:'center', gap:5 }}>
-                <span style={{ width:10, height:10, borderRadius:'50%', background:'#3b82f6', display:'inline-block' }}/>
-                {t('dispatch.legend.in_progress')}
-              </span>
-              <span style={{ display:'flex', alignItems:'center', gap:5 }}>
-                <span style={{ width:10, height:10, borderRadius:'50%', background:'#22c55e', display:'inline-block' }}/>
-                {t('dispatch.legend.drivers')}
-              </span>
-            </div>
           </div>
 
-          {/* Sidebar mini cards */}
-          <div className="dispatch-map-sidebar">
-            <div style={{ fontWeight:700, fontSize:'0.85rem', marginBottom:8, color:'var(--gray-700)' }}>
-              {t('dispatch.sidebar.unassigned', { count: filteredUnassigned.length })}
-            </div>
-            {filteredUnassigned.map(o => (
-              <OrderCard key={o.id} order={o} showUnassign={false} mini />
-            ))}
-            <div style={{ fontWeight:700, fontSize:'0.85rem', margin:'12px 0 8px', color:'var(--gray-700)' }}>
-              {t('dispatch.sidebar.active', { count: filteredActive.length })}
-            </div>
-            {filteredActive.map(o => (
-              <OrderCard key={o.id} order={o} showUnassign={true} mini />
-            ))}
+          {/* ── Enhanced Map Sidebar ── */}
+          <div className={`dispatch-map-sidebar-v2 ${mapSidebarCollapsed ? 'collapsed' : ''}`}>
+            {/* Collapse toggle */}
+            <button
+              className="map-sidebar-collapse-btn"
+              onClick={() => setMapSidebarCollapsed(c => !c)}
+              title={mapSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              <NavArrowDown width={14} height={14} style={{ transform: mapSidebarCollapsed ? 'rotate(90deg)' : 'rotate(-90deg)', transition: 'transform 0.2s' }} />
+            </button>
+
+            {!mapSidebarCollapsed && (
+              <>
+                {/* Sidebar Search */}
+                <div className="map-sidebar-search">
+                  <Search width={14} height={14} style={{ color: '#94a3b8', flexShrink: 0 }} />
+                  <input
+                    type="text"
+                    placeholder={t('dispatch.map.search_placeholder') || 'Search orders, drivers...'}
+                    value={mapSidebarSearch}
+                    onChange={e => setMapSidebarSearch(e.target.value)}
+                  />
+                  {mapSidebarSearch && (
+                    <button onClick={() => setMapSidebarSearch('')} style={{ background:'none', border:'none', cursor:'pointer', padding:2 }}>
+                      <Xmark width={12} height={12} color="#94a3b8" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Sidebar Tabs */}
+                <div className="map-sidebar-tabs">
+                  {[
+                    { key: 'unassigned', label: t('dispatch.col.unassigned') || 'Unassigned', count: mapFilteredUnassigned.length, color: '#f59e0b' },
+                    { key: 'active',     label: t('dispatch.col.in_progress') || 'Active',    count: mapFilteredActive.length,      color: '#3b82f6' },
+                    { key: 'drivers',    label: t('dispatch.available_drivers') || 'Drivers',  count: mapFilteredDrivers.length,     color: '#22c55e' },
+                  ].map(tab => (
+                    <button
+                      key={tab.key}
+                      className={`map-sidebar-tab ${mapSidebarTab === tab.key ? 'active' : ''}`}
+                      onClick={() => setMapSidebarTab(tab.key)}
+                    >
+                      <span className="map-sidebar-tab-dot" style={{ background: tab.color }} />
+                      <span className="map-sidebar-tab-label">{tab.label}</span>
+                      <span className="map-sidebar-tab-count" style={{ background: `${tab.color}18`, color: tab.color }}>{tab.count}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Sidebar Tab Content */}
+                <div className="map-sidebar-content">
+                  {/* ── Unassigned Orders ── */}
+                  {mapSidebarTab === 'unassigned' && (
+                    mapFilteredUnassigned.length === 0 ? (
+                      <div className="map-sidebar-empty">
+                        <Package width={28} height={28} color="#cbd5e1" />
+                        <span>{mapSidebarSearch ? 'No matching orders' : 'No unassigned orders'}</span>
+                      </div>
+                    ) : mapFilteredUnassigned.map(o => (
+                      <div
+                        key={o.id}
+                        id={`map-card-unassigned-${o.id}`}
+                        className={`map-mini-card ${highlightedCard === `unassigned-${o.id}` ? 'highlighted' : ''} ${selectedOrder === o.id ? 'selected' : ''}`}
+                        onClick={() => handleSidebarCardClick(o, 'unassigned')}
+                      >
+                        <div className="map-mini-card-accent" style={{ background: '#f59e0b' }} />
+                        <div className="map-mini-card-body">
+                          <div className="map-mini-card-top">
+                            <span className="map-mini-card-id">#{o.order_number || o.id}</span>
+                            <span className="map-mini-card-status" style={{ background: '#fef3c7', color: '#d97706' }}>
+                              {t(`dispatch.status.${o.status}`, o.status)}
+                            </span>
+                          </div>
+                          <div className="map-mini-card-name">{o.recipient_name || '—'}</div>
+                          {o.recipient_address && (
+                            <div className="map-mini-card-address">
+                              <MapPin width={10} height={10} /> {o.recipient_address.length > 40 ? o.recipient_address.slice(0, 40) + '…' : o.recipient_address}
+                            </div>
+                          )}
+                          <div className="map-mini-card-chips">
+                            {o.payment_method && (
+                              <span className="map-mini-chip" style={{ background: o.payment_method === 'cod' ? '#fef3c7' : '#dbeafe', color: o.payment_method === 'cod' ? '#92400e' : '#1d4ed8' }}>
+                                {o.payment_method.toUpperCase()}
+                              </span>
+                            )}
+                            {o.cod_amount > 0 && (
+                              <span className="map-mini-chip" style={{ background: '#fef9c3', color: '#713f12' }}>
+                                AED {parseFloat(o.cod_amount).toFixed(0)}
+                              </span>
+                            )}
+                            {o.zone_name && (
+                              <span className="map-mini-chip" style={{ background: '#ede9fe', color: '#5b21b6' }}>
+                                {o.zone_name}
+                              </span>
+                            )}
+                            {o.total_packages > 0 && (
+                              <span className="map-mini-chip" style={{ background: '#f1f5f9', color: '#64748b' }}>
+                                <Package width={9} height={9} /> {o.total_packages} pkg
+                              </span>
+                            )}
+                          </div>
+                          {/* Quick select button */}
+                          <button
+                            className={`map-mini-select ${selectedOrder === o.id ? 'active' : ''}`}
+                            onClick={(e) => { e.stopPropagation(); setSelectedOrder(selectedOrder === o.id ? null : o.id); }}
+                          >
+                            {selectedOrder === o.id ? <><Check width={11} height={11} /> Selected</> : 'Select for assign'}
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+
+                  {/* ── Active Orders ── */}
+                  {mapSidebarTab === 'active' && (
+                    mapFilteredActive.length === 0 ? (
+                      <div className="map-sidebar-empty">
+                        <DeliveryTruck width={28} height={28} color="#cbd5e1" />
+                        <span>{mapSidebarSearch ? 'No matching orders' : 'No active deliveries'}</span>
+                      </div>
+                    ) : mapFilteredActive.map(o => {
+                      const sc = STATUS_STYLE[o.status] || STATUS_STYLE.pending;
+                      return (
+                        <div
+                          key={o.id}
+                          id={`map-card-active-${o.id}`}
+                          className={`map-mini-card ${highlightedCard === `active-${o.id}` ? 'highlighted' : ''}`}
+                          onClick={() => handleSidebarCardClick(o, 'active')}
+                        >
+                          <div className="map-mini-card-accent" style={{ background: sc.border || sc.color }} />
+                          <div className="map-mini-card-body">
+                            <div className="map-mini-card-top">
+                              <span className="map-mini-card-id">#{o.order_number || o.id}</span>
+                              <span className="map-mini-card-status" style={{ background: sc.background, color: sc.color }}>
+                                {t(`dispatch.status.${o.status}`, o.status)}
+                              </span>
+                            </div>
+                            <div className="map-mini-card-name">{o.recipient_name || '—'}</div>
+                            {o.driver_name && (
+                              <div className="map-mini-card-driver">
+                                <span className="map-mini-driver-avatar">{o.driver_name.charAt(0)}</span>
+                                {o.driver_name}
+                              </div>
+                            )}
+                            {o.recipient_address && (
+                              <div className="map-mini-card-address">
+                                <MapPin width={10} height={10} /> {o.recipient_address.length > 40 ? o.recipient_address.slice(0, 40) + '…' : o.recipient_address}
+                              </div>
+                            )}
+                            <div className="map-mini-card-chips">
+                              {o.payment_method && (
+                                <span className="map-mini-chip" style={{ background: o.payment_method === 'cod' ? '#fef3c7' : '#dbeafe', color: o.payment_method === 'cod' ? '#92400e' : '#1d4ed8' }}>
+                                  {o.payment_method.toUpperCase()}
+                                </span>
+                              )}
+                              {o.cod_amount > 0 && (
+                                <span className="map-mini-chip" style={{ background: '#fef9c3', color: '#713f12' }}>
+                                  AED {parseFloat(o.cod_amount).toFixed(0)}
+                                </span>
+                              )}
+                              {o.total_packages > 0 && (
+                                <span className="map-mini-chip" style={{ background: '#f1f5f9', color: '#64748b' }}>
+                                  <Package width={9} height={9} /> {o.total_packages} pkg
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+
+                  {/* ── Drivers ── */}
+                  {mapSidebarTab === 'drivers' && (
+                    mapFilteredDrivers.length === 0 ? (
+                      <div className="map-sidebar-empty">
+                        <User width={28} height={28} color="#cbd5e1" />
+                        <span>{mapSidebarSearch ? 'No matching drivers' : 'No available drivers'}</span>
+                      </div>
+                    ) : mapFilteredDrivers.map(d => (
+                      <div
+                        key={d.id}
+                        id={`map-card-driver-${d.id}`}
+                        className={`map-mini-card driver-variant ${highlightedCard === `driver-${d.id}` ? 'highlighted' : ''}`}
+                        onClick={() => handleDriverCardClick(d)}
+                      >
+                        <div className="map-mini-card-accent" style={{ background: '#22c55e' }} />
+                        <div className="map-mini-card-body">
+                          <div className="map-mini-card-top">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <span className="map-mini-driver-badge">{d.full_name?.charAt(0)}</span>
+                              <div>
+                                <div className="map-mini-card-name" style={{ marginTop: 0 }}>{d.full_name}</div>
+                                <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>
+                                  {d.vehicle_type || '—'} · {d.vehicle_plate || '—'}
+                                </div>
+                              </div>
+                            </div>
+                            <span className="map-mini-card-status" style={{ background: '#dcfce7', color: '#16a34a' }}>
+                              {t('dispatch.online') || 'Online'}
+                            </span>
+                          </div>
+                          <div className="map-mini-card-chips" style={{ marginTop: 6 }}>
+                            {d.zone_name && (
+                              <span className="map-mini-chip" style={{ background: '#ede9fe', color: '#5b21b6' }}>
+                                <MapPin width={9} height={9} /> {d.zone_name}
+                              </span>
+                            )}
+                            {d.active_orders > 0 && (
+                              <span className="map-mini-chip" style={{ background: '#dbeafe', color: '#1d4ed8' }}>
+                                <Package width={9} height={9} /> {d.active_orders} active
+                              </span>
+                            )}
+                            {d.phone && (
+                              <span className="map-mini-chip" style={{ background: '#f1f5f9', color: '#475569' }}>
+                                <Phone width={9} height={9} /> {d.phone}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

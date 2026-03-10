@@ -1,12 +1,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import basicSsl from '@vitejs/plugin-basic-ssl';
+// import basicSsl from '@vitejs/plugin-basic-ssl';
 
 export default defineConfig({
-  plugins: [react(), basicSsl()],
+  plugins: [react()],
   server: {
     host: true,       // bind to 0.0.0.0 — accessible from LAN devices
-    https: true,      // HTTPS required for Geolocation API on LAN
+    // https: true,   // Uncomment for HTTPS (needed for Geolocation on LAN)
     port: 5173,
     proxy: {
       '/api': {

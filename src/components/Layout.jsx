@@ -211,12 +211,12 @@ export default function Layout({ children }) {
         <div className="sidebar-brand">
           <Link to="/dashboard">
             <img
-              src={(() => { const u = user?.tenant_logo_white || tenant?.logo_url_white; return u ? '/api/file?path=' + encodeURIComponent(u.replace(/^\/uploads\//, '')) : '/assets/images/logos/trasealla_white_without_bg.png'; })()}
+              src={(() => { const u = user?.tenant_logo_white || tenant?.logo_url_white; return u ? '/api/file?path=' + encodeURIComponent(u.replace(/^\/uploads\//, '')) : '/assets/images/logos/logo-full-color_white@3x.png'; })()}
               alt={user?.tenant_name || tenant?.name || 'Trasealla Solutions'}
               style={{ height: '73px' }}
               onError={e => {
-                if (e.target.src !== window.location.origin + '/assets/images/logos/trasealla_white_without_bg.png') {
-                  e.target.src = '/assets/images/logos/trasealla_white_without_bg.png';
+                if (e.target.src !== window.location.origin + '/assets/images/logos/logo-full-color_white@3x.png') {
+                  e.target.src = '/assets/images/logos/logo-full-color_white@3x.png';
                 } else {
                   e.target.style.display = 'none';
                   e.target.nextSibling.style.display = 'block';
@@ -266,10 +266,10 @@ export default function Layout({ children }) {
           {!sidebarOpen && (
             <div className="topbar-brand-mobile">
               <img
-                src={(() => { const u = user?.tenant_logo; return u ? '/api/file?path=' + encodeURIComponent(u.replace(/^\/uploads\//, '')) : '/assets/images/logos/trasealla_logo_logistics_without_bg.png'; })()}
+                src={(() => { const u = user?.tenant_logo || tenant?.logo_url; return u ? '/api/file?path=' + encodeURIComponent(u.replace(/^\/uploads\//, '')) : '/assets/images/logos/logo-full-color@3x.png'; })()}
                 alt={user?.tenant_name || 'Trasealla'}
                 style={{ height: '35px', marginRight: '10px' }}
-                onError={e => { e.target.style.display = 'none'; }}
+                onError={e => { e.target.src = '/assets/images/logos/logo-full-color@3x.png'; e.target.onerror = () => { e.target.style.display = 'none'; }; }}
               />
             </div>
           )}

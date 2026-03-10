@@ -56,26 +56,62 @@ const SuperAdminLayout = () => {
     navigate('/super-admin/login');
   };
 
-  const navItems = [
-    { path: '/super-admin/dashboard', icon: Home, label: 'Dashboard' },
-    { path: '/super-admin/tenants', icon: Building, label: 'Tenants' },
-    { path: '/super-admin/onboarding', icon: UserPlus, label: 'Onboard Tenant' },
-    { path: '/super-admin/users', icon: User, label: 'Platform Users' },
-    { path: '/super-admin/modules', icon: Package, label: 'Modules' },
-    { path: '/super-admin/subscriptions', icon: CreditCard, label: 'Subscriptions' },
-    { path: '/super-admin/revenue', icon: DollarCircle, label: 'Revenue' },
-    { path: '/super-admin/announcements', icon: Megaphone, label: 'Announcements' },
-    { path: '/super-admin/tickets', icon: ChatLines, label: 'Support Tickets' },
-    { path: '/super-admin/email-templates', icon: Mail, label: 'Email Templates' },
-    { path: '/super-admin/branding', icon: Palette, label: 'Branding' },
-    { path: '/super-admin/barcodes', icon: QrCode, label: 'Barcodes' },
-    { path: '/super-admin/vacancies', icon: Suitcase, label: 'Vacancies' },
-    { path: '/super-admin/bulk-operations', icon: CheckCircle, label: 'Bulk Operations' },
-    { path: '/super-admin/system-health', icon: Activity, label: 'System Health' },
-    { path: '/super-admin/audit-log', icon: ClipboardCheck, label: 'Audit Log' },
-    { path: '/super-admin/backups', icon: Archive, label: 'Backups & Export' },
-    { path: '/super-admin/analytics', icon: StatsReport, label: 'Analytics' },
-    { path: '/super-admin/settings', icon: Settings, label: 'Settings' },
+  // Grouped & ordered sidebar navigation
+  const navSections = [
+    {
+      label: 'Main',
+      items: [
+        { path: '/super-admin/dashboard', icon: Home, label: 'Dashboard' },
+      ]
+    },
+    {
+      label: 'Tenant Management',
+      items: [
+        { path: '/super-admin/tenants', icon: Building, label: 'Tenants' },
+        { path: '/super-admin/onboarding', icon: UserPlus, label: 'Onboard Tenant' },
+        { path: '/super-admin/users', icon: User, label: 'Platform Users' },
+        { path: '/super-admin/modules', icon: Package, label: 'Modules' },
+      ]
+    },
+    {
+      label: 'Billing & Revenue',
+      items: [
+        { path: '/super-admin/subscriptions', icon: CreditCard, label: 'Subscriptions' },
+        { path: '/super-admin/revenue', icon: DollarCircle, label: 'Revenue' },
+      ]
+    },
+    {
+      label: 'Communication',
+      items: [
+        { path: '/super-admin/announcements', icon: Megaphone, label: 'Announcements' },
+        { path: '/super-admin/tickets', icon: ChatLines, label: 'Support Tickets' },
+        { path: '/super-admin/email-templates', icon: Mail, label: 'Email Templates' },
+      ]
+    },
+    {
+      label: 'Customization',
+      items: [
+        { path: '/super-admin/branding', icon: Palette, label: 'Branding' },
+        { path: '/super-admin/barcodes', icon: QrCode, label: 'Barcodes' },
+      ]
+    },
+    {
+      label: 'Operations',
+      items: [
+        { path: '/super-admin/vacancies', icon: Suitcase, label: 'Vacancies' },
+        { path: '/super-admin/bulk-operations', icon: CheckCircle, label: 'Bulk Operations' },
+      ]
+    },
+    {
+      label: 'System',
+      items: [
+        { path: '/super-admin/system-health', icon: Activity, label: 'System Health' },
+        { path: '/super-admin/analytics', icon: StatsReport, label: 'Analytics' },
+        { path: '/super-admin/audit-log', icon: ClipboardCheck, label: 'Audit Log' },
+        { path: '/super-admin/backups', icon: Archive, label: 'Backups & Export' },
+        { path: '/super-admin/settings', icon: Settings, label: 'Settings' },
+      ]
+    },
   ];
 
   if (loading) {
@@ -98,8 +134,7 @@ const SuperAdminLayout = () => {
       <aside className={`sa-sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
         <div className="sa-sidebar-header">
           <div className="sa-logo">
-            
-            <img src="/assets/images/logos/trasealla_white_without_bg.png" alt="Trasealla" />
+            <img src="/assets/images/logos/logo-full-color_white@3x.png" alt="Traseallo" />
           </div>
           <div className="sa-badge">
             <ShieldCheck size={14} />
@@ -108,21 +143,28 @@ const SuperAdminLayout = () => {
         </div>
  
         <nav className="sa-nav">
-          {navItems.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`sa-nav-item ${location.pathname.startsWith(item.path) ? 'active' : ''}`}
-            >
-              <item.icon size={20} />
-              <span>{item.label}</span>
-            </Link>
+          {navSections.map((section, si) => (
+            <div key={si} className="sa-nav-section">
+              {section.label !== 'Main' && (
+                <div className="sa-nav-section-label">{section.label}</div>
+              )}
+              {section.items.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`sa-nav-item ${location.pathname.startsWith(item.path) ? 'active' : ''}`}
+                >
+                  <item.icon size={18} />
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
 
         <div className="sa-sidebar-footer">
           <button className="sa-logout-btn" onClick={handleLogout}>
-            <LogOut size={20} />
+            <LogOut size={18} />
             <span>Logout</span>
           </button>
         </div>

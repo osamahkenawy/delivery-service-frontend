@@ -93,8 +93,8 @@ export default function LoginPage() {
   };
 
   /* ── Use tenant branding logo if available ── */
-  const rawLogo = branding?.logo_url;
-  const logoSrc = rawLogo ? '/api/file?path=' + encodeURIComponent(rawLogo.replace(/^\/uploads\//, '')) : '/assets/images/logos/trasealla_with_bg.jpg';
+  const rawLogo = null; // Login always uses default Traseallo logo
+  const logoSrc = '/assets/images/logos/logo-full-color@3x.png';
   const logoAlt = branding?.name || 'Trasealla Solutions';
 
   const [langOpen, setLangOpen] = useState(false);

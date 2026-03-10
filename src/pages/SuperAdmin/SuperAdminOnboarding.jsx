@@ -4,6 +4,7 @@ import {
   Palette, Box, CreditCard, Mail, WarningTriangle, Check, Rocket,
 } from 'iconoir-react';
 import './SuperAdmin.css';
+import './SuperAdminModern.css';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`, 'Content-Type': 'application/json' });
