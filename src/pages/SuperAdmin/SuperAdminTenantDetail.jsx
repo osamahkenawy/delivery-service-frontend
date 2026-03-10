@@ -1,368 +1,349 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
-  Building, ArrowLeft, User, Package, Palette, Settings, Eye,
-  CheckCircle, Xmark, Play, Pause, Key, Copy, EditPencil,
-  WarningTriangle, Calendar, Mail, Globe, Phone, CreditCard
+  NavArrowLeft, Building, User, Package, Settings, Eye, EditPencil,
+  Copy, Trash, CheckCircle, WarningTriangle, Play, Pause, Key,
+  Calendar, Globe, Mail, CreditCard, Palette, StatsReport, Shield,
+  OpenNewWindow, RefreshDouble
 } from 'iconoir-react';
-import './SuperAdmin.css';
+import avatarPlaceholder from '../../assets/images/TrasealloLogos/avatar-placeholder.png';
 import './SuperAdminModern.css';
 
 const API = import.meta.env.VITE_API_URL || '/api';
-const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`, 'Content-Type': 'application/json' });
 
-const statusColors = { active: '#10b981', trial: '#f59e0b', suspended: '#ef4444', inactive: '#94a3b8' };
+const statusColors = { active: '#10b981', inactive: '#6b7280', suspended: '#ef4444', trial: '#f59e0b' };
+const statusBg    = { active: '#ecfdf5', inactive: '#f3f4f6', suspended: '#fef2f2', trial: '#fffbeb' };
 
 const SuperAdminTenantDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [tenant, setTenant] = useState(null);
   const [users, setUsers] = useState([]);
-  const [modules, setModules] = useState([]);
-  const [branding, setBranding] = useState(null);
+  const [subscription, setSubscription] = useState(null);
   const [usage, setUsage] = useState(null);
+  const [branding, setBranding] = useState(null);
+  const [allModules, setAllModules] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState('overview');
   const [toast, setToast] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState('');
 
-  useEffect(() => { fetchAll(); }, [id]);
-
-  const fetchAll = async () => {
-    setLoading(true);
-    try {
-      const [tRes, uRes, mRes] = await Promise.all([
-        fetch(`${API}/super-admin/tenants/${id}`, { headers: headers() }),
-        fetch(`${API}/super-admin/tenants/${id}/usage`, { headers: headers() }),
-        fetch(`${API}/super-admin/modules`, { headers: headers() }),
-      ]);
-      if (tRes.ok) {
-        const td = await tRes.json();
-        const t = td.tenant || td;
-        setTenant(t);
-        setUsers(t.users || td.users || []);
-      }
-      if (uRes.ok) { const ud = await uRes.json(); setUsage(ud); }
-      if (mRes.ok) { const md = await mRes.json(); setModules(Array.isArray(md) ? md : (md.modules || md.availableModules || [])); }
-      // Try branding
-      try {
-        const bRes = await fetch(`${API}/super-admin/branding/${id}`, { headers: headers() });
-        if (bRes.ok) { const bd = await bRes.json(); setBranding(bd.branding || bd); }
-      } catch {}
-    } catch (e) { console.error(e); }
-    setLoading(false);
-  };
+  const token = localStorage.getItem('superAdminToken');
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
   const showToast = (msg, type = 'success') => { setToast({ msg, type }); setTimeout(() => setToast(null), 3000); };
-  const copyText = (text) => { navigator.clipboard.writeText(text); showToast('Copied!', 'info'); };
+  const copyText = txt => { navigator.clipboard.writeText(txt); showToast('Copied!'); };
 
-  const toggleStatus = async (newStatus) => {
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
     try {
-      await fetch(`${API}/super-admin/tenants/${id}/toggle-status`, { method: 'POST', headers: headers(), body: JSON.stringify({ status: newStatus }) });
-      showToast(`Tenant ${newStatus}`);
-      fetchAll();
-    } catch (e) { showToast('Failed', 'error'); }
+      const [tRes, uRes, mRes, bRes] = await Promise.all([
+        fetch(`${API}/super-admin/tenants/${id}`, { headers }),
+        fetch(`${API}/super-admin/tenants/${id}/usage`, { headers }).catch(() => null),
+        fetch(`${API}/super-admin/modules`, { headers }).catch(() => null),
+        fetch(`${API}/super-admin/branding/${id}`, { headers }).catch(() => null),
+      ]);
+
+      // Tenant detail endpoint returns { tenant, users, subscription }
+      const tData = await tRes.json();
+      setTenant(tData.tenant || tData);
+      setUsers(tData.users || []);
+      setSubscription(tData.subscription || null);
+
+      // Usage endpoint returns stats object directly (not wrapped)
+      if (uRes && uRes.ok) {
+        const uData = await uRes.json();
+        setUsage(uData.usage || uData);
+      }
+
+      // Modules endpoint returns array directly (not wrapped)
+      if (mRes && mRes.ok) {
+        const mData = await mRes.json();
+        setAllModules(Array.isArray(mData) ? mData : (mData.modules || mData.data || []));
+      }
+
+      // Branding endpoint returns { branding } or branding object
+      if (bRes && bRes.ok) {
+        const bData = await bRes.json();
+        setBranding(bData.branding || bData);
+      }
+    } catch (err) {
+      console.error('Fetch error:', err);
+      showToast('Failed to load tenant', 'error');
+    }
+    setLoading(false);
+  }, [id]);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  // Toggle status – backend uses POST /toggle-status
+  const toggleStatus = async () => {
+    if (!tenant) return;
+    const newStatus = tenant.status === 'active' ? 'suspended' : 'active';
+    try {
+      await fetch(`${API}/super-admin/tenants/${id}/toggle-status`, {
+        method: 'POST', headers, body: JSON.stringify({ status: newStatus })
+      });
+      setTenant(p => ({ ...p, status: newStatus }));
+      showToast(`Tenant ${newStatus === 'active' ? 'activated' : 'suspended'}`);
+    } catch { showToast('Action failed', 'error'); }
+  };
+
+  const handleDelete = async () => {
+    if (deleteConfirm !== (tenant.name || tenant.company_name)) return;
+    try {
+      await fetch(`${API}/super-admin/tenants/${id}`, { method: 'DELETE', headers });
+      showToast('Tenant deleted');
+      setTimeout(() => navigate('/super-admin/tenants'), 1200);
+    } catch { showToast('Delete failed', 'error'); }
   };
 
   const impersonate = async () => {
     try {
-      const res = await fetch(`${API}/super-admin/tenants/${id}/impersonate`, { method: 'POST', headers: headers() });
-      if (res.ok) {
-        const d = await res.json();
-        localStorage.setItem('crm_token', d.token);
-        localStorage.setItem('crm_user', JSON.stringify(d.user));
-        if (d.user?.tenant_id) localStorage.setItem('crm_tenant', JSON.stringify({ id: d.user.tenant_id }));
+      const r = await fetch(`${API}/super-admin/tenants/${id}/impersonate`, { method: 'POST', headers });
+      const d = await r.json();
+      if (d.token) {
+        localStorage.setItem('token', d.token);
+        if (d.user) localStorage.setItem('user', JSON.stringify(d.user));
         window.open('/dashboard', '_blank');
+        showToast('Impersonation started');
+      } else {
+        showToast(d.error || 'Impersonation failed', 'error');
       }
-    } catch (e) { showToast('Failed', 'error'); }
+    } catch { showToast('Impersonation failed', 'error'); }
   };
 
-  const deleteTenant = async () => {
-    try {
-      const res = await fetch(`${API}/super-admin/tenants/${id}`, { method: 'DELETE', headers: headers() });
-      if (res.ok) { showToast('Tenant deleted'); setTimeout(() => navigate('/super-admin/tenants'), 1000); }
-      else { const d = await res.json(); showToast(d.error || 'Failed', 'error'); }
-    } catch (e) { showToast('Failed', 'error'); }
-  };
+  /* ---- loading skeleton ---- */
+  if (loading) return (
+    <div className="sa-modern-page">
+      <div className="sa-skeleton-card" style={{ height: 200, marginBottom: 24 }} />
+      <div className="sa-skeleton-grid"><div className="sa-skeleton-card" /><div className="sa-skeleton-card" /><div className="sa-skeleton-card" /></div>
+    </div>
+  );
 
-  if (loading) {
-    return (
-      <div className="sa-page">
-        <div className="sa-loading-page">
-          <div className="skeleton" style={{ height: 120, borderRadius: 18 }} />
-          <div className="skeleton" style={{ height: 48, borderRadius: 12 }} />
-          <div className="skeleton" style={{ height: 300, borderRadius: 16 }} />
-        </div>
-      </div>
-    );
-  }
+  if (!tenant) return (
+    <div className="sa-modern-page"><div className="sa-empty"><WarningTriangle size={48} /><h3>Tenant not found</h3><Link to="/super-admin/tenants" className="sa-btn sa-btn-primary">Back to Tenants</Link></div></div>
+  );
 
-  if (!tenant) {
-    return (
-      <div className="sa-page">
-        <div className="sa-empty-page">
-          <WarningTriangle size={48} />
-          <h2>Tenant not found</h2>
-          <button className="sa-primary-btn modern" onClick={() => navigate('/super-admin/tenants')}>Back to Tenants</button>
-        </div>
-      </div>
-    );
-  }
+  // Derive display values
+  const companyName = tenant.name || tenant.company_name || 'Unnamed Tenant';
+  const logoSrc = tenant.logo_url || avatarPlaceholder;
+  const plan = subscription?.plan || tenant.plan || 'Free';
+  const subStatus = subscription?.status || tenant.subscription_status || '—';
 
-  const tenantSettings = typeof tenant.settings === 'string' ? JSON.parse(tenant.settings || '{}') : (tenant.settings || {});
-  const allowedModules = (() => { try { const m = tenantSettings.allowed_modules; return Array.isArray(m) ? m : (typeof m === 'string' ? JSON.parse(m) : []); } catch { return []; } })();
-  const usagePercent = tenant.max_users ? Math.min(100, Math.round(((tenant.user_count || users.length || 0) / tenant.max_users) * 100)) : 0;
+  // Determine enabled module IDs from tenant settings
+  const allowedModules = tenant.allowed_modules || (tenant.settings?.allowed_modules) || [];
 
-  const TABS = [
-    { key: 'overview', label: 'Overview', icon: <Eye size={15} /> },
-    { key: 'users', label: 'Users', icon: <User size={15} />, count: users.length },
-    { key: 'modules', label: 'Modules', icon: <Package size={15} />, count: allowedModules.length },
-    { key: 'branding', label: 'Branding', icon: <Palette size={15} /> },
-    { key: 'settings', label: 'Settings', icon: <Settings size={15} /> },
+  const tabs = [
+    { key: 'overview', label: 'Overview', icon: StatsReport },
+    { key: 'users', label: 'Users', icon: User, count: users.length || tenant.user_count },
+    { key: 'modules', label: 'Modules', icon: Package, count: allowedModules.length },
+    { key: 'branding', label: 'Branding', icon: Palette },
+    { key: 'settings', label: 'Settings', icon: Settings },
   ];
 
   return (
-    <div className="sa-page">
-      {toast && <div className={`sa-toast ${toast.type}`}>{toast.msg}</div>}
+    <div className="sa-modern-page">
+      {/* Back link */}
+      <Link to="/super-admin/tenants" className="sa-back-link"><NavArrowLeft size={18} /> Back to Tenants</Link>
 
-      <button className="sa-back-link" onClick={() => navigate('/super-admin/tenants')}>
-        <ArrowLeft size={14} /> Back to Tenants
-      </button>
-
-      {/* Hero */}
+      {/* Hero Header */}
       <div className="sa-detail-hero">
-        <div className="sa-detail-avatar">{(tenant.name || '?')[0].toUpperCase()}</div>
-        <div className="sa-detail-hero-content">
-          <h1>{tenant.name}</h1>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
-            <span className="sa-meta-chip" style={{ background: 'rgba(255,255,255,.15)', color: '#fff' }}>
-              {tenant.status}
-            </span>
-            {tenant.slug && <span className="sa-meta-chip" style={{ background: 'rgba(255,255,255,.15)', color: '#fff' }}>{tenant.slug}</span>}
-            {tenant.industry && <span className="sa-meta-chip" style={{ background: 'rgba(255,255,255,.15)', color: '#fff' }}>{tenant.industry}</span>}
+        <div className="sa-hero-content">
+          <img className="sa-hero-avatar-img" src={logoSrc} alt={companyName} style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover' }} />
+          <div className="sa-hero-info">
+            <div className="sa-hero-title-row">
+              <h1>{companyName}</h1>
+              <span className="sa-status-pill" style={{ color: statusColors[tenant.status], background: statusBg[tenant.status] }}>{tenant.status}</span>
+            </div>
+            <div className="sa-hero-meta">
+              {tenant.domain && <span><Globe size={14} /> {tenant.domain}</span>}
+              {tenant.email && <span><Mail size={14} /> {tenant.email}</span>}
+              {tenant.created_at && <span><Calendar size={14} /> Joined {new Date(tenant.created_at).toLocaleDateString()}</span>}
+            </div>
           </div>
         </div>
-        <div className="sa-detail-hero-actions">
-          <button className="sa-btn-icon-modern" style={{ background: 'rgba(255,255,255,.15)', border: 'none', color: '#fff' }} onClick={impersonate} title="Login as Admin"><Key size={16} /></button>
-          {tenant.status === 'active' ? (
-            <button className="sa-btn-icon-modern" style={{ background: 'rgba(255,255,255,.15)', border: 'none', color: '#fff' }} onClick={() => toggleStatus('suspended')} title="Suspend"><Pause size={16} /></button>
-          ) : (
-            <button className="sa-btn-icon-modern" style={{ background: 'rgba(255,255,255,.15)', border: 'none', color: '#fff' }} onClick={() => toggleStatus('active')} title="Activate"><Play size={16} /></button>
-          )}
+        <div className="sa-hero-actions">
+          <button className="sa-btn sa-btn-outline" onClick={impersonate}><OpenNewWindow size={16} /> Impersonate</button>
+          <button className="sa-btn sa-btn-outline" onClick={toggleStatus}>
+            {tenant.status === 'active' ? <><Pause size={16} /> Pause</> : <><Play size={16} /> Activate</>}
+          </button>
+          <button className="sa-btn sa-btn-outline" onClick={fetchAll}><RefreshDouble size={16} /></button>
         </div>
       </div>
 
       {/* Quick Stats */}
       <div className="sa-quick-stats">
-        {[
-          { label: 'Users', value: `${tenant.user_count || users.length || 0} / ${tenant.max_users || '\u221e'}`, pct: usagePercent, color: usagePercent > 80 ? '#ef4444' : '#3b82f6' },
-          { label: 'Modules', value: allowedModules.length, pct: modules.length ? Math.round((allowedModules.length / modules.length) * 100) : 0, color: '#8b5cf6' },
-          { label: 'Status', value: tenant.status, pct: tenant.status === 'active' ? 100 : tenant.status === 'trial' ? 50 : 10, color: statusColors[tenant.status] || '#94a3b8' },
-          { label: 'Created', value: new Date(tenant.created_at).toLocaleDateString(), pct: 100, color: '#10b981' },
-        ].map((s, i) => (
-          <div key={i} className="sa-quick-stat">
-            <label>{s.label}</label>
-            <div className="value">{s.value}</div>
-            <div className="sa-quick-stat-bar"><div className="sa-quick-stat-fill" style={{ width: `${s.pct}%`, background: s.color }} /></div>
-          </div>
-        ))}
+        <div className="sa-qstat">
+          <div className="sa-qstat-icon blue"><User size={20} /></div>
+          <div><div className="sa-qstat-value">{users.length || tenant.user_count || 0}</div><div className="sa-qstat-label">Users</div></div>
+        </div>
+        <div className="sa-qstat">
+          <div className="sa-qstat-icon purple"><Package size={20} /></div>
+          <div><div className="sa-qstat-value">{allowedModules.length}</div><div className="sa-qstat-label">Modules</div></div>
+        </div>
+        <div className="sa-qstat">
+          <div className="sa-qstat-icon green"><CreditCard size={20} /></div>
+          <div><div className="sa-qstat-value">{plan}</div><div className="sa-qstat-label">Plan</div></div>
+        </div>
+        <div className="sa-qstat">
+          <div className="sa-qstat-icon amber"><Shield size={20} /></div>
+          <div><div className="sa-qstat-value">{subStatus}</div><div className="sa-qstat-label">Subscription</div></div>
+        </div>
       </div>
 
       {/* Tabs */}
-      <div className="sa-tabs-modern">
-        {TABS.map(t => (
-          <button key={t.key} className={`sa-tab-modern ${tab === t.key ? 'active' : ''}`} onClick={() => setTab(t.key)}>
-            {t.icon} {t.label}
-            {t.count !== undefined && <span className="sa-tab-count">{t.count}</span>}
+      <div className="sa-modern-tabs">
+        {tabs.map(tab => (
+          <button key={tab.key} className={`sa-tab ${activeTab===tab.key?'active':''}`} onClick={() => setActiveTab(tab.key)}>
+            <tab.icon size={16} /> {tab.label}
+            {tab.count != null && <span className="sa-tab-count">{tab.count}</span>}
           </button>
         ))}
       </div>
 
-      {/* Tab Content: Overview */}
-      {tab === 'overview' && (
-        <div className="sa-modern-card">
-          <div className="sa-mc-header"><h3><Building size={18} /> Tenant Information</h3></div>
-          <div className="sa-mc-body">
-            <div className="sa-info-list modern">
-              {[
-                { icon: <Building size={14} />, label: 'Company', value: tenant.name },
-                { icon: <Mail size={14} />, label: 'Email', value: tenant.email, copy: true },
-                { icon: <Phone size={14} />, label: 'Phone', value: tenant.phone || '\u2014' },
-                { icon: <Globe size={14} />, label: 'Domain', value: tenant.domain || tenant.slug || '\u2014', copy: !!tenant.domain },
-                { icon: <CreditCard size={14} />, label: 'Plan', value: tenant.plan || tenantSettings.plan || 'Default' },
-                { icon: <Calendar size={14} />, label: 'Created', value: new Date(tenant.created_at).toLocaleString() },
-                { icon: <User size={14} />, label: 'Max Users', value: tenant.max_users || '\u221e' },
-              ].map((row, i) => (
-                <div key={i} className="sa-info-row modern">
-                  <div className="sa-info-icon">{row.icon}</div>
-                  <label>{row.label}</label>
-                  <span style={{ flex: 1 }}>{row.value}</span>
-                  {row.copy && <button className="sa-copy-btn" onClick={() => copyText(String(row.value))}><Copy size={14} /></button>}
+      {/* Tab Content */}
+      <div className="sa-tab-content">
+        {/* ---- OVERVIEW ---- */}
+        {activeTab === 'overview' && (
+          <div className="sa-detail-grid">
+            <div className="sa-modern-card">
+              <h3 className="sa-card-heading">Company Information</h3>
+              <div className="sa-info-list">
+                <div className="sa-info-row"><span className="sa-info-label">Company</span><span className="sa-info-value">{companyName}</span></div>
+                <div className="sa-info-row"><span className="sa-info-label">Domain</span><span className="sa-info-value">{tenant.domain || '—'} {tenant.domain && <button className="sa-copy-btn" onClick={() => copyText(tenant.domain)}><Copy size={12} /></button>}</span></div>
+                <div className="sa-info-row"><span className="sa-info-label">Email</span><span className="sa-info-value">{tenant.email || '—'}</span></div>
+                <div className="sa-info-row"><span className="sa-info-label">Phone</span><span className="sa-info-value">{tenant.phone || '—'}</span></div>
+                <div className="sa-info-row"><span className="sa-info-label">Country</span><span className="sa-info-value">{tenant.country || '—'}</span></div>
+                <div className="sa-info-row"><span className="sa-info-label">Industry</span><span className="sa-info-value">{tenant.industry || '—'}</span></div>
+                <div className="sa-info-row"><span className="sa-info-label">Tenant ID</span><span className="sa-info-value sa-mono">{tenant.id} <button className="sa-copy-btn" onClick={() => copyText(String(tenant.id))}><Copy size={12} /></button></span></div>
+              </div>
+            </div>
+            <div className="sa-modern-card">
+              <h3 className="sa-card-heading">Subscription Details</h3>
+              <div className="sa-info-list">
+                <div className="sa-info-row"><span className="sa-info-label">Plan</span><span className="sa-info-value">{plan}</span></div>
+                <div className="sa-info-row"><span className="sa-info-label">Status</span><span className="sa-info-value"><span className="sa-status-pill" style={{ color: statusColors[subscription?.status || tenant.status], background: statusBg[subscription?.status || tenant.status] }}>{subStatus}</span></span></div>
+                <div className="sa-info-row"><span className="sa-info-label">Max Users</span><span className="sa-info-value">{subscription?.max_users || tenant.max_users || '—'}</span></div>
+                <div className="sa-info-row"><span className="sa-info-label">Active Users</span><span className="sa-info-value">{tenant.active_users ?? '—'} / {users.length || tenant.user_count || 0}</span></div>
+                {subscription?.created_at && <div className="sa-info-row"><span className="sa-info-label">Since</span><span className="sa-info-value">{new Date(subscription.created_at).toLocaleDateString()}</span></div>}
+              </div>
+            </div>
+            {usage && (
+              <div className="sa-modern-card sa-span-2">
+                <h3 className="sa-card-heading">Usage Overview</h3>
+                <div className="sa-usage-grid">
+                  {Object.entries(usage).map(([k, v]) => (
+                    <div key={k} className="sa-usage-item">
+                      <div className="sa-usage-label">{k.replace(/_/g, ' ')}</div>
+                      <div className="sa-usage-value">{typeof v === 'number' ? v.toLocaleString() : String(v)}</div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Tab Content: Users */}
-      {tab === 'users' && (
-        <div className="sa-modern-card">
-          <div className="sa-mc-header">
-            <h3><User size={18} /> Users ({users.length})</h3>
-            <div className="sa-sub-meter" style={{ margin: 0, minWidth: 200 }}>
-              <div style={{ fontSize: 12, color: '#64748b', marginBottom: 4 }}>{users.length} / {tenant.max_users || '\u221e'} users ({usagePercent}%)</div>
-              <div className="sa-sub-meter-bar"><div className="sa-sub-meter-fill" style={{ width: `${usagePercent}%`, background: usagePercent > 80 ? '#ef4444' : '#3b82f6' }} /></div>
-            </div>
-          </div>
-          <div className="sa-mc-body" style={{ padding: 0 }}>
+        {/* ---- USERS ---- */}
+        {activeTab === 'users' && (
+          <div className="sa-modern-card">
+            <h3 className="sa-card-heading">Tenant Users ({users.length})</h3>
             {users.length > 0 ? (
-              <table className="sa-table modern">
-                <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>
+              <table className="sa-modern-table">
+                <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Last Login</th></tr></thead>
                 <tbody>
-                  {users.map((u, i) => (
-                    <tr key={i}>
-                      <td style={{ fontWeight: 600 }}>{u.name || u.username}</td>
-                      <td style={{ color: '#64748b' }}>{u.email}</td>
-                      <td><span className="sa-role-pill">{u.role || 'user'}</span></td>
-                      <td>
-                        <span className="sa-status-pill" style={{ background: u.status === 'active' || u.is_active ? '#ecfdf5' : '#fef2f2', color: u.status === 'active' || u.is_active ? '#10b981' : '#ef4444' }}>
-                          <span className="sa-status-dot" style={{ background: u.status === 'active' || u.is_active ? '#10b981' : '#ef4444' }} />
-                          {u.status === 'active' || u.is_active ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
+                  {users.map(u => (
+                    <tr key={u.id}>
+                      <td><strong>{u.full_name || `${u.first_name || ''} ${u.last_name || ''}`.trim() || '—'}</strong></td>
+                      <td className="sa-mono">{u.username || '—'}</td>
+                      <td>{u.email}</td>
+                      <td><span className="sa-role-pill">{u.role}</span></td>
+                      <td><span className="sa-status-pill" style={{ color: u.is_active ? '#10b981' : '#6b7280', background: u.is_active ? '#ecfdf5' : '#f3f4f6' }}>{u.is_active ? 'Active' : 'Inactive'}</span></td>
+                      <td>{u.last_login_at ? new Date(u.last_login_at).toLocaleDateString() : 'Never'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             ) : (
-              <div className="sa-empty-state-inline"><User size={32} /><p>No users found</p></div>
+              <div className="sa-empty-small"><User size={32} /><p>No users found for this tenant</p></div>
             )}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Tab Content: Modules */}
-      {tab === 'modules' && (
-        <div className="sa-modern-card">
-          <div className="sa-mc-header">
-            <h3><Package size={18} /> Active Modules ({allowedModules.length})</h3>
-          </div>
-          <div className="sa-mc-body">
-            {allowedModules.length > 0 ? (
-              <div className="sa-modules-visual-grid">
-                {allowedModules.map((modId, i) => {
-                  const mod = modules.find(m => m.id === modId || m.key === modId);
+        {/* ---- MODULES ---- */}
+        {activeTab === 'modules' && (
+          <div className="sa-modern-card">
+            <h3 className="sa-card-heading">Modules ({allowedModules.length} enabled of {allModules.length})</h3>
+            {allModules.length > 0 ? (
+              <div className="sa-modules-grid">
+                {allModules.map(m => {
+                  const enabled = allowedModules.includes(m.id);
                   return (
-                    <div key={i} className="sa-module-visual-card">
-                      <div className="icon" style={{ background: '#eef2ff', color: '#3b82f6' }}><Package size={16} /></div>
-                      <span>{mod?.name || modId}</span>
+                    <div key={m.id} className={`sa-module-chip ${enabled ? 'enabled' : 'disabled'}`}>
+                      <Package size={16} />
+                      <span>{m.name}</span>
+                      {enabled && <CheckCircle size={14} className="sa-module-check" />}
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <div className="sa-empty-state-inline"><Package size={32} /><p>No modules enabled</p></div>
+              <div className="sa-empty-small"><Package size={32} /><p>No modules available</p></div>
             )}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Tab Content: Branding */}
-      {tab === 'branding' && (
-        <div className="sa-modern-card">
-          <div className="sa-mc-header"><h3><Palette size={18} /> Branding</h3></div>
-          <div className="sa-mc-body">
-            {branding ? (
-              <>
-                <div className="sa-branding-preview" style={{
-                  background: `linear-gradient(135deg, ${branding.primary_color || '#244066'} 0%, ${branding.secondary_color || '#1a2f4d'} 100%)`
-                }}>
-                  <span style={{ color: '#fff', fontWeight: 700, fontSize: 20, fontFamily: branding.font_family || 'Inter' }}>{tenant.name}</span>
-                  {branding.accent_color && <div style={{ background: branding.accent_color, color: '#fff', padding: '6px 16px', borderRadius: 8, fontSize: 13 }}>Accent</div>}
-                </div>
-                <div className="sa-branding-colors">
-                  {[
-                    { label: 'Primary', color: branding.primary_color },
-                    { label: 'Secondary', color: branding.secondary_color },
-                    { label: 'Accent', color: branding.accent_color },
-                    { label: 'Sidebar', color: branding.sidebar_color },
-                  ].filter(c => c.color).map((c, i) => (
-                    <div key={i} className="sa-branding-color-chip">
-                      <div className="swatch" style={{ background: c.color }} />
-                      <div>
-                        <div style={{ fontSize: 12, fontWeight: 600 }}>{c.label}</div>
-                        <div style={{ fontSize: 11, color: '#94a3b8' }}>{c.color}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {branding.font_family && <div style={{ marginTop: 12, fontSize: 13, color: '#64748b' }}>Font: <strong>{branding.font_family}</strong></div>}
-              </>
-            ) : (
-              <div className="sa-empty-state-inline"><Palette size={32} /><p>No branding configured</p></div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Tab Content: Settings */}
-      {tab === 'settings' && (
-        <>
+        {/* ---- BRANDING ---- */}
+        {activeTab === 'branding' && (
           <div className="sa-modern-card">
-            <div className="sa-mc-header"><h3><Settings size={18} /> Subscription</h3></div>
-            <div className="sa-mc-body">
-              <div className="sa-sub-plan-badge">{tenant.plan || tenantSettings.plan || 'Default Plan'}</div>
-              <div className="sa-sub-meter" style={{ marginTop: 16 }}>
-                <div style={{ fontSize: 13, color: '#64748b' }}>User capacity: {tenant.user_count || users.length || 0} / {tenant.max_users || '\u221e'}</div>
-                <div className="sa-sub-meter-bar"><div className="sa-sub-meter-fill" style={{ width: `${usagePercent}%`, background: usagePercent > 80 ? '#ef4444' : '#3b82f6' }} /></div>
+            <h3 className="sa-card-heading">Branding Preview</h3>
+            {branding && (branding.logo_url || branding.primary_color) ? (
+              <div className="sa-branding-preview">
+                {branding.logo_url && <div className="sa-branding-logo"><img src={branding.logo_url} alt="Logo" /><span>Logo</span></div>}
+                <div className="sa-color-swatches">
+                  {branding.primary_color && <div className="sa-swatch"><div className="sa-swatch-circle" style={{background: branding.primary_color}} /><span>Primary</span><code>{branding.primary_color}</code></div>}
+                  {branding.secondary_color && <div className="sa-swatch"><div className="sa-swatch-circle" style={{background: branding.secondary_color}} /><span>Secondary</span><code>{branding.secondary_color}</code></div>}
+                  {branding.accent_color && <div className="sa-swatch"><div className="sa-swatch-circle" style={{background: branding.accent_color}} /><span>Accent</span><code>{branding.accent_color}</code></div>}
+                </div>
+                {branding.company_name && <div style={{marginTop: 12, fontSize: 13, color: '#64748b'}}>Brand Name: <strong>{branding.company_name}</strong></div>}
               </div>
-            </div>
+            ) : (
+              <div className="sa-empty-small"><Palette size={32} /><p>No branding configured for this tenant</p></div>
+            )}
           </div>
+        )}
 
-          <div className="sa-danger-zone">
-            <h3><WarningTriangle size={16} /> Danger Zone</h3>
-            <div className="sa-danger-row">
-              <div>
-                <strong>Suspend Tenant</strong>
-                <p>Temporarily disable access for all users</p>
+        {/* ---- SETTINGS / DANGER ZONE ---- */}
+        {activeTab === 'settings' && (
+          <div className="sa-settings-stack">
+            <div className="sa-modern-card">
+              <h3 className="sa-card-heading">Quick Actions</h3>
+              <div className="sa-actions-row">
+                <button className="sa-btn sa-btn-outline" onClick={toggleStatus}>
+                  {tenant.status === 'active' ? <><Pause size={16} /> Suspend Tenant</> : <><Play size={16} /> Activate Tenant</>}
+                </button>
+                <button className="sa-btn sa-btn-outline" onClick={impersonate}><OpenNewWindow size={16} /> Impersonate Admin</button>
+                <button className="sa-btn sa-btn-outline" onClick={() => copyText(`${window.location.origin}/super-admin/tenants/${tenant.id}`)}><Copy size={16} /> Copy Link</button>
               </div>
-              {tenant.status === 'active' ? (
-                <button className="sa-btn secondary modern" style={{ color: '#f59e0b', borderColor: '#fcd34d' }} onClick={() => toggleStatus('suspended')}>
-                  <Pause size={14} /> Suspend
-                </button>
-              ) : (
-                <button className="sa-btn secondary modern" style={{ color: '#10b981', borderColor: '#6ee7b7' }} onClick={() => toggleStatus('active')}>
-                  <Play size={14} /> Activate
-                </button>
-              )}
             </div>
-            <div className="sa-danger-row">
-              <div>
-                <strong>Delete Tenant</strong>
-                <p>Permanently remove this tenant and all data</p>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
-                <input
-                  className="sa-input modern"
-                  style={{ width: 200, fontSize: 13 }}
-                  placeholder={`Type "${tenant.name}" to confirm`}
-                  value={deleteConfirm}
-                  onChange={e => setDeleteConfirm(e.target.value)}
-                />
-                <button
-                  className="sa-btn secondary modern"
-                  style={{ color: '#ef4444', borderColor: '#fca5a5' }}
-                  disabled={deleteConfirm !== tenant.name}
-                  onClick={deleteTenant}
-                >
-                  <WarningTriangle size={14} /> Delete Forever
+            <div className="sa-danger-zone">
+              <h3><WarningTriangle size={18} /> Danger Zone</h3>
+              <p>Permanently delete this tenant and all associated data. This action cannot be undone.</p>
+              <div className="sa-delete-confirm">
+                <label>Type <strong>{companyName}</strong> to confirm:</label>
+                <input value={deleteConfirm} onChange={e => setDeleteConfirm(e.target.value)} placeholder={companyName} />
+                <button className="sa-btn sa-btn-danger" disabled={deleteConfirm !== companyName} onClick={handleDelete}>
+                  <Trash size={16} /> Delete Tenant
                 </button>
               </div>
             </div>
           </div>
-        </>
-      )}
+        )}
+      </div>
+
+      {/* Toast */}
+      {toast && <div className={`sa-toast ${toast.type}`}>{toast.type === 'success' ? <CheckCircle size={18} /> : <WarningTriangle size={18} />} {toast.msg}</div>}
     </div>
   );
 };

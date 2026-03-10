@@ -5,7 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 /* ── Custom catchy marker icons ──────────────────────────────── */
-const createSvgIcon = (color = '#f2421b', glyph = '📍', size = 40) => {
+const createSvgIcon = (color = '#f2421b', glyph = 'P', size = 40, isText = true) => {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size + 12}" viewBox="0 0 ${size} ${size + 12}">
       <defs>
@@ -19,7 +19,7 @@ const createSvgIcon = (color = '#f2421b', glyph = '📍', size = 40) => {
         C2 ${size * 0.6} ${size / 2} ${size + 10} ${size / 2} ${size + 10} Z"
         fill="${color}" stroke="#fff" stroke-width="2" filter="url(#shadow)"/>
       <circle cx="${size / 2}" cy="${size * 0.4}" r="${size * 0.22}" fill="white" opacity="0.9"/>
-      <text x="${size / 2}" y="${size * 0.46}" font-size="${size * 0.28}" text-anchor="middle" dominant-baseline="middle">${glyph}</text>
+      <text x="${size / 2}" y="${size * 0.46}" font-size="${isText ? size * 0.26 : size * 0.28}" font-weight="bold" font-family="system-ui, sans-serif" text-anchor="middle" dominant-baseline="middle" fill="${color}">${glyph}</text>
     </svg>`;
   return L.divIcon({
     html: svg,
@@ -31,14 +31,14 @@ const createSvgIcon = (color = '#f2421b', glyph = '📍', size = 40) => {
 };
 
 export const MARKER_ICONS = {
-  delivery:  createSvgIcon('#f2421b', '📦', 42),
-  pickup:    createSvgIcon('#244066', '🏠', 42),
-  driver:    createSvgIcon('#22c55e', '🚚', 38),
-  zone:      createSvgIcon('#3b82f6', '📍', 36),
-  selected:  createSvgIcon('#f97316', '⭐', 44),
-  order:     createSvgIcon('#8b5cf6', '📋', 38),
-  warehouse: createSvgIcon('#0ea5e9', '🏭', 40),
-  client:    createSvgIcon('#ec4899', '👤', 36),
+  delivery:  createSvgIcon('#f2421b', 'D', 42),
+  pickup:    createSvgIcon('#244066', 'P', 42),
+  driver:    createSvgIcon('#22c55e', 'Dr', 38),
+  zone:      createSvgIcon('#3b82f6', 'Z', 36),
+  selected:  createSvgIcon('#f97316', 'S', 44),
+  order:     createSvgIcon('#8b5cf6', 'O', 38),
+  warehouse: createSvgIcon('#0ea5e9', 'W', 40),
+  client:    createSvgIcon('#ec4899', 'C', 36),
 };
 
 /* ── Map click handler ───────────────────────────────────────── */

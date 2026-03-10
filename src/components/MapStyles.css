@@ -581,6 +581,9 @@
 .mapview-container { position: relative; }
 .mapview-fullscreen { border-radius: 0 !important; }
 .mapview-fullscreen .leaflet-container { border-radius: 0 !important; }
+/* In fullscreen, legend/stats don't need footer clearance */
+.mapview-fullscreen .mapview-stats-overlay { bottom: 16px; }
+.mapview-fullscreen .mapview-legend { bottom: 16px; }
 
 /* Tile Switcher — top right floating */
 .mapview-tile-switcher {
@@ -602,9 +605,9 @@
 .mapview-tile-icon { font-size: 13px; line-height: 1; }
 .mapview-tile-label { line-height: 1; }
 
-/* Fullscreen button — top left */
+/* Fullscreen button — below zoom controls, top left */
 .mapview-fullscreen-btn {
-  position: absolute; top: 12px; left: 12px; z-index: 800;
+  position: absolute; top: 80px; left: 12px; z-index: 800;
   width: 36px; height: 36px; border-radius: 8px;
   background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);
   border: 1px solid #e2e8f0; cursor: pointer;
@@ -615,9 +618,9 @@
 }
 .mapview-fullscreen-btn:hover { background: #1e293b; color: #fff; }
 
-/* Stats Overlay — bottom left */
+/* Stats Overlay — bottom left, above footer */
 .mapview-stats-overlay {
-  position: absolute; bottom: 16px; left: 12px; z-index: 800;
+  position: absolute; bottom: 52px; left: 12px; z-index: 800;
   display: flex; gap: 8px;
 }
 .mapview-stat {
@@ -632,9 +635,9 @@
 .mapview-stat-val { font-weight: 800; font-size: 13px; color: #1e293b; }
 .mapview-stat-label { color: #64748b; }
 
-/* Legend Overlay — bottom right */
+/* Legend Overlay — bottom right, above footer */
 .mapview-legend {
-  position: absolute; bottom: 16px; right: 12px; z-index: 800;
+  position: absolute; bottom: 52px; right: 12px; z-index: 800;
   background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);
   border: 1px solid #e2e8f0; border-radius: 10px;
   box-shadow: 0 2px 12px rgba(0,0,0,0.1);
@@ -642,7 +645,7 @@
 }
 .mapview-legend.collapsed { min-width: auto; }
 .mapview-legend-toggle {
-  display: block; width: 100%; padding: 6px 12px;
+  display: flex; align-items: center; width: 100%; padding: 6px 12px;
   border: none; background: transparent; cursor: pointer;
   font-size: 11px; font-weight: 700; color: #475569; text-align: left;
   transition: background 0.15s;

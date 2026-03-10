@@ -475,25 +475,29 @@ export default function Dispatch() {
   };
 
   /* ── Order Popup (rich JSX) ── */
-  const OrderPopup = ({ o, variant }) => {
+  const OrderPopup = ({ o, variant, isPickup, stopPkgs, stopName }) => {
     const si = statusBadgeInfo(o.status);
-    const headerBg = variant === 'unassigned' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #3b82f6, #2563eb)';
+    const headerBg = isPickup ? 'linear-gradient(135deg, #244066, #1e3a5f)'
+      : variant === 'unassigned' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #3b82f6, #2563eb)';
+    const displayName = isPickup ? (o.sender_name || o.client_name || '—') : (stopName || o.recipient_name || '—');
+    const displayPhone = isPickup ? o.sender_phone : o.recipient_phone;
+    const displayAddr = isPickup ? o.sender_address : o.recipient_address;
     return (
       <div style={popupStyles.card}>
         <div style={{ ...popupStyles.header('#fff', '#fff'), background: headerBg }}>
-          <span>{t('dispatch.order_label')} #{o.order_number || o.id}</span>
+          <span>{isPickup ? 'Pickup' : t('dispatch.order_label')} #{o.order_number || o.id}</span>
           <span style={popupStyles.badge(si.bg, si.color)}>{si.label}</span>
         </div>
         <div style={popupStyles.body}>
-          {/* Recipient */}
+          {/* Recipient / Sender */}
           <div>
-            <div style={popupStyles.label}>{t('dispatch.popup.recipient')}</div>
+            <div style={popupStyles.label}>{isPickup ? t('dispatch.popup.sender', 'Sender') : t('dispatch.popup.recipient')}</div>
             <div style={{ ...popupStyles.row, fontWeight: 600, fontSize: '0.88rem' }}>
-              <User width={13} height={13} /> {o.recipient_name || '—'}
+              <User width={13} height={13} /> {displayName}
             </div>
-            {o.recipient_phone && (
+            {displayPhone && (
               <div style={popupStyles.row}>
-                <Phone width={13} height={13} /> <span style={popupStyles.value}>{o.recipient_phone}</span>
+                <Phone width={13} height={13} /> <span style={popupStyles.value}>{displayPhone}</span>
               </div>
             )}
           </div>
@@ -502,11 +506,11 @@ export default function Dispatch() {
 
           {/* Address */}
           <div>
-            <div style={popupStyles.label}>{t('dispatch.popup.delivery_address')}</div>
+            <div style={popupStyles.label}>{isPickup ? t('dispatch.popup.pickup_address', 'Pickup Address') : t('dispatch.popup.delivery_address')}</div>
             <div style={popupStyles.row}>
-              <MapPin width={13} height={13} /> <span style={popupStyles.value}>{o.recipient_address || '—'}</span>
+              <MapPin width={13} height={13} /> <span style={popupStyles.value}>{displayAddr || '—'}</span>
             </div>
-            {(o.recipient_area || o.recipient_emirate) && (
+            {!isPickup && (o.recipient_area || o.recipient_emirate) && (
               <div style={{ ...popupStyles.row, fontSize: '0.78rem', color: '#6b7280' }}>
                 <Building width={13} height={13} /> {[o.recipient_area, o.recipient_emirate].filter(Boolean).join(', ')}
               </div>
@@ -517,6 +521,22 @@ export default function Dispatch() {
               </div>
             )}
           </div>
+
+          {/* Stop packages summary */}
+          {stopPkgs && stopPkgs.length > 0 && (
+            <>
+              <div style={popupStyles.divider} />
+              <div>
+                <div style={popupStyles.label}>{t('dispatch.popup.packages', 'Packages')} ({stopPkgs.length})</div>
+                {stopPkgs.slice(0, 3).map((p, i) => (
+                  <div key={i} style={{ ...popupStyles.row, fontSize: '0.76rem', color: '#475569' }}>
+                    <Package width={11} height={11} /> {p.recipient_name || '—'} {p.cod_amount > 0 ? `· COD ${parseFloat(p.cod_amount).toFixed(0)}` : ''}
+                  </div>
+                ))}
+                {stopPkgs.length > 3 && <div style={{ fontSize: '0.72rem', color: '#94a3b8', paddingLeft: 18 }}>+{stopPkgs.length - 3} more</div>}
+              </div>
+            </>
+          )}
 
           {/* Driver (if assigned) */}
           {o.driver_name && (
@@ -621,26 +641,89 @@ export default function Dispatch() {
   /* ── Build map data ── */
   const buildMapMarkers = () => {
     const markers = [];
-    (board.unassigned || []).forEach(o => {
-      if (o.recipient_lat && o.recipient_lng) {
+    const addOrderMarkers = (o, variant) => {
+      const type = variant === 'unassigned' ? 'delivery' : 'order';
+      const pkgs = o.packages || [];
+
+      /* — Sender / pickup location — */
+      if (o.sender_lat && o.sender_lng) {
         markers.push({
-          lat: parseFloat(o.recipient_lat), lng: parseFloat(o.recipient_lng),
-          type: 'delivery', label: `#${o.id}`,
-          popup: <OrderPopup o={o} variant="unassigned" />,
-          id: `unassigned-${o.id}`,
+          lat: parseFloat(o.sender_lat), lng: parseFloat(o.sender_lng),
+          type: 'pickup', label: `P #${o.id}`,
+          popup: <OrderPopup o={o} variant={variant} isPickup />,
+          id: `${variant}-sender-${o.id}`,
         });
       }
-    });
-    (board.active_deliveries || []).forEach(o => {
-      if (o.recipient_lat && o.recipient_lng) {
+
+      /* — Individual package stops (each may have its own recipient) — */
+      if (pkgs.length > 0) {
+        const stopMap = {};
+        pkgs.forEach(p => {
+          /* Group by unique recipient (name + phone + address), NOT by coordinates.
+             Packages often lack their own lat/lng, so grouping by coords would
+             collapse all stops into the single order-level point. */
+          const rName  = (p.recipient_name  || '').trim();
+          const rPhone = (p.recipient_phone || '').trim();
+          const rAddr  = (p.address         || '').trim();
+          const key = `${rName}|${rPhone}|${rAddr}`;
+
+          if (!stopMap[key]) {
+            stopMap[key] = {
+              lat:  parseFloat(p.lat) || null,
+              lng:  parseFloat(p.lng) || null,
+              name: rName || o.recipient_name,
+              addr: rAddr || o.recipient_address,
+              pkgs: [],
+            };
+          }
+          // If this package has coords, prefer them
+          if (p.lat && p.lng) {
+            stopMap[key].lat = parseFloat(p.lat);
+            stopMap[key].lng = parseFloat(p.lng);
+          }
+          stopMap[key].pkgs.push(p);
+        });
+
+        const stopEntries = Object.values(stopMap);
+        /* Assign fallback coords: spread stops that lack their own lat/lng
+           slightly around the order's recipient point so they don't all overlap */
+        const baseLat = parseFloat(o.recipient_lat) || 0;
+        const baseLng = parseFloat(o.recipient_lng) || 0;
+        let offsetIdx = 0;
+        stopEntries.forEach(stop => {
+          if (!stop.lat || !stop.lng) {
+            if (baseLat && baseLng) {
+              // Offset each stop by ~50m so pins don't stack on top of each other
+              const angle = (2 * Math.PI * offsetIdx) / Math.max(stopEntries.filter(s => !s.lat).length, 1);
+              stop.lat = baseLat + 0.0004 * Math.cos(angle);
+              stop.lng = baseLng + 0.0004 * Math.sin(angle);
+              offsetIdx++;
+            }
+          }
+        });
+
+        stopEntries.forEach((stop, idx) => {
+          if (!stop.lat || !stop.lng) return;
+          markers.push({
+            lat: stop.lat, lng: stop.lng,
+            type, label: `#${o.id}${stopEntries.length > 1 ? `-${idx + 1}` : ''}`,
+            popup: <OrderPopup o={o} variant={variant} stopPkgs={stop.pkgs} stopName={stop.name} />,
+            id: `${variant}-stop-${o.id}-${idx}`,
+          });
+        });
+      } else if (o.recipient_lat && o.recipient_lng) {
+        /* — Fallback: single delivery point from the order itself — */
         markers.push({
           lat: parseFloat(o.recipient_lat), lng: parseFloat(o.recipient_lng),
-          type: 'order', label: `#${o.id}`,
-          popup: <OrderPopup o={o} variant="active" />,
-          id: `active-${o.id}`,
+          type, label: `#${o.id}`,
+          popup: <OrderPopup o={o} variant={variant} />,
+          id: `${variant}-${o.id}`,
         });
       }
-    });
+    };
+
+    (board.unassigned || []).forEach(o => addOrderMarkers(o, 'unassigned'));
+    (board.active_deliveries || []).forEach(o => addOrderMarkers(o, 'active'));
     (board.available_drivers || []).forEach(d => {
       if (d.last_lat && d.last_lng) {
         markers.push({

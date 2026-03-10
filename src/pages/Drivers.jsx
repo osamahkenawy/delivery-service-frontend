@@ -32,7 +32,7 @@ const EMPTY_FORM = {
   full_name: '', phone: '', email: '', national_id: '',
   vehicle_type: 'motorcycle', vehicle_plate: '', vehicle_model: '',
   vehicle_color: '', license_number: '', zone_id: '', password: '',
-  joined_at: '', notes: '', status: 'offline',
+  joined_at: '', notes: '', status: 'available',
 };
 
 /* ─── Helpers ────────────────────────────────────────────────── */

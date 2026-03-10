@@ -1,15 +1,16 @@
 import { useEffect, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import { Map as MapIcon, HalfMoon, SunLight, PlanetSat, Expand, Collapse, NavArrowDown } from 'iconoir-react';
 import { MARKER_ICONS } from './LocationPicker';
 import 'leaflet/dist/leaflet.css';
 
 /* ── Tile providers ──────────────────────────────────────────── */
 const TILES = {
-  street:    { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',       label: 'Street',    icon: '🗺️' },
-  satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', label: 'Satellite', icon: '🛰️' },
-  dark:      { url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', label: 'Dark',  icon: '🌙' },
-  light:     { url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', label: 'Light', icon: '☀️' },
+  street:    { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',       label: 'Street',    Icon: MapIcon },
+  satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', label: 'Satellite', Icon: PlanetSat },
+  dark:      { url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', label: 'Dark',  Icon: HalfMoon },
+  light:     { url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', label: 'Light', Icon: SunLight },
 };
 
 /* ── Auto-fit bounds to markers ──────────────────────────────── */
@@ -49,6 +50,17 @@ function MapController({ mapRef }) {
     },
     getMap: () => map,
   }), [map]);
+  return null;
+}
+
+/* ── Invalidate map size on fullscreen toggle ────────────────── */
+function InvalidateOnResize({ trigger }) {
+  const map = useMap();
+  useEffect(() => {
+    // Small delay to let CSS transition finish
+    const t = setTimeout(() => map.invalidateSize(), 200);
+    return () => clearTimeout(t);
+  }, [trigger, map]);
   return null;
 }
 
@@ -112,6 +124,7 @@ const MapView = forwardRef(function MapView({
         <FitBounds markers={markers} polygons={polygons} />
         {flyTarget && <FlyToMarker target={flyTarget} />}
         {ref && <MapController mapRef={ref} />}
+        <InvalidateOnResize trigger={isFullscreen} />
 
         {/* Polygon overlays */}
         {polygons.map((poly, i) => (
@@ -182,15 +195,15 @@ const MapView = forwardRef(function MapView({
                 onClick={() => setTile(key)}
                 title={t.label}
               >
-                <span className="mapview-tile-icon">{t.icon}</span>
+                <span className="mapview-tile-icon"><t.Icon width={14} height={14} /></span>
                 <span className="mapview-tile-label">{t.label}</span>
               </button>
             ))}
           </div>
 
-          {/* Fullscreen Toggle — top left */}
+          {/* Fullscreen Toggle — below zoom controls, top left */}
           <button className="mapview-fullscreen-btn" onClick={toggleFullscreen} title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
-            {isFullscreen ? '✕' : '⛶'}
+            {isFullscreen ? <Collapse width={16} height={16} /> : <Expand width={16} height={16} />}
           </button>
 
           {/* Marker Stats Overlay — bottom left */}
@@ -220,10 +233,11 @@ const MapView = forwardRef(function MapView({
             </div>
           )}
 
-          {/* Floating Legend — bottom right */}
+          {/* Floating Legend — bottom right, above footer */}
           <div className={`mapview-legend ${showLegend ? '' : 'collapsed'}`}>
             <button className="mapview-legend-toggle" onClick={() => setShowLegend(l => !l)}>
-              {showLegend ? '▾ Legend' : '▸ Legend'}
+              <NavArrowDown width={12} height={12} style={{ transform: showLegend ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 0.2s', marginRight: 4 }} />
+              Legend
             </button>
             {showLegend && (
               <div className="mapview-legend-items">
@@ -232,6 +246,9 @@ const MapView = forwardRef(function MapView({
                 </div>
                 <div className="mapview-legend-item">
                   <span className="mapview-legend-dot" style={{ background: '#8b5cf6' }} /> In Progress
+                </div>
+                <div className="mapview-legend-item">
+                  <span className="mapview-legend-dot" style={{ background: '#244066' }} /> Pickup
                 </div>
                 <div className="mapview-legend-item">
                   <span className="mapview-legend-dot" style={{ background: '#22c55e' }} /> Drivers

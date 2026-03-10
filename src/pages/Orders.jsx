@@ -80,6 +80,7 @@ const EMPTY_STOP = {
 };
 
 const EMPTY_FORM = {
+  sender_type:'client', // 'client' | 'business'
   client_id:'', sender_name:'', sender_phone:'', sender_address:'',
   sender_lat:'', sender_lng:'',
   payment_method:'cod', discount:'', internal_notes:'',
@@ -438,6 +439,7 @@ export default function Orders() {
   const [drawerPackages, setDrawerPackages] = useState([]);
   const [orderMode, setOrderMode] = useState('single'); // 'single' | 'multi_stop' | 'barcode'
   const [stops, setStops] = useState([{ ...EMPTY_STOP, packages:[{ ...EMPTY_PKG }] }]);
+  const [tenantInfo, setTenantInfo] = useState(null); // tenant profile for business-as-sender
   const debounceRef = useRef(null);
   const didAutoOpen = useRef(false);
 
@@ -492,14 +494,15 @@ export default function Orders() {
 
   const fetchDropdowns = async () => {
     try {
-      const [zRes, cRes, dRes, catRes] = await Promise.all([
+      const [zRes, cRes, dRes, catRes, sRes] = await Promise.all([
         api.get('/zones'), api.get('/clients?limit=500'), api.get('/drivers?limit=500'),
-        api.get('/settings/categories'),
+        api.get('/settings/categories'), api.get('/settings'),
       ]);
       if (zRes.success)   setZones(zRes.data || []);
       if (cRes.success)   setClients(cRes.data || []);
       if (dRes.success)   setDrivers(dRes.data || []);
       if (catRes.success) setCategories((catRes.data || []).filter(c => c.is_active));
+      if (sRes.success && sRes.data) setTenantInfo(sRes.data);
     } catch (e) { console.error(e); }
   };
 
@@ -539,6 +542,19 @@ export default function Orders() {
   const set = (k, v) => {
     setForm(f => {
       const next = { ...f, [k]: v };
+      // When switching sender_type, auto-fill or clear
+      if (k === 'sender_type') {
+        if (v === 'business' && tenantInfo) {
+          next.client_id = '';
+          next.sender_name    = tenantInfo.name || '';
+          next.sender_phone   = tenantInfo.phone || '';
+          next.sender_address = [tenantInfo.address, tenantInfo.city, tenantInfo.country].filter(Boolean).join(', ');
+          next.sender_lat = ''; next.sender_lng = '';
+        } else if (v === 'client') {
+          next.sender_name = ''; next.sender_phone = ''; next.sender_address = '';
+          next.sender_lat = ''; next.sender_lng = '';
+        }
+      }
       if (k === 'client_id' && v) {
         const c = clients.find(cl => String(cl.id) === String(v));
         if (c) {
@@ -620,8 +636,13 @@ export default function Orders() {
 
   const validateStep = () => {
     if (step === 1) {
-      if (!form.client_id && !form.sender_name) return t('orders.validation.select_client_or_sender');
-      if (!form.client_id && !form.sender_phone) return t('orders.validation.sender_phone_required');
+      if (form.sender_type === 'business') {
+        if (!form.sender_name) return t('orders.validation.sender_name_required');
+        if (!form.sender_phone) return t('orders.validation.sender_phone_required');
+      } else {
+        if (!form.client_id && !form.sender_name) return t('orders.validation.select_client_or_sender');
+        if (!form.client_id && !form.sender_phone) return t('orders.validation.sender_phone_required');
+      }
     }
     if (step === 2) {
       for (let i = 0; i < stops.length; i++) {
@@ -684,9 +705,10 @@ export default function Orders() {
     setStep(1); setFormError(''); setShowForm(true);
   };
 
-  const openEdit = (order) => {
+  const openEdit = async (order) => {
     setSelected(order);
     setForm({
+      sender_type:    order.sender_type    || (order.client_id ? 'client' : 'business'),
       client_id:      order.client_id      || '',
       sender_name:    order.sender_name    || '',
       sender_phone:   order.sender_phone   || '',
@@ -699,32 +721,96 @@ export default function Orders() {
       pickup_notes:   '',
       pregenerated_token: '',
     });
-    setStops([{
-      recipient_name:    order.recipient_name    || '',
-      recipient_phone:   order.recipient_phone   || '',
-      recipient_email:   order.recipient_email   || '',
-      recipient_address: order.recipient_address || '',
-      recipient_area:    order.recipient_area    || '',
-      recipient_emirate: order.recipient_emirate || 'Dubai',
-      recipient_lat:     order.recipient_lat     || '',
-      recipient_lng:     order.recipient_lng     || '',
-      zone_id:           order.zone_id           || '',
-      order_type:        order.order_type        || 'standard',
-      delivery_fee:      order.delivery_fee      || '',
-      scheduled_at:      order.scheduled_at ? order.scheduled_at.slice(0,16) : '',
-      payment_method:    order.payment_method    || 'cod',
-      discount:          order.discount          || '',
-      _mapOpen: false,
-      packages: [{
-        category:             order.category             || 'parcel',
-        weight_kg:            order.weight_kg            || '',
-        dimensions:           order.dimensions           || '',
-        cod_amount:           order.cod_amount           || '',
-        description:          order.description          || '',
-        special_instructions: order.special_instructions || '',
-      }],
-    }]);
-    setOrderMode('single');
+
+    /* ---- Fetch packages for this order to rebuild stops ---- */
+    let pkgs = [];
+    try {
+      // Use already-loaded drawerPackages if they belong to this order
+      const cached = (drawerPackages || []).filter(p => p.order_id === order.id || p.order_id === Number(order.id));
+      if (cached.length > 0) {
+        pkgs = cached;
+      } else {
+        const pkgRes = await api.get(`/packages/order/${order.id}`);
+        if (pkgRes.success) pkgs = pkgRes.data?.packages || [];
+      }
+    } catch {}
+
+    if (pkgs.length > 0) {
+      /* Group packages by recipient (name + phone + address) → each group = 1 stop */
+      const grouped = {};
+      pkgs.forEach(p => {
+        const key = `${(p.recipient_name || '').trim()}|${(p.recipient_phone || '').trim()}|${(p.address || '').trim()}`;
+        if (!grouped[key]) {
+          grouped[key] = {
+            recipient_name:    p.recipient_name  || order.recipient_name  || '',
+            recipient_phone:   p.recipient_phone || order.recipient_phone || '',
+            recipient_email:   p.recipient_email || '',
+            recipient_address: p.address          || '',
+            recipient_area:    p.area             || '',
+            recipient_emirate: p.emirate          || 'Dubai',
+            recipient_lat:     p.lat              || '',
+            recipient_lng:     p.lng              || '',
+            zone_id:           order.zone_id      || '',
+            order_type:        order.order_type   || 'standard',
+            delivery_fee:      '',
+            scheduled_at:      order.scheduled_at ? order.scheduled_at.slice(0,16) : '',
+            payment_method:    order.payment_method || 'cod',
+            discount:          '',
+            _mapOpen: false,
+            packages: [],
+          };
+        }
+        grouped[key].packages.push({
+          category:             p.category             || 'parcel',
+          weight_kg:            p.weight_kg            || '',
+          dimensions:           p.dimensions           || '',
+          cod_amount:           p.cod_amount           || '',
+          description:          p.description          || '',
+          special_instructions: p.special_instructions || '',
+        });
+      });
+
+      const formStops = Object.values(grouped);
+      /* Distribute delivery_fee & discount evenly across stops for display */
+      if (formStops.length > 0) {
+        const feeEach = parseFloat(order.delivery_fee || 0) / formStops.length;
+        const discEach = parseFloat(order.discount || 0) / formStops.length;
+        formStops.forEach(s => {
+          s.delivery_fee = feeEach ? String(Math.round(feeEach * 100) / 100) : '';
+          s.discount     = discEach ? String(Math.round(discEach * 100) / 100) : '';
+        });
+      }
+      setStops(formStops);
+      setOrderMode(formStops.length > 1 ? 'multi' : 'single');
+    } else {
+      /* Fallback: single stop from flattened order data */
+      setStops([{
+        recipient_name:    order.recipient_name    || '',
+        recipient_phone:   order.recipient_phone   || '',
+        recipient_email:   order.recipient_email   || '',
+        recipient_address: order.recipient_address || '',
+        recipient_area:    order.recipient_area    || '',
+        recipient_emirate: order.recipient_emirate || 'Dubai',
+        recipient_lat:     order.recipient_lat     || '',
+        recipient_lng:     order.recipient_lng     || '',
+        zone_id:           order.zone_id           || '',
+        order_type:        order.order_type        || 'standard',
+        delivery_fee:      order.delivery_fee      || '',
+        scheduled_at:      order.scheduled_at ? order.scheduled_at.slice(0,16) : '',
+        payment_method:    order.payment_method    || 'cod',
+        discount:          order.discount          || '',
+        _mapOpen: false,
+        packages: [{
+          category:             order.category             || 'parcel',
+          weight_kg:            order.weight_kg            || '',
+          dimensions:           order.dimensions           || '',
+          cod_amount:           order.cod_amount           || '',
+          description:          order.description          || '',
+          special_instructions: order.special_instructions || '',
+        }],
+      }]);
+      setOrderMode('single');
+    }
     setStep(1); setFormError(''); setShowForm(true);
   };
 
@@ -745,7 +831,8 @@ export default function Orders() {
       const firstPkg = first.packages[0] || {};
 
       const payload = {
-        client_id: form.client_id || undefined,
+        client_id: form.sender_type === 'client' ? (form.client_id || undefined) : undefined,
+        sender_type: form.sender_type || 'client',
         sender_name: form.sender_name, sender_phone: form.sender_phone,
         sender_address: form.sender_address,
         sender_lat: form.sender_lat || undefined, sender_lng: form.sender_lng || undefined,
@@ -1812,8 +1899,8 @@ export default function Orders() {
                   {selected ? `${t('orders.edit_order')} \u2014 ${selected.order_number}` : t('orders.new_order')}
                 </h3>
                 <p style={{ margin:'3px 0 0', color:'#94a3b8', fontSize: _mob ? 11 : 13 }}>
-                  {t('common.step')} {step} {t('common.of')} {STEPS.length} \u2014 {t(STEPS[step-1].descKey)}
-                  {step > 1 && <span style={{ marginLeft:8, fontWeight:600, color:'#ea580c' }}>\u00B7 {stops.length} {stops.length===1 ? t('orders.stops.stop') : t('orders.stops.stops')} \u00B7 {stops.reduce((a,s)=>a+s.packages.length,0)} {t('orders.stops.packages_total')}</span>}
+                  {t('common.step')} {step} {t('common.of')} {STEPS.length} {'\u2014'} {t(STEPS[step-1].descKey)}
+                  {step > 1 && <span style={{ marginLeft:8, fontWeight:600, color:'#ea580c' }}>{'\u00B7'} {stops.length} {stops.length===1 ? t('orders.stops.stop') : t('orders.stops.stops')} {'\u00B7'} {stops.reduce((a,s)=>a+s.packages.length,0)} {t('orders.stops.packages_total')}</span>}
                 </p>
               </div>
               <button type="button" onClick={closeForm}
@@ -1866,7 +1953,7 @@ export default function Orders() {
                 )}
 
                 {/* ═══════ Step 1: Sender & Pickup ═══════ */}
-                {step === 1 && (() => { const _showMap = !form.client_id; return (
+                {step === 1 && (() => { const _showMap = form.sender_type === 'client' && !form.client_id; return (
                   <div style={{ display:'flex',
                     flexDirection: (_mob || _tab) ? 'column' : (isRTL ? 'row-reverse' : 'row'),
                     gap: _mob ? 12 : 24 }}>
@@ -1907,55 +1994,122 @@ export default function Orders() {
                       </div>
                     )}
 
-                    {/* Client select */}
+                    {/* ── Sender Type Toggle ── */}
                     <div style={{ gridColumn:'1/-1' }}>
-                      <label style={LABEL}>{t('orders.form.client_selection')}</label>
-                      <select value={form.client_id} onChange={e=>set('client_id',e.target.value)} style={INPUT}>
-                        <option value="">{t('orders.form.no_client')}</option>
-                        {clients.filter(c=>!!c.is_active).map(c => (
-                          <option key={c.id} value={c.id}>{c.full_name}{c.company_name ? ` \u2014 ${c.company_name}` : ''} ({c.phone})</option>
+                      <label style={LABEL}>{t('orders.form.sender_type_label')}</label>
+                      <div style={{ display:'flex', gap:8 }}>
+                        {[
+                          { key:'business', icon: <Building width={15} height={15} />, label: t('orders.form.sender_business'), desc: t('orders.form.sender_business_desc') },
+                          { key:'client',   icon: <User width={15} height={15} />,     label: t('orders.form.sender_client'),   desc: t('orders.form.sender_client_desc') },
+                        ].map(st => (
+                          <button key={st.key} type="button" onClick={() => set('sender_type', st.key)}
+                            style={{ flex:1, padding: _mob ? '10px 8px' : '12px 14px', borderRadius:10,
+                              border: form.sender_type === st.key ? '2px solid #f97316' : '2px solid #e2e8f0',
+                              background: form.sender_type === st.key ? 'linear-gradient(135deg,#fff7ed,#fef3c7)' : '#fff',
+                              cursor:'pointer', transition:'all 0.15s', textAlign: isRTL ? 'right' : 'left' }}>
+                            <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                              <span style={{ display:'flex', color: form.sender_type === st.key ? '#ea580c' : '#94a3b8' }}>{st.icon}</span>
+                              <span style={{ fontWeight:700, fontSize:13, color: form.sender_type === st.key ? '#ea580c' : '#64748b' }}>{st.label}</span>
+                            </div>
+                            {!_mob && <div style={{ fontSize:11, color:'#94a3b8', marginTop:3 }}>{st.desc}</div>}
+                          </button>
                         ))}
-                      </select>
-                      {form.client_id && (() => {
-                        const c = clients.find(cl=>String(cl.id)===String(form.client_id));
-                        return c ? (
-                          <div style={{ marginTop:8, padding:'10px 14px', background:'#eff6ff', borderRadius:10, border:'1px solid #dbeafe', fontSize:12 }}>
-                            <div style={{ fontWeight:700, color:'#1d4ed8', marginBottom:4 }}>{t('orders.form.client_selected')}</div>
-                            <div style={{ color:'#64748b' }}>{c.full_name} \u00B7 {c.phone} \u00B7 {c.emirate}</div>
-                          </div>
-                        ) : null;
-                      })()}
-                    </div>
-
-                    {/* Divider */}
-                    <div style={{ gridColumn:'1/-1', padding:'8px 0' }}>
-                      <div style={{ height:1, background:'#f1f5f9', position:'relative' }}>
-                        <span style={{ position:'absolute', left:'50%', top:'50%', transform:'translate(-50%,-50%)',
-                          background:'#fff', padding:'0 12px', fontSize:12, color:'#94a3b8', fontWeight:600 }}>
-                          {form.client_id ? t('orders.form.auto_filled') : t('orders.form.sender_details')}
-                        </span>
                       </div>
                     </div>
 
-                    {/* Sender info */}
-                    <div>
-                      <label style={LABEL}>{t('orders.form.sender_name')} {form.client_id ? '' : '*'}</label>
-                      <input value={form.sender_name} onChange={e=>set('sender_name',e.target.value)}
-                        style={{ ...INPUT, background: form.client_id ? '#f8fafc' : '#fff' }}
-                        placeholder={t('orders.placeholders.company_or_person')} readOnly={!!form.client_id} />
-                    </div>
-                    <div>
-                      <label style={LABEL}>{t('orders.form.sender_phone')} {form.client_id ? '' : '*'}</label>
-                      <input value={form.sender_phone} onChange={e=>set('sender_phone',e.target.value)}
-                        style={{ ...INPUT, background: form.client_id ? '#f8fafc' : '#fff' }}
-                        placeholder={t('orders.placeholders.phone')} readOnly={!!form.client_id} />
-                    </div>
-                    <div style={{ gridColumn:'1/-1' }}>
-                      <label style={LABEL}>{t('orders.form.sender_address')}</label>
-                      <input value={form.sender_address} onChange={e=>set('sender_address',e.target.value)}
-                        style={{ ...INPUT, background: form.client_id ? '#f8fafc' : '#fff' }}
-                        placeholder={t('orders.placeholders.pickup_address')} readOnly={!!form.client_id} />
-                    </div>
+                    {/* ── Business sender info card ── */}
+                    {form.sender_type === 'business' && tenantInfo && (
+                      <div style={{ gridColumn:'1/-1', padding:'12px 16px', background:'linear-gradient(135deg,#f0fdf4,#ecfdf5)',
+                        borderRadius:10, border:'1px solid #bbf7d0' }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:8 }}>
+                          <Building width={14} height={14} color="#16a34a" />
+                          <span style={{ fontWeight:700, fontSize:12, color:'#16a34a' }}>{t('orders.form.business_sender_info')}</span>
+                        </div>
+                        <div style={{ fontSize:13, color:'#374151', lineHeight:1.7 }}>
+                          <div><strong>{tenantInfo.name}</strong></div>
+                          {tenantInfo.phone && <div>{tenantInfo.phone}</div>}
+                          {tenantInfo.email && <div style={{ color:'#64748b' }}>{tenantInfo.email}</div>}
+                          {(tenantInfo.address || tenantInfo.city) && (
+                            <div style={{ color:'#64748b', fontSize:12 }}>{[tenantInfo.address, tenantInfo.city, tenantInfo.country].filter(Boolean).join(', ')}</div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* ── Business sender: editable fields ── */}
+                    {form.sender_type === 'business' && (
+                      <>
+                        <div>
+                          <label style={LABEL}>{t('orders.form.sender_name')} *</label>
+                          <input value={form.sender_name} onChange={e=>set('sender_name',e.target.value)}
+                            style={INPUT} placeholder={t('orders.placeholders.company_or_person')} />
+                        </div>
+                        <div>
+                          <label style={LABEL}>{t('orders.form.sender_phone')} *</label>
+                          <input value={form.sender_phone} onChange={e=>set('sender_phone',e.target.value)}
+                            style={INPUT} placeholder={t('orders.placeholders.phone')} />
+                        </div>
+                        <div style={{ gridColumn:'1/-1' }}>
+                          <label style={LABEL}>{t('orders.form.sender_address')}</label>
+                          <input value={form.sender_address} onChange={e=>set('sender_address',e.target.value)}
+                            style={INPUT} placeholder={t('orders.placeholders.pickup_address')} />
+                        </div>
+                      </>
+                    )}
+
+                    {/* ── Client sender: client select + auto-fill ── */}
+                    {form.sender_type === 'client' && (
+                      <>
+                        <div style={{ gridColumn:'1/-1' }}>
+                          <label style={LABEL}>{t('orders.form.client_selection')}</label>
+                          <select value={form.client_id} onChange={e=>set('client_id',e.target.value)} style={INPUT}>
+                            <option value="">{t('orders.form.no_client')}</option>
+                            {clients.filter(c=>!!c.is_active).map(c => (
+                              <option key={c.id} value={c.id}>{c.full_name}{c.company_name ? ` \u2014 ${c.company_name}` : ''} ({c.phone})</option>
+                            ))}
+                          </select>
+                          {form.client_id && (() => {
+                            const c = clients.find(cl=>String(cl.id)===String(form.client_id));
+                            return c ? (
+                              <div style={{ marginTop:8, padding:'10px 14px', background:'#eff6ff', borderRadius:10, border:'1px solid #dbeafe', fontSize:12 }}>
+                                <div style={{ fontWeight:700, color:'#1d4ed8', marginBottom:4 }}>{t('orders.form.client_selected')}</div>
+                                <div style={{ color:'#64748b' }}>{c.full_name} {'\u00B7'} {c.phone} {'\u00B7'} {c.emirate}</div>
+                              </div>
+                            ) : null;
+                          })()}
+                        </div>
+
+                        {/* Divider */}
+                        <div style={{ gridColumn:'1/-1', padding:'8px 0' }}>
+                          <div style={{ height:1, background:'#f1f5f9', position:'relative' }}>
+                            <span style={{ position:'absolute', left:'50%', top:'50%', transform:'translate(-50%,-50%)',
+                              background:'#fff', padding:'0 12px', fontSize:12, color:'#94a3b8', fontWeight:600 }}>
+                              {form.client_id ? t('orders.form.auto_filled') : t('orders.form.sender_details')}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Sender info */}
+                        <div>
+                          <label style={LABEL}>{t('orders.form.sender_name')} {form.client_id ? '' : '*'}</label>
+                          <input value={form.sender_name} onChange={e=>set('sender_name',e.target.value)}
+                            style={{ ...INPUT, background: form.client_id ? '#f8fafc' : '#fff' }}
+                            placeholder={t('orders.placeholders.company_or_person')} readOnly={!!form.client_id} />
+                        </div>
+                        <div>
+                          <label style={LABEL}>{t('orders.form.sender_phone')} {form.client_id ? '' : '*'}</label>
+                          <input value={form.sender_phone} onChange={e=>set('sender_phone',e.target.value)}
+                            style={{ ...INPUT, background: form.client_id ? '#f8fafc' : '#fff' }}
+                            placeholder={t('orders.placeholders.phone')} readOnly={!!form.client_id} />
+                        </div>
+                        <div style={{ gridColumn:'1/-1' }}>
+                          <label style={LABEL}>{t('orders.form.sender_address')}</label>
+                          <input value={form.sender_address} onChange={e=>set('sender_address',e.target.value)}
+                            style={{ ...INPUT, background: form.client_id ? '#f8fafc' : '#fff' }}
+                            placeholder={t('orders.placeholders.pickup_address')} readOnly={!!form.client_id} />
+                        </div>
+                      </>
+                    )}
 
                     {/* Pickup settings */}
                     <div>
@@ -2004,7 +2158,7 @@ export default function Orders() {
                           {stops.length} {stops.length === 1 ? t('orders.stops.stop') : t('orders.stops.stops')}
                         </span>
                         <span style={{ fontSize:12, color:'#64748b' }}>
-                          \u00B7 {stops.reduce((a, s) => a + s.packages.length, 0)} {t('orders.stops.packages_total')}
+                          {'\u00B7'} {stops.reduce((a, s) => a + s.packages.length, 0)} {t('orders.stops.packages_total')}
                         </span>
                       </div>
                       {orderMode !== 'single' && (
@@ -2333,8 +2487,15 @@ export default function Orders() {
                     <div style={{ padding:16, background:'linear-gradient(135deg,#f0fdf4,#ecfdf5)', borderRadius:12,
                       border:'1px solid #bbf7d0', marginBottom:14 }}>
                       <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
-                        <User width={15} height={15} color="#16a34a" />
-                        <span style={{ fontWeight:700, fontSize:14, color:'#1e293b' }}>{t('orders.review.sender')}</span>
+                        {form.sender_type === 'business' ? <Building width={15} height={15} color="#16a34a" /> : <User width={15} height={15} color="#16a34a" />}
+                        <span style={{ fontWeight:700, fontSize:14, color:'#1e293b' }}>
+                          {form.sender_type === 'business' ? t('orders.review.sender_business') : t('orders.review.sender')}
+                        </span>
+                        {form.sender_type === 'business' && (
+                          <span style={{ fontSize:10, fontWeight:600, padding:'2px 8px', borderRadius:6, background:'#dbeafe', color:'#1d4ed8' }}>
+                            {t('orders.form.sender_business')}
+                          </span>
+                        )}
                         <button type="button" onClick={() => setStep(1)}
                           style={{ marginLeft:'auto', padding:'3px 10px', borderRadius:6, border:'1px solid #bbf7d0',
                             background:'#fff', cursor:'pointer', fontSize:11, fontWeight:600, color:'#16a34a' }}>
@@ -2342,7 +2503,7 @@ export default function Orders() {
                         </button>
                       </div>
                       <div style={{ fontSize:13, color:'#374151', lineHeight:1.6 }}>
-                        <div><strong>{form.sender_name || '\u2014'}</strong> \u00B7 {form.sender_phone || '\u2014'}</div>
+                        <div><strong>{form.sender_name || '\u2014'}</strong> {'\u00B7'} {form.sender_phone || '\u2014'}</div>
                         {form.sender_address && <div style={{ fontSize:12, color:'#64748b' }}>{form.sender_address}</div>}
                       </div>
                     </div>

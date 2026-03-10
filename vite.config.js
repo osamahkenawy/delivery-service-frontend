@@ -1,12 +1,16 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-// import basicSsl from '@vitejs/plugin-basic-ssl';
+import fs from 'fs';
+import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
   server: {
-    host: true,       // bind to 0.0.0.0 — accessible from LAN devices
-    // https: true,   // Uncomment for HTTPS (needed for Geolocation on LAN)
+    host: true,
+    https: {
+      key: fs.readFileSync(path.resolve(__dirname, 'certs/key.pem')),
+      cert: fs.readFileSync(path.resolve(__dirname, 'certs/cert.pem')),
+    },
     port: 5173,
     proxy: {
       '/api': {
