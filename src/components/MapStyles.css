@@ -254,6 +254,12 @@
   .zones-layout {
     grid-template-columns: 1fr;
     height: auto;
+    gap: 16px;
+  }
+}
+@media (max-width: 768px) {
+  .zones-layout {
+    gap: 12px;
   }
 }
 
@@ -365,6 +371,12 @@
 }
 .zones-list-panel::-webkit-scrollbar { width: 5px; }
 .zones-list-panel::-webkit-scrollbar-thumb { background: var(--gray-300, #cbd5e1); border-radius: 4px; }
+@media (max-width: 1024px) {
+  .zones-list-panel {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
 
 .zones-map-panel {
   position: relative;
@@ -373,6 +385,19 @@
   border: 1px solid var(--gray-200, #e2e8f0);
   box-shadow: 0 2px 12px rgba(0,0,0,0.06);
   min-height: 400px;
+}
+@media (max-width: 1024px) {
+  .zones-map-panel {
+    height: 400px;
+    min-height: 350px;
+  }
+}
+@media (max-width: 480px) {
+  .zones-map-panel {
+    height: 300px;
+    min-height: 260px;
+    border-radius: 12px;
+  }
 }
 
 /* Zone cards */
@@ -915,6 +940,17 @@
   margin-bottom: 20px; padding-bottom: 16px;
   border-bottom: 1px solid var(--gray-200, #e2e8f0);
 }
+@media (max-width: 600px) {
+  .zf-header {
+    flex-wrap: wrap; gap: 10px;
+  }
+  .zf-header-text { flex: 1; min-width: 0; }
+  .zf-header-text h2 { font-size: 1rem; }
+  .zf-header-actions {
+    width: 100%; justify-content: flex-end;
+  }
+  .zf-header-actions .module-btn { font-size: 0.78rem; padding: 8px 12px; }
+}
 .zf-back {
   width: 38px; height: 38px; border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
@@ -934,12 +970,28 @@
   gap: 20px; height: calc(100vh - 200px); min-height: 480px;
 }
 @media (max-width: 1100px) {
-  .zf-layout { grid-template-columns: 1fr; height: auto; }
+  .zf-layout { grid-template-columns: 1fr; height: auto; gap: 16px; }
+}
+@media (max-width: 480px) {
+  .zf-layout { gap: 12px; }
 }
 
 /* Map column */
 .zf-map-col {
   display: flex; flex-direction: column; gap: 0; position: relative;
+}
+@media (max-width: 1100px) {
+  .zf-map-col {
+    height: 400px;
+    min-height: 350px;
+    order: -1; /* Map on top in mobile */
+  }
+}
+@media (max-width: 480px) {
+  .zf-map-col {
+    height: 300px;
+    min-height: 260px;
+  }
 }
 .zf-map-search {
   position: absolute; top: 12px; left: 12px; right: 12px;
@@ -949,6 +1001,10 @@
   flex: 1; border-radius: 14px; overflow: hidden; position: relative;
   border: 2px solid var(--gray-200, #e2e8f0);
   box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+}
+/* Push zoom controls below the search bar overlay */
+.zf-map-wrap .leaflet-control-zoom {
+  margin-top: 54px !important;
 }
 .zf-map-hint {
   position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
@@ -963,6 +1019,9 @@
   display: flex; align-items: center; gap: 12px;
   background: #fff; padding: 10px 16px; margin-top: 8px;
   border-radius: 10px; border: 1px solid var(--gray-200, #e2e8f0);
+}
+@media (max-width: 480px) {
+  .zf-radius-bar { padding: 8px 12px; gap: 8px; }
 }
 .zf-radius-bar label {
   font-size: 0.78rem; font-weight: 600; color: var(--gray-500, #64748b);
@@ -1028,6 +1087,9 @@
 }
 
 .zf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 480px) {
+  .zf-row { grid-template-columns: 1fr; gap: 8px; }
+}
 .zf-field {}
 .zf-field input, .zf-field select {
   width: 100%; border: 1.5px solid var(--gray-200, #e2e8f0);
@@ -1079,6 +1141,11 @@
   margin-bottom: 16px; flex-wrap: wrap;
 }
 .zl-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .zl-filters { gap: 8px; margin-bottom: 12px; }
+  .zl-chips { gap: 4px; }
+  .zl-filters .search-box { max-width: 100% !important; width: 100%; }
+}
 
 /* ── Zone List Empty ─────────────────────────────────────────── */
 .zl-empty {
@@ -1160,4 +1227,137 @@
 /* ── Loading skeleton ────────────────────────────────────────── */
 .loading-rows {
   display: flex; flex-direction: column; gap: 12px; padding: 20px 0;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Zones Summary Stat Cards
+   ══════════════════════════════════════════════════════════════ */
+.zones-stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.zones-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 16px 18px;
+  border: 1.5px solid var(--gray-200, #e2e8f0);
+  transition: all 0.2s;
+}
+.zones-stat-card:hover {
+  border-color: var(--gray-300, #cbd5e1);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  transform: translateY(-1px);
+}
+
+.zones-stat-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.zones-stat-card-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--gray-800, #1e293b);
+  line-height: 1.2;
+}
+
+.zones-stat-card-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--gray-400, #94a3b8);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-top: 1px;
+}
+
+@media (max-width: 768px) {
+  .zones-stat-cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .zones-stat-card {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .zones-stat-card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .zones-stat-card-value {
+    font-size: 1.1rem;
+  }
+}
+@media (max-width: 480px) {
+  .zones-stat-cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .zones-stat-card {
+    padding: 10px 12px;
+    gap: 8px;
+    border-radius: 10px;
+  }
+  .zones-stat-card-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+  .zones-stat-card-value {
+    font-size: 1rem;
+  }
+  .zones-stat-card-label {
+    font-size: 0.65rem;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Zones — Mobile Responsive Enhancements
+   ══════════════════════════════════════════════════════════════ */
+
+/* Zone cards on small screens */
+@media (max-width: 480px) {
+  .zl-card-body { padding: 10px 12px; }
+  .zl-card-name { font-size: 0.84rem; }
+  .zl-card-stats { gap: 6px; }
+  .zl-stat { font-size: 0.68rem; gap: 3px; }
+  .zl-card-actions button { padding: 4px 8px; font-size: 0.68rem; }
+}
+
+/* Form map search bar on mobile */
+@media (max-width: 600px) {
+  .zf-map-search {
+    top: 8px; left: 8px; right: 8px;
+  }
+  .loc-search-bar { padding: 7px 10px; }
+  .loc-search-bar input { font-size: 0.8rem; }
+}
+
+/* Form columns — give form fields more room on tablet */
+@media (max-width: 1100px) {
+  .zf-form-col {
+    order: 1; /* Form below map on mobile */
+  }
+}
+
+/* Zone map hint on small screens */
+@media (max-width: 480px) {
+  .zf-map-hint {
+    font-size: 0.72rem;
+    padding: 8px 14px;
+    border-radius: 16px;
+  }
+  .zf-radius-bar label { font-size: 0.72rem; }
+  .zf-radius-val { font-size: 0.76rem; min-width: 42px; }
 }

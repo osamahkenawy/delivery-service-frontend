@@ -7,6 +7,7 @@ import {
 } from 'iconoir-react';
 import api from '../lib/api';
 import { useTranslation } from 'react-i18next';
+import Toast, { useToast } from '../components/Toast';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
@@ -34,6 +35,8 @@ export default function Invoices() {
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [confirmDlg, setConfirmDlg] = useState(null);
+  const { toasts, showToast } = useToast();
   const PER_PAGE = 12;
 
   useEffect(() => { fetchInvoices(); }, []);
@@ -57,17 +60,17 @@ export default function Invoices() {
       if (res.success) {
         const { created, failed } = res.data || {};
         if (created > 0) {
-          alert(t('invoices.generate_success', { count: created }));
+          showToast(t('invoices.generate_success', { count: created }), 'success');
           fetchInvoices();
         } else {
-          alert(t('invoices.generate_none'));
+          showToast(t('invoices.generate_none'), 'warning');
         }
       } else {
-        alert(res.message || t('invoices.generate_failed'));
+        showToast(res.message || t('invoices.generate_failed'), 'error');
       }
     } catch (err) {
       console.error('Failed to generate missing invoices:', err);
-      alert(t('invoices.generate_failed'));
+      showToast(t('invoices.generate_failed'), 'error');
     } finally {
       setGenerating(false);
     }
@@ -89,7 +92,7 @@ export default function Invoices() {
       const res = await fetch(`${API_BASE}/invoices/${inv.id}/pdf`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) return alert(t('invoices.pdf_failed'));
+      if (!res.ok) return showToast(t('invoices.pdf_failed'), 'error');
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -114,12 +117,23 @@ export default function Invoices() {
     }
   };
 
-  const deleteInvoice = async (invoiceId) => {
-    if (!confirm(t('invoices.delete_confirm'))) return;
-    try {
-      const res = await api.delete(`/invoices/${invoiceId}`);
-      if (res.success) fetchInvoices();
-    } catch (err) { console.error('Failed to delete invoice:', err); }
+  const deleteInvoice = (invoiceId) => {
+    setConfirmDlg({
+      message: t('invoices.delete_confirm'),
+      onConfirm: async () => {
+        setConfirmDlg(null);
+        try {
+          const res = await api.delete(`/invoices/${invoiceId}`);
+          if (res.success) {
+            showToast(t('invoices.deleted_success') || 'Invoice deleted', 'success');
+            fetchInvoices();
+          }
+        } catch (err) {
+          console.error('Failed to delete invoice:', err);
+          showToast(t('invoices.delete_failed') || 'Failed to delete', 'error');
+        }
+      },
+    });
   };
 
   /* ── Filter & Paginate ── */
@@ -304,6 +318,18 @@ export default function Invoices() {
             </div>
           )}
         </>
+      )}
+
+      {/* ── Toast Notifications ── */}
+      <Toast toasts={toasts} />
+
+      {/* ── Confirm Dialog ── */}
+      {confirmDlg && (
+        <ConfirmDialog
+          message={confirmDlg.message}
+          onConfirm={confirmDlg.onConfirm}
+          onCancel={() => setConfirmDlg(null)}
+        />
       )}
 
       {/* ── Detail Modal ── */}
@@ -782,6 +808,66 @@ function MInfoBlock({ label, value, sub }) {
       <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>{label}</div>
       <div style={{ fontSize: 15, fontWeight: 700, color: '#1e293b' }}>{value}</div>
       {sub && <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{sub}</div>}
+    </div>
+  );
+}
+
+/* ── Confirm Dialog ── */
+function ConfirmDialog({ message, onConfirm, onCancel }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      onClick={onCancel}
+      style={{
+        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
+        backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center',
+        justifyContent: 'center', zIndex: 1100, padding: 20,
+        animation: 'invFadeIn 0.2s ease',
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          background: '#fff', borderRadius: 16, padding: '28px 24px',
+          maxWidth: 400, width: '100%',
+          boxShadow: '0 24px 80px rgba(0,0,0,0.18)',
+          animation: 'invSlideUp 0.3s ease',
+          textAlign: 'center',
+        }}
+      >
+        <div style={{
+          width: 52, height: 52, borderRadius: 14, background: '#fee2e2',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          margin: '0 auto 16px',
+        }}>
+          <WarningTriangle width={24} height={24} color="#ef4444" />
+        </div>
+        <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 700, color: '#1e293b' }}>
+          {t('invoices.confirm_title') || 'Confirm Action'}
+        </h3>
+        <p style={{ margin: '0 0 24px', fontSize: 14, color: '#64748b', lineHeight: 1.5 }}>
+          {message}
+        </p>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={onCancel} style={{
+            flex: 1, padding: '11px 18px', borderRadius: 10,
+            border: '1px solid #e2e8f0', background: '#fff',
+            color: '#64748b', fontSize: 14, fontWeight: 600,
+            cursor: 'pointer', transition: 'all 0.2s',
+          }}>
+            {t('common.cancel') || 'Cancel'}
+          </button>
+          <button onClick={onConfirm} style={{
+            flex: 1, padding: '11px 18px', borderRadius: 10,
+            border: 'none', background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+            color: '#fff', fontSize: 14, fontWeight: 700,
+            cursor: 'pointer', boxShadow: '0 2px 8px rgba(239,68,68,0.3)',
+            transition: 'all 0.2s',
+          }}>
+            {t('common.delete') || 'Delete'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -349,9 +349,16 @@ export default function CODReconciliation() {
                         </td>
                         <td style={{ color: '#64748b' }}>{formatCurrency(order.delivery_fee, curr)}</td>
                         <td>
-                          <span className={`cod-settlement-status ${order.status === 'delivered' ? 'collected' : 'pending'}`}>
+                          <span className={`cod-settlement-status ${
+                            order.cod_collected >= 2 ? 'settled'
+                            : order.status === 'delivered' ? 'collected' : 'pending'
+                          }`}>
                             <span className="cod-settlement-dot" />
-                            {order.status === 'delivered' ? t('cod.status.collected') : t('cod.status.pending')}
+                            {order.cod_collected >= 2
+                              ? t('cod.status.settled', { defaultValue: 'Settled' })
+                              : order.status === 'delivered'
+                                ? t('cod.status.collected')
+                                : t('cod.status.pending')}
                           </span>
                         </td>
                         <td style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap' }}>

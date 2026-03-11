@@ -1290,11 +1290,13 @@ export default function Orders() {
                               color:'#ea580c', cursor:'pointer', display:'flex', alignItems:'center' }}>
                             <Printer width={13} height={13} />
                           </button>
-                          <button onClick={() => openEdit(o)} title="Edit"
-                            style={{ padding:'6px 11px', borderRadius:8, border:'1px solid #e2e8f0', background:'#fff',
-                              cursor:'pointer', fontSize:13, fontWeight:600, color:'#374151', display:'flex', alignItems:'center', gap:5 }}>
-                            <EditPencil width={13} height={13} /> {t('orders.actions.edit')}
-                          </button>
+                          {!['delivered','failed','returned','cancelled'].includes(o.status) && (
+                            <button onClick={() => openEdit(o)} title="Edit"
+                              style={{ padding:'6px 11px', borderRadius:8, border:'1px solid #e2e8f0', background:'#fff',
+                                cursor:'pointer', fontSize:13, fontWeight:600, color:'#374151', display:'flex', alignItems:'center', gap:5 }}>
+                              <EditPencil width={13} height={13} /> {t('orders.actions.edit')}
+                            </button>
+                          )}
                           {o.tracking_token && (
                             <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/track/${o.tracking_token}`); showToast(t('orders.toast.tracking_copied')); }} title="Copy public tracking link"
                               style={{ padding:'6px 8px', borderRadius:8, border:'1px solid #bbf7d0', background:'#f0fdf4',
@@ -1437,7 +1439,7 @@ export default function Orders() {
               {/* Action buttons - compact row */}
               <div style={{ display:'flex', gap:6 }}>
                 {[
-                  { label: t('orders.actions.edit'), icon: EditPencil, bg:'#3b82f6', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); openEdit(drawerFull || drawer); }},
+                  ...(!['delivered','failed','returned','cancelled'].includes(drawer.status) ? [{ label: t('orders.actions.edit'), icon: EditPencil, bg:'#3b82f6', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); openEdit(drawerFull || drawer); }}] : []),
                   { label: drawerPackages.length > 1 ? `Labels (${drawerPackages.length})` : 'Label', icon: Printer, bg:'#8b5cf6', onClick:() => printSingleLabel(drawer.id) },
                   ...(drawer.tracking_token ? [{ label: 'Track', icon: OpenNewWindow, bg:'#0369a1', onClick:() => window.open(`/track/${drawer.tracking_token}`, '_blank') }] : []),
                   ...(drawerFull ? [{ label: 'Details', icon: ArrowRight, bg:'#0f172a', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); navigate(`/orders/${drawerFull.id}`); }}] : []),

@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Plus, MapPin, EditPencil, Trash, Refresh,
   Search, Xmark, NavArrowLeft, Gps,
-  DollarCircle, Clock, Weight, Truck
+  DollarCircle, Clock, Weight, Truck,
+  WarningTriangle, Globe, ShieldCheck, BoxIso, Map as MapIcon
 } from 'iconoir-react';
 import {
   MapContainer, TileLayer, Circle, Marker, Popup, useMap, useMapEvents
@@ -10,6 +11,7 @@ import {
 import L from 'leaflet';
 import { MARKER_ICONS } from '../components/LocationPicker';
 import api from '../lib/api';
+import Toast, { useToast } from '../components/Toast';
 import 'leaflet/dist/leaflet.css';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
@@ -164,6 +166,8 @@ export default function Zones() {
   const [error, setError]             = useState('');
   const [saving, setSaving]           = useState(false);
   const [myLocation, setMyLocation]   = useState(null);
+  const [confirmDlg, setConfirmDlg]   = useState(null);
+  const { toasts, showToast }         = useToast();
 
   useEffect(() => {
     if (navigator.geolocation) {
@@ -224,25 +228,41 @@ export default function Zones() {
         ? await api.put(`/zones/${selected.id}`, payload)
         : await api.post('/zones', payload);
       if (res.success) {
+        showToast(selected ? t('zones.toast_updated') || 'Zone updated successfully' : t('zones.toast_created') || 'Zone created successfully');
         closeForm();
         fetchZones();
       } else {
         setError(res.message || t('zones.save_failed'));
+        showToast(res.message || t('zones.save_failed'), 'error');
       }
     } catch (err) {
       console.error('Zone save error:', err);
       setError(t('zones.network_error'));
+      showToast(t('zones.network_error') || 'Network error', 'error');
     }
     finally { setSaving(false); }
   };
 
   const handleDelete = async (id) => {
-    if (!confirm(t('zones.delete_confirm'))) return;
-    try {
-      await api.delete(`/zones/${id}`);
-      if (activeZone === id) setActiveZone(null);
-      fetchZones();
-    } catch (e) { console.error('Delete error:', e); }
+    setConfirmDlg({
+      message: t('zones.delete_confirm') || 'Are you sure you want to delete this zone? This action cannot be undone.',
+      onConfirm: async () => {
+        setConfirmDlg(null);
+        try {
+          const res = await api.delete(`/zones/${id}`);
+          if (res.success) {
+            showToast(t('zones.toast_deleted') || 'Zone deleted successfully');
+            if (activeZone === id) setActiveZone(null);
+            fetchZones();
+          } else {
+            showToast(res.message || 'Failed to delete zone', 'error');
+          }
+        } catch (e) {
+          console.error('Delete error:', e);
+          showToast('Failed to delete zone', 'error');
+        }
+      },
+    });
   };
 
   /* Toggle active — only send is_active + required fields, NOT the full zone */
@@ -264,8 +284,12 @@ export default function Zones() {
         estimated_minutes: pf(zone.estimated_minutes) || null,
         polygon: null,
       });
+      showToast(zone.is_active ? (t('zones.toast_deactivated') || 'Zone deactivated') : (t('zones.toast_activated') || 'Zone activated'));
       fetchZones();
-    } catch (e) { console.error('Toggle error:', e); }
+    } catch (e) {
+      console.error('Toggle error:', e);
+      showToast('Failed to toggle zone status', 'error');
+    }
   };
 
   const openEdit = (z) => {
@@ -336,6 +360,15 @@ export default function Zones() {
   };
 
   const fmtFee = v => { const n = pf(v); return n && n > 0 ? n.toFixed(0) : '0'; };
+
+  /* ── Summary stats ───────────────────────────────────────────── */
+  const stats = useMemo(() => {
+    const activeCount = zones.filter(z => z.is_active).length;
+    const totalDrivers = zones.reduce((s, z) => s + (z.driver_count || 0), 0);
+    const totalOrders = zones.reduce((s, z) => s + (z.order_count || 0), 0);
+    const uniqueEmirates = new Set(zones.map(z => z.emirate)).size;
+    return { activeCount, totalDrivers, totalOrders, uniqueEmirates };
+  }, [zones]);
 
   /* ═══════════════════════════════════════════════════════════════
      CREATION / EDIT FORM
@@ -531,14 +564,42 @@ export default function Zones() {
      ═══════════════════════════════════════════════════════════════ */
   return (
     <div className="page-container">
+      {/* ── Hero ── */}
       <div className="module-hero">
         <div className="module-hero-left">
-          <h2 className="module-hero-title">{t('zones.title')}</h2>
-          <p className="module-hero-sub">{t('zones.zones_configured', { count: zones.length })}</p>
+          <div className="module-hero-icon"><MapIcon width={26} height={26} /></div>
+          <div>
+            <h2 className="module-hero-title">{t('zones.title')}</h2>
+            <p className="module-hero-sub">{t('zones.zones_configured', { count: zones.length })}</p>
+          </div>
         </div>
         <div className="module-hero-actions">
           <button className="module-btn module-btn-outline" onClick={fetchZones}><Refresh width={15} height={15} /> {t('zones.refresh_btn')}</button>
           <button className="module-btn module-btn-primary" onClick={openNew}><Plus width={16} height={16} /> {t('zones.add_btn')}</button>
+        </div>
+      </div>
+
+      {/* ── Summary Stat Cards ── */}
+      <div className="zones-stat-cards">
+        <div className="zones-stat-card">
+          <div className="zones-stat-card-icon" style={{ background: '#eff6ff', color: '#3b82f6' }}><MapPin width={20} height={20} /></div>
+          <div><div className="zones-stat-card-value">{zones.length}</div><div className="zones-stat-card-label">{t('zones.stats.total') || 'Total Zones'}</div></div>
+        </div>
+        <div className="zones-stat-card">
+          <div className="zones-stat-card-icon" style={{ background: '#f0fdf4', color: '#22c55e' }}><ShieldCheck width={20} height={20} /></div>
+          <div><div className="zones-stat-card-value">{stats.activeCount}</div><div className="zones-stat-card-label">{t('zones.stats.active') || 'Active'}</div></div>
+        </div>
+        <div className="zones-stat-card">
+          <div className="zones-stat-card-icon" style={{ background: '#fef3c7', color: '#f59e0b' }}><Globe width={20} height={20} /></div>
+          <div><div className="zones-stat-card-value">{stats.uniqueEmirates}</div><div className="zones-stat-card-label">{t('zones.stats.emirates') || 'Emirates'}</div></div>
+        </div>
+        <div className="zones-stat-card">
+          <div className="zones-stat-card-icon" style={{ background: '#fce7f3', color: '#ec4899' }}><Truck width={20} height={20} /></div>
+          <div><div className="zones-stat-card-value">{stats.totalDrivers}</div><div className="zones-stat-card-label">{t('zones.stats.drivers') || 'Drivers'}</div></div>
+        </div>
+        <div className="zones-stat-card">
+          <div className="zones-stat-card-icon" style={{ background: '#f5f3ff', color: '#8b5cf6' }}><BoxIso width={20} height={20} /></div>
+          <div><div className="zones-stat-card-value">{stats.totalOrders}</div><div className="zones-stat-card-label">{t('zones.stats.orders') || 'Orders'}</div></div>
         </div>
       </div>
 
@@ -614,6 +675,10 @@ export default function Zones() {
                       <div className="zl-stat">
                         <Truck width={12} height={12} />
                         <span>{t('zones.driver_count', { count: zone.driver_count || 0 })}</span>
+                      </div>
+                      <div className="zl-stat">
+                        <BoxIso width={12} height={12} />
+                        <span>{(zone.order_count || 0)} orders</span>
                       </div>
                       {pf(zone.extra_km_fee) > 0 && (
                         <div className="zl-stat">
@@ -696,6 +761,82 @@ export default function Zones() {
           </div>
         </div>
       )}
+
+      {/* ── Toast ── */}
+      <Toast toasts={toasts} />
+
+      {/* ── Confirm Dialog ── */}
+      {confirmDlg && (
+        <ConfirmDialog
+          message={confirmDlg.message}
+          onConfirm={confirmDlg.onConfirm}
+          onCancel={() => setConfirmDlg(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ── Confirm Dialog ── */
+function ConfirmDialog({ message, onConfirm, onCancel }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      onClick={onCancel}
+      style={{
+        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
+        backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center',
+        justifyContent: 'center', zIndex: 1100, padding: 20,
+        animation: 'zonesFadeIn 0.2s ease',
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          background: '#fff', borderRadius: 16, padding: '28px 24px',
+          maxWidth: 400, width: '100%',
+          boxShadow: '0 24px 80px rgba(0,0,0,0.18)',
+          animation: 'zonesSlideUp 0.3s ease',
+          textAlign: 'center',
+        }}
+      >
+        <div style={{
+          width: 52, height: 52, borderRadius: 14, background: '#fee2e2',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          margin: '0 auto 16px',
+        }}>
+          <WarningTriangle width={24} height={24} color="#ef4444" />
+        </div>
+        <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 700, color: '#1e293b' }}>
+          {t('zones.confirm_title') || 'Confirm Delete'}
+        </h3>
+        <p style={{ margin: '0 0 24px', fontSize: 14, color: '#64748b', lineHeight: 1.5 }}>
+          {message}
+        </p>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={onCancel} style={{
+            flex: 1, padding: '11px 18px', borderRadius: 10,
+            border: '1px solid #e2e8f0', background: '#fff',
+            color: '#64748b', fontSize: 14, fontWeight: 600,
+            cursor: 'pointer', transition: 'all 0.2s',
+          }}>
+            {t('common.cancel') || 'Cancel'}
+          </button>
+          <button onClick={onConfirm} style={{
+            flex: 1, padding: '11px 18px', borderRadius: 10,
+            border: 'none', background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+            color: '#fff', fontSize: 14, fontWeight: 700,
+            cursor: 'pointer', boxShadow: '0 2px 8px rgba(239,68,68,0.3)',
+            transition: 'all 0.2s',
+          }}>
+            {t('common.delete') || 'Delete'}
+          </button>
+        </div>
+      </div>
+      <style>{`
+        @keyframes zonesFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes zonesSlideUp { from { opacity: 0; transform: translateY(20px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      `}</style>
     </div>
   );
 }
