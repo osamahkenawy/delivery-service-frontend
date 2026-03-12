@@ -774,6 +774,13 @@
   },
    "zones": {
     "title": "डिलीवरी ज़ोन",
+    "stats": {
+      "total": "कुल ज़ोन",
+      "active": "सक्रिय",
+      "emirates": "अमीरात",
+      "drivers": "ड्राइवर",
+      "orders": "ऑर्डर"
+    },
     "new_zone": "नया ज़ोन",
     "edit_zone": "ज़ोन संपादित करें",
     "zone_details": "ज़ोन विवरण",

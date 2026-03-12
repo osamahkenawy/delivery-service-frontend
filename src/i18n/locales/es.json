@@ -839,6 +839,13 @@
 },
 "zones": {
     "title": "Zonas de Entrega",
+    "stats": {
+      "total": "Total Zonas",
+      "active": "Activas",
+      "emirates": "Emiratos",
+      "drivers": "Conductores",
+      "orders": "Pedidos"
+    },
     "new_zone": "Nueva Zona",
     "edit_zone": "Editar Zona",
     "zone_details": "Detalles de la Zona",

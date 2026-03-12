@@ -838,6 +838,13 @@
   },
   "zones": {
     "title": "Delivery Zones",
+    "stats": {
+      "total": "Kabuuang Zones",
+      "active": "Aktibo",
+      "emirates": "Emirates",
+      "drivers": "Mga Driver",
+      "orders": "Mga Order"
+    },
     "new_zone": "New Zone",
     "edit_zone": "Edit Zone",
     "zone_details": "Zone Details",

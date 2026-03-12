@@ -922,6 +922,13 @@
   },
   "zones": {
     "title": "Delivery Zones",
+    "stats": {
+      "total": "Total Zones",
+      "active": "Active",
+      "emirates": "Emirates",
+      "drivers": "Drivers",
+      "orders": "Orders"
+    },
     "new_zone": "New Zone",
     "edit_zone": "Edit Zone",
     "zone_details": "Zone Details",
