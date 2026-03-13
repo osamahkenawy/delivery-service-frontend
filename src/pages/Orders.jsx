@@ -69,9 +69,12 @@ const EMPTY_PKG = {
   description:'', special_instructions:'',
 };
 
+const ADDRESS_TYPES = ['building','villa','compound','office','warehouse','other'];
+
 const EMPTY_STOP = {
   recipient_name:'', recipient_phone:'', recipient_email:'',
   recipient_address:'', recipient_area:'', recipient_emirate:'Dubai',
+  address_type:'', building_name:'', floor_number:'', flat_number:'',
   recipient_lat:'', recipient_lng:'', zone_id:'',
   order_type:'standard', delivery_fee:'', scheduled_at:'',
   payment_method:'cod', discount:'',
@@ -95,6 +98,81 @@ const fmtDate = (d, language = 'en') => d ? new Date(d).toLocaleDateString(langu
 const fmtTime = (d, language = 'en') => d ? new Date(d).toLocaleTimeString(language === 'ar' ? 'ar-AE' : 'en-AE',{hour:'2-digit',minute:'2-digit'}) : '';
 const fmtAED  = v => { const n = parseFloat(v); return !isNaN(n) && n > 0 ? `AED ${n.toFixed(2)}` : '\u2014'; };
 const fmtType = t => t ? t.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()) : '\u2014';
+
+/* ── WhatsApp helpers ── */
+const WhatsAppIcon = ({ size = 14, color = '#25D366' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={color} style={{ flexShrink:0 }}>
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+  </svg>
+);
+
+const formatPhoneForWA = (phone) => {
+  if (!phone) return '';
+  let digits = phone.replace(/[^0-9]/g, '');
+  // UAE: if starts with 0, replace with 971
+  if (digits.startsWith('0')) digits = '971' + digits.slice(1);
+  // If no country code prefix, assume UAE (971)
+  if (digits.length <= 10 && !digits.startsWith('971')) digits = '971' + digits;
+  return digits;
+};
+
+const buildWADeliveryMessage = (order, trackingUrl) => {
+  const lines = [
+    `📦 *Delivery Update*`,
+    ``,
+    `Order: *#${order.order_number || order.id}*`,
+    order.recipient_name ? `Recipient: ${order.recipient_name}` : null,
+    order.recipient_address ? `📍 Address: ${order.recipient_address}` : null,
+    (order.recipient_area || order.recipient_emirate) ? `🏙 ${[order.recipient_area, order.recipient_emirate].filter(Boolean).join(', ')}` : null,
+    order.cod_amount > 0 ? `💰 COD: AED ${parseFloat(order.cod_amount).toFixed(2)}` : null,
+    order.delivery_fee > 0 ? `🚚 Fee: AED ${parseFloat(order.delivery_fee).toFixed(2)}` : null,
+    order.scheduled_at ? `📅 Scheduled: ${new Date(order.scheduled_at).toLocaleString('en-AE')}` : null,
+    ``,
+    trackingUrl ? `🔗 Track your delivery:\n${trackingUrl}` : null,
+    ``,
+    `Thank you! 🙏`,
+  ];
+  return lines.filter(l => l !== null).join('\n');
+};
+
+const openWhatsApp = (phone, message) => {
+  const waPhone = formatPhoneForWA(phone);
+  const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
+  window.open(url, '_blank');
+};
+
+const WhatsAppButton = ({ phone, order, style = {}, size = 'normal', trackingUrl }) => {
+  if (!phone) return null;
+  const url = trackingUrl || (order?.tracking_token ? `${window.location.origin}/track/${order.tracking_token}` : '');
+  const msg = buildWADeliveryMessage(order || {}, url);
+  const isSmall = size === 'small';
+  return (
+    <button
+      onClick={(e) => { e.stopPropagation(); openWhatsApp(phone, msg); }}
+      title="Share via WhatsApp"
+      style={{
+        padding: isSmall ? '3px 6px' : '5px 9px',
+        borderRadius: 8,
+        border: '1px solid #25D366',
+        background: '#f0fdf4',
+        color: '#25D366',
+        cursor: 'pointer',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 4,
+        fontSize: isSmall ? 10 : 11,
+        fontWeight: 700,
+        transition: 'all 0.15s',
+        ...style,
+      }}
+      onMouseOver={e => { e.currentTarget.style.background = '#25D366'; e.currentTarget.style.color = '#fff'; }}
+      onMouseOut={e => { e.currentTarget.style.background = '#f0fdf4'; e.currentTarget.style.color = '#25D366'; }}
+    >
+      <WhatsAppIcon size={isSmall ? 12 : 14} color="currentColor" />
+      {!isSmall && <span>WhatsApp</span>}
+    </button>
+  );
+};
 
 /* ══════════════════════════════════════════════════════════════
    SUB-COMPONENTS
@@ -548,8 +626,9 @@ export default function Orders() {
           next.client_id = '';
           next.sender_name    = tenantInfo.name || '';
           next.sender_phone   = tenantInfo.phone || '';
-          next.sender_address = [tenantInfo.address, tenantInfo.city, tenantInfo.country].filter(Boolean).join(', ');
-          next.sender_lat = ''; next.sender_lng = '';
+          next.sender_address = [tenantInfo.building_name, tenantInfo.floor ? `Floor ${tenantInfo.floor}` : null, tenantInfo.office_number ? `Office ${tenantInfo.office_number}` : null, tenantInfo.address, tenantInfo.area, tenantInfo.city, tenantInfo.emirate, tenantInfo.country].filter(Boolean).join(', ');
+          next.sender_lat = tenantInfo.company_lat || '';
+          next.sender_lng = tenantInfo.company_lng || '';
         } else if (v === 'client') {
           next.sender_name = ''; next.sender_phone = ''; next.sender_address = '';
           next.sender_lat = ''; next.sender_lng = '';
@@ -841,6 +920,10 @@ export default function Orders() {
         recipient_address: first.recipient_address,
         recipient_area: first.recipient_area || undefined,
         recipient_emirate: first.recipient_emirate || 'Dubai',
+        address_type: first.address_type || undefined,
+        building_name: first.building_name || undefined,
+        floor_number: first.floor_number || undefined,
+        flat_number: first.flat_number || undefined,
         recipient_lat: first.recipient_lat || undefined, recipient_lng: first.recipient_lng || undefined,
         zone_id: first.zone_id || undefined,
         order_type: first.order_type || 'standard',
@@ -873,6 +956,8 @@ export default function Orders() {
             recipient_name: s.recipient_name, recipient_phone: s.recipient_phone,
             recipient_address: s.recipient_address, recipient_area: s.recipient_area || '',
             recipient_emirate: s.recipient_emirate || 'Dubai',
+            address_type: s.address_type || '', building_name: s.building_name || '',
+            floor_number: s.floor_number || '', flat_number: s.flat_number || '',
             recipient_lat: s.recipient_lat || '', recipient_lng: s.recipient_lng || '',
             zone_id: s.zone_id || '',
             category: p.category || 'parcel', weight_kg: p.weight_kg || '',
@@ -1297,6 +1382,9 @@ export default function Orders() {
                               <EditPencil width={13} height={13} /> {t('orders.actions.edit')}
                             </button>
                           )}
+                          {o.recipient_phone && (
+                            <WhatsAppButton phone={o.recipient_phone} order={o} size="small" />
+                          )}
                           {o.tracking_token && (
                             <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/track/${o.tracking_token}`); showToast(t('orders.toast.tracking_copied')); }} title="Copy public tracking link"
                               style={{ padding:'6px 8px', borderRadius:8, border:'1px solid #bbf7d0', background:'#f0fdf4',
@@ -1458,6 +1546,27 @@ export default function Orders() {
                   </button>
                 ))}
               </div>
+
+              {/* WhatsApp share button for recipient */}
+              {(drawerFull || drawer)?.recipient_phone && (
+                <button
+                  onClick={() => {
+                    const o = drawerFull || drawer;
+                    const url = o.tracking_token ? `${window.location.origin}/track/${o.tracking_token}` : '';
+                    openWhatsApp(o.recipient_phone, buildWADeliveryMessage(o, url));
+                  }}
+                  style={{
+                    width:'100%', padding:'8px 12px', borderRadius:8, border:'none', marginTop:8,
+                    background:'#25D366', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:12,
+                    display:'flex', alignItems:'center', justifyContent:'center', gap:6,
+                    transition:'opacity 0.15s',
+                  }}
+                  onMouseOver={e => e.currentTarget.style.opacity='0.85'}
+                  onMouseOut={e => e.currentTarget.style.opacity='1'}
+                >
+                  <WhatsAppIcon size={15} color="#fff" /> {t('orders.actions.share_whatsapp', 'Share via WhatsApp')}
+                </button>
+              )}
             </div>
 
             {/* ── Drawer Body ── */}
@@ -1607,9 +1716,12 @@ export default function Orders() {
                             </div>
                             <div style={{ fontWeight:700, fontSize:13, color:'#0f172a' }}>{drawerFull.recipient_name || '\u2014'}</div>
                             {drawerFull.recipient_phone && (
-                              <a href={`tel:${drawerFull.recipient_phone}`} style={{ fontSize:11, color:'#3b82f6', textDecoration:'none', fontWeight:600, display:'block', marginTop:2 }}>
-                                {drawerFull.recipient_phone}
-                              </a>
+                              <div style={{ display:'flex', alignItems:'center', gap:6, marginTop:2 }}>
+                                <a href={`tel:${drawerFull.recipient_phone}`} style={{ fontSize:11, color:'#3b82f6', textDecoration:'none', fontWeight:600 }}>
+                                  {drawerFull.recipient_phone}
+                                </a>
+                                <WhatsAppButton phone={drawerFull.recipient_phone} order={drawerFull} size="small" />
+                              </div>
                             )}
                             {drawerFull.recipient_address && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2, lineHeight:'1.3' }}>{drawerFull.recipient_address}</div>}
                             {(drawerFull.recipient_area || drawerFull.recipient_emirate) && (
@@ -1655,9 +1767,12 @@ export default function Orders() {
                                           background:ps.bg, color:ps.color }}>{ps.label}</span>
                                       </div>
                                       {r.phone && (
-                                        <a href={`tel:${r.phone}`} style={{ fontSize:10, color:'#3b82f6', textDecoration:'none', fontWeight:600 }}>
-                                          {r.phone}
-                                        </a>
+                                        <div style={{ display:'flex', alignItems:'center', gap:5 }}>
+                                          <a href={`tel:${r.phone}`} style={{ fontSize:10, color:'#3b82f6', textDecoration:'none', fontWeight:600 }}>
+                                            {r.phone}
+                                          </a>
+                                          <WhatsAppButton phone={r.phone} order={{ ...drawerFull, recipient_name: r.name, recipient_address: r.address, recipient_area: r.area, recipient_emirate: r.emirate }} size="small" />
+                                        </div>
                                       )}
                                       {r.address && (
                                         <div style={{ fontSize:10, color:'#94a3b8', marginTop:1, lineHeight:'1.3' }}>{r.address}</div>
@@ -2259,6 +2374,38 @@ export default function Orders() {
                               style={{ ...INPUT, padding:'8px 12px', fontSize:13, background: stop.zone_id ? '#f0fdf4' : '#fff' }}>
                               {EMIRATES.map(em => <option key={em} value={em}>{em}</option>)}
                             </select>
+                          </div>
+                        </div>
+
+                        {/* Address details row (building/villa, floor, flat) */}
+                        <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr' : '1fr 1.5fr 0.7fr 0.7fr', gap:10, marginBottom:10 }}>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.address_type')}</label>
+                            <select value={stop.address_type || ''} onChange={e => updateStop(sIdx, 'address_type', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }}>
+                              <option value="">{t('orders.form.select_type')}</option>
+                              {ADDRESS_TYPES.map(at => (
+                                <option key={at} value={at}>{t(`orders.form.address_types.${at}`)}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.building_name')}</label>
+                            <input value={stop.building_name || ''} placeholder={t('orders.placeholders.building_villa_name')}
+                              onChange={e => updateStop(sIdx, 'building_name', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }} />
+                          </div>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.floor')}</label>
+                            <input value={stop.floor_number || ''} placeholder={t('orders.placeholders.floor')}
+                              onChange={e => updateStop(sIdx, 'floor_number', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }} />
+                          </div>
+                          <div>
+                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.flat_number')}</label>
+                            <input value={stop.flat_number || ''} placeholder={t('orders.placeholders.flat_unit')}
+                              onChange={e => updateStop(sIdx, 'flat_number', e.target.value)}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }} />
                           </div>
                         </div>
 

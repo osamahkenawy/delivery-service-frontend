@@ -8,6 +8,7 @@ import {
 } from 'iconoir-react';
 import avatarPlaceholder from '../../assets/images/TrasealloLogos/avatar-placeholder.png';
 import './SuperAdminModern.css';
+import './SuperAdmin.css';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 
@@ -27,6 +28,12 @@ const SuperAdminTenantDetail = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [toast, setToast] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState('');
+
+  // Add User modal state
+  const [showAddUserModal, setShowAddUserModal] = useState(false);
+  const [addUserForm, setAddUserForm] = useState({ full_name: '', username: '', email: '', phone: '', role: 'dispatcher', password: '' });
+  const [addingUser, setAddingUser] = useState(false);
+  const [userLimitError, setUserLimitError] = useState(null);
 
   const token = localStorage.getItem('superAdminToken');
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
@@ -248,7 +255,55 @@ const SuperAdminTenantDetail = () => {
         {/* ---- USERS ---- */}
         {activeTab === 'users' && (
           <div className="sa-modern-card">
-            <h3 className="sa-card-heading">Tenant Users ({users.length})</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 className="sa-card-heading" style={{ margin: 0 }}>
+                Tenant Users ({users.filter(u => u.is_active).length}
+                {(subscription?.max_users || tenant?.max_users) ? ` / ${subscription?.max_users || tenant?.max_users}` : ''})
+              </h3>
+              <button className="sa-primary-btn" onClick={() => {
+                const maxUsers = subscription?.max_users || tenant?.max_users || 5;
+                const activeUsers = users.filter(u => u.is_active).length;
+                if (activeUsers >= maxUsers) {
+                  setUserLimitError({
+                    message: `User limit reached (${activeUsers}/${maxUsers}). Increase max_users for this tenant or upgrade their plan.`,
+                    current: activeUsers,
+                    max: maxUsers,
+                    plan: subscription?.plan || 'starter',
+                  });
+                } else {
+                  setUserLimitError(null);
+                  setAddUserForm({ full_name: '', username: '', email: '', phone: '', role: 'dispatcher', password: '' });
+                  setShowAddUserModal(true);
+                }
+              }}>
+                + Add User
+              </button>
+            </div>
+
+            {/* User limit warning */}
+            {userLimitError && (
+              <div style={{ padding: '14px 18px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, marginBottom: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                  <WarningTriangle size={18} style={{ color: '#dc2626', flexShrink: 0, marginTop: 2 }} />
+                  <div>
+                    <div style={{ fontWeight: 700, color: '#dc2626', fontSize: 14, marginBottom: 4 }}>User Limit Reached</div>
+                    <div style={{ fontSize: 13, color: '#7f1d1d', marginBottom: 10 }}>{userLimitError.message}</div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <Link to={`/super-admin/tenants/${id}`} onClick={() => { setActiveTab('settings'); setUserLimitError(null); }} className="sa-btn sa-btn-outline" style={{ fontSize: 12, padding: '6px 12px' }}>
+                        <Settings size={14} /> Increase Max Users
+                      </Link>
+                      <button className="sa-btn sa-btn-outline" onClick={() => setUserLimitError(null)} style={{ fontSize: 12, padding: '6px 12px' }}>
+                        Dismiss
+                      </button>
+                    </div>
+                    <div style={{ marginTop: 10, fontSize: 11, color: '#9ca3af' }}>
+                      Support: <a href="mailto:support@traseallo.com" style={{ color: '#2563eb' }}>support@traseallo.com</a> · <a href="mailto:info@trasealla.com" style={{ color: '#2563eb' }}>info@trasealla.com</a> · <a href="https://wa.me/971503920037" target="_blank" rel="noopener noreferrer" style={{ color: '#25d366' }}>WhatsApp +971 50 392 0037</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {users.length > 0 ? (
               <table className="sa-modern-table">
                 <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Last Login</th></tr></thead>
@@ -267,6 +322,86 @@ const SuperAdminTenantDetail = () => {
               </table>
             ) : (
               <div className="sa-empty-small"><User size={32} /><p>No users found for this tenant</p></div>
+            )}
+
+            {/* Add User Modal */}
+            {showAddUserModal && (
+              <div className="sa-modal-overlay" onClick={e => e.target === e.currentTarget && setShowAddUserModal(false)}>
+                <div className="sa-modal" style={{ maxWidth: 500 }}>
+                  <div className="sa-modal-header">
+                    <h3>Add User to {tenant?.name}</h3>
+                    <button className="sa-modal-close" onClick={() => setShowAddUserModal(false)}>&times;</button>
+                  </div>
+                  <form onSubmit={async (e) => {
+                    e.preventDefault();
+                    setAddingUser(true);
+                    try {
+                      const token = localStorage.getItem('superAdminToken');
+                      const res = await fetch(`${API}/super-admin/tenants/${id}/users`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                        body: JSON.stringify(addUserForm),
+                      });
+                      const data = await res.json();
+                      if (data.success) {
+                        showToast(data.message || 'User added successfully');
+                        setShowAddUserModal(false);
+                        fetchAll(); // refresh
+                      } else if (data.upgrade_required) {
+                        setShowAddUserModal(false);
+                        setUserLimitError({
+                          message: data.message,
+                          current: data.current_usage,
+                          max: data.limit,
+                          plan: data.current_plan,
+                        });
+                      } else {
+                        showToast(data.message || 'Failed to add user', 'error');
+                      }
+                    } catch (err) {
+                      showToast('Failed to add user', 'error');
+                    }
+                    setAddingUser(false);
+                  }} style={{ padding: 20 }}>
+                    <div style={{ display: 'grid', gap: 14 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Full Name *</label>
+                        <input className="sa-input" value={addUserForm.full_name} onChange={e => setAddUserForm(p => ({ ...p, full_name: e.target.value }))} required />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Username *</label>
+                        <input className="sa-input" value={addUserForm.username} onChange={e => setAddUserForm(p => ({ ...p, username: e.target.value }))} required />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Email *</label>
+                        <input className="sa-input" type="email" value={addUserForm.email} onChange={e => setAddUserForm(p => ({ ...p, email: e.target.value }))} required />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Phone</label>
+                        <input className="sa-input" value={addUserForm.phone} onChange={e => setAddUserForm(p => ({ ...p, phone: e.target.value }))} />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Role</label>
+                        <select className="sa-input" value={addUserForm.role} onChange={e => setAddUserForm(p => ({ ...p, role: e.target.value }))}>
+                          <option value="admin">Admin</option>
+                          <option value="dispatcher">Dispatcher</option>
+                          <option value="driver">Driver</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Password *</label>
+                        <input className="sa-input" type="password" value={addUserForm.password} onChange={e => setAddUserForm(p => ({ ...p, password: e.target.value }))} required minLength={6} />
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
+                      <button type="button" className="sa-btn sa-btn-outline" onClick={() => setShowAddUserModal(false)}>Cancel</button>
+                      <button type="submit" className="sa-primary-btn" disabled={addingUser}>
+                        {addingUser ? 'Adding...' : 'Add User'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
             )}
           </div>
         )}

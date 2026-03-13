@@ -365,6 +365,7 @@ export default function Drivers() {
                   <div className="drv-card-title">
                     <div className="drv-card-name">{driver.full_name}</div>
                     <div className="drv-card-phone">{driver.phone}</div>
+                    {driver.username && <div className="drv-card-username"><KeyIcon width={11} height={11} /> {driver.username}</div>}
                     {driver.email && <div className="drv-card-email">{driver.email}</div>}
                   </div>
                   <select value={driver.status}
@@ -541,6 +542,12 @@ export default function Drivers() {
                   <div className="ord-view-section">
                     <div className="ord-view-section-title"><User width={14} height={14} /> {t('drivers.contact')}</div>
                     <div className="ord-view-card">
+                      {(viewDriver.username || viewDetail?.username) && (
+                        <div className="ord-view-row">
+                          <span className="ord-view-label">{t('drivers.credentials.username')}</span>
+                          <span className="ord-view-value" style={{ fontFamily: 'monospace', fontWeight: 600 }}>{viewDriver.username || viewDetail?.username}</span>
+                        </div>
+                      )}
                       <div className="ord-view-row">
                         <span className="ord-view-label">{t('common.phone')}</span>
                         <a href={`tel:${viewDriver.phone}`} className="ord-view-value link">{viewDriver.phone}</a>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useContext, useMemo } from 'react';
+import { useState, useEffect, useCallback, useContext, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../App';
 import {
@@ -7,12 +7,35 @@ import {
   MapPin, Wallet, Clock, EditPencil, Xmark, Upload, Eye, EyeClosed,
   NavArrowRight, SwitchOn as ToggleOn, ShieldCheck, Printer,
   Home, Package, StatsUpSquare, Wrench, Page, WarningTriangle, Check,
+  Search as SearchIcon,
 } from 'iconoir-react';
+import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import api from '../lib/api';
 import Toast, { useToast } from '../components/Toast';
 import usePlanUsage from '../hooks/usePlanUsage';
 import UpgradeModal from '../components/dashboard/UpgradeModal';
 import './Settings.css';
+
+/* Fix leaflet marker icon paths (Vite) */
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
+
+/* ── Map helpers ── */
+function MapClickHandler({ onClick }) {
+  useMapEvents({ click: (e) => onClick(e.latlng) });
+  return null;
+}
+function FlyToCenter({ center }) {
+  const map = useMap();
+  useEffect(() => { if (center) map.flyTo(center, Math.max(map.getZoom(), 15), { duration: 0.6 }); }, [center]);
+  return null;
+}
 
 /* ── helpers ──────────────────────────────────────────────── */
 const fmtDate = (d, language = 'en') => d ? new Date(d).toLocaleDateString(language === 'ar' ? 'ar-AE' : 'en-AE', { day:'2-digit', month:'short', year:'numeric' }) : '—';
@@ -27,7 +50,93 @@ const ROLE_META = {
 
 const EMIRATE_OPTIONS = ['Dubai','Abu Dhabi','Sharjah','Ajman','RAK','Fujairah','UAQ'];
 const TIMEZONE_OPTIONS = ['Asia/Dubai','Asia/Riyadh','Asia/Kuwait','Europe/London','America/New_York'];
-const CURRENCY_OPTIONS = ['AED','USD','SAR','KWD','BHD','EUR'];
+const CURRENCY_OPTIONS = ['AED','USD','SAR','KWD','BHD','EUR','EGP','JOD','OMR','QAR','GBP','INR','PKR','PHP','BRL','CAD','AUD','SGD','MYR','IDR','TRY','ZAR','NGN','KES','GHS','MAD','TND','LBP','IQD','SYP','YER','LYD','SDG','DZD','MRU','SOS','DJF','KMF','AFN','BDT','LKR','NPR','MMK','THB','VND','KHR','LAK','CNY','JPY','KRW','TWD','HKD','MOP','NZD','FJD','PGK','WST','TOP','VUV','SBD','XPF','MXN','BZD','GTQ','HNL','NIO','CRC','PAB','COP','VES','PEN','BOB','PYG','UYU','ARS','CLP','GYD','SRD','TTD','JMD','HTG','DOP','BBD','BSD','XCD','CUP','AWG','ANG','BMD','KYD','RUB','UAH','PLN','CZK','HUF','RON','BGN','HRK','RSD','BAM','ALL','MKD','GEL','AMD','AZN','MDL','BYN','ISK','NOK','SEK','DKK','CHF'];
+
+/* ── ISO code → emoji flag ── */
+const cFlag = (code) => code ? String.fromCodePoint(...[...code.toUpperCase()].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '';
+
+/* ── Countries with default currency + ISO code ── */
+const COUNTRIES = [
+  { name: 'United Arab Emirates', code: 'AE', currency: 'AED' },
+  { name: 'Saudi Arabia', code: 'SA', currency: 'SAR' },
+  { name: 'Kuwait', code: 'KW', currency: 'KWD' },
+  { name: 'Bahrain', code: 'BH', currency: 'BHD' },
+  { name: 'Oman', code: 'OM', currency: 'OMR' },
+  { name: 'Qatar', code: 'QA', currency: 'QAR' },
+  { name: 'Jordan', code: 'JO', currency: 'JOD' },
+  { name: 'Egypt', code: 'EG', currency: 'EGP' },
+  { name: 'Iraq', code: 'IQ', currency: 'IQD' },
+  { name: 'Lebanon', code: 'LB', currency: 'LBP' },
+  { name: 'Syria', code: 'SY', currency: 'SYP' },
+  { name: 'Yemen', code: 'YE', currency: 'YER' },
+  { name: 'Libya', code: 'LY', currency: 'LYD' },
+  { name: 'Sudan', code: 'SD', currency: 'SDG' },
+  { name: 'Tunisia', code: 'TN', currency: 'TND' },
+  { name: 'Algeria', code: 'DZ', currency: 'DZD' },
+  { name: 'Morocco', code: 'MA', currency: 'MAD' },
+  { name: 'Mauritania', code: 'MR', currency: 'MRU' },
+  { name: 'Somalia', code: 'SO', currency: 'SOS' },
+  { name: 'Djibouti', code: 'DJ', currency: 'DJF' },
+  { name: 'Comoros', code: 'KM', currency: 'KMF' },
+  { name: 'Palestine', code: 'PS', currency: 'ILS' },
+  { name: 'United States', code: 'US', currency: 'USD' },
+  { name: 'United Kingdom', code: 'GB', currency: 'GBP' },
+  { name: 'India', code: 'IN', currency: 'INR' },
+  { name: 'Pakistan', code: 'PK', currency: 'PKR' },
+  { name: 'Philippines', code: 'PH', currency: 'PHP' },
+  { name: 'Bangladesh', code: 'BD', currency: 'BDT' },
+  { name: 'Sri Lanka', code: 'LK', currency: 'LKR' },
+  { name: 'Nepal', code: 'NP', currency: 'NPR' },
+  { name: 'Afghanistan', code: 'AF', currency: 'AFN' },
+  { name: 'Turkey', code: 'TR', currency: 'TRY' },
+  { name: 'Germany', code: 'DE', currency: 'EUR' },
+  { name: 'France', code: 'FR', currency: 'EUR' },
+  { name: 'Italy', code: 'IT', currency: 'EUR' },
+  { name: 'Spain', code: 'ES', currency: 'EUR' },
+  { name: 'Netherlands', code: 'NL', currency: 'EUR' },
+  { name: 'Belgium', code: 'BE', currency: 'EUR' },
+  { name: 'Portugal', code: 'PT', currency: 'EUR' },
+  { name: 'Greece', code: 'GR', currency: 'EUR' },
+  { name: 'Ireland', code: 'IE', currency: 'EUR' },
+  { name: 'Austria', code: 'AT', currency: 'EUR' },
+  { name: 'Finland', code: 'FI', currency: 'EUR' },
+  { name: 'Canada', code: 'CA', currency: 'CAD' },
+  { name: 'Australia', code: 'AU', currency: 'AUD' },
+  { name: 'New Zealand', code: 'NZ', currency: 'NZD' },
+  { name: 'South Africa', code: 'ZA', currency: 'ZAR' },
+  { name: 'Nigeria', code: 'NG', currency: 'NGN' },
+  { name: 'Kenya', code: 'KE', currency: 'KES' },
+  { name: 'Ghana', code: 'GH', currency: 'GHS' },
+  { name: 'Brazil', code: 'BR', currency: 'BRL' },
+  { name: 'Mexico', code: 'MX', currency: 'MXN' },
+  { name: 'Colombia', code: 'CO', currency: 'COP' },
+  { name: 'Argentina', code: 'AR', currency: 'ARS' },
+  { name: 'Chile', code: 'CL', currency: 'CLP' },
+  { name: 'Peru', code: 'PE', currency: 'PEN' },
+  { name: 'Singapore', code: 'SG', currency: 'SGD' },
+  { name: 'Malaysia', code: 'MY', currency: 'MYR' },
+  { name: 'Indonesia', code: 'ID', currency: 'IDR' },
+  { name: 'Thailand', code: 'TH', currency: 'THB' },
+  { name: 'Vietnam', code: 'VN', currency: 'VND' },
+  { name: 'China', code: 'CN', currency: 'CNY' },
+  { name: 'Japan', code: 'JP', currency: 'JPY' },
+  { name: 'South Korea', code: 'KR', currency: 'KRW' },
+  { name: 'Russia', code: 'RU', currency: 'RUB' },
+  { name: 'Poland', code: 'PL', currency: 'PLN' },
+  { name: 'Sweden', code: 'SE', currency: 'SEK' },
+  { name: 'Norway', code: 'NO', currency: 'NOK' },
+  { name: 'Denmark', code: 'DK', currency: 'DKK' },
+  { name: 'Switzerland', code: 'CH', currency: 'CHF' },
+  { name: 'Romania', code: 'RO', currency: 'RON' },
+  { name: 'Czech Republic', code: 'CZ', currency: 'CZK' },
+  { name: 'Hungary', code: 'HU', currency: 'HUF' },
+  { name: 'Ukraine', code: 'UA', currency: 'UAH' },
+  { name: 'Georgia', code: 'GE', currency: 'GEL' },
+  { name: 'Myanmar', code: 'MM', currency: 'MMK' },
+  { name: 'Cambodia', code: 'KH', currency: 'KHR' },
+  { name: 'Hong Kong', code: 'HK', currency: 'HKD' },
+  { name: 'Taiwan', code: 'TW', currency: 'TWD' },
+].sort((a, b) => a.name.localeCompare(b.name));
 const CATEGORY_COLORS  = ['#f97316','#3b82f6','#8b5cf6','#16a34a','#ec4899','#ef4444','#0d9488','#64748b','#f59e0b','#06b6d4','#84cc16','#a855f7'];
 
 /* ── Toggle switch ────────────────────────────────────────── */
@@ -60,6 +169,49 @@ function GeneralTab({ data, setData, onSave, saving }) {
 
   const [uploadingColored, setUploadingColored] = useState(false);
   const [uploadingWhite, setUploadingWhite] = useState(false);
+
+  /* ── Address / Map state ── */
+  const [addrResults, setAddrResults] = useState([]);
+  const [addrLoading, setAddrLoading] = useState(false);
+  const [mapCenter, setMapCenter] = useState(null);
+  const addrTimer = useRef(null);
+
+  /* Nominatim forward geocode (debounced) — searches as user types in the single address input */
+  const handleAddressChange = useCallback((val) => {
+    setData(d => ({ ...d, address: val }));
+    clearTimeout(addrTimer.current);
+    if (!val || val.length < 3) { setAddrResults([]); return; }
+    addrTimer.current = setTimeout(async () => {
+      try {
+        setAddrLoading(true);
+        const cc = COUNTRIES.find(c => c.name === data.country)?.code?.toLowerCase() || '';
+        const ccParam = cc ? `&countrycodes=${cc}` : '';
+        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(val)}${ccParam}&limit=5`);
+        const json = await r.json();
+        setAddrResults(json.map(p => ({ display: p.display_name, lat: parseFloat(p.lat), lng: parseFloat(p.lon) })));
+      } catch { setAddrResults([]); }
+      setAddrLoading(false);
+    }, 400);
+  }, [setData, data.country]);
+
+  /* Pick from search dropdown */
+  const pickAddress = (item) => {
+    setData(d => ({ ...d, address: item.display, company_lat: item.lat, company_lng: item.lng }));
+    setMapCenter([item.lat, item.lng]);
+    setAddrResults([]);
+  };
+
+  /* Reverse geocode on map click */
+  const handleMapClick = useCallback(async (latlng) => {
+    const { lat, lng } = latlng;
+    setData(d => ({ ...d, company_lat: lat, company_lng: lng }));
+    setMapCenter([lat, lng]);
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+      const json = await r.json();
+      if (json.display_name) setData(d => ({ ...d, address: json.display_name }));
+    } catch { /* keep coords even if reverse fails */ }
+  }, [setData]);
 
   const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -107,6 +259,16 @@ function GeneralTab({ data, setData, onSave, saving }) {
             </div>
           </div>
           <div className="stg-field">
+            <label>{t('settings.general.country')}</label>
+            <select value={data.country||''} onChange={e=>{
+              const sel = COUNTRIES.find(c=>c.name===e.target.value);
+              setData(d=>({...d, country: e.target.value, ...(sel ? { currency: sel.currency } : {})}));
+            }}>
+              <option value="">{t('settings.general.select_country') || 'Select Country'}</option>
+              {COUNTRIES.map(c=><option key={c.code} value={c.name}>{cFlag(c.code)} {c.name}</option>)}
+            </select>
+          </div>
+          <div className="stg-field">
             <label>{t('settings.general.company_phone')}</label>
             <div className="stg-input-wrap"><Phone width={15} height={15} className="stg-input-icon"/>
               <input value={data.phone||''} onChange={e=>setTenant('phone',e.target.value)} placeholder="+971 4 000 0000" />
@@ -126,14 +288,95 @@ function GeneralTab({ data, setData, onSave, saving }) {
           </div>
           <div className="stg-field stg-span">
             <label>{t('settings.general.company_address')}</label>
+            <div className="stg-address-picker">
+              {/* single unified search + address input */}
+              <div className="stg-addr-search-wrap">
+                <div className="stg-addr-icon">
+                  <MapPin width={15} height={15} />
+                </div>
+                <input
+                  value={data.address || ''}
+                  onChange={e => handleAddressChange(e.target.value)}
+                  onFocus={e => { if (e.target.value?.length >= 3) handleAddressChange(e.target.value); }}
+                  onBlur={() => setTimeout(() => setAddrResults([]), 200)}
+                  placeholder={t('settings.general.search_address_placeholder') || 'Search or enter company address...'}
+                  className="stg-addr-search-input"
+                />
+                {addrLoading && <span className="stg-addr-spin" />}
+                {addrResults.length > 0 && (
+                  <ul className="stg-addr-dropdown">
+                    {addrResults.map((r, i) => (
+                      <li key={i} onMouseDown={() => pickAddress(r)}>
+                        <MapPin width={14} height={14} />
+                        <span>{r.display}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              {/* lat/lng display */}
+              {(data.company_lat || data.company_lng) && (
+                <div className="stg-addr-coords">
+                  <span>Lat: {Number(data.company_lat).toFixed(6)}</span>
+                  <span>Lng: {Number(data.company_lng).toFixed(6)}</span>
+                </div>
+              )}
+              {/* map */}
+              <div className="stg-addr-map">
+                <MapContainer
+                  center={[data.company_lat || 25.2048, data.company_lng || 55.2708]}
+                  zoom={data.company_lat ? 15 : 11}
+                  style={{ height: '100%', width: '100%', borderRadius: 10 }}
+                  scrollWheelZoom={true}
+                >
+                  <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                  <MapClickHandler onClick={handleMapClick} />
+                  {mapCenter && <FlyToCenter center={mapCenter} />}
+                  {data.company_lat && data.company_lng && (
+                    <Marker position={[Number(data.company_lat), Number(data.company_lng)]} />
+                  )}
+                </MapContainer>
+              </div>
+            </div>
+          </div>
+          {/* ── Address detail fields ── */}
+          <div className="stg-field">
+            <label>{t('settings.general.building_name')}</label>
+            <div className="stg-input-wrap"><Building width={15} height={15} className="stg-input-icon"/>
+              <input value={data.building_name||''} onChange={e=>setTenant('building_name',e.target.value)} placeholder="Al Manara Tower" />
+            </div>
+          </div>
+          <div className="stg-field">
+            <label>{t('settings.general.floor')}</label>
+            <div className="stg-input-wrap"><StatsUpSquare width={15} height={15} className="stg-input-icon"/>
+              <input value={data.floor||''} onChange={e=>setTenant('floor',e.target.value)} placeholder="12" />
+            </div>
+          </div>
+          <div className="stg-field">
+            <label>{t('settings.general.office_number')}</label>
+            <div className="stg-input-wrap"><Home width={15} height={15} className="stg-input-icon"/>
+              <input value={data.office_number||''} onChange={e=>setTenant('office_number',e.target.value)} placeholder="1205" />
+            </div>
+          </div>
+          <div className="stg-field">
+            <label>{t('settings.general.area')}</label>
             <div className="stg-input-wrap"><MapPin width={15} height={15} className="stg-input-icon"/>
-              <input value={data.address||''} onChange={e=>setTenant('address',e.target.value)} placeholder="Office 123, Business Bay, Dubai" />
+              <input value={data.area||''} onChange={e=>setTenant('area',e.target.value)} placeholder="Business Bay" />
             </div>
           </div>
           <div className="stg-field">
             <label>{t('settings.general.city')}</label>
             <input value={data.city||''} onChange={e=>setTenant('city',e.target.value)} placeholder="Dubai" />
           </div>
+          {data.country === 'United Arab Emirates' && (
+          <div className="stg-field">
+            <label>{t('settings.general.emirate')}</label>
+            <select value={data.emirate||''} onChange={e=>setTenant('emirate',e.target.value)}>
+              <option value="">{t('settings.general.select_emirate') || 'Select Emirate'}</option>
+              {EMIRATE_OPTIONS.map(e=><option key={e} value={e}>{e}</option>)}
+            </select>
+          </div>
+          )}
           <div className="stg-field">
             <label>{t('settings.general.vat_number')}</label>
             <div className="stg-input-wrap"><Wallet width={15} height={15} className="stg-input-icon"/>
@@ -257,10 +500,6 @@ function GeneralTab({ data, setData, onSave, saving }) {
             <select value={data.currency||'AED'} onChange={e=>setTenant('currency',e.target.value)}>
               {CURRENCY_OPTIONS.map(c=><option key={c} value={c}>{c}</option>)}
             </select>
-          </div>
-          <div className="stg-field">
-            <label>{t('settings.general.country')}</label>
-            <input value={data.country||''} onChange={e=>setTenant('country',e.target.value)} placeholder="United Arab Emirates" />
           </div>
           <div className="stg-field">
             <label>{t('settings.general.default_language')}</label>
@@ -1229,6 +1468,8 @@ function UsersTab({ toast }) {
   const [saving, setSaving]      = useState(false);
   const [showPw, setShowPw]      = useState(false);
   const [credentials, setCredentials] = useState(null); // { username, password, email, email_sent }
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState(null);
   const emptyForm = { username:'', full_name:'', email:'', phone:'', password:'', role:'dispatcher', role_id: '' };
   const [form, setForm]          = useState(emptyForm);
 
@@ -1265,6 +1506,10 @@ function UsersTab({ toast }) {
         email_sent: res.email_sent,
       });
       setForm(emptyForm); load();
+    } else if (res.upgrade_required) {
+      setShowModal(false);
+      setUpgradeReason(res.message || 'User limit reached. Please upgrade your plan.');
+      setShowUpgradeModal(true);
     } else {
       toast('error', res.message || t('settings.users.create_failed'));
     }
@@ -1456,6 +1701,14 @@ function UsersTab({ toast }) {
           </div>
         </div>
       )}
+
+      {/* Upgrade Modal when user limit reached */}
+      {showUpgradeModal && (
+        <UpgradeModal 
+          onClose={() => { setShowUpgradeModal(false); setUpgradeReason(null); }} 
+          triggerReason={upgradeReason} 
+        />
+      )}
     </div>
   );
 }
@@ -1608,9 +1861,11 @@ export default function Settings() {
   const handleSave = async e => {
     e.preventDefault();
     setSaving(true);
-    const { settings = {}, name, logo_url, logo_url_white, phone, email, address, city, country, currency, timezone } = data;
+    const { settings = {}, name, logo_url, logo_url_white, phone, email, address, city, country, currency, timezone,
+      company_lat, company_lng, building_name, floor, office_number, area, emirate } = data;
     const res = await api.put('/settings', {
-      tenant: { name, logo_url, logo_url_white, phone, email, address, city, country, currency, timezone },
+      tenant: { name, logo_url, logo_url_white, phone, email, address, city, country, currency, timezone,
+        company_lat, company_lng, building_name, floor, office_number, area, emirate },
       settings,
     });
     if (res.success) {
