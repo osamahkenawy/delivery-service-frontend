@@ -1,6 +1,7 @@
 /**
  * TrialBanner.jsx — Module D.5 — Top banner for trial expiry warning
  * Shows when trial is expiring soon or has expired (grace period)
+ * Also shows for past_due subscription status
  */
 import { useState } from 'react';
 import { WarningTriangle, Clock } from 'iconoir-react';
@@ -9,14 +10,35 @@ import UpgradeModal from './UpgradeModal';
 import './PlanBadge.css';
 
 export default function TrialBanner() {
-  const { isTrial, trialDaysRemaining, trialExpired, isTrialExpiring, planName } = usePlanUsage();
+  const { isTrial, trialDaysRemaining, trialExpired, isTrialExpiring, isPastDue, subscriptionStatus, planName } = usePlanUsage();
   const [dismissed, setDismissed] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
 
+  // Show for past_due subscription
+  if (isPastDue) {
+    return (
+      <>
+        <div className="trial-banner expired">
+          <span className="trial-banner-text">
+            <WarningTriangle width={14} height={14} /> Your payment is past due. Please update your billing information to avoid service interruption.
+          </span>
+          <button className="trial-banner-btn" onClick={() => setShowUpgrade(true)}>
+            Update Billing
+          </button>
+        </div>
+        {showUpgrade && (
+          <UpgradeModal onClose={() => setShowUpgrade(false)} triggerReason="Payment past due — update your billing." />
+        )}
+      </>
+    );
+  }
+
   // Only show for trial users with expiry info
-  if (!isTrial || trialDaysRemaining === null || dismissed) return null;
+  if (!isTrial || trialDaysRemaining === null) return null;
   // Don't show if more than 7 days remaining
   if (trialDaysRemaining > 7 && !trialExpired) return null;
+  // Allow dismiss only for non-expired trials
+  if (dismissed && !trialExpired) return null;
 
   const isExpired = trialExpired || trialDaysRemaining <= 0;
 

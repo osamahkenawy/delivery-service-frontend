@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useState, useEffect, createContext } from 'react';
 import ErrorBoundary from './components/ErrorBoundary';
 import UpgradeListener from './components/dashboard/UpgradeListener';
+import TrialExpiredModal from './components/dashboard/TrialExpiredModal';
 
 // Delivery Platform Pages
 import LoginPage from './pages/LoginPage';
@@ -249,6 +250,8 @@ function App() {
       <AuthContext.Provider value={{ user, tenant, login, logout, checkSession, setUser, setTenant }}>
         {/* D.6 — Global upgrade modal listener */}
         <UpgradeListener />
+        {/* D.4 — Trial expired / subscription suspended blocking modal */}
+        {user && <TrialExpiredModal />}
         <Routes>
         {/* Public routes */}
         <Route path="/login" element={user ? <Navigate to={homeRoute} /> : <LoginPage />} />

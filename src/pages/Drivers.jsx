@@ -8,6 +8,8 @@ import {
 } from 'iconoir-react';
 import { AuthContext } from '../App';
 import api from '../lib/api';
+import usePlanUsage from '../hooks/usePlanUsage';
+import UpgradeModal from '../components/dashboard/UpgradeModal';
 import MapView from '../components/MapView';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
@@ -106,6 +108,8 @@ export default function Drivers() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
   const { user } = useContext(AuthContext);
+  const { isAtUserLimit, usage, refresh: refreshPlan } = usePlanUsage();
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [drivers,    setDrivers]    = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [viewDriver, setViewDriver] = useState(null);
@@ -194,7 +198,13 @@ export default function Drivers() {
     if (viewDriver?.id === driver.id) setViewDriver(v => ({ ...v, is_active: newActive }));
   };
 
-  const openNew = () => { setSelected(null); setForm(EMPTY_FORM); setError(''); setShowForm(true); };
+  const openNew = () => {
+    if (isAtUserLimit) {
+      setShowUpgradeModal(true);
+      return;
+    }
+    setSelected(null); setForm(EMPTY_FORM); setError(''); setShowForm(true);
+  };
   const openEdit = (driver) => {
     setSelected(driver);
     setForm({
@@ -234,6 +244,10 @@ export default function Drivers() {
         }
         closeForm();
         fetchDrivers();
+        refreshPlan(); // refresh plan usage counts
+      } else if (res.upgrade_required) {
+        closeForm();
+        setShowUpgradeModal(true);
       } else {
         setError(res.message || 'Failed to save driver');
       }
@@ -260,11 +274,45 @@ export default function Drivers() {
           <button className="module-btn module-btn-outline" onClick={fetchDrivers}>
             <Refresh width={15} height={15} /> {t('common.refresh')}
           </button>
-          <button className="module-btn module-btn-primary" onClick={openNew}>
+          <button className="module-btn module-btn-primary" onClick={openNew}
+            style={isAtUserLimit ? { background: '#9ca3af', cursor: 'not-allowed' } : undefined}
+            title={isAtUserLimit ? `User limit reached (${usage.active_users}/${usage.users_limit}). Upgrade to add more.` : ''}
+          >
             <Plus width={16} height={16} /> {t('drivers.add_driver')}
           </button>
         </div>
       </div>
+
+      {/* User limit warning banner */}
+      {isAtUserLimit && (
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12,
+          padding: '12px 20px', marginBottom: 16, gap: 12,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <XmarkCircle width={20} height={20} style={{ color: '#dc2626', flexShrink: 0 }} />
+            <div>
+              <div style={{ fontWeight: 700, color: '#991b1b', fontSize: 14 }}>
+                User limit reached ({usage.active_users}/{usage.users_limit})
+              </div>
+              <div style={{ fontSize: 12, color: '#b91c1c' }}>
+                Drivers count as users. Upgrade your plan to add more drivers or users.
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowUpgradeModal(true)}
+            style={{
+              background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8,
+              padding: '8px 18px', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+              flexShrink: 0, whiteSpace: 'nowrap',
+            }}
+          >
+            Upgrade Plan
+          </button>
+        </div>
+      )}
 
       {/* ── Stat Cards ── */}
       <div className="ord-stats-row">
@@ -1072,6 +1120,14 @@ export default function Drivers() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── Upgrade Modal ── */}
+      {showUpgradeModal && (
+        <UpgradeModal
+          onClose={() => setShowUpgradeModal(false)}
+          triggerReason="User limit reached. Drivers count as users. Please upgrade your plan to add more."
+        />
       )}
     </div>
   );

@@ -14,7 +14,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import api from '../lib/api';
 import Toast, { useToast } from '../components/Toast';
-import usePlanUsage from '../hooks/usePlanUsage';
+import usePlanUsage, { invalidatePlanCache } from '../hooks/usePlanUsage';
 import UpgradeModal from '../components/dashboard/UpgradeModal';
 import './Settings.css';
 
@@ -1461,6 +1461,7 @@ function UsersTab({ toast }) {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
   const { user: currentUser } = useContext(AuthContext);
+  const { isAtUserLimit, usage, refresh: refreshPlan } = usePlanUsage();
   const [users, setUsers]        = useState([]);
   const [roles, setRoles]        = useState([]);
   const [loading, setLoading]    = useState(true);
@@ -1505,7 +1506,7 @@ function UsersTab({ toast }) {
         email: form.email,
         email_sent: res.email_sent,
       });
-      setForm(emptyForm); load();
+      setForm(emptyForm); load(); refreshPlan();
     } else if (res.upgrade_required) {
       setShowModal(false);
       setUpgradeReason(res.message || 'User limit reached. Please upgrade your plan.');
@@ -1535,7 +1536,14 @@ function UsersTab({ toast }) {
               <div className="stg-section-sub">{t('settings.users.count', { count: users.length })}</div>
             </div>
           </div>
-          <button className="stg-btn-primary" type="button" onClick={()=>{ setForm(emptyForm); setShowModal(true); }}>
+          <button className="stg-btn-primary" type="button"
+            onClick={() => {
+              if (isAtUserLimit) { setUpgradeReason('User limit reached. Please upgrade your plan to add more users or drivers.'); setShowUpgradeModal(true); return; }
+              setForm(emptyForm); setShowModal(true);
+            }}
+            style={isAtUserLimit ? { background: '#9ca3af', cursor: 'not-allowed' } : undefined}
+            title={isAtUserLimit ? `User limit reached (${usage?.active_users || '?'}/${usage?.users_limit || '?'})` : ''}
+          >
             <Plus width={15} height={15}/> {t('settings.users.add')}
           </button>
         </div>
@@ -1720,8 +1728,50 @@ function SubscriptionTab({ toast }) {
   const { t } = useTranslation();
   const { planData, loading, refresh, plan, planName, usage, limits, features, isTrial, trialDaysRemaining, trialExpired } = usePlanUsage();
   const [showUpgrade, setShowUpgrade] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const verifiedRef = useRef(false);
 
-  if (loading) return <div className="stg-loader">Loading subscription data...</div>;
+  // After Stripe Checkout redirect, verify the session and activate the plan
+  useEffect(() => {
+    if (verifiedRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const payment = params.get('payment');
+    const sessionId = params.get('session_id');
+
+    if (payment === 'success' && sessionId) {
+      verifiedRef.current = true;
+      setVerifying(true);
+      api.post('/stripe/verify-session', { session_id: sessionId })
+        .then(res => {
+          if (res.success) {
+            toast('success', `${res.message || 'Plan upgraded successfully!'}`);
+            invalidatePlanCache(); // Clear stale cached data
+            refresh(); // Refresh plan data to show new plan
+          } else {
+            toast('error', res.message || 'Failed to verify payment. Please contact support.');
+          }
+        })
+        .catch(() => {
+          toast('error', 'Failed to verify payment. Please contact support.');
+        })
+        .finally(() => {
+          setVerifying(false);
+          // Clean up URL params
+          const url = new URL(window.location);
+          url.searchParams.delete('payment');
+          url.searchParams.delete('session_id');
+          url.searchParams.delete('plan');
+          window.history.replaceState({}, '', url.toString());
+        });
+    } else if (payment === 'cancelled') {
+      toast('error', 'Payment was cancelled.');
+      const url = new URL(window.location);
+      url.searchParams.delete('payment');
+      window.history.replaceState({}, '', url.toString());
+    }
+  }, []);
+
+  if (loading || verifying) return <div className="stg-loader">{verifying ? 'Verifying payment...' : 'Loading subscription data...'}</div>;
   if (!planData) return <div className="stg-loader">Unable to load subscription info</div>;
 
   const PLAN_COLORS = {
@@ -1770,9 +1820,13 @@ function SubscriptionTab({ toast }) {
       <h3 style={{ fontSize: 16, fontWeight: 700, color: '#1f2937', margin: '20px 0 12px' }}>Usage This Month</h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
         <UsageCard label="Orders" current={usage.orders_this_month} max={usage.orders_limit} pct={usage.orders_pct} color={planColor} />
-        <UsageCard label="Active Drivers" current={usage.active_drivers} max={usage.drivers_limit} pct={usage.drivers_pct} color={planColor} />
-        <UsageCard label="Active Users" current={usage.active_users} max={usage.users_limit} pct={usage.users_pct} color={planColor} />
+        <UsageCard label="Users (incl. Drivers)" current={usage.active_users} max={usage.users_limit} pct={usage.users_pct} color={planColor} />
       </div>
+      {usage.active_drivers > 0 && (
+        <div style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>
+          Includes {usage.active_drivers} driver{usage.active_drivers !== 1 ? 's' : ''} out of {usage.active_users} total users
+        </div>
+      )}
 
       {/* Features section */}
       <h3 style={{ fontSize: 16, fontWeight: 700, color: '#1f2937', margin: '24px 0 12px' }}>Plan Features</h3>
@@ -1840,7 +1894,12 @@ const TABS = [
 export default function Settings() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
-  const [tab,     setTab]    = useState('general');
+  // Read initial tab from URL query param (e.g., ?tab=subscription after Stripe redirect)
+  const [tab, setTab] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlTab = params.get('tab');
+    return TABS.some(tb => tb.id === urlTab) ? urlTab : 'general';
+  });
   const [data,    setData]   = useState({});
   const [loading, setLoading]= useState(true);
   const [saving,  setSaving] = useState(false);

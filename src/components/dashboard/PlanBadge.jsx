@@ -55,7 +55,6 @@ export default function PlanBadge({ collapsed = false }) {
         {/* Usage mini-bars */}
         <div className="plan-usage-bars">
           <UsageBar label="Orders" current={usage.orders_this_month} max={usage.orders_limit} pct={usage.orders_pct} color={colors.bar} />
-          <UsageBar label="Drivers" current={usage.active_drivers} max={usage.drivers_limit} pct={usage.drivers_pct} color={colors.bar} />
           <UsageBar label="Users" current={usage.active_users} max={usage.users_limit} pct={usage.users_pct} color={colors.bar} />
         </div>
       </div>

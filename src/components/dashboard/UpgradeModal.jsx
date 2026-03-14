@@ -1,11 +1,13 @@
 /**
  * UpgradeModal.jsx — Module D.6 — In-app plan upgrade flow
  * Shows plan comparison when user hits a limit or clicks "Upgrade"
- * Integrates Stripe Checkout for payment processing
+ * Supports:
+ *   - First-time subscription via Stripe Checkout redirect
+ *   - In-place upgrade with proration preview & confirmation
  */
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
-import usePlanUsage from '../../hooks/usePlanUsage';
+import usePlanUsage, { invalidatePlanCache } from '../../hooks/usePlanUsage';
 import { api } from '../../lib/api';
 import './PlanBadge.css';
 
@@ -17,6 +19,7 @@ const PLANS = [
     slug: 'starter',
     name: 'Starter',
     price: '750',
+    priceNum: 750,
     currency: 'AED',
     period: '/month',
     limits: { drivers: 10, users: 5, orders: '1,000/mo' },
@@ -33,6 +36,7 @@ const PLANS = [
     slug: 'professional',
     name: 'Pro',
     price: '1,350',
+    priceNum: 1350,
     currency: 'AED',
     period: '/month',
     recommended: true,
@@ -51,6 +55,7 @@ const PLANS = [
     slug: 'enterprise',
     name: 'Enterprise',
     price: '2,500',
+    priceNum: 2500,
     currency: 'AED',
     period: '/month',
     limits: { drivers: 'Unlimited', users: 'Unlimited', orders: 'Unlimited' },
@@ -67,24 +72,59 @@ const PLANS = [
 ];
 
 export default function UpgradeModal({ onClose, triggerReason = null, supportInfo = null }) {
-  const { plan: currentPlan, planName, usage } = usePlanUsage();
+  const { plan: currentPlan, planName, usage, refresh } = usePlanUsage();
   const [loadingPlan, setLoadingPlan] = useState(null);
   const [error, setError] = useState('');
 
-  const handleUpgrade = async (planSlug) => {
+  // ── Proration state ──
+  const [prorationPreview, setProrationPreview] = useState(null); // preview data from API
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [confirmingUpgrade, setConfirmingUpgrade] = useState(false);
+
+  /**
+   * Step 1: User clicks "Upgrade" on a plan card.
+   * - If no Stripe subscription exists → redirect to Checkout (current flow)
+   * - If subscription exists → fetch proration preview
+   */
+  const handleUpgrade = useCallback(async (planSlug) => {
     setLoadingPlan(planSlug);
     setError('');
+    setProrationPreview(null);
+
     try {
+      // First, try create-checkout-session — it will tell us if a sub already exists
       const res = await api.post('/stripe/create-checkout-session', {
         plan: planSlug,
         billing_cycle: 'monthly',
       });
 
+      // Case A: Tenant already has a Stripe subscription → show proration preview
+      if (res.success && res.has_subscription) {
+        setPreviewLoading(true);
+        setLoadingPlan(null);
+
+        const preview = await api.post('/stripe/preview-upgrade', {
+          plan: planSlug,
+          billing_cycle: 'monthly',
+        });
+
+        if (preview.success && preview.has_subscription) {
+          setProrationPreview(preview);
+        } else if (preview.success && !preview.has_subscription) {
+          // Fallback: sub was lost, redirect to checkout
+          setError('Subscription needs to be re-created. Redirecting to checkout...');
+          setTimeout(() => handleFirstTimeCheckout(planSlug), 1500);
+        } else {
+          setError(preview.message || 'Failed to preview upgrade.');
+        }
+        setPreviewLoading(false);
+        return;
+      }
+
+      // Case B: No subscription — redirect to Stripe Checkout
       if (res.success && res.url) {
-        // Redirect to Stripe Checkout
         window.location.href = res.url;
       } else if (res.success && res.sessionId) {
-        // Fallback: use Stripe.js redirect
         const stripe = await stripePromise;
         const { error: stripeError } = await stripe.redirectToCheckout({ sessionId: res.sessionId });
         if (stripeError) setError(stripeError.message);
@@ -95,8 +135,193 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
       setError('Unable to connect to payment service. Please contact support.');
     }
     setLoadingPlan(null);
-  };
+  }, []);
 
+  /**
+   * Fallback: redirect to Stripe Checkout for first-time subscription.
+   */
+  const handleFirstTimeCheckout = useCallback(async (planSlug) => {
+    try {
+      const res = await api.post('/stripe/create-checkout-session', {
+        plan: planSlug,
+        billing_cycle: 'monthly',
+      });
+      if (res.url) window.location.href = res.url;
+    } catch { /* ignore */ }
+  }, []);
+
+  /**
+   * Step 2: User confirms proration → execute upgrade via API (no redirect).
+   */
+  const handleConfirmUpgrade = useCallback(async () => {
+    if (!prorationPreview) return;
+    setConfirmingUpgrade(true);
+    setError('');
+
+    try {
+      const res = await api.post('/stripe/upgrade-subscription', {
+        plan: prorationPreview.new_plan,
+        billing_cycle: prorationPreview.billing_cycle,
+        proration_date: prorationPreview.proration_date,
+      });
+
+      if (res.success) {
+        invalidatePlanCache();
+        refresh();
+        setProrationPreview(null);
+        // Show success message briefly, then close
+        setError('');
+        alert(`✅ ${res.message}`);
+        onClose();
+      } else if (res.needs_checkout) {
+        setError('Subscription requires checkout. Redirecting...');
+        setTimeout(() => handleFirstTimeCheckout(prorationPreview.new_plan), 1500);
+      } else {
+        setError(res.message || 'Upgrade failed. Please try again.');
+      }
+    } catch (err) {
+      setError('Failed to process upgrade. Please contact support.');
+    }
+    setConfirmingUpgrade(false);
+  }, [prorationPreview, onClose, refresh, handleFirstTimeCheckout]);
+
+  // ──────────────────────────────────────────
+  // Proration Confirmation View
+  // ──────────────────────────────────────────
+  if (prorationPreview) {
+    const p = prorationPreview;
+    return (
+      <div className="upgrade-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="upgrade-modal" style={{ position: 'relative', maxWidth: 520 }}>
+          <button className="upgrade-close" onClick={() => { setProrationPreview(null); setError(''); }}>&times;</button>
+
+          <div className="upgrade-modal-header">
+            <h2>Confirm Plan {p.is_upgrade ? 'Upgrade' : 'Change'}</h2>
+            <p style={{ color: '#6b7280', marginTop: 4 }}>
+              {p.current_plan_name} → {p.new_plan_name}
+            </p>
+          </div>
+
+          {/* UX Message */}
+          <div style={{ padding: '0 24px', marginBottom: 16 }}>
+            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '14px 18px', fontSize: 13, color: '#1e40af', lineHeight: 1.6 }}>
+              <strong>💡 How proration works:</strong><br />
+              Your plan will be upgraded immediately. You will only be charged the prorated difference
+              for the rest of this billing period. Your full new plan amount will start from the next renewal date.
+            </div>
+          </div>
+
+          {/* Proration Breakdown */}
+          <div style={{ padding: '0 24px', marginBottom: 16 }}>
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 20, overflow: 'hidden' }}>
+
+              {/* Line items */}
+              {p.line_items && p.line_items.length > 0 && (
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+                    Billing Details
+                  </div>
+                  {p.line_items.map((item, i) => (
+                    <div key={i} style={{
+                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                      padding: '8px 0', borderBottom: i < p.line_items.length - 1 ? '1px solid #f1f5f9' : 'none',
+                    }}>
+                      <span style={{
+                        fontSize: 13, color: '#475569', flex: 1, paddingRight: 12,
+                        ...(item.proration ? {} : { fontWeight: 600 }),
+                      }}>
+                        {item.proration && (item.amount < 0 ? '↩ ' : '→ ')}
+                        {item.description}
+                      </span>
+                      <span style={{
+                        fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
+                        color: item.amount < 0 ? '#16a34a' : item.amount > 0 ? '#1e293b' : '#6b7280',
+                      }}>
+                        {item.amount < 0 ? '−' : ''}AED {Math.abs(item.amount).toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Summary */}
+              <div style={{ borderTop: '2px solid #f97316', paddingTop: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: '#1e293b' }}>Due Now (Prorated)</span>
+                  <span style={{ fontSize: 22, fontWeight: 800, color: '#f97316' }}>
+                    AED {p.proration.amount_due_now.toFixed(2)}
+                  </span>
+                </div>
+
+                {p.proration.credit < 0 && (
+                  <div style={{ fontSize: 12, color: '#16a34a', marginBottom: 4 }}>
+                    ↩ Credit for unused {p.current_plan_name}: AED {Math.abs(p.proration.credit).toFixed(2)}
+                  </div>
+                )}
+                {p.proration.charge > 0 && (
+                  <div style={{ fontSize: 12, color: '#475569', marginBottom: 4 }}>
+                    → Charge for remaining {p.new_plan_name}: AED {p.proration.charge.toFixed(2)}
+                  </div>
+                )}
+              </div>
+
+              {/* Next cycle */}
+              <div style={{ marginTop: 14, padding: '12px 0 0', borderTop: '1px solid #e5e7eb' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#6b7280' }}>
+                  <span>Next renewal ({p.next_cycle.date_formatted})</span>
+                  <span style={{ fontWeight: 700, color: '#1e293b' }}>AED {p.next_cycle.amount.toFixed(2)}/{p.billing_cycle === 'yearly' ? 'yr' : 'mo'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {error && (
+            <div style={{ padding: '10px 16px', margin: '0 24px 12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, color: '#dc2626', fontSize: 13 }}>
+              {error}
+            </div>
+          )}
+
+          {/* Actions */}
+          <div style={{ padding: '0 24px 24px', display: 'flex', gap: 10 }}>
+            <button
+              onClick={() => { setProrationPreview(null); setError(''); }}
+              style={{
+                flex: 1, padding: '12px', borderRadius: 10, border: '1px solid #e5e7eb',
+                background: '#fff', color: '#6b7280', fontSize: 14, fontWeight: 600, cursor: 'pointer',
+              }}
+            >
+              Back
+            </button>
+            <button
+              onClick={handleConfirmUpgrade}
+              disabled={confirmingUpgrade}
+              style={{
+                flex: 2, padding: '12px', borderRadius: 10, border: 'none',
+                background: confirmingUpgrade ? '#9ca3af' : (p.is_upgrade ? '#f97316' : '#8b5cf6'),
+                color: '#fff', fontSize: 14, fontWeight: 700, cursor: confirmingUpgrade ? 'not-allowed' : 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              }}
+            >
+              {confirmingUpgrade ? (
+                <><span className="upgrade-btn-spinner" /> Processing...</>
+              ) : (
+                <>🚀 Confirm {p.is_upgrade ? 'Upgrade' : 'Change'} — Pay AED {p.proration.amount_due_now.toFixed(2)} Now</>
+              )}
+            </button>
+          </div>
+
+          <div className="upgrade-modal-footer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Payments secured by <strong>Stripe</strong> — prorated to the second</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ──────────────────────────────────────────
+  // Plan Selection View (default)
+  // ──────────────────────────────────────────
   return (
     <div className="upgrade-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="upgrade-modal" style={{ position: 'relative' }}>
@@ -119,6 +344,13 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         {error && (
           <div style={{ padding: '10px 16px', margin: '0 24px 12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, color: '#dc2626', fontSize: 13 }}>
             {error}
+          </div>
+        )}
+
+        {previewLoading && (
+          <div style={{ padding: '16px 24px', textAlign: 'center', color: '#6b7280', fontSize: 14 }}>
+            <span className="upgrade-btn-spinner" style={{ marginRight: 8 }} />
+            Calculating prorated cost...
           </div>
         )}
 
@@ -163,9 +395,9 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                   <button
                     className={`upgrade-plan-btn ${isRecommended ? 'primary' : 'secondary'}`}
                     onClick={() => handleUpgrade(p.slug)}
-                    disabled={loadingPlan === p.slug}
+                    disabled={loadingPlan === p.slug || previewLoading}
                   >
-                    {loadingPlan === p.slug ? (
+                    {loadingPlan === p.slug || (previewLoading && loadingPlan === null) ? (
                       <><span className="upgrade-btn-spinner" /> Processing...</>
                     ) : (
                       isRecommended ? '🚀 Upgrade Now' : 'Select Plan'
@@ -204,4 +436,3 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
     </div>
   );
 }
-

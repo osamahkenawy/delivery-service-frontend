@@ -12,8 +12,8 @@ import './SuperAdmin.css';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 
-const statusColors = { active: '#10b981', inactive: '#6b7280', suspended: '#ef4444', trial: '#f59e0b' };
-const statusBg    = { active: '#ecfdf5', inactive: '#f3f4f6', suspended: '#fef2f2', trial: '#fffbeb' };
+const statusColors = { active: '#10b981', inactive: '#6b7280', suspended: '#ef4444', trial: '#f59e0b', trialing: '#f59e0b', trial_expired: '#dc2626', past_due: '#ea580c', cancelled: '#6b7280' };
+const statusBg    = { active: '#ecfdf5', inactive: '#f3f4f6', suspended: '#fef2f2', trial: '#fffbeb', trialing: '#fffbeb', trial_expired: '#fef2f2', past_due: '#fff7ed', cancelled: '#f3f4f6' };
 
 const SuperAdminTenantDetail = () => {
   const { id } = useParams();
@@ -28,6 +28,11 @@ const SuperAdminTenantDetail = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [toast, setToast] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState('');
+
+  // Trial management state
+  const [extendDays, setExtendDays] = useState(7);
+  const [trialAction, setTrialAction] = useState(null); // 'extending' | 'stopping' | 'activating'
+  const [activatePlan, setActivatePlan] = useState('starter');
 
   // Add User modal state
   const [showAddUserModal, setShowAddUserModal] = useState(false);
@@ -132,6 +137,53 @@ const SuperAdminTenantDetail = () => {
     <div className="sa-modern-page"><div className="sa-empty"><WarningTriangle size={48} /><h3>Tenant not found</h3><Link to="/super-admin/tenants" className="sa-btn sa-btn-primary">Back to Tenants</Link></div></div>
   );
 
+  // ── Trial Management Handlers ──
+  const handleExtendTrial = async () => {
+    setTrialAction('extending');
+    try {
+      const res = await fetch(`${API}/super-admin/tenants/${id}/extend-trial`, {
+        method: 'POST', headers, body: JSON.stringify({ days: extendDays }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(`Trial extended by ${extendDays} days`, 'success');
+        fetchAll();
+      } else showToast(data.message || 'Failed to extend trial', 'error');
+    } catch (e) { showToast('Error extending trial', 'error'); }
+    setTrialAction(null);
+  };
+
+  const handleStopTrial = async () => {
+    if (!confirm('Stop this tenant\'s trial? They will lose access immediately.')) return;
+    setTrialAction('stopping');
+    try {
+      const res = await fetch(`${API}/super-admin/tenants/${id}/stop-trial`, {
+        method: 'POST', headers,
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Trial stopped', 'success');
+        fetchAll();
+      } else showToast(data.message || 'Failed to stop trial', 'error');
+    } catch (e) { showToast('Error stopping trial', 'error'); }
+    setTrialAction(null);
+  };
+
+  const handleActivatePlan = async () => {
+    setTrialAction('activating');
+    try {
+      const res = await fetch(`${API}/super-admin/tenants/${id}/activate-plan`, {
+        method: 'POST', headers, body: JSON.stringify({ plan: activatePlan }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(`Activated ${activatePlan} plan`, 'success');
+        fetchAll();
+      } else showToast(data.message || 'Failed to activate plan', 'error');
+    } catch (e) { showToast('Error activating plan', 'error'); }
+    setTrialAction(null);
+  };
+
   // Derive display values
   const companyName = tenant.name || tenant.company_name || 'Unnamed Tenant';
   const logoSrc = tenant.logo_url || avatarPlaceholder;
@@ -234,6 +286,49 @@ const SuperAdminTenantDetail = () => {
                 <div className="sa-info-row"><span className="sa-info-label">Max Users</span><span className="sa-info-value">{subscription?.max_users || tenant.max_users || '—'}</span></div>
                 <div className="sa-info-row"><span className="sa-info-label">Active Users</span><span className="sa-info-value">{tenant.active_users ?? '—'} / {users.length || tenant.user_count || 0}</span></div>
                 {subscription?.created_at && <div className="sa-info-row"><span className="sa-info-label">Since</span><span className="sa-info-value">{new Date(subscription.created_at).toLocaleDateString()}</span></div>}
+                {subscription?.trial_end && <div className="sa-info-row"><span className="sa-info-label">Trial End</span><span className="sa-info-value">{new Date(subscription.trial_end).toLocaleDateString()}</span></div>}
+                {subscription?.trial_days && <div className="sa-info-row"><span className="sa-info-label">Trial Days</span><span className="sa-info-value">{subscription.trial_days}{subscription.trial_extended ? ' (extended)' : ''}</span></div>}
+              </div>
+            </div>
+
+            {/* ── Trial Management Card (Scenario 8) ── */}
+            <div className="sa-modern-card">
+              <h3 className="sa-card-heading">Trial Management</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {/* Extend Trial */}
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <label style={{ fontSize: '13px', minWidth: '80px', color: '#374151' }}>Extend by</label>
+                  <select value={extendDays} onChange={e => setExtendDays(Number(e.target.value))} style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}>
+                    {[3, 5, 7, 14, 30, 60, 90].map(d => <option key={d} value={d}>{d} days</option>)}
+                  </select>
+                  <button onClick={handleExtendTrial} disabled={!!trialAction} className="sa-btn sa-btn-sm sa-btn-primary" style={{ fontSize: '12px', padding: '6px 14px' }}>
+                    {trialAction === 'extending' ? 'Extending…' : '+ Extend Trial'}
+                  </button>
+                </div>
+
+                {/* Stop Trial */}
+                {(subscription?.status === 'trialing' || tenant.status === 'trial') && (
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <label style={{ fontSize: '13px', minWidth: '80px', color: '#374151' }}>Stop trial</label>
+                    <button onClick={handleStopTrial} disabled={!!trialAction} className="sa-btn sa-btn-sm" style={{ fontSize: '12px', padding: '6px 14px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>
+                      {trialAction === 'stopping' ? 'Stopping…' : '⛔ Stop Trial Now'}
+                    </button>
+                  </div>
+                )}
+
+                {/* Activate Plan */}
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', borderTop: '1px solid #e5e7eb', paddingTop: '12px' }}>
+                  <label style={{ fontSize: '13px', minWidth: '80px', color: '#374151' }}>Activate</label>
+                  <select value={activatePlan} onChange={e => setActivatePlan(e.target.value)} style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}>
+                    <option value="starter">Starter</option>
+                    <option value="professional">Professional</option>
+                    <option value="enterprise">Enterprise</option>
+                    <option value="self_hosted">Self-Hosted</option>
+                  </select>
+                  <button onClick={handleActivatePlan} disabled={!!trialAction} className="sa-btn sa-btn-sm sa-btn-primary" style={{ fontSize: '12px', padding: '6px 14px', background: '#10b981' }}>
+                    {trialAction === 'activating' ? 'Activating…' : '✅ Activate Plan'}
+                  </button>
+                </div>
               </div>
             </div>
             {usage && (

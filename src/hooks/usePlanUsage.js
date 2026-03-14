@@ -54,14 +54,17 @@ export default function usePlanUsage() {
   const limits = planData?.limits || {};
   const features = planData?.features || {};
   const isTrial = planData?.is_trial || false;
+  const subscriptionStatus = planData?.status || 'none';
+  const tenantStatus = planData?.tenant_status || 'active';
+  const trialEnd = planData?.trial_end || null;
   const trialDaysRemaining = planData?.trial_days_remaining;
-  const trialExpired = planData?.trial_expired || false;
+  const trialExpired = planData?.trial_expired || subscriptionStatus === 'trial_expired';
 
-  // Warning thresholds
+  // Warning thresholds (drivers are counted as users — unified limit)
   const isNearOrderLimit = (usage.orders_pct || 0) >= 80;
-  const isNearDriverLimit = (usage.drivers_pct || 0) >= 80;
   const isNearUserLimit = (usage.users_pct || 0) >= 80;
-  const hasAnyWarning = isNearOrderLimit || isNearDriverLimit || isNearUserLimit;
+  const isAtUserLimit = (usage.users_pct || 0) >= 100;
+  const hasAnyWarning = isNearOrderLimit || isNearUserLimit;
   const isTrialExpiring = isTrial && trialDaysRemaining !== null && trialDaysRemaining <= 7 && trialDaysRemaining > 0;
 
   return {
@@ -74,13 +77,18 @@ export default function usePlanUsage() {
     limits,
     features,
     isTrial,
+    subscriptionStatus,
+    tenantStatus,
+    trialEnd,
     trialDaysRemaining,
     trialExpired,
     isNearOrderLimit,
-    isNearDriverLimit,
     isNearUserLimit,
+    isAtUserLimit,
     hasAnyWarning,
     isTrialExpiring,
+    isPastDue: subscriptionStatus === 'past_due',
+    isSuspended: subscriptionStatus === 'suspended' || tenantStatus === 'suspended',
     hasFeature: (name) => !!features[name],
     getFeatureLimit: (name) => typeof features[name] === 'number' ? features[name] : null,
   };
