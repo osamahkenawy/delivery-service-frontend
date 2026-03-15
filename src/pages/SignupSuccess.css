@@ -1,0 +1,178 @@
+/* ═══════════════════════════════════════════
+   Signup Success Page Styles
+   ═══════════════════════════════════════════ */
+
+.ss-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  padding: 24px;
+}
+.ss-card {
+  background: #fff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+  padding: 48px 40px;
+  max-width: 480px;
+  width: 100%;
+  text-align: center;
+}
+.ss-logo img {
+  height: 52px;
+  width: auto;
+  margin-bottom: 24px;
+}
+.ss-icon-wrap {
+  margin-bottom: 20px;
+}
+.ss-icon-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  background: #eff6ff;
+  border-radius: 50%;
+  color: #1B3A5C;
+}
+.ss-card h1 {
+  font-size: 22px;
+  font-weight: 800;
+  color: #111827;
+  margin: 0 0 12px;
+  line-height: 1.3;
+}
+.ss-desc {
+  font-size: 14.5px;
+  color: #6b7280;
+  line-height: 1.7;
+  margin: 0 0 24px;
+}
+.ss-desc strong {
+  color: #374151;
+}
+.ss-info-box {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  padding: 16px 20px;
+  text-align: left;
+  margin-bottom: 24px;
+}
+.ss-info-box p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #166534;
+}
+.ss-info-box ol {
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-size: 13px;
+  color: #374151;
+  line-height: 1.8;
+}
+.ss-info-box ol strong {
+  color: #111827;
+}
+
+/* ── Button ── */
+.ss-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 24px;
+  background: linear-gradient(135deg, #1B3A5C, #244066);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+.ss-btn-primary:hover {
+  background: linear-gradient(135deg, #244066, #2d5080);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(27, 58, 92, 0.25);
+  color: #fff;
+}
+
+/* ── Resend ── */
+.ss-resend {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+.ss-resend p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #6b7280;
+}
+.ss-resend-btn {
+  background: none;
+  border: none;
+  color: #1B3A5C;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.ss-resend-btn:hover {
+  color: #f97316;
+}
+.ss-resend-btn:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+.ss-resent-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #10b981;
+  font-weight: 600;
+}
+.ss-resend-error {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #ef4444;
+}
+
+/* ── Tips ── */
+.ss-tips {
+  margin-top: 20px;
+  text-align: left;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.ss-tips p {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #92400e;
+}
+.ss-tips ul {
+  margin: 0;
+  padding: 0 0 0 16px;
+  font-size: 12.5px;
+  color: #78350f;
+  line-height: 1.8;
+}
+
+@media (max-width: 480px) {
+  .ss-card {
+    padding: 32px 20px;
+  }
+  .ss-card h1 {
+    font-size: 19px;
+  }
+}

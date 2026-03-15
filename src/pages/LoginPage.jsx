@@ -27,10 +27,14 @@ export default function LoginPage() {
   const [error,    setError]    = useState('');
 
   /* ── Forgot-password state ── */
-  const [view,     setView]     = useState('login'); // 'login' | 'forgot' | 'sent'
+  const [view,     setView]     = useState('login'); // 'login' | 'forgot' | 'sent' | 'verify'
   const [fpEmail,  setFpEmail]  = useState('');
   const [fpLoading,setFpLoading]= useState(false);
   const [fpError,  setFpError]  = useState('');
+
+  /* ── Resend verification state ── */
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendMsg,     setResendMsg]     = useState('');
 
   /* ── Branding state ── */
   const [branding, setBranding] = useState(null);
@@ -58,6 +62,10 @@ export default function LoginPage() {
       const result = await login(username, password);
       if (result.success) {
         navigate(result.role === 'driver' ? '/driver/orders' : '/dashboard');
+      } else if (result.code === 'EMAIL_NOT_VERIFIED') {
+        // Switch to verification view with the entered email
+        setView('verify');
+        setResendMsg('');
       } else {
         setError(result.message || t('auth.invalid_credentials'));
       }
@@ -65,6 +73,25 @@ export default function LoginPage() {
       setError(t('auth.error_occurred'));
     } finally {
       setLoading(false);
+    }
+  };
+
+  /* ── Resend verification email ── */
+  const handleResendVerification = async () => {
+    setResendLoading(true);
+    setResendMsg('');
+    try {
+      const res = await fetch(`${API_URL}/public/resend-verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: username }),
+      });
+      const data = await res.json();
+      setResendMsg(data.success ? 'Verification email sent! Check your inbox.' : (data.message || 'Failed to send. Please try again.'));
+    } catch {
+      setResendMsg('Network error. Please try again.');
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -276,6 +303,59 @@ export default function LoginPage() {
                 onClick={() => { setView('forgot'); setFpError(''); }}
               >
                 {t('auth.try_different_email')}
+              </button>
+            </div>
+          )}
+
+          {/* ── EMAIL VERIFICATION REQUIRED VIEW ── */}
+          {view === 'verify' && (
+            <div className="lp-view lp-view-enter lp-sent-view">
+              <div className="lp-fp-icon" style={{ background: '#fef3c7', color: '#d97706' }}>
+                <Mail width={26} height={26} />
+              </div>
+              <h1 style={{ marginBottom: 8 }}>Email Verification Required</h1>
+              <p className="lp-subtitle" style={{ marginBottom: 12 }}>
+                Your email <strong>{username}</strong> has not been verified yet. Please check your inbox for the verification link.
+              </p>
+
+              <div className="lp-sent-tips">
+                <p style={{ margin: '0 0 8px', fontWeight: 700, fontSize: 13, color: '#374151' }}>Didn't receive it?</p>
+                <ul style={{ margin: 0, padding: '0 0 0 18px', fontSize: 13, color: '#64748b', lineHeight: 1.8 }}>
+                  <li>Check your spam or junk folder</li>
+                  <li>Make sure the email address is correct</li>
+                  <li>Click the button below to resend the verification</li>
+                </ul>
+              </div>
+
+              {resendMsg && (
+                <div style={{
+                  marginTop: 16, padding: '10px 14px', borderRadius: 8, fontSize: 13, lineHeight: 1.5,
+                  background: resendMsg.includes('sent') ? '#f0fdf4' : '#fef2f2',
+                  border: resendMsg.includes('sent') ? '1px solid #bbf7d0' : '1px solid #fecaca',
+                  color: resendMsg.includes('sent') ? '#166534' : '#dc2626',
+                }}>
+                  {resendMsg}
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="lp-btn-primary"
+                style={{ marginTop: 20, background: '#d97706' }}
+                onClick={handleResendVerification}
+                disabled={resendLoading}
+              >
+                {resendLoading ? <span className="lp-spinner" /> : null}
+                {resendLoading ? 'Sending...' : '📧 Resend Verification Email'}
+              </button>
+
+              <button
+                type="button"
+                className="lp-back-view"
+                style={{ marginTop: 12 }}
+                onClick={() => { setView('login'); setError(''); setResendMsg(''); }}
+              >
+                <ArrowLeft width={14} height={14} /> Back to Sign In
               </button>
             </div>
           )}

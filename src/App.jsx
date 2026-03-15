@@ -8,6 +8,9 @@ import TrialExpiredModal from './components/dashboard/TrialExpiredModal';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPassword from './pages/ResetPassword';
+import SignupPage from './pages/SignupPage';
+import SignupSuccess from './pages/SignupSuccess';
+import VerifyEmail from './pages/VerifyEmail';
 import Dashboard from './pages/Dashboard';
 import Orders from './pages/Orders';
 import OrderDetail from './pages/OrderDetail';
@@ -176,7 +179,7 @@ function App() {
           return { success: true, role: userData.role };
         }
       }
-      return { success: false, message: data.message || 'Login failed' };
+      return { success: false, message: data.message || 'Login failed', code: data.code || null };
     } catch (err) {
       console.error('[login error]', err);
       return { success: false, message: err.message === 'Login request timed out' ? 'Server not responding. Please try again.' : 'Connection error. Please try again.' };
@@ -256,6 +259,9 @@ function App() {
         {/* Public routes */}
         <Route path="/login" element={user ? <Navigate to={homeRoute} /> : <LoginPage />} />
         <Route path="/register" element={user ? <Navigate to={homeRoute} /> : <RegisterPage />} />
+        <Route path="/signup" element={user ? <Navigate to={homeRoute} /> : <SignupPage />} />
+        <Route path="/signup-success" element={<SignupSuccess />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/track/:token" element={<TrackingPublic />} />
         <Route path="/" element={<Navigate to={user ? homeRoute : '/login'} />} />
