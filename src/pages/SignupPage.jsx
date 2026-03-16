@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Eye, EyeClosed, WarningTriangle, ArrowLeft, ArrowRight, Check, Building, User, Phone, Mail, Lock, Globe } from 'iconoir-react';
+import { useTranslation } from 'react-i18next';
+import { Eye, EyeClosed, WarningTriangle, ArrowLeft, ArrowRight, Check, Building, User, Phone, Mail, Lock, Globe, Language } from 'iconoir-react';
 import './SignupPage.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -41,7 +42,7 @@ const PHONE_CODES = [
 /* ────────────────────────────────────────────────────────────
    Phone Input with Country Code Dropdown
    ──────────────────────────────────────────────────────────── */
-function PhoneInput({ value, onChange, phoneCode, onPhoneCodeChange, placeholder, id }) {
+function PhoneInput({ value, onChange, phoneCode, onPhoneCodeChange, placeholder, id, searchPlaceholder }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const ref = useRef(null);
@@ -71,7 +72,7 @@ function PhoneInput({ value, onChange, phoneCode, onPhoneCodeChange, placeholder
           <input
             type="text"
             className="sp-phone-search"
-            placeholder="Search country..."
+            placeholder={searchPlaceholder || "Search country..."}
             value={search}
             onChange={e => setSearch(e.target.value)}
             autoFocus
@@ -105,13 +106,44 @@ function PhoneInput({ value, onChange, phoneCode, onPhoneCodeChange, placeholder
 }
 
 /* ────────────────────────────────────────────────────────────
+   Languages list
+   ──────────────────────────────────────────────────────────── */
+const LANGUAGES = [
+  { code: 'en', label: 'English',    dir: 'ltr' },
+  { code: 'ar', label: 'العربية',    dir: 'rtl' },
+  { code: 'es', label: 'Español',    dir: 'ltr' },
+  { code: 'pt', label: 'Português',  dir: 'ltr' },
+  { code: 'hi', label: 'हिन्दी',       dir: 'ltr' },
+  { code: 'tl', label: 'Tagalog',    dir: 'ltr' },
+];
+
+/* ────────────────────────────────────────────────────────────
    Signup Page Component
    ──────────────────────────────────────────────────────────── */
 export default function SignupPage() {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [globalError, setGlobalError] = useState('');
+
+  /* ── Language switcher ── */
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef(null);
+  useEffect(() => {
+    const handler = (e) => { if (langRef.current && !langRef.current.contains(e.target)) setLangOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+  const switchLanguage = (code) => {
+    const lang = LANGUAGES.find(l => l.code === code);
+    i18n.changeLanguage(code);
+    document.documentElement.dir = lang?.dir || 'ltr';
+    document.documentElement.lang = code;
+    setLangOpen(false);
+  };
+  const currentLang = LANGUAGES.find(l => l.code === i18n.language) || LANGUAGES[0];
   const [fieldErrors, setFieldErrors] = useState({});
 
   // Step 1 — Company Info
@@ -139,10 +171,10 @@ export default function SignupPage() {
   /* ── Step 1 Validation ── */
   const validateStep1 = () => {
     const errors = {};
-    if (!companyName.trim()) errors.company_name = 'Company name is required.';
-    if (!companyEmail.trim()) errors.company_email = 'Company email is required.';
-    else if (!emailRegex.test(companyEmail.trim())) errors.company_email = 'Invalid email address.';
-    if (!companyPhone.trim()) errors.company_phone = 'Company phone is required.';
+    if (!companyName.trim()) errors.company_name = t('signup.company_name_required');
+    if (!companyEmail.trim()) errors.company_email = t('signup.company_email_required');
+    else if (!emailRegex.test(companyEmail.trim())) errors.company_email = t('signup.company_email_invalid');
+    if (!companyPhone.trim()) errors.company_phone = t('signup.company_phone_required');
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -163,7 +195,7 @@ export default function SignupPage() {
       });
       const data = await res.json();
       if (!data.success) {
-        setGlobalError('Failed to check availability. Please try again.');
+        setGlobalError(t('signup.check_availability_failed'));
         return;
       }
       if (!data.available) {
@@ -172,7 +204,7 @@ export default function SignupPage() {
       }
       setStep(2);
     } catch {
-      setGlobalError('Connection error. Please try again.');
+      setGlobalError(t('signup.connection_error'));
     } finally {
       setLoading(false);
     }
@@ -181,12 +213,12 @@ export default function SignupPage() {
   /* ── Step 2 Validation ── */
   const validateStep2 = () => {
     const errors = {};
-    if (!adminName.trim()) errors.admin_full_name = 'Admin name is required.';
-    if (!adminEmail.trim()) errors.admin_email = 'Admin email is required.';
-    else if (!emailRegex.test(adminEmail.trim())) errors.admin_email = 'Invalid email address.';
-    if (!password) errors.password = 'Password is required.';
-    if (!confirmPassword) errors.confirm_password = 'Please confirm your password.';
-    else if (password !== confirmPassword) errors.confirm_password = 'Passwords do not match.';
+    if (!adminName.trim()) errors.admin_full_name = t('signup.admin_name_required');
+    if (!adminEmail.trim()) errors.admin_email = t('signup.admin_email_required');
+    else if (!emailRegex.test(adminEmail.trim())) errors.admin_email = t('signup.admin_email_invalid');
+    if (!password) errors.password = t('signup.password_required');
+    if (!confirmPassword) errors.confirm_password = t('signup.confirm_password_required');
+    else if (password !== confirmPassword) errors.confirm_password = t('signup.passwords_mismatch');
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -222,11 +254,11 @@ export default function SignupPage() {
             setStep(1);
           }
         } else {
-          setGlobalError(data.message || 'Signup failed. Please try again.');
+          setGlobalError(data.message || t('signup.signup_failed'));
         }
       }
     } catch {
-      setGlobalError('Connection error. Please try again.');
+      setGlobalError(t('signup.connection_error'));
     } finally {
       setLoading(false);
     }
@@ -235,8 +267,33 @@ export default function SignupPage() {
   const logoSrc = '/assets/images/logos/logo-full-color@3x.png';
 
   return (
-    <div className="sp-page">
+    <div className="sp-page" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="sp-left">
+        {/* Language Switcher */}
+        <div className="lp-lang-dropdown" ref={langRef}>
+          <button type="button" className="lp-lang-toggle" onClick={() => setLangOpen(o => !o)}>
+            <Language width={18} height={18} />
+            <span>{currentLang.label}</span>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ marginLeft: 2, transform: langOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
+              <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+          {langOpen && (
+            <div className="lp-lang-menu">
+              {LANGUAGES.map(lang => (
+                <button
+                  key={lang.code}
+                  type="button"
+                  className={`lp-lang-option${lang.code === i18n.language ? ' active' : ''}`}
+                  onClick={() => switchLanguage(lang.code)}
+                >
+                  {lang.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="sp-content">
           <div className="sp-header">
             <Link to="/login" className="sp-logo">
@@ -250,12 +307,12 @@ export default function SignupPage() {
               <div className="sp-step-circle">
                 {step > 1 ? <Check width={14} height={14} /> : '1'}
               </div>
-              <span className="sp-step-label">Company Info</span>
+              <span className="sp-step-label">{t('signup.step_company')}</span>
             </div>
             <div className="sp-step-line" />
             <div className={`sp-step-item${step >= 2 ? ' active' : ''}`}>
               <div className="sp-step-circle">2</div>
-              <span className="sp-step-label">Admin Info</span>
+              <span className="sp-step-label">{t('signup.step_admin')}</span>
             </div>
           </div>
 
@@ -268,19 +325,19 @@ export default function SignupPage() {
           {/* ══════════ STEP 1 — Company Info ══════════ */}
           {step === 1 && (
             <div className="sp-form-section sp-fade-in">
-              <h1>Start your free trial</h1>
-              <p className="sp-subtitle">Set up your company workspace in Traseallo — no credit card required.</p>
+              <h1>{t('signup.start_free_trial')}</h1>
+              <p className="sp-subtitle">{t('signup.trial_subtitle')}</p>
 
               <div className="sp-field">
                 <label htmlFor="companyName">
-                  <Building width={14} height={14} /> Company Name <span className="sp-req">*</span>
+                  <Building width={14} height={14} /> {t('signup.company_name')} <span className="sp-req">*</span>
                 </label>
                 <input
                   id="companyName"
                   type="text"
                   value={companyName}
                   onChange={e => { setCompanyName(e.target.value); clearFieldError('company_name'); }}
-                  placeholder="e.g. Falcon Express Delivery"
+                  placeholder={t('signup.company_name_placeholder')}
                   className={fieldErrors.company_name ? 'sp-input-error' : ''}
                 />
                 {fieldErrors.company_name && <p className="sp-field-error">{fieldErrors.company_name}</p>}
@@ -288,14 +345,14 @@ export default function SignupPage() {
 
               <div className="sp-field">
                 <label htmlFor="companyEmail">
-                  <Mail width={14} height={14} /> Company Email <span className="sp-req">*</span>
+                  <Mail width={14} height={14} /> {t('signup.company_email')} <span className="sp-req">*</span>
                 </label>
                 <input
                   id="companyEmail"
                   type="email"
                   value={companyEmail}
                   onChange={e => { setCompanyEmail(e.target.value); clearFieldError('company_email'); }}
-                  placeholder="e.g. info@yourcompany.com"
+                  placeholder={t('signup.company_email_placeholder')}
                   className={fieldErrors.company_email ? 'sp-input-error' : ''}
                 />
                 {fieldErrors.company_email && <p className="sp-field-error">{fieldErrors.company_email}</p>}
@@ -303,7 +360,7 @@ export default function SignupPage() {
 
               <div className="sp-field">
                 <label htmlFor="companyPhone">
-                  <Phone width={14} height={14} /> Company Phone <span className="sp-req">*</span>
+                  <Phone width={14} height={14} /> {t('signup.company_phone')} <span className="sp-req">*</span>
                 </label>
                 <PhoneInput
                   id="companyPhone"
@@ -311,20 +368,21 @@ export default function SignupPage() {
                   onChange={v => { setCompanyPhone(v); clearFieldError('company_phone'); }}
                   phoneCode={companyPhoneCode}
                   onPhoneCodeChange={setCompanyPhoneCode}
-                  placeholder="50 123 4567"
+                  placeholder={t('signup.company_phone_placeholder')}
+                  searchPlaceholder={t('signup.search_country')}
                 />
                 {fieldErrors.company_phone && <p className="sp-field-error">{fieldErrors.company_phone}</p>}
               </div>
 
               <button type="button" className="sp-btn-primary" onClick={handleNextStep} disabled={loading}>
                 {loading ? <span className="sp-spinner" /> : null}
-                {loading ? 'Checking...' : 'Continue'}
+                {loading ? t('signup.checking') : t('signup.continue')}
                 {!loading && <ArrowRight width={16} height={16} />}
               </button>
 
               <p className="sp-login-link">
-                Already have an account?{' '}
-                <Link to="/login">Sign in</Link>
+                {t('signup.already_have_account')}{' '}
+                <Link to="/login">{t('signup.sign_in')}</Link>
               </p>
             </div>
           )}
@@ -333,22 +391,22 @@ export default function SignupPage() {
           {step === 2 && (
             <form className="sp-form-section sp-fade-in" onSubmit={handleSubmit}>
               <button type="button" className="sp-back-btn" onClick={() => { setStep(1); setFieldErrors({}); setGlobalError(''); }}>
-                <ArrowLeft width={14} height={14} /> Back to company info
+                <ArrowLeft width={14} height={14} /> {t('signup.back_to_company')}
               </button>
 
-              <h1>Create your admin account</h1>
-              <p className="sp-subtitle">This will be the owner account for <strong>{companyName}</strong>.</p>
+              <h1>{t('signup.create_admin_account')}</h1>
+              <p className="sp-subtitle" dangerouslySetInnerHTML={{ __html: t('signup.admin_subtitle', { company: companyName }) }} />
 
               <div className="sp-field">
                 <label htmlFor="adminName">
-                  <User width={14} height={14} /> Admin Full Name <span className="sp-req">*</span>
+                  <User width={14} height={14} /> {t('signup.admin_name')} <span className="sp-req">*</span>
                 </label>
                 <input
                   id="adminName"
                   type="text"
                   value={adminName}
                   onChange={e => { setAdminName(e.target.value); clearFieldError('admin_full_name'); }}
-                  placeholder="e.g. Ahmed Al Maktoum"
+                  placeholder={t('signup.admin_name_placeholder')}
                   className={fieldErrors.admin_full_name ? 'sp-input-error' : ''}
                 />
                 {fieldErrors.admin_full_name && <p className="sp-field-error">{fieldErrors.admin_full_name}</p>}
@@ -356,14 +414,14 @@ export default function SignupPage() {
 
               <div className="sp-field">
                 <label htmlFor="adminEmail">
-                  <Mail width={14} height={14} /> Admin Email <span className="sp-req">*</span>
+                  <Mail width={14} height={14} /> {t('signup.admin_email')} <span className="sp-req">*</span>
                 </label>
                 <input
                   id="adminEmail"
                   type="email"
                   value={adminEmail}
                   onChange={e => { setAdminEmail(e.target.value); clearFieldError('admin_email'); }}
-                  placeholder="e.g. admin@yourcompany.com"
+                  placeholder={t('signup.admin_email_placeholder')}
                   className={fieldErrors.admin_email ? 'sp-input-error' : ''}
                 />
                 {fieldErrors.admin_email && <p className="sp-field-error">{fieldErrors.admin_email}</p>}
@@ -371,7 +429,7 @@ export default function SignupPage() {
 
               <div className="sp-field">
                 <label htmlFor="adminPhone">
-                  <Phone width={14} height={14} /> Admin Phone <span className="sp-optional">(optional)</span>
+                  <Phone width={14} height={14} /> {t('signup.admin_phone')} <span className="sp-optional">({t('signup.admin_phone_optional')})</span>
                 </label>
                 <PhoneInput
                   id="adminPhone"
@@ -379,13 +437,14 @@ export default function SignupPage() {
                   onChange={setAdminPhone}
                   phoneCode={adminPhoneCode}
                   onPhoneCodeChange={setAdminPhoneCode}
-                  placeholder="50 123 4567"
+                  placeholder={t('signup.company_phone_placeholder')}
+                  searchPlaceholder={t('signup.search_country')}
                 />
               </div>
 
               <div className="sp-field">
                 <label htmlFor="password">
-                  <Lock width={14} height={14} /> Password <span className="sp-req">*</span>
+                  <Lock width={14} height={14} /> {t('signup.password')} <span className="sp-req">*</span>
                 </label>
                 <div className="sp-pw-wrap">
                   <input
@@ -393,7 +452,7 @@ export default function SignupPage() {
                     type={showPw ? 'text' : 'password'}
                     value={password}
                     onChange={e => { setPassword(e.target.value); clearFieldError('password'); clearFieldError('confirm_password'); }}
-                    placeholder="Create a strong password"
+                    placeholder={t('signup.password_placeholder')}
                     className={fieldErrors.password ? 'sp-input-error' : ''}
                   />
                   <button type="button" className="sp-pw-eye" onClick={() => setShowPw(p => !p)}>
@@ -405,7 +464,7 @@ export default function SignupPage() {
 
               <div className="sp-field">
                 <label htmlFor="confirmPassword">
-                  <Lock width={14} height={14} /> Confirm Password <span className="sp-req">*</span>
+                  <Lock width={14} height={14} /> {t('signup.confirm_password')} <span className="sp-req">*</span>
                 </label>
                 <div className="sp-pw-wrap">
                   <input
@@ -413,7 +472,7 @@ export default function SignupPage() {
                     type={showCpw ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={e => { setConfirmPassword(e.target.value); clearFieldError('confirm_password'); }}
-                    placeholder="Repeat your password"
+                    placeholder={t('signup.confirm_password_placeholder')}
                     className={fieldErrors.confirm_password ? 'sp-input-error' : ''}
                   />
                   <button type="button" className="sp-pw-eye" onClick={() => setShowCpw(p => !p)}>
@@ -425,51 +484,37 @@ export default function SignupPage() {
 
               <button type="submit" className="sp-btn-primary" disabled={loading}>
                 {loading ? <span className="sp-spinner" /> : null}
-                {loading ? 'Creating account...' : 'Start Free Trial'}
+                {loading ? t('signup.creating_account') : t('signup.start_trial_btn')}
               </button>
 
               <p className="sp-terms">
-                By signing up, you agree to our{' '}
-                <a href="https://traseallo.com/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a>{' '}
-                and{' '}
-                <a href="https://traseallo.com/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+                {t('signup.terms_prefix')}{' '}
+                <a href="https://traseallo.com/terms" target="_blank" rel="noopener noreferrer">{t('signup.terms_of_service')}</a>{' '}
+                {t('signup.and')}{' '}
+                <a href="https://traseallo.com/privacy-policy" target="_blank" rel="noopener noreferrer">{t('signup.privacy_policy')}</a>.
               </p>
             </form>
           )}
         </div>
       </div>
 
-      <div className="sp-right" aria-hidden="true">
-        <div className="sp-right-content">
-          <h2>Deliver without limits</h2>
-          <p>Join hundreds of businesses using Traseallo to manage deliveries, track drivers, and delight customers.</p>
-          <div className="sp-features">
-            <div className="sp-feature-item">
-              <div className="sp-feature-icon">&#128666;</div>
-              <div>
-                <strong>Real-time tracking</strong>
-                <span>Live driver & delivery tracking</span>
+      <div className="sp-right">
+        <div className="sp-hero-overlay">
+          <div className="sp-hero-card">
+            <h2 className="sp-hero-title">{t('signup.hero_title', { defaultValue: 'Your Deliveries, Simplified.' })}</h2>
+            <p className="sp-hero-text">{t('signup.hero_text', { defaultValue: 'Stop chasing drivers and tracking spreadsheets. Traseallo automates your entire delivery workflow so you can focus on growing your business.' })}</p>
+            <div className="sp-hero-stats">
+              <div className="sp-hero-stat">
+                <span className="sp-hero-stat-value">99.9%</span>
+                <span className="sp-hero-stat-label">{t('signup.hero_stat_uptime', { defaultValue: 'Uptime' })}</span>
               </div>
-            </div>
-            <div className="sp-feature-item">
-              <div className="sp-feature-icon">&#128241;</div>
-              <div>
-                <strong>Driver App</strong>
-                <span>Free iOS & Android app</span>
+              <div className="sp-hero-stat">
+                <span className="sp-hero-stat-value">50K+</span>
+                <span className="sp-hero-stat-label">{t('signup.hero_stat_deliveries', { defaultValue: 'Deliveries' })}</span>
               </div>
-            </div>
-            <div className="sp-feature-item">
-              <div className="sp-feature-icon">&#128200;</div>
-              <div>
-                <strong>Smart Reports</strong>
-                <span>Analytics & performance insights</span>
-              </div>
-            </div>
-            <div className="sp-feature-item">
-              <div className="sp-feature-icon">&#9889;</div>
-              <div>
-                <strong>7-day free trial</strong>
-                <span>No credit card required</span>
+              <div className="sp-hero-stat">
+                <span className="sp-hero-stat-value">24/7</span>
+                <span className="sp-hero-stat-label">{t('signup.hero_stat_support', { defaultValue: 'Support' })}</span>
               </div>
             </div>
           </div>

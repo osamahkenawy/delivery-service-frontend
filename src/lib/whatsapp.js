@@ -27,56 +27,73 @@ export function shareViaWhatsApp(phone, message) {
 }
 
 /** Build order details message */
-export function buildOrderMessage(order, t, trackingUrl) {
+export function buildOrderMessage(order, t, baseUrl) {
   const lines = [];
-  lines.push(`📦 *${t?.('whatsapp.order_details', 'Order Details')}*`);
+
+  lines.push(`*${t?.('whatsapp.delivery_scheduled', 'Your Delivery is Scheduled')}*`);
   lines.push('');
-  lines.push(`🔢 ${t?.('whatsapp.order_number', 'Order #')}: ${order.order_number || '—'}`);
-  if (order.awb_number)
-    lines.push(`📋 AWB: ${order.awb_number}`);
-  lines.push(`📊 ${t?.('whatsapp.status', 'Status')}: ${(order.status || '').replace(/_/g, ' ').toUpperCase()}`);
+
+  // Greeting with recipient name
+  const name = order.recipient_name || '';
+  lines.push(`${t?.('whatsapp.hello', 'Hello')} ${name},`);
+  lines.push(`${t?.('whatsapp.order_scheduled_msg', 'Your order')} #${order.order_number || '—'} ${t?.('whatsapp.is_scheduled', 'is scheduled for delivery.')}`);
   lines.push('');
-  if (order.recipient_name)
-    lines.push(`👤 ${t?.('whatsapp.recipient', 'Recipient')}: ${order.recipient_name}`);
-  if (order.recipient_phone)
-    lines.push(`📱 ${t?.('whatsapp.phone', 'Phone')}: ${order.recipient_phone}`);
-  if (order.recipient_address || order.recipient_emirate)
-    lines.push(`📍 ${t?.('whatsapp.address', 'Address')}: ${[order.recipient_address, order.recipient_emirate].filter(Boolean).join(', ')}`);
-  lines.push('');
-  if (order.payment_method)
-    lines.push(`💳 ${t?.('whatsapp.payment', 'Payment')}: ${order.payment_method.toUpperCase()}`);
-  if (order.cod_amount > 0)
-    lines.push(`💰 COD: ${Number(order.cod_amount).toFixed(2)} AED`);
-  if (order.total_amount > 0)
-    lines.push(`💵 ${t?.('whatsapp.total', 'Total')}: ${Number(order.total_amount).toFixed(2)} AED`);
-  if (order.tracking_token && trackingUrl) {
+
+  // Address block
+  if (order.recipient_address || order.recipient_emirate) {
+    lines.push(`*${t?.('whatsapp.address', 'Address')}*`);
+    const addressParts = [order.recipient_address, order.recipient_emirate].filter(Boolean);
+    if (addressParts.length) lines.push(addressParts.join(', '));
     lines.push('');
-    lines.push(`🔗 ${t?.('whatsapp.track_shipment', 'Track Shipment')}:`);
-    lines.push(`${trackingUrl}/track/${order.tracking_token}`);
   }
+
+  // Financial details
+  if (parseFloat(order.cod_amount) > 0)
+    lines.push(`${t?.('whatsapp.cod', 'Cash on Delivery')}: AED ${Number(order.cod_amount).toFixed(2)}`);
+  if (parseFloat(order.delivery_fee) > 0)
+    lines.push(`${t?.('whatsapp.delivery_fee', 'Delivery Fee')}: AED ${Number(order.delivery_fee).toFixed(2)}`);
   lines.push('');
-  lines.push(`— ${t?.('whatsapp.powered_by', 'Powered by Trasealla')}`);
+
+  // Delivery time
+  const scheduledDate = order.scheduled_at || order.created_at;
+  if (scheduledDate) {
+    const d = new Date(scheduledDate);
+    const formatted = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+      + ' at ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+    lines.push(`*${t?.('whatsapp.delivery_time', 'Delivery Time')}:*`);
+    lines.push(formatted);
+    lines.push('');
+  }
+
+  // Tracking link
+  if (order.tracking_token && baseUrl) {
+    lines.push(`*${t?.('whatsapp.track_order', 'Track your order in real time')}:*`);
+    lines.push(`${baseUrl}/track/${order.tracking_token}`);
+    lines.push('');
+  }
+
+  lines.push(t?.('whatsapp.thank_you', 'Thank you'));
   return lines.join('\n');
 }
 
 /** Build client credentials / portal info message */
 export function buildClientMessage(client, t, portalUrl) {
   const lines = [];
-  lines.push(`🏢 *${t?.('whatsapp.merchant_portal_access', 'Merchant Portal Access')}*`);
+  lines.push(`*${t?.('whatsapp.merchant_portal_access', 'Merchant Portal Access')}*`);
   lines.push('');
-  lines.push(`👤 ${t?.('whatsapp.name', 'Name')}: ${client.full_name || '—'}`);
+  lines.push(`${t?.('whatsapp.name', 'Name')}: ${client.full_name || '—'}`);
   if (client.company_name)
-    lines.push(`🏪 ${t?.('whatsapp.company', 'Company')}: ${client.company_name}`);
+    lines.push(`${t?.('whatsapp.company', 'Company')}: ${client.company_name}`);
   lines.push('');
-  lines.push(`📧 ${t?.('whatsapp.login_email', 'Login Email')}: ${client.email || '—'}`);
-  lines.push(`📱 ${t?.('whatsapp.login_phone', 'Login Phone')}: ${client.phone || '—'}`);
+  lines.push(`${t?.('whatsapp.login_email', 'Login Email')}: ${client.email || '—'}`);
+  lines.push(`${t?.('whatsapp.login_phone', 'Login Phone')}: ${client.phone || '—'}`);
   if (portalUrl) {
     lines.push('');
-    lines.push(`🔗 ${t?.('whatsapp.portal_link', 'Portal Link')}:`);
+    lines.push(`${t?.('whatsapp.portal_link', 'Portal Link')}:`);
     lines.push(portalUrl);
   }
   lines.push('');
-  lines.push(`💡 ${t?.('whatsapp.login_hint', 'Use your email or phone to log in. If you forgot your password, use the reset link on the login page.')}`);
+  lines.push(`${t?.('whatsapp.login_hint', 'Use your email or phone to log in. If you forgot your password, use the reset link on the login page.')}`);
   lines.push('');
   lines.push(`— ${t?.('whatsapp.powered_by', 'Powered by Trasealla')}`);
   return lines.join('\n');

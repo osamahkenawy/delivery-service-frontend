@@ -15,6 +15,7 @@ import MapView from '../components/MapView';
 import LocationPicker from '../components/LocationPicker';
 import './CRMPages.css';
 import './OrderDetail.css';
+import FailureReasonModal from '../components/FailureReasonModal';
 import { useTranslation } from 'react-i18next';
 
 /* ── WhatsApp SVG Icon ── */
@@ -193,6 +194,7 @@ export default function OrderDetail() {
   const [newPkgRows, setNewPkgRows] = useState([{...emptyPkg}]);
   const [zones, setZones] = useState([]);
   const autoStopsTriggered = useRef(false);
+  const [failModal, setFailModal] = useState({ open: false, onConfirm: null, title: '', subtitle: '' });
 
   useEffect(() => { fetchOrder(); fetchDrivers(); fetchStops(); fetchPackages(); fetchZones(); }, [id]);
 
@@ -703,7 +705,7 @@ export default function OrderDetail() {
                         </div>
                         <div className="od-pkg-actions">
                           {nextSteps.map(ns => { const nsMeta = PKG_STATUS[ns]||PKG_STATUS.created; return (
-                            <button key={ns} className="od-pkg-action-btn" style={{'--pa-bg':nsMeta.bg,'--pa-color':nsMeta.color}} onClick={() => { if(ns==='failed'){const reason=window.prompt('Failure reason:');if(reason)handlePkgStatus(pkg.id,ns,{failure_reason:reason});}else handlePkgStatus(pkg.id,ns); }}><ArrowRight width={11} height={11} /> {nsMeta.label}</button>
+                            <button key={ns} className="od-pkg-action-btn" style={{'--pa-bg':nsMeta.bg,'--pa-color':nsMeta.color}} onClick={() => { if(ns==='failed'){setFailModal({open:true,title:'Package Failed',subtitle:`#${pkg.tracking_number||pkg.id}`,onConfirm:(reason)=>{if(reason)handlePkgStatus(pkg.id,ns,{failure_reason:reason});}});}else handlePkgStatus(pkg.id,ns); }}><ArrowRight width={11} height={11} /> {nsMeta.label}</button>
                           ); })}
                           <button className="od-pkg-action-btn label" onClick={() => printPkgLabel(pkg.id)}><Printer width={11} height={11} /> Label</button>
                           {['created','warehouse_in'].includes(pkg.status) && <button className="od-pkg-action-btn delete" onClick={() => handleDeletePkg(pkg.id)}><Trash width={11} height={11} /> Delete</button>}
@@ -808,7 +810,7 @@ export default function OrderDetail() {
                           <div className="ms-stop-actions">
                             {stop.status==='pending'&&<button className="ms-action primary" onClick={()=>handleStopStatus(stop.id,'arrived')}><MapPin width={12} height={12} /> Arrived</button>}
                             {stop.status==='arrived'&&<button className="ms-action success" onClick={()=>handleStopStatus(stop.id,'completed')}><Check width={12} height={12} /> Complete</button>}
-                            {['pending','arrived'].includes(stop.status)&&<button className="ms-action warning" onClick={()=>{const reason=window.prompt('Failure reason:');if(reason)handleStopStatus(stop.id,'failed',{failure_reason:reason});}}><Xmark width={12} height={12} /> Fail</button>}
+                            {['pending','arrived'].includes(stop.status)&&<button className="ms-action warning" onClick={()=>{setFailModal({open:true,title:'Stop Failed',subtitle:stop.contact_name||`Stop #${stop.sequence}`,onConfirm:(reason)=>{if(reason)handleStopStatus(stop.id,'failed',{failure_reason:reason});}});}}><Xmark width={12} height={12} /> Fail</button>}
                             <button className="ms-action" onClick={()=>{setEditingStop({...stop});setShowAddForm(false);}}><EditPencil width={12} height={12} /> Edit</button>
                             <button className="ms-action danger" onClick={()=>handleDeleteStop(stop.id)}><Trash width={12} height={12} /> Delete</button>
                           </div>
@@ -823,6 +825,16 @@ export default function OrderDetail() {
         )}
 
       </div>
+      <FailureReasonModal
+        open={failModal.open}
+        title={failModal.title}
+        subtitle={failModal.subtitle}
+        onClose={() => setFailModal(p => ({ ...p, open: false }))}
+        onConfirm={(reason) => {
+          failModal.onConfirm?.(reason);
+          setFailModal(p => ({ ...p, open: false }));
+        }}
+      />
     </div>
   );
 }

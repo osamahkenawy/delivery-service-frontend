@@ -11,6 +11,7 @@ import {
   ScanBarcode, Printer,
 } from 'iconoir-react';
 import api from '../lib/api';
+import { dispatchPlanUpdate } from '../hooks/usePlanUsage';
 import JsBarcode from 'jsbarcode';
 import Toast, { useToast } from '../components/Toast';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
@@ -710,7 +711,7 @@ export default function Orders() {
       totalDisc += parseFloat(s.discount) || 0;
       s.packages.forEach(p => { totalPkgs++; totalCod += parseFloat(p.cod_amount) || 0; });
     });
-    return { stops: stops.length, packages: totalPkgs, cod: totalCod, fee: totalFee, discount: totalDisc, total: totalFee - totalDisc };
+    return { stops: stops.length, packages: totalPkgs, cod: totalCod, fee: totalFee, discount: totalDisc, total: totalCod + totalFee - totalDisc };
   }, [stops]);
 
   const validateStep = () => {
@@ -978,6 +979,7 @@ export default function Orders() {
         closeForm();
         fetchOrders();
         fetchStats();
+        if (!selected) dispatchPlanUpdate(); // notify sidebar plan badge on new order
         showToast(selected
           ? t('orders.toast.updated')
           : `${t('orders.toast.created')} \u2014 ${res.data?.order_number || ''}${validPkgs.length > 0 ? ` (${validPkgs.length} ${t('orders.stops.packages_total')})` : ''}`);
@@ -1385,14 +1387,14 @@ export default function Orders() {
                           {o.recipient_phone && (
                             <WhatsAppButton phone={o.recipient_phone} order={o} size="small" />
                           )}
-                          {o.tracking_token && (
+                          {o.tracking_token && !['delivered','failed','returned','cancelled'].includes(o.status) && (
                             <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/track/${o.tracking_token}`); showToast(t('orders.toast.tracking_copied')); }} title="Copy public tracking link"
                               style={{ padding:'6px 8px', borderRadius:8, border:'1px solid #bbf7d0', background:'#f0fdf4',
                                 color:'#16a34a', cursor:'pointer', display:'flex', alignItems:'center' }}>
                               <ShareAndroid width={13} height={13} />
                             </button>
                           )}
-                          {o.tracking_token && (
+                          {o.tracking_token && !['delivered','failed','returned','cancelled'].includes(o.status) && (
                             <button onClick={() => window.open(`/track/${o.tracking_token}`, '_blank')} title="Live track"
                               style={{ padding:'6px 8px', borderRadius:8, border:'1px solid #bfdbfe', background:'#eff6ff',
                                 color:'#2563eb', cursor:'pointer', display:'flex', alignItems:'center' }}>
@@ -1529,7 +1531,7 @@ export default function Orders() {
                 {[
                   ...(!['delivered','failed','returned','cancelled'].includes(drawer.status) ? [{ label: t('orders.actions.edit'), icon: EditPencil, bg:'#3b82f6', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); openEdit(drawerFull || drawer); }}] : []),
                   { label: drawerPackages.length > 1 ? `Labels (${drawerPackages.length})` : 'Label', icon: Printer, bg:'#8b5cf6', onClick:() => printSingleLabel(drawer.id) },
-                  ...(drawer.tracking_token ? [{ label: 'Track', icon: OpenNewWindow, bg:'#0369a1', onClick:() => window.open(`/track/${drawer.tracking_token}`, '_blank') }] : []),
+                  ...(drawer.tracking_token && !['delivered','failed','returned','cancelled'].includes(drawer.status) ? [{ label: 'Track', icon: OpenNewWindow, bg:'#0369a1', onClick:() => window.open(`/track/${drawer.tracking_token}`, '_blank') }] : []),
                   ...(drawerFull ? [{ label: 'Details', icon: ArrowRight, bg:'#0f172a', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); navigate(`/orders/${drawerFull.id}`); }}] : []),
                   ...(!['delivered','cancelled','returned'].includes(drawer.status) ? [{ label: t('orders.actions.cancel_order'), icon: Prohibition, bg:'transparent', border:true, onClick:() => { setDrawer(null); setCancelConfirm(drawer); }}] : []),
                 ].map((btn, i) => (
@@ -1547,26 +1549,75 @@ export default function Orders() {
                 ))}
               </div>
 
-              {/* WhatsApp share button for recipient */}
-              {(drawerFull || drawer)?.recipient_phone && (
-                <button
-                  onClick={() => {
-                    const o = drawerFull || drawer;
-                    const url = o.tracking_token ? `${window.location.origin}/track/${o.tracking_token}` : '';
-                    openWhatsApp(o.recipient_phone, buildWADeliveryMessage(o, url));
-                  }}
-                  style={{
-                    width:'100%', padding:'8px 12px', borderRadius:8, border:'none', marginTop:8,
-                    background:'#25D366', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:12,
-                    display:'flex', alignItems:'center', justifyContent:'center', gap:6,
-                    transition:'opacity 0.15s',
-                  }}
-                  onMouseOver={e => e.currentTarget.style.opacity='0.85'}
-                  onMouseOut={e => e.currentTarget.style.opacity='1'}
-                >
-                  <WhatsAppIcon size={15} color="#fff" /> {t('orders.actions.share_whatsapp', 'Share via WhatsApp')}
-                </button>
-              )}
+              {/* WhatsApp share button(s) for recipient(s) */}
+              {(() => {
+                const o = drawerFull || drawer;
+                if (!o) return null;
+                const pkgs = drawerPackages || [];
+                const isMulti = pkgs.length > 1;
+                const url = o.tracking_token ? `${window.location.origin}/track/${o.tracking_token}` : '';
+
+                if (isMulti) {
+                  // Multi-stop: WhatsApp button per recipient
+                  return (
+                    <div style={{ display:'flex', flexDirection:'column', gap:6, marginTop:8 }}>
+                      <div style={{ fontSize:10, fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.04em', padding:'0 2px' }}>
+                        Send WhatsApp to Recipients
+                      </div>
+                      {pkgs.map((pkg, i) => {
+                        const phone = pkg.recipient_phone;
+                        if (!phone) return null;
+                        const stopOrder = {
+                          ...o,
+                          recipient_name: pkg.recipient_name || `Stop ${pkg.sequence || i + 1}`,
+                          recipient_phone: phone,
+                          recipient_address: pkg.address || pkg.recipient_address,
+                          recipient_area: pkg.area || pkg.recipient_area,
+                          recipient_emirate: pkg.emirate || pkg.recipient_emirate,
+                          cod_amount: pkg.cod_amount || 0,
+                        };
+                        return (
+                          <button key={pkg.id || i}
+                            onClick={() => openWhatsApp(phone, buildWADeliveryMessage(stopOrder, url))}
+                            style={{
+                              width:'100%', padding:'8px 12px', borderRadius:8, border:'none',
+                              background:'#25D366', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:12,
+                              display:'flex', alignItems:'center', justifyContent:'center', gap:6,
+                              transition:'opacity 0.15s',
+                            }}
+                            onMouseOver={e => e.currentTarget.style.opacity='0.85'}
+                            onMouseOut={e => e.currentTarget.style.opacity='1'}
+                          >
+                            <WhatsAppIcon size={14} color="#fff" />
+                            <span style={{ flex:1, textAlign:'left' }}>
+                              {pkg.recipient_name || `Stop ${pkg.sequence || i + 1}`}
+                            </span>
+                            <span style={{ fontSize:10, opacity:0.8 }}>{phone}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                }
+
+                // Single recipient
+                if (!o.recipient_phone) return null;
+                return (
+                  <button
+                    onClick={() => openWhatsApp(o.recipient_phone, buildWADeliveryMessage(o, url))}
+                    style={{
+                      width:'100%', padding:'8px 12px', borderRadius:8, border:'none', marginTop:8,
+                      background:'#25D366', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:12,
+                      display:'flex', alignItems:'center', justifyContent:'center', gap:6,
+                      transition:'opacity 0.15s',
+                    }}
+                    onMouseOver={e => e.currentTarget.style.opacity='0.85'}
+                    onMouseOut={e => e.currentTarget.style.opacity='1'}
+                  >
+                    <WhatsAppIcon size={15} color="#fff" /> {t('orders.actions.share_whatsapp', 'Share via WhatsApp')}
+                  </button>
+                );
+              })()}
             </div>
 
             {/* ── Drawer Body ── */}

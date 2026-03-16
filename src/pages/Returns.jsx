@@ -86,12 +86,15 @@ export default function Returns() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [returnsRes, ordersRes] = await Promise.all([
+      const [returnsRes, deliveredRes, failedRes] = await Promise.all([
         api.get(`/returns${statusFilter ? `?status=${statusFilter}` : ''}`),
-        api.get('/orders?status=delivered&limit=200')
+        api.get('/orders?status=delivered&limit=200'),
+        api.get('/orders?status=failed&limit=200'),
       ]);
       setReturns(returnsRes?.returns || returnsRes?.data || []);
-      setOrders(ordersRes?.data || []);
+      const delivered = deliveredRes?.data || [];
+      const failed = (failedRes?.data || []).map(o => ({ ...o, _returnSource: 'failed' }));
+      setOrders([...delivered, ...failed]);
     } catch (err) { console.error(err); }
     finally { setLoading(false); }
   }, [statusFilter]);
@@ -168,8 +171,9 @@ export default function Returns() {
       pickup_address: order.recipient_address || '',
       pickup_lat: order.recipient_lat || null,
       pickup_lng: order.recipient_lng || null,
+      ...(order._returnSource === 'failed' && order.failure_reason ? { reason: order.failure_reason } : {}),
     }));
-    setOrderSearch(order.order_number + ' — ' + (order.recipient_name || ''));
+    setOrderSearch(order.order_number + ' — ' + (order.recipient_name || '') + (order._returnSource === 'failed' ? ' (Failed)' : ''));
     setOrderDropdownOpen(false);
   };
 
@@ -409,7 +413,12 @@ export default function Returns() {
                           style={{ padding: '10px 14px', cursor: 'pointer', borderBottom: '1px solid #f8fafc', fontSize: 13 }}
                           onMouseOver={e => e.currentTarget.style.background = '#f8fafc'}
                           onMouseOut={e => e.currentTarget.style.background = '#fff'}>
-                          <div style={{ fontWeight: 700, color: '#1e293b' }}>{o.order_number}</div>
+                          <div style={{ fontWeight: 700, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 8 }}>
+                            {o.order_number}
+                            {o._returnSource === 'failed' && (
+                              <span style={{ fontSize: 9, fontWeight: 700, padding: '1px 6px', borderRadius: 6, background: '#fee2e2', color: '#dc2626' }}>FAILED</span>
+                            )}
+                          </div>
                           <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2, display: 'flex', gap: 12 }}>
                             <span><User size={10} style={{ marginRight: 3, verticalAlign: 'middle' }} />{o.recipient_name || '—'}</span>
                             <span><Phone size={10} style={{ marginRight: 3, verticalAlign: 'middle' }} />{o.recipient_phone || '—'}</span>

@@ -9,9 +9,25 @@ import {
 import { AuthContext } from '../App';
 import api from '../lib/api';
 import usePlanUsage from '../hooks/usePlanUsage';
+import { dispatchPlanUpdate } from '../hooks/usePlanUsage';
 import UpgradeModal from '../components/dashboard/UpgradeModal';
 import MapView from '../components/MapView';
 import './CRMPages.css';
+import PhoneInput, { PHONE_CODES } from '../components/PhoneInput';
+
+/* Helper to extract country code from a full phone number */
+function parsePhoneCode(fullPhone) {
+  if (!fullPhone) return { code: '+971', local: '' };
+  const p = fullPhone.trim();
+  // Try matching longest codes first (e.g. +234 before +2)
+  const sorted = [...PHONE_CODES].sort((a, b) => b.code.length - a.code.length);
+  for (const c of sorted) {
+    if (p.startsWith(c.code)) {
+      return { code: c.code, local: p.slice(c.code.length).replace(/^\s+/, '') };
+    }
+  }
+  return { code: '+971', local: p.replace(/^\+?\d{1,4}\s*/, '') };
+}
 import { useTranslation } from 'react-i18next';
 
 /* ─── Constants ─────────────────────────────────────────────── */
@@ -31,7 +47,7 @@ const VEHICLE_META = {
 };
 
 const EMPTY_FORM = {
-  full_name: '', phone: '', email: '', national_id: '',
+  full_name: '', phone: '', phone_code: '+971', email: '', national_id: '',
   vehicle_type: 'motorcycle', vehicle_plate: '', vehicle_model: '',
   vehicle_color: '', license_number: '', zone_id: '', password: '',
   joined_at: '', notes: '', status: 'available',
@@ -207,9 +223,11 @@ export default function Drivers() {
   };
   const openEdit = (driver) => {
     setSelected(driver);
+    const parsed = parsePhoneCode(driver.phone);
     setForm({
       full_name:      driver.full_name      || '',
-      phone:          driver.phone          || '',
+      phone:          parsed.local,
+      phone_code:     parsed.code,
       email:          driver.email          || '',
       national_id:    driver.national_id    || '',
       vehicle_type:   driver.vehicle_type   || 'motorcycle',
@@ -233,6 +251,9 @@ export default function Drivers() {
     setSaving(true);
     try {
       const payload = { ...form };
+      // Combine phone_code + phone into full phone number
+      payload.phone = `${form.phone_code} ${form.phone}`.trim();
+      payload.phone_code = form.phone_code;
       if (!payload.password) delete payload.password;
       const res = selected
         ? await api.put(`/drivers/${selected.id}`, payload)
@@ -245,6 +266,7 @@ export default function Drivers() {
         closeForm();
         fetchDrivers();
         refreshPlan(); // refresh plan usage counts
+        dispatchPlanUpdate(); // notify sidebar plan badge
       } else if (res.upgrade_required) {
         closeForm();
         setShowUpgradeModal(true);
@@ -804,9 +826,14 @@ export default function Drivers() {
                   </div>
                   <div className="form-field">
                     <label>{t('drivers.phone_required')}</label>
-                    <input required type="text" value={form.phone}
-                      onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-                      placeholder="+971 50 000 0000" />
+                    <PhoneInput
+                      required
+                      value={form.phone}
+                      onChange={v => setForm(f => ({ ...f, phone: v }))}
+                      phoneCode={form.phone_code}
+                      onPhoneCodeChange={c => setForm(f => ({ ...f, phone_code: c }))}
+                      placeholder="50 000 0000"
+                    />
                   </div>
                   <div className="form-field">
                     <label>{t('common.email')}</label>
@@ -823,6 +850,7 @@ export default function Drivers() {
                   <div className="form-field">
                     <label>{t("drivers.joined_date")}</label>
                     <input type="date" value={form.joined_at}
+                      max={new Date().toISOString().split('T')[0]}
                       onChange={e => setForm(f => ({ ...f, joined_at: e.target.value }))} />
                   </div>
                   <div className="form-field">

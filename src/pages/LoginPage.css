@@ -561,6 +561,15 @@
 }
 .lp-pw-eye:hover { color: #475569; }
 
+[dir="rtl"] .lp-pw-wrap input {
+  padding-right: 14px;
+  padding-left: 42px;
+}
+[dir="rtl"] .lp-pw-eye {
+  right: auto;
+  left: 12px;
+}
+
 /* Forgot link */
 .lp-forgot-link {
   background: none;

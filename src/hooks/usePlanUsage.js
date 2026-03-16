@@ -44,7 +44,19 @@ export default function usePlanUsage() {
   useEffect(() => {
     mountedRef.current = true;
     fetchPlanUsage();
-    return () => { mountedRef.current = false; };
+
+    // Auto-refresh when plan-affecting actions happen
+    const onPlanChanged = () => fetchPlanUsage(true);
+    window.addEventListener('plan-usage-changed', onPlanChanged);
+
+    // Periodic refresh every 30 seconds while component is mounted
+    const interval = setInterval(() => fetchPlanUsage(true), 30_000);
+
+    return () => {
+      mountedRef.current = false;
+      window.removeEventListener('plan-usage-changed', onPlanChanged);
+      clearInterval(interval);
+    };
   }, [fetchPlanUsage]);
 
   // Derived convenience values
@@ -98,4 +110,11 @@ export default function usePlanUsage() {
 export function invalidatePlanCache() {
   _cachedData = null;
   _lastFetch = 0;
+}
+
+// Dispatch event to trigger plan badge refresh (call after creating orders, drivers, etc.)
+export function dispatchPlanUpdate() {
+  _cachedData = null;
+  _lastFetch = 0;
+  window.dispatchEvent(new Event('plan-usage-changed'));
 }

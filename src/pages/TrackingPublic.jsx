@@ -52,7 +52,7 @@ const LIVE_STATUSES = new Set(['picked_up', 'in_transit']);
 /* ── Inline Styles ── */
 const S = {
   page: { minHeight: '100vh', background: '#f8fafc', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
-  header: { background: 'linear-gradient(135deg, #f97316, #ea580c)', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 64, position: 'sticky', top: 0, zIndex: 50, boxShadow: '0 2px 12px rgba(249,115,22,0.3)' },
+  header: { background: '#244066', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 64, position: 'sticky', top: 0, zIndex: 50, boxShadow: '0 2px 12px rgba(36,64,102,0.3)' },
   headerLeft: { display: 'flex', alignItems: 'center', gap: 12 },
   logo: { height: 36, objectFit: 'contain', filter: 'brightness(100)' },
   headerRight: { display: 'flex', alignItems: 'center', gap: 12 },
@@ -148,7 +148,7 @@ export default function TrackingPublic() {
       }
       const driverIcon = L.divIcon({
         className: '',
-        html: `<div style="background:#f97316;border:3px solid #fff;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(249,115,22,0.5)">
+        html: `<div style="background:#244066;border:3px solid #fff;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(36,64,102,0.5)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm8 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z"/><path d="M10.05 17H6V4h5l2 3h4l1 4h-2"/><path d="M5.5 17H2V9h4"/></svg>
         </div>`,
         iconSize: [40, 40], iconAnchor: [20, 20],
@@ -157,7 +157,7 @@ export default function TrackingPublic() {
       else {
         markerRef.current = L.marker([lat, lng], { icon: driverIcon }).addTo(mapObjRef.current)
           .bindPopup(`<div style="min-width:180px;font-family:Inter,system-ui,sans-serif">
-            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:linear-gradient(135deg,#f97316,#ea580c);border-radius:8px 8px 0 0;color:#fff;font-weight:700;font-size:13px">
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#244066;border-radius:8px 8px 0 0;color:#fff;font-weight:700;font-size:13px">
               ${t('trackingPublic.your_driver')}
             </div>
             <div style="padding:8px 10px;font-size:12px;color:#374151">
@@ -227,9 +227,11 @@ export default function TrackingPublic() {
       {/* ═══ Header with Logo + Refresh ═══ */}
       <div style={S.header}>
         <div style={S.headerLeft}>
-          <img src="/assets/images/logos/trasealla_white_without_bg.png" alt="Trasealla" style={S.logo} />
+          <a href="https://traseallo.com" target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+            <img src="/assets/images/logos/trasealla_white_without_bg.png" alt="Traseallo" style={S.logo} />
+          </a>
           <div>
-            <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: 500 }}>{t("trackingPublic.title")}</div>
+            <div style={{ color: '#fff', fontSize: 14, fontWeight: 700, letterSpacing: '.02em' }}>Traseallo Delivery Platform</div>
           </div>
         </div>
         <div style={S.headerRight}>
@@ -300,29 +302,32 @@ export default function TrackingPublic() {
             </div>
 
             {/* ═══ Progress Steps ═══ */}
-            {!isFinal && currentStep >= 0 && (
+            {((!isFinal && currentStep >= 0) || order.status === 'delivered') && (
               <div className="tp-card" style={{ ...S.card, padding: '24px 20px' }}>
                 <div style={{ position: 'relative', paddingBottom: 32 }}>
                   <div style={{ position: 'absolute', top: 16, [isRTL?'right':'left']: '8%', [isRTL?'left':'right']: '8%', height: 3, background: '#e2e8f0', borderRadius: 2 }} />
-                  <div style={{ position: 'absolute', top: 16, [isRTL?'right':'left']: '8%', height: 3, background: isRTL ? 'linear-gradient(270deg, #f97316, #ea580c)' : 'linear-gradient(90deg, #f97316, #ea580c)', borderRadius: 2, width: (currentStep / (STATUS_STEPS.length - 1) * 84) + '%', transition: 'width 0.6s ease' }} />
+                  <div style={{ position: 'absolute', top: 16, [isRTL?'right':'left']: '8%', height: 3, background: order.status === 'delivered' ? 'linear-gradient(90deg, #16a34a, #15803d)' : isRTL ? 'linear-gradient(270deg, #f97316, #ea580c)' : 'linear-gradient(90deg, #f97316, #ea580c)', borderRadius: 2, width: order.status === 'delivered' ? '84%' : (currentStep / (STATUS_STEPS.length - 1) * 84) + '%', transition: 'width 0.6s ease' }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     {STATUS_STEPS.map((step, idx) => {
-                      const done = idx <= currentStep;
-                      const active = idx === currentStep;
+                      const isDelivered = order.status === 'delivered';
+                      const done = isDelivered ? true : idx <= currentStep;
+                      const active = isDelivered ? step === 'delivered' : idx === currentStep;
+                      const stepColor = isDelivered ? '#16a34a' : '#f97316';
+                      const stepGradient = isDelivered ? 'linear-gradient(135deg, #16a34a, #15803d)' : 'linear-gradient(135deg, #f97316, #ea580c)';
                       return (
                         <div key={step} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flex: 1 }}>
                           <div style={{
                             width: 32, height: 32, borderRadius: '50%',
-                            background: done ? 'linear-gradient(135deg, #f97316, #ea580c)' : '#f1f5f9',
+                            background: done ? stepGradient : '#f1f5f9',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             color: done ? '#fff' : '#94a3b8', fontWeight: 700, fontSize: 12,
                             zIndex: 1, position: 'relative', transition: 'all 0.3s',
-                            boxShadow: active ? '0 0 0 4px rgba(249,115,22,0.2)' : done ? '0 2px 8px rgba(249,115,22,0.3)' : 'none',
-                            border: active ? '3px solid #ea580c' : done ? 'none' : '2px solid #e2e8f0',
+                            boxShadow: active ? `0 0 0 4px ${stepColor}33` : done ? `0 2px 8px ${stepColor}4d` : 'none',
+                            border: active ? `3px solid ${isDelivered ? '#15803d' : '#ea580c'}` : done ? 'none' : '2px solid #e2e8f0',
                           }}>
                             {done ? (active ? <StatusIcon status={step} size={14} color="#fff" /> : <Check width={14} height={14} />) : <span>{idx + 1}</span>}
                           </div>
-                          <div style={{ fontSize: 10, textAlign: 'center', color: done ? '#f97316' : '#94a3b8', fontWeight: done ? 700 : 500, lineHeight: 1.2 }}>
+                          <div style={{ fontSize: 10, textAlign: 'center', color: done ? stepColor : '#94a3b8', fontWeight: done ? 700 : 500, lineHeight: 1.2 }}>
                             {t('trackingPublic.status.' + step)}
                           </div>
                         </div>
@@ -481,7 +486,7 @@ export default function TrackingPublic() {
       </div>
 
       <div style={S.footer}>
-        {t('trackingPublic.powered_by')} <strong style={{ color: '#f97316' }}>Trasealla</strong> {t('trackingPublic.delivery_platform')}
+        {t('trackingPublic.powered_by')} <a href="https://trasealla.com" target="_blank" rel="noopener noreferrer" style={{ color: '#244066', fontWeight: 700, textDecoration: 'none' }}>Trasealla Solutions</a>
       </div>
     </div>
   );

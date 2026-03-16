@@ -8,6 +8,7 @@ import {
 } from 'iconoir-react';
 import api from '../lib/api';
 import Toast, { useToast } from '../components/Toast';
+import FailureReasonModal from '../components/FailureReasonModal';
 import './DriverPortal.css';
 import { useTranslation } from 'react-i18next';
 
@@ -90,6 +91,7 @@ export default function DriverDashboard() {
   const [pickupUpdating, setPickupUpdating] = useState(null);
   const [stopUpdating, setStopUpdating] = useState(null);
   const [stopCodInput, setStopCodInput] = useState({});
+  const [failModal, setFailModal] = useState({ open: false, title: '', subtitle: '', onConfirm: null });
   const refreshRef              = useRef(null);
   const gpsRef                  = useRef(null);
   const watchRef                = useRef(null);
@@ -297,21 +299,28 @@ export default function DriverDashboard() {
     }
   };
 
-  const markFailed = async (order) => {    const reason = prompt(t('driverDashboard.failure_reason_prompt'));
-    setUpdating(order.id);
-    const gps = await getGPS();
-    try {
-      const res = await api.patch(`/tracking/${order.tracking_token}/status`, {
-        status: 'failed', lat: gps?.lat, lng: gps?.lng, note: reason || t('driverDashboard.delivery_failed_note'),
-      });
-      if (res.success) {
-        showToast(t('driverDashboard.marked_as_failed', { orderNumber: order.order_number }), 'error');
-        fetchOrders();
-      } else {
-        showToast(res.message || t('driverDashboard.failed_toast'), 'error');
-      }
-    } catch { showToast(t('driverDashboard.network_error'), 'error'); }
-    finally { setUpdating(null); }
+  const markFailed = (order) => {
+    setFailModal({
+      open: true,
+      title: t('driverDashboard.delivery_failed_note', { defaultValue: 'Delivery Failed' }),
+      subtitle: `#${order.order_number}`,
+      onConfirm: async (reason) => {
+        setUpdating(order.id);
+        const gps = await getGPS();
+        try {
+          const res = await api.patch(`/tracking/${order.tracking_token}/status`, {
+            status: 'failed', lat: gps?.lat, lng: gps?.lng, note: reason || t('driverDashboard.delivery_failed_note'),
+          });
+          if (res.success) {
+            showToast(t('driverDashboard.marked_as_failed', { orderNumber: order.order_number }), 'error');
+            fetchOrders();
+          } else {
+            showToast(res.message || t('driverDashboard.failed_toast'), 'error');
+          }
+        } catch { showToast(t('driverDashboard.network_error'), 'error'); }
+        finally { setUpdating(null); }
+      },
+    });
   };
 
   /* Start Trip */
@@ -376,18 +385,24 @@ export default function DriverDashboard() {
     finally { setPickupUpdating(null); }
   };
 
-  const handlePickupFailed = async (orderId) => {
-    const reason = prompt(t('driverDashboard.pickup_fail_reason'));
-    setPickupUpdating(orderId);
-    const gps = await getGPS();
-    try {
-      const res = await api.post(`/pickup/${orderId}/fail`, { reason: reason || 'Pickup failed', lat: gps?.lat, lng: gps?.lng });
-      if (res.success) {
-        showToast(t('driverDashboard.pickup_failed_toast'), 'error');
-        fetchMyPickups();
-      } else showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
-    } catch { showToast(t('driverDashboard.network_error'), 'error'); }
-    finally { setPickupUpdating(null); }
+  const handlePickupFailed = (orderId) => {
+    setFailModal({
+      open: true,
+      title: t('driverDashboard.pickup_failed_toast', { defaultValue: 'Pickup Failed' }),
+      subtitle: '',
+      onConfirm: async (reason) => {
+        setPickupUpdating(orderId);
+        const gps = await getGPS();
+        try {
+          const res = await api.post(`/pickup/${orderId}/fail`, { reason: reason || 'Pickup failed', lat: gps?.lat, lng: gps?.lng });
+          if (res.success) {
+            showToast(t('driverDashboard.pickup_failed_toast'), 'error');
+            fetchMyPickups();
+          } else showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
+        } catch { showToast(t('driverDashboard.network_error'), 'error'); }
+        finally { setPickupUpdating(null); }
+      },
+    });
   };
 
   /* ── Per-order pickup confirm (assigned → picked_up) ── */
@@ -461,28 +476,57 @@ export default function DriverDashboard() {
     finally { setStopUpdating(null); }
   };
 
-  const markStopFailed = async (orderId, stopId, currentStopStatus) => {
-    const reason = prompt(t('driverDashboard.failure_reason_prompt'));
-    if (!reason && reason !== '') return; // user cancelled prompt
-    setStopUpdating(stopId);
+  const markStopFailed = (orderId, stopId, currentStopStatus) => {
+    setFailModal({
+      open: true,
+      title: t('driverDashboard.stop_failed_toast', { defaultValue: 'Stop Failed' }),
+      subtitle: '',
+      onConfirm: async (reason) => {
+        setStopUpdating(stopId);
+        const gps = await getGPS();
+        try {
+          // Stops must be "arrived" before they can transition to "failed"
+          if (currentStopStatus === 'pending') {
+            const arrRes = await api.patch(`/multi-stop/orders/${orderId}/stops/${stopId}/status`, {
+              status: 'arrived', lat: gps?.lat, lng: gps?.lng,
+            });
+            if (!arrRes.success) { showToast(arrRes.message || t('driverDashboard.failed_to_update'), 'error'); return; }
+          }
+          const res = await api.patch(`/multi-stop/orders/${orderId}/stops/${stopId}/status`, {
+            status: 'failed', failure_reason: reason || 'Delivery failed', lat: gps?.lat, lng: gps?.lng,
+          });
+          if (res.success) {
+            showToast(t('driverDashboard.stop_failed_toast', { defaultValue: 'Stop marked as failed' }), 'error');
+            fetchOrders();
+          } else showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
+        } catch { showToast(t('driverDashboard.network_error'), 'error'); }
+        finally { setStopUpdating(null); }
+      },
+    });
+  };
+
+  /* ── End Order (when all stops are terminal but order is still in_transit) ── */
+  const endOrder = async (order) => {
+    setUpdating(order.id);
     const gps = await getGPS();
+    const stps = (order.stops || []).filter(s => s.stop_type === 'delivery' || !s.stop_type || s.stop_type === '');
+    const allFailed = stps.length > 0 && stps.every(s => s.status === 'failed');
     try {
-      // Stops must be "arrived" before they can transition to "failed"
-      if (currentStopStatus === 'pending') {
-        const arrRes = await api.patch(`/multi-stop/orders/${orderId}/stops/${stopId}/status`, {
-          status: 'arrived', lat: gps?.lat, lng: gps?.lng,
+      if (allFailed) {
+        const res = await api.patch(`/tracking/${order.tracking_token}/status`, {
+          status: 'failed', lat: gps?.lat, lng: gps?.lng, note: 'All stops failed — order ended by driver',
         });
-        if (!arrRes.success) { showToast(arrRes.message || t('driverDashboard.failed_to_update'), 'error'); return; }
+        if (res.success) { showToast(t('driverDashboard.marked_as_failed', { orderNumber: order.order_number }), 'error'); fetchOrders(); }
+        else showToast(res.message || t('driverDashboard.failed_toast'), 'error');
+      } else {
+        const res = await api.patch(`/tracking/${order.tracking_token}/status`, {
+          status: 'delivered', lat: gps?.lat, lng: gps?.lng, note: 'Partial delivery — order ended by driver',
+        });
+        if (res.success) { showToast(t('driverDashboard.order_completed', { orderNumber: order.order_number, defaultValue: `Order ${order.order_number} completed` })); fetchOrders(); }
+        else showToast(res.message || t('driverDashboard.failed_toast'), 'error');
       }
-      const res = await api.patch(`/multi-stop/orders/${orderId}/stops/${stopId}/status`, {
-        status: 'failed', failure_reason: reason || 'Delivery failed', lat: gps?.lat, lng: gps?.lng,
-      });
-      if (res.success) {
-        showToast(t('driverDashboard.stop_failed_toast', { defaultValue: 'Stop marked as failed' }), 'error');
-        fetchOrders();
-      } else showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
     } catch { showToast(t('driverDashboard.network_error'), 'error'); }
-    finally { setStopUpdating(null); }
+    finally { setUpdating(null); }
   };
 
   const stats = data?.stats || {};
@@ -1244,6 +1288,37 @@ export default function DriverDashboard() {
                       </div>
                     )}
 
+                    {/* End Order button — shown when all stops are in terminal state */}
+                    {(() => {
+                      const allTerminal = effectiveStops.length > 0 && effectiveStops.every(s => ['completed','failed','skipped'].includes(s.status));
+                      const failedCount = effectiveStops.filter(s => s.status === 'failed').length;
+                      const completedCount = effectiveStops.filter(s => s.status === 'completed').length;
+                      const allFailed = failedCount === effectiveStops.length;
+                      if (!allTerminal) return null;
+                      return (
+                        <div style={{ marginTop: 12 }}>
+                          <div style={{ background: allFailed ? '#fef2f2' : '#f0fdf4', borderRadius: 12, padding: '12px 14px', border: `1.5px solid ${allFailed ? '#fecaca' : '#bbf7d0'}`, marginBottom: 10, textAlign: 'center' }}>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: allFailed ? '#dc2626' : '#16a34a', marginBottom: 4 }}>
+                              {allFailed
+                                ? t('driverDashboard.all_stops_failed', { defaultValue: 'All stops failed' })
+                                : t('driverDashboard.all_stops_done_summary', { defaultValue: `${completedCount} delivered, ${failedCount} failed`, completed: completedCount, failed: failedCount })}
+                            </div>
+                            <div style={{ fontSize: 11, color: '#64748b' }}>
+                              {allFailed
+                                ? t('driverDashboard.end_order_failed_hint', { defaultValue: 'End this order to mark it as failed. Failed stops will appear in Returns.' })
+                                : t('driverDashboard.end_order_partial_hint', { defaultValue: 'End this order to finalize. Failed stops will be sent to Returns.' })}
+                            </div>
+                          </div>
+                          <button onClick={() => endOrder(order)} disabled={isUpdating}
+                            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px', borderRadius: 12, border: 'none', fontWeight: 700, fontSize: 14, color: '#fff', cursor: 'pointer', background: allFailed ? 'linear-gradient(135deg, #ef4444, #dc2626)' : 'linear-gradient(135deg, #22c55e, #16a34a)', boxShadow: allFailed ? '0 4px 16px rgba(239,68,68,0.3)' : '0 4px 16px rgba(34,197,94,0.3)' }}>
+                            {isUpdating
+                              ? <><div className="dp-btn-spinner" /> {t('driverDashboard.processing')}</>
+                              : <><CheckCircle width={16} height={16} /> {t('driverDashboard.end_order_btn', { defaultValue: 'End Order' })}</>}
+                          </button>
+                        </div>
+                      );
+                    })()}
+
                     {/* Proof photo upload */}
                     {!order.proof_of_delivery_url ? (
                       <label style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, border: '1.5px dashed #94a3b8', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#64748b', background: '#f8fafc', marginTop: 10 }}>
@@ -1307,6 +1382,16 @@ export default function DriverDashboard() {
       ))}
 
       <Toast toasts={toasts} />
+      <FailureReasonModal
+        open={failModal.open}
+        title={failModal.title}
+        subtitle={failModal.subtitle}
+        onClose={() => setFailModal(p => ({ ...p, open: false }))}
+        onConfirm={(reason) => {
+          failModal.onConfirm?.(reason);
+          setFailModal(p => ({ ...p, open: false }));
+        }}
+      />
     </div>
   );
 }

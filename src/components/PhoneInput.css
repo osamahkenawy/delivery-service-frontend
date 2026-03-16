@@ -1,0 +1,141 @@
+/* ── Global Phone Input Component ── */
+.phone-input-wrap {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: visible;
+  position: relative;
+  background: #fff;
+  transition: border-color 0.2s;
+}
+.phone-input-wrap:focus-within {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.08);
+}
+
+.phone-code-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  background: #f8fafc;
+  border: none;
+  border-right: 1px solid #e2e8f0;
+  cursor: pointer;
+  font-size: 13px;
+  color: #475569;
+  white-space: nowrap;
+  border-radius: 10px 0 0 10px;
+  transition: background 0.15s;
+  min-width: 90px;
+  justify-content: center;
+}
+.phone-code-btn:hover {
+  background: #f1f5f9;
+}
+
+.phone-flag {
+  font-size: 16px;
+  line-height: 1;
+}
+.phone-code-text {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.phone-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 260px;
+  max-height: 250px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  z-index: 999;
+  margin-top: 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.phone-search {
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 13px;
+  outline: none;
+  background: #f8fafc;
+}
+.phone-search::placeholder {
+  color: #94a3b8;
+}
+
+.phone-list {
+  overflow-y: auto;
+  flex: 1;
+  max-height: 195px;
+}
+
+.phone-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  color: #334155;
+  transition: background 0.12s;
+}
+.phone-option:hover {
+  background: #f1f5f9;
+}
+.phone-option.active {
+  background: #fff7ed;
+  font-weight: 600;
+}
+
+.phone-option-name {
+  flex: 1;
+  font-size: 12.5px;
+}
+.phone-option-code {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.phone-number-input {
+  flex: 1;
+  border: none;
+  padding: 10px 14px;
+  font-size: 14px;
+  outline: none;
+  background: transparent;
+  min-width: 0;
+  border-radius: 0 10px 10px 0;
+}
+
+/* RTL support */
+[dir="rtl"] .phone-code-btn {
+  border-right: none;
+  border-left: 1px solid #e2e8f0;
+  border-radius: 0 10px 10px 0;
+}
+[dir="rtl"] .phone-number-input {
+  border-radius: 10px 0 0 10px;
+}
+[dir="rtl"] .phone-dropdown {
+  left: auto;
+  right: 0;
+}
+[dir="rtl"] .phone-option {
+  text-align: right;
+}
