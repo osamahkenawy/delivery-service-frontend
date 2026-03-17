@@ -4,17 +4,23 @@
  * Supports:
  *   - First-time subscription via Stripe Checkout redirect
  *   - In-place upgrade with proration preview & confirmation
+ * Plans are fetched from the same /api/public/pricing endpoint used by the
+ * landing page so pricing, features, and limits always stay in sync.
  */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import usePlanUsage, { invalidatePlanCache } from '../../hooks/usePlanUsage';
 import { api } from '../../lib/api';
 import './PlanBadge.css';
+import './UpgradeCalc.css';
 
 const STRIPE_PK = import.meta.env.VITE_STRIPE_PK || 'pk_test_51T1VuKFGyYX2R22L4J7ZBjuZ0xjR1z93LNF1I1fbDIavs2U0q9H2lklkMmP2DNwbBRTX9j5RSpHu6hkfHueOeGSm00649E7Puf';
 const stripePromise = loadStripe(STRIPE_PK);
 
-const PLANS = [
+const API_BASE = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : '';
+
+/* ── Hardcoded fallback (only used when API is unreachable) ── */
+const FALLBACK_PLANS = [
   {
     slug: 'starter',
     name: 'Starter',
@@ -22,6 +28,8 @@ const PLANS = [
     priceNum: 125,
     currency: 'AED',
     period: '/month',
+    baseStops: 1000,
+    extraRate: 0.007,
     limits: { drivers: 'Unlimited', users: 'Unlimited', orders: '1,000/mo' },
     features: [
       'Driver App (iOS & Android)',
@@ -41,6 +49,8 @@ const PLANS = [
     currency: 'AED',
     period: '/month',
     recommended: true,
+    baseStops: 2000,
+    extraRate: 0.01,
     limits: { drivers: 'Unlimited', users: 'Unlimited', orders: '2,000/mo' },
     features: [
       'Everything in Starter',
@@ -58,6 +68,8 @@ const PLANS = [
     priceNum: 415,
     currency: 'AED',
     period: '/month',
+    baseStops: 12000,
+    extraRate: 0.012,
     limits: { drivers: 'Unlimited', users: 'Unlimited', orders: '12,000/mo' },
     features: [
       'Everything in Growth',
@@ -69,10 +81,95 @@ const PLANS = [
   },
 ];
 
+/** Map an API plan object to the shape we render */
+function apiPlanToLocal(p) {
+  const features = Array.isArray(p.features) && p.features.length > 0
+    ? p.features
+    : (p.featureKeys || []);
+  return {
+    slug: p.key,
+    name: p.name,
+    price: String(p.base),
+    priceNum: Number(p.base),
+    currency: 'AED',
+    period: '/month',
+    baseStops: p.baseStops,
+    extraRate: Number(p.extraRate),
+    recommended: !!p.featured,
+    limits: {
+      drivers: p.limits?.maxDrivers >= 999999 ? 'Unlimited' : String(p.limits?.maxDrivers ?? 'Unlimited'),
+      users: p.limits?.maxUsers >= 999999 ? 'Unlimited' : String(p.limits?.maxUsers ?? 'Unlimited'),
+      orders: `${(p.limits?.maxOrdersPerMonth ?? p.baseStops).toLocaleString()}/mo`,
+    },
+    features,
+  };
+}
+
 export default function UpgradeModal({ onClose, triggerReason = null, supportInfo = null }) {
   const { plan: currentPlan, planName, usage, refresh } = usePlanUsage();
   const [loadingPlan, setLoadingPlan] = useState(null);
   const [error, setError] = useState('');
+
+  /* ── Fetch plans from the same API the landing page uses ── */
+  const [apiPlans, setApiPlans] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchPlans() {
+      try {
+        const res = await fetch(`${API_BASE}/api/public/pricing`, { signal: AbortSignal.timeout(5000) });
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+        if (!cancelled && data.success && data.plans?.length) {
+          setApiPlans(data.plans.map(apiPlanToLocal));
+        }
+      } catch {
+        // keep fallback
+      }
+    }
+    fetchPlans();
+    return () => { cancelled = true };
+  }, []);
+
+  const PLANS = useMemo(() => apiPlans || FALLBACK_PLANS, [apiPlans]);
+
+  // ── Delivery calculator state ──
+  const [showCalc, setShowCalc] = useState(false);
+  const [drivers, setDrivers] = useState('');
+  const [stopsPerDriver, setStopsPerDriver] = useState('');
+  const [freq, setFreq] = useState('day');   // 'day' | 'week' | 'month'
+  const [workDays, setWorkDays] = useState(5);
+  const [estimatedDeliveries, setEstimatedDeliveries] = useState(0);
+
+  const calcResult = useCallback(() => {
+    const d = parseInt(drivers) || 0;
+    const s = parseInt(stopsPerDriver) || 0;
+    let monthly = d * s;
+    if (freq === 'day') monthly *= workDays * 4.33;
+    else if (freq === 'week') monthly *= 4.33;
+    return Math.round(monthly);
+  }, [drivers, stopsPerDriver, freq, workDays]);
+
+  /** Compute the dynamic price for a plan given estimated deliveries */
+  const computePrice = useCallback((plan) => {
+    if (!estimatedDeliveries || estimatedDeliveries <= 0) return plan.priceNum;
+    const extra = Math.max(0, estimatedDeliveries - (plan.baseStops || 0));
+    const extraCost = Math.round(extra * (plan.extraRate || 0));
+    return plan.priceNum + extraCost;
+  }, [estimatedDeliveries]);
+
+  const handleUpdatePlans = useCallback(() => {
+    const result = calcResult();
+    setEstimatedDeliveries(result);
+    setShowCalc(false);
+  }, [calcResult]);
+
+  const handleResetCalc = useCallback(() => {
+    setEstimatedDeliveries(0);
+    setDrivers('');
+    setStopsPerDriver('');
+    setFreq('day');
+    setWorkDays(5);
+  }, []);
 
   // ── Proration state ──
   const [prorationPreview, setProrationPreview] = useState(null); // preview data from API
@@ -94,6 +191,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
       const res = await api.post('/stripe/create-checkout-session', {
         plan: planSlug,
         billing_cycle: 'monthly',
+        estimated_deliveries: estimatedDeliveries || 0,
       });
 
       // Case A: Tenant already has a Stripe subscription → show proration preview
@@ -104,6 +202,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         const preview = await api.post('/stripe/preview-upgrade', {
           plan: planSlug,
           billing_cycle: 'monthly',
+          estimated_deliveries: estimatedDeliveries || 0,
         });
 
         if (preview.success && preview.has_subscription) {
@@ -143,6 +242,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
       const res = await api.post('/stripe/create-checkout-session', {
         plan: planSlug,
         billing_cycle: 'monthly',
+        estimated_deliveries: estimatedDeliveries || 0,
       });
       if (res.url) window.location.href = res.url;
     } catch { /* ignore */ }
@@ -161,6 +261,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         plan: prorationPreview.new_plan,
         billing_cycle: prorationPreview.billing_cycle,
         proration_date: prorationPreview.proration_date,
+        estimated_deliveries: estimatedDeliveries || 0,
       });
 
       if (res.success) {
@@ -352,11 +453,102 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
           </div>
         )}
 
+        {/* ── Delivery Calculator Toggle ── */}
+        <div className="ucalc-bar">
+          {estimatedDeliveries > 0 ? (
+            <div className="ucalc-active">
+              <span className="ucalc-active-label">
+                📦 Estimated: <strong>{estimatedDeliveries.toLocaleString()}</strong> deliveries/month
+              </span>
+              <div className="ucalc-active-actions">
+                <button className="ucalc-edit-btn" onClick={() => setShowCalc(true)}>Edit</button>
+                <button className="ucalc-reset-btn" onClick={handleResetCalc}>Reset</button>
+              </div>
+            </div>
+          ) : (
+            <button className="ucalc-open-btn" onClick={() => setShowCalc(true)}>
+              🧮 Use calculator to estimate your deliveries
+            </button>
+          )}
+        </div>
+
+        {/* ── Calculator Modal ── */}
+        {showCalc && (
+          <div className="ucalc-overlay" onClick={(e) => e.target === e.currentTarget && setShowCalc(false)}>
+            <div className="ucalc-dialog">
+              <h3 className="ucalc-title">Calculate your monthly deliveries</h3>
+
+              <label className="ucalc-label">How many drivers do you have?</label>
+              <input
+                className="ucalc-input"
+                type="number"
+                min={0}
+                placeholder="e.g. 10"
+                value={drivers}
+                onChange={e => setDrivers(e.target.value)}
+              />
+
+              <label className="ucalc-label">How many stops per driver?</label>
+              <input
+                className="ucalc-input"
+                type="number"
+                min={0}
+                placeholder="e.g. 100"
+                value={stopsPerDriver}
+                onChange={e => setStopsPerDriver(e.target.value)}
+              />
+
+              <label className="ucalc-label">Frequency</label>
+              <div className="ucalc-freq-group">
+                {['day', 'week', 'month'].map(f => (
+                  <button
+                    key={f}
+                    className={`ucalc-freq-btn ${freq === f ? 'is-active' : ''}`}
+                    onClick={() => setFreq(f)}
+                  >
+                    per {f}
+                  </button>
+                ))}
+              </div>
+
+              {freq !== 'month' && (
+                <>
+                  <label className="ucalc-label">How many working days per week?</label>
+                  <div className="ucalc-days-group">
+                    {[1, 2, 3, 4, 5, 6, 7].map(d => (
+                      <button
+                        key={d}
+                        className={`ucalc-day-btn ${workDays === d ? 'is-active' : ''}`}
+                        onClick={() => setWorkDays(d)}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              <div className="ucalc-result">
+                <span className="ucalc-result-label">Estimated monthly deliveries</span>
+                <span className="ucalc-result-value">{calcResult().toLocaleString()}</span>
+              </div>
+
+              <button className="ucalc-update-btn" onClick={handleUpdatePlans}>
+                Update plans
+              </button>
+              <button className="ucalc-cancel-btn" onClick={() => setShowCalc(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="upgrade-plans-grid">
           {PLANS.map((p) => {
             const isCurrent = p.slug === currentPlan;
             const isRecommended = p.recommended && !isCurrent;
             const isDowngrade = PLANS.findIndex(x => x.slug === p.slug) < PLANS.findIndex(x => x.slug === currentPlan);
+            const dynamicPrice = computePrice(p);
 
             return (
               <div
@@ -366,8 +558,13 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                 {isCurrent && <div className="upgrade-plan-current-tag">Current Plan</div>}
                 <div className="upgrade-plan-name">{p.name}</div>
                 <div className="upgrade-plan-price">
-                  {p.currency} {p.price} <span>{p.period}</span>
+                  {p.currency} {dynamicPrice} <span>{p.period}</span>
                 </div>
+                {estimatedDeliveries > 0 && dynamicPrice > p.priceNum && (
+                  <div className="ucalc-price-note">
+                    Base {p.currency} {p.price} + {(estimatedDeliveries - (p.baseStops || 0)).toLocaleString()} extra stops
+                  </div>
+                )}
 
                 <div className="upgrade-plan-limits">
                   <div><strong>{p.limits.drivers}</strong> Drivers</div>

@@ -320,6 +320,111 @@
   background: #0f172a url('../assets/images/theme/login_bg_admin_traseallo.jpg') center center / cover no-repeat;
 }
 
+/* ── Platform showcase on right panel ── */
+.lr-showcase {
+  position: relative;
+  z-index: 1;
+  max-width: 420px;
+  padding: 36px 32px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+}
+.lr-showcase-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.lr-showcase-icon {
+  font-size: 38px;
+  margin-bottom: 12px;
+}
+.lr-showcase-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: #fff;
+  margin: 0 0 10px;
+  line-height: 1.3;
+}
+.lr-showcase-desc {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* Feature list */
+.lr-showcase-features {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.lr-feat {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  transition: background 0.25s, border-color 0.25s;
+}
+.lr-feat:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.lr-feat-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.lr-feat-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 2px;
+}
+.lr-feat-desc {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+  line-height: 1.5;
+}
+
+/* Stats row */
+.lr-showcase-stats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 16px 0 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.lr-stat {
+  text-align: center;
+}
+.lr-stat-value {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+}
+.lr-stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+}
+.lr-stat-divider {
+  width: 1px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
 .login-background-image {
   width: 100%;
   height: 100%;
@@ -607,6 +712,24 @@
   box-shadow: 0 6px 20px rgba(28,36,48,0.3);
 }
 .lp-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
+
+/* ── Join Us / Register link ── */
+.lp-join-us {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 14px;
+  color: #64748b;
+}
+.lp-join-link {
+  color: #f2421b;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.lp-join-link:hover {
+  color: #d63a16;
+  text-decoration: underline;
+}
 
 .lp-btn-outline {
   width: 100%;

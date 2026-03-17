@@ -538,25 +538,7 @@
     min-height: 100vh;
   }
   .sp-right {
-    min-width: 0 !important;
-    width: 100% !important;
-    height: 280px;
-    flex: none !important;
-    flex-shrink: 0;
-    order: -1;
-    background-image: url('../assets/images/theme/signup-1600-912.png');
-    background-size: cover;
-    background-position: center center;
-    background-repeat: no-repeat;
-  }
-  .sp-hero-overlay {
-    align-items: center;
-    padding: 24px 20px;
-  }
-  .sp-hero-card {
-    max-width: 100%;
-    padding: 22px 20px;
-    border-radius: 14px;
+    display: none !important;
   }
   .sp-left {
     flex: 1;
@@ -586,34 +568,7 @@
 /* Mobile portrait */
 @media (max-width: 600px) {
   .sp-right {
-    height: 240px;
-  }
-  .sp-hero-overlay {
-    padding: 16px 14px;
-  }
-  .sp-hero-card {
-    padding: 18px 16px;
-    border-radius: 12px;
-  }
-  .sp-hero-title {
-    font-size: 17px;
-  }
-  .sp-hero-text {
-    font-size: 12px;
-  }
-  .sp-hero-stats {
-    gap: 8px;
-    margin-top: 12px;
-  }
-  .sp-hero-stat {
-    padding: 8px 0;
-    border-radius: 8px;
-  }
-  .sp-hero-stat-value {
-    font-size: 18px;
-  }
-  .sp-hero-stat-label {
-    font-size: 9px;
+    display: none !important;
   }
   .sp-left {
     padding: 20px 16px;
