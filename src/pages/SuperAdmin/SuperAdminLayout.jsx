@@ -86,6 +86,7 @@ const SuperAdminLayout = () => {
         { path: '/super-admin/announcements', icon: Megaphone, label: 'Announcements' },
         { path: '/super-admin/tickets', icon: ChatLines, label: 'Support Tickets' },
         { path: '/super-admin/email-templates', icon: Mail, label: 'Email Templates' },
+        { path: '/super-admin/landing-contacts', icon: ChatLines, label: 'Landing Contacts' },
       ]
     },
     {
