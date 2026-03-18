@@ -49,8 +49,9 @@ export default function usePlanUsage() {
     const onPlanChanged = () => fetchPlanUsage(true);
     window.addEventListener('plan-usage-changed', onPlanChanged);
 
-    // Periodic refresh every 30 seconds while component is mounted
-    const interval = setInterval(() => fetchPlanUsage(true), 30_000);
+    // BUG 18 FIX: Periodic refresh should respect CACHE_TTL (don't force).
+    // The event listener already handles forced refreshes after plan changes.
+    const interval = setInterval(() => fetchPlanUsage(false), 60_000);
 
     return () => {
       mountedRef.current = false;

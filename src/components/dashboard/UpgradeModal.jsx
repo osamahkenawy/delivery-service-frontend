@@ -139,6 +139,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
   const [freq, setFreq] = useState('day');   // 'day' | 'week' | 'month'
   const [workDays, setWorkDays] = useState(5);
   const [estimatedDeliveries, setEstimatedDeliveries] = useState(0);
+  const [billingCycle, setBillingCycle] = useState('monthly'); // BUG 11 FIX: 'monthly' | 'yearly'
 
   const calcResult = useCallback(() => {
     const d = parseInt(drivers) || 0;
@@ -190,7 +191,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
       // First, try create-checkout-session — it will tell us if a sub already exists
       const res = await api.post('/stripe/create-checkout-session', {
         plan: planSlug,
-        billing_cycle: 'monthly',
+        billing_cycle: billingCycle,
         estimated_deliveries: estimatedDeliveries || 0,
       });
 
@@ -201,7 +202,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
 
         const preview = await api.post('/stripe/preview-upgrade', {
           plan: planSlug,
-          billing_cycle: 'monthly',
+          billing_cycle: billingCycle,
           estimated_deliveries: estimatedDeliveries || 0,
         });
 
@@ -232,7 +233,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
       setError('Unable to connect to payment service. Please contact support.');
     }
     setLoadingPlan(null);
-  }, []);
+  }, [estimatedDeliveries, billingCycle]);
 
   /**
    * Fallback: redirect to Stripe Checkout for first-time subscription.
@@ -241,12 +242,12 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
     try {
       const res = await api.post('/stripe/create-checkout-session', {
         plan: planSlug,
-        billing_cycle: 'monthly',
+        billing_cycle: billingCycle,
         estimated_deliveries: estimatedDeliveries || 0,
       });
       if (res.url) window.location.href = res.url;
     } catch { /* ignore */ }
-  }, []);
+  }, [estimatedDeliveries, billingCycle]);
 
   /**
    * Step 2: User confirms proration → execute upgrade via API (no redirect).
@@ -453,6 +454,29 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
           </div>
         )}
 
+        {/* ── BUG 11 FIX: Billing Cycle Toggle ── */}
+        <div style={{ display: 'flex', justifyContent: 'center', margin: '0 24px 12px', gap: 0 }}>
+          {['monthly', 'yearly'].map(cycle => (
+            <button
+              key={cycle}
+              onClick={() => setBillingCycle(cycle)}
+              style={{
+                padding: '8px 20px',
+                fontSize: 13,
+                fontWeight: billingCycle === cycle ? 700 : 500,
+                border: '1px solid #e5e7eb',
+                borderRadius: cycle === 'monthly' ? '8px 0 0 8px' : '0 8px 8px 0',
+                background: billingCycle === cycle ? '#f97316' : '#fff',
+                color: billingCycle === cycle ? '#fff' : '#6b7280',
+                cursor: 'pointer',
+                transition: 'all 0.15s',
+              }}
+            >
+              {cycle === 'monthly' ? 'Monthly' : 'Yearly (Save ~15%)'}
+            </button>
+          ))}
+        </div>
+
         {/* ── Delivery Calculator Toggle ── */}
         <div className="ucalc-bar">
           {estimatedDeliveries > 0 ? (
@@ -583,8 +607,13 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                     Current Plan
                   </button>
                 ) : isDowngrade ? (
-                  <button className="upgrade-plan-btn secondary" disabled style={{ opacity: 0.5 }}>
-                    N/A
+                  <button
+                    className="upgrade-plan-btn secondary"
+                    disabled
+                    style={{ opacity: 0.5, fontSize: 11, lineHeight: 1.3 }}
+                    title="Contact support@traseallo.com to downgrade your plan"
+                  >
+                    Contact Support to Downgrade
                   </button>
                 ) : (
                   <button
