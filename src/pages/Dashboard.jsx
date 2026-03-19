@@ -1,7 +1,7 @@
 import { useState, useEffect, useContext, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import Loader from '../components/Loader';
+import Loader, { DashboardSkeleton } from '../components/Loader';
 import {
   Chart as ChartJS,
   CategoryScale, LinearScale, PointElement, LineElement,
@@ -189,7 +189,7 @@ export default function Dashboard() {
   };
 
   if (loading) {
-    return <Loader fullPage={false} />;
+    return <DashboardSkeleton />;
   }
 
   return (

@@ -6,6 +6,7 @@ import {
   Calendar, Cash
 } from 'iconoir-react';
 import './SuperAdmin.css';
+import { StatCardSkeleton, ChartSkeleton } from '../../components/Loader';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 
@@ -36,9 +37,9 @@ const SuperAdminAnalytics = () => {
 
   if (loading) {
     return (
-      <div className="sa-loading-page">
-        <div className="loading-spinner"></div>
-        <p>Loading analytics...</p>
+      <div className="sa-analytics">
+        <StatCardSkeleton count={6} />
+        <ChartSkeleton height={200} />
       </div>
     );
   }

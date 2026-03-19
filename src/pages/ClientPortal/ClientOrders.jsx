@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Search, Plus, Download, Eye, Xmark } from 'iconoir-react';
 import api from '../../lib/api';
+import { Skeleton } from '../../components/Loader';
 import './ClientPages.css';
 
 const STATUS_COLORS = {
@@ -119,7 +120,9 @@ export default function ClientOrders() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={8} style={{ textAlign: 'center', padding: 40 }}><div className="cp-spinner" /></td></tr>
+              Array.from({ length: 5 }, (_, i) => (
+                <tr key={i}>{Array.from({ length: 8 }, (_, c) => <td key={c}><Skeleton height={14} radius={4} /></td>)}</tr>
+              ))
             ) : orders.length === 0 ? (
               <tr><td colSpan={8} className="cp-empty-row">No orders found. <Link to="/merchant/create-order">Create your first order</Link></td></tr>
             ) : orders.map(o => (

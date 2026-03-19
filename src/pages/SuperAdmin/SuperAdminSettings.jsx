@@ -5,7 +5,7 @@ import {
   ShieldCheck, Building, Calendar, Lock, Check
 } from 'iconoir-react';
 import './SuperAdmin.css';
-
+import { CardListSkeleton } from '../../components/Loader';
 const API = import.meta.env.VITE_API_URL || '/api';
 
 const SuperAdminSettings = () => {
@@ -66,9 +66,8 @@ const SuperAdminSettings = () => {
 
   if (loading) {
     return (
-      <div className="sa-loading-page">
-        <div className="loading-spinner"></div>
-        <p>Loading settings...</p>
+      <div className="sa-settings">
+        <CardListSkeleton count={6} />
       </div>
     );
   }

@@ -4,6 +4,7 @@ import {
   CheckCircle, Clock, WarningTriangle
 } from 'iconoir-react';
 import './SuperAdmin.css';
+import { StatCardSkeleton, ChartSkeleton } from '../../components/Loader';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}` });
@@ -26,7 +27,7 @@ const SuperAdminRevenue = () => {
   const fmtCur = (n) => `AED ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const fmt = (n) => Number(n || 0).toLocaleString();
 
-  if (loading) return <div className="sa-loading-page"><div className="loading-spinner"></div><p>Loading revenue data...</p></div>;
+  if (loading) return <div className="sa-revenue"><StatCardSkeleton count={3} /><ChartSkeleton height={200} /></div>;
 
   const { mrr = 0, arr = 0, totalRevenue = 0, outstanding = {}, revenueByMonth = [], revenueByPlan = [], topPayers = [], planDistribution = [] } = data || {};
 

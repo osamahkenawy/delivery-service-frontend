@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Page, Download, Calendar, DollarCircle } from 'iconoir-react';
 import './ClientPages.css';
-
+import { CardListSkeleton } from '../../components/Loader';
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export default function ClientInvoices() {
@@ -52,7 +52,7 @@ export default function ClientInvoices() {
     return <span className={`cp-status-badge status-${map[status] || 'muted'}`}>{status?.replace(/_/g, ' ')}</span>;
   };
 
-  if (loading) return <div className="cp-loading"><span className="cp-spinner" /><p>Loading invoices...</p></div>;
+  if (loading) return <div className="cp-page"><CardListSkeleton count={5} /></div>;
 
   return (
     <div className="cp-page">

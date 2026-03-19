@@ -7,6 +7,7 @@ import {
   StatsUpSquare, Wallet, Filter, Eye, Clock,
 } from 'iconoir-react';
 import api from '../lib/api';
+import { TableSkeleton } from '../components/Loader';
 import { shareViaWhatsApp, buildClientMessage } from '../lib/whatsapp';
 import Toast, { useToast } from '../components/Toast';
 import { useTranslation } from 'react-i18next';
@@ -549,7 +550,7 @@ export default function Clients() {
         </div>
 
         {loading ? (
-          <div style={{ textAlign:'center', padding:70, color:'#94a3b8', fontSize:16 }}>{t("clients.loading")}</div>
+          <TableSkeleton rows={6} cols={5} />
         ) : clients.length === 0 ? (
           <div style={{ textAlign:'center', padding:70 }}>
             <Group width={56} height={56} color="#e2e8f0" style={{ marginBottom:14 }} />

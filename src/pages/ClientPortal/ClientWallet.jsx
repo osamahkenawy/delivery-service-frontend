@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Wallet, DollarCircle, ArrowDown, ArrowUp, Calendar, Refresh } from 'iconoir-react';
 import './ClientPages.css';
-
+import { StatCardSkeleton, TableSkeleton } from '../../components/Loader';
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export default function ClientWallet() {
@@ -35,7 +35,7 @@ export default function ClientWallet() {
 
   const fmt = (n) => parseFloat(n || 0).toFixed(2);
 
-  if (loading) return <div className="cp-loading"><span className="cp-spinner" /><p>Loading wallet...</p></div>;
+  if (loading) return <div className="cp-page"><StatCardSkeleton count={3} /><TableSkeleton rows={4} cols={4} /></div>;
 
   return (
     <div className="cp-page">

@@ -5,6 +5,7 @@ import {
   SendMail, RefreshDouble, Archive, Package, Clock,
 } from 'iconoir-react';
 import api from '../lib/api';
+import { CardListSkeleton } from '../components/Loader';
 import './Notifications.css';
 import { useTranslation } from 'react-i18next';
 
@@ -191,10 +192,7 @@ export default function Notifications() {
 
       {/* ── Content ───────────────────────────────────────── */}
       {loading ? (
-        <div className="notif-loading">
-          <div className="notif-spinner" />
-          <span>{t("notifications.loading")}</span>
-        </div>
+        <CardListSkeleton count={6} />
       ) : tab === 'templates' ? (
         /* ── Templates Grid ──────────────────────────────── */
         <div className="notif-template-grid">

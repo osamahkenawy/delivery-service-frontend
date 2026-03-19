@@ -4,6 +4,7 @@ import {
   Xmark, Eye, Building, Refresh, Search, Filter, DeliveryTruck, Check, Globe,
 } from 'iconoir-react';
 import './SuperAdmin.css';
+import { TableSkeleton } from '../../components/Loader';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 const token = () => localStorage.getItem('superAdminToken');
@@ -109,7 +110,7 @@ const SuperAdminSubscriptions = () => {
       </div>
 
       {loading ? (
-        <div className="sa-loading-page"><div className="loading-spinner"></div></div>
+        <TableSkeleton rows={6} cols={5} />
       ) : (
         <>
           {/* PLANS TAB */}

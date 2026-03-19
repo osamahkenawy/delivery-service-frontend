@@ -10,6 +10,7 @@ import api from '../lib/api';
 import Toast, { useToast } from '../components/Toast';
 import FailureReasonModal from '../components/FailureReasonModal';
 import './DriverPortal.css';
+import { CardListSkeleton } from '../components/Loader';
 import { useTranslation } from 'react-i18next';
 
 /* ── Status meta ── */
@@ -689,10 +690,7 @@ export default function DriverDashboard() {
       {/* ═══ Pickups Tab Content ═══ */}
       {tab === 'pickups' ? (
         pickupsLoading ? (
-          <div className="dp-loading">
-            <div className="dp-spinner" />
-            <p className="dp-loading-text">{t('driverDashboard.loading_pickups')}</p>
-          </div>
+          <CardListSkeleton count={4} />
         ) : myPickups.length === 0 ? (
           <div className="dp-empty">
             <div className="dp-empty-icon">
@@ -878,10 +876,7 @@ export default function DriverDashboard() {
 
       /* ═══ Orders List ═══ */
       loading ? (
-        <div className="dp-loading">
-          <div className="dp-spinner" />
-          <p className="dp-loading-text">{t("driverDashboard.loading_orders")}</p>
-        </div>
+        <CardListSkeleton count={5} />
       ) : orders.length === 0 ? (
         <div className="dp-empty">
           <div className="dp-empty-icon">

@@ -6,6 +6,7 @@ import {
   Prohibition, GraphUp, Timer, RefreshDouble
 } from 'iconoir-react';
 import api from '../lib/api';
+import { CardListSkeleton } from '../components/Loader';
 import { useTranslation } from 'react-i18next';
 import Toast, { useToast } from '../components/Toast';
 
@@ -280,10 +281,7 @@ export default function Invoices() {
 
       {/* ── Invoice Grid ── */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 80 }}>
-          <div className="trk-spinner" style={{ margin: '0 auto 16px' }} />
-          <div style={{ fontSize: 14, color: '#94a3b8', fontWeight: 500 }}>{t("invoices.loading")}</div>
-        </div>
+        <CardListSkeleton count={6} />
       ) : paged.length === 0 ? (
         <div style={{
           textAlign: 'center',

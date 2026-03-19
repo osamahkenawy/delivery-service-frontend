@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../lib/api';
+import { StatCardSkeleton, TableSkeleton } from '../components/Loader';
 import './Wallet.css';
 import { useTranslation } from 'react-i18next';
 import {
@@ -184,10 +185,10 @@ export default function Wallet() {
       )}
 
       {loading ? (
-        <div className="wlt-loading">
-          <div className="wlt-spinner" />
-          {t('wallet.loading')}
-        </div>
+        <>
+          <StatCardSkeleton count={4} />
+          <TableSkeleton rows={5} cols={5} />
+        </>
       ) : (
         <>
           {/* ── Stats Grid ────────────────────────────── */}

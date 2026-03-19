@@ -5,6 +5,7 @@ import {
   Refresh, Download
 } from 'iconoir-react';
 import api from '../lib/api';
+import { StatCardSkeleton, ChartSkeleton } from '../components/Loader';
 import './Performance.css';
 import { useTranslation } from 'react-i18next';
 
@@ -100,7 +101,7 @@ export default function Performance() {
     URL.revokeObjectURL(url);
   };
 
-  if (loading) return <div className="perf-page"><div className="perf-spinner" /></div>;
+  if (loading) return <div className="perf-page"><StatCardSkeleton count={4} /><ChartSkeleton height={200} /></div>;
 
   return (
     <div className="perf-page">

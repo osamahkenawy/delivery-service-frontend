@@ -6,6 +6,7 @@ import {
   Xmark, Plus, Eye, ArrowRight
 } from 'iconoir-react';
 import SEO from '../../components/SEO';
+import { StatCardSkeleton, CardListSkeleton } from '../../components/Loader';
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 import './SuperAdmin.css';
 
@@ -49,9 +50,9 @@ const SuperAdminDashboard = () => {
 
   if (loading) {
     return (
-      <div className="sa-loading-page">
-        <div className="loading-spinner"></div>
-        <p>Loading dashboard...</p>
+      <div className="sa-dashboard">
+        <StatCardSkeleton count={4} />
+        <CardListSkeleton count={5} />
       </div>
     );
   }

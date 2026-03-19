@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../../App';
 import { Package, DeliveryTruck, CheckCircle, Clock, Plus, DollarCircle, WarningTriangle, PeaceHand } from 'iconoir-react';
 import api from '../../lib/api';
+import { StatCardSkeleton } from '../../components/Loader';
 import './ClientPages.css';
 
 export default function ClientDashboard() {
@@ -28,7 +29,7 @@ export default function ClientDashboard() {
   }, []);
 
   if (loading) {
-    return <div className="cp-loading"><div className="cp-spinner" /></div>;
+    return <div className="cp-page"><StatCardSkeleton count={4} /></div>;
   }
 
   const s = stats || {};

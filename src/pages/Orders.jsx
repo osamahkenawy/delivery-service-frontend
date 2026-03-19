@@ -11,6 +11,7 @@ import {
   ScanBarcode, Printer,
 } from 'iconoir-react';
 import api from '../lib/api';
+import { TableSkeleton } from '../components/Loader';
 import { dispatchPlanUpdate } from '../hooks/usePlanUsage';
 import JsBarcode from 'jsbarcode';
 import Toast, { useToast } from '../components/Toast';
@@ -1262,7 +1263,7 @@ export default function Orders() {
          ══════════════════════════════════════════════════════ */}
       <div style={{ background:'#fff', borderRadius:16, boxShadow:'0 1px 4px rgba(0,0,0,0.08)', overflow:'hidden' }}>
         {loading ? (
-          <div style={{ padding:60, textAlign:'center', color:'#94a3b8' }}>{t('orders.loading')}</div>
+          <TableSkeleton rows={8} cols={7} />
         ) : orders.length === 0 ? (
           <div style={{ padding:60, textAlign:'center' }}>
             <Package width={48} height={48} style={{ color:'#cbd5e1', marginBottom:16 }} />
