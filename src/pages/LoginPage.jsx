@@ -374,63 +374,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="login-right">
-        <div className="lr-showcase">
-          <div className="lr-showcase-header">
-            <div className="lr-showcase-icon">📦</div>
-            <h2 className="lr-showcase-title">{t('auth.showcase_title', 'Your delivery command center')}</h2>
-            <p className="lr-showcase-desc">{t('auth.showcase_desc', 'Everything you need to manage, track, and optimize your deliveries — all in one place.')}</p>
-          </div>
-
-          <div className="lr-showcase-features">
-            <div className="lr-feat">
-              <div className="lr-feat-icon">🗺️</div>
-              <div>
-                <div className="lr-feat-title">{t('auth.feat_tracking', 'Live Tracking')}</div>
-                <div className="lr-feat-desc">{t('auth.feat_tracking_desc', 'Real-time GPS tracking for every driver and delivery')}</div>
-              </div>
-            </div>
-            <div className="lr-feat">
-              <div className="lr-feat-icon">⚡</div>
-              <div>
-                <div className="lr-feat-title">{t('auth.feat_dispatch', 'Smart Dispatch')}</div>
-                <div className="lr-feat-desc">{t('auth.feat_dispatch_desc', 'Auto-assign orders and optimize routes instantly')}</div>
-              </div>
-            </div>
-            <div className="lr-feat">
-              <div className="lr-feat-icon">📊</div>
-              <div>
-                <div className="lr-feat-title">{t('auth.feat_analytics', 'Analytics & Reports')}</div>
-                <div className="lr-feat-desc">{t('auth.feat_analytics_desc', 'Deep insights into performance, costs, and trends')}</div>
-              </div>
-            </div>
-            <div className="lr-feat">
-              <div className="lr-feat-icon">📱</div>
-              <div>
-                <div className="lr-feat-title">{t('auth.feat_driver_app', 'Driver App')}</div>
-                <div className="lr-feat-desc">{t('auth.feat_driver_app_desc', 'iOS & Android app with proof of delivery')}</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="lr-showcase-stats">
-            <div className="lr-stat">
-              <div className="lr-stat-value">99.9%</div>
-              <div className="lr-stat-label">{t('auth.stat_uptime', 'Uptime')}</div>
-            </div>
-            <div className="lr-stat-divider" />
-            <div className="lr-stat">
-              <div className="lr-stat-value">50K+</div>
-              <div className="lr-stat-label">{t('auth.stat_deliveries', 'Deliveries')}</div>
-            </div>
-            <div className="lr-stat-divider" />
-            <div className="lr-stat">
-              <div className="lr-stat-value">24/7</div>
-              <div className="lr-stat-label">{t('auth.stat_support', 'Support')}</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div className="login-right" />
     </div>
   );
 }
