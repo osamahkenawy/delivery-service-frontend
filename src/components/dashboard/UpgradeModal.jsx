@@ -30,7 +30,7 @@ const FALLBACK_PLANS = [
     period: '/month',
     baseStops: 1000,
     extraRate: 0.007,
-    limits: { drivers: 'Unlimited', users: 'Unlimited', orders: '1,000/mo' },
+    limits: { drivers: '10', users: '5', orders: '1,000/mo' },
     features: [
       'Driver App (iOS & Android)',
       'Create and optimize routes',
@@ -51,7 +51,7 @@ const FALLBACK_PLANS = [
     recommended: true,
     baseStops: 2000,
     extraRate: 0.01,
-    limits: { drivers: 'Unlimited', users: 'Unlimited', orders: '2,000/mo' },
+    limits: { drivers: '50', users: '20', orders: '3,000/mo' },
     features: [
       'Everything in Starter',
       'Branded recipient tracking page',
@@ -70,7 +70,7 @@ const FALLBACK_PLANS = [
     period: '/month',
     baseStops: 12000,
     extraRate: 0.012,
-    limits: { drivers: 'Unlimited', users: 'Unlimited', orders: '12,000/mo' },
+    limits: { drivers: '999', users: '100', orders: '12,000/mo' },
     features: [
       'Everything in Growth',
       'Personalized onboarding',

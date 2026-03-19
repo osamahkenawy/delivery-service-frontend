@@ -1,0 +1,88 @@
+/* ═══════════════════════════════════════════════════════════
+   Traseallo Global Loader
+   ═══════════════════════════════════════════════════════════ */
+
+/* Full-page backdrop */
+.tl-loader__page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  width: 100%;
+  background: #f8fafc;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+}
+
+/* Core loader block */
+.tl-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Logo + ring container */
+.tl-loader__logo-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Logo image */
+.tl-loader__logo {
+  width: 120px;
+  height: auto;
+  animation: tl-fade-pulse 2s ease-in-out infinite;
+  position: relative;
+  z-index: 1;
+}
+
+/* Spinning ring around the logo */
+.tl-loader__ring {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  border: 3px solid #e2e8f0;
+  border-top-color: #f94c29;
+  animation: tl-spin 1s linear infinite;
+}
+
+/* Optional message text */
+.tl-loader__msg {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  margin: 0;
+  animation: tl-fade-pulse 2s ease-in-out infinite;
+}
+
+/* ── Size variants ── */
+
+/* Small — for inline/button use */
+.tl-loader--sm .tl-loader__logo { width: 48px; }
+.tl-loader--sm .tl-loader__ring { inset: -8px; border-width: 2px; }
+.tl-loader--sm .tl-loader__msg  { font-size: 11px; }
+
+/* Medium (default) */
+.tl-loader--md .tl-loader__logo { width: 120px; }
+.tl-loader--md .tl-loader__ring { inset: -14px; border-width: 3px; }
+
+/* Large — for splash */
+.tl-loader--lg .tl-loader__logo { width: 180px; }
+.tl-loader--lg .tl-loader__ring { inset: -18px; border-width: 3.5px; }
+.tl-loader--lg .tl-loader__msg  { font-size: 15px; }
+
+/* ── Animations ── */
+
+@keyframes tl-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes tl-fade-pulse {
+  0%, 100% { opacity: 0.6; }
+  50%      { opacity: 1; }
+}

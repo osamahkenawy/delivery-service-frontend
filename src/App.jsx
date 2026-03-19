@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useState, useEffect, createContext } from 'react';
 import ErrorBoundary from './components/ErrorBoundary';
+import Loader from './components/Loader';
 import UpgradeListener from './components/dashboard/UpgradeListener';
 import TrialExpiredModal from './components/dashboard/TrialExpiredModal';
 
@@ -205,19 +206,7 @@ function App() {
   };
 
   if (loading) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#f8fafc', gap: '20px' }}>
-        <div className="loader-dots">
-          <div className="dot" style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#f97316', animation: 'pulse 1.4s ease-in-out infinite' }}></div>
-          <div className="dot" style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#f97316', animation: 'pulse 1.4s ease-in-out infinite 0.2s' }}></div>
-          <div className="dot" style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#f97316', animation: 'pulse 1.4s ease-in-out infinite 0.4s' }}></div>
-        </div>
-        <style>{`
-          .loader-dots { display: flex; gap: 8px; }
-          @keyframes pulse { 0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; } 40% { transform: scale(1.2); opacity: 1; } }
-        `}</style>
-      </div>
-    );
+    return <Loader />;
   }
 
   const isDriver = user?.role === 'driver';

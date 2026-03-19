@@ -346,12 +346,12 @@ export default function LoginPage() {
               <button
                 type="button"
                 className="lp-btn-primary"
-                style={{ marginTop: 20, background: '#d97706' }}
+                style={{ marginTop: 20, background: '#f94c29', color: '#fff' }}
                 onClick={handleResendVerification}
                 disabled={resendLoading}
               >
-                {resendLoading ? <span className="lp-spinner" /> : null}
-                {resendLoading ? 'Sending...' : '📧 Resend Verification Email'}
+                {resendLoading ? <span className="lp-spinner" /> : <Mail width={16} height={16} />}
+                {resendLoading ? ' Sending...' : ' Resend Verification Email'}
               </button>
 
               <button
