@@ -1796,7 +1796,7 @@ function SubscriptionTab({ toast }) {
                   setOpeningPortal(true);
                   try {
                     const res = await api.post('/stripe/create-portal-session');
-                    if (res.data?.url) window.location.href = res.data.url;
+                    if (res.url) window.location.href = res.url;
                     else toast?.('Failed to open billing portal', 'error');
                   } catch (err) {
                     toast?.('Failed to open billing portal', 'error');
