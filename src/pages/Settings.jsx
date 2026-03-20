@@ -1729,6 +1729,7 @@ function SubscriptionTab({ toast }) {
   const { planData, loading, refresh, plan, planName, usage, limits, features, isTrial, trialDaysRemaining, trialExpired } = usePlanUsage();
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [openingPortal, setOpeningPortal] = useState(false);
   const verifiedRef = useRef(false);
 
   // After Stripe Checkout redirect, verify the session and activate the plan
@@ -1775,7 +1776,7 @@ function SubscriptionTab({ toast }) {
   if (!planData) return <div className="stg-loader">Unable to load subscription info</div>;
 
   const PLAN_COLORS = {
-    trial: '#f59e0b', starter: '#3b82f6', professional: '#8b5cf6', enterprise: '#10b981', self_hosted: '#6b7280',
+    trial: '#f59e0b', starter: '#3b82f6', growth: '#8b5cf6', professional: '#8b5cf6', enterprise: '#10b981', self_hosted: '#6b7280',
   };
   const planColor = PLAN_COLORS[plan] || '#6b7280';
 
@@ -1788,12 +1789,32 @@ function SubscriptionTab({ toast }) {
             <div style={{ fontSize: 12, color: '#6b7280', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>Current Plan</div>
             <div style={{ fontSize: 24, fontWeight: 800, color: planColor }}>{planName}</div>
           </div>
-          <button
-            onClick={() => setShowUpgrade(true)}
-            style={{ background: planColor, color: '#fff', border: 'none', borderRadius: 8, padding: '8px 20px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
-          >
-            {plan === 'enterprise' ? 'Manage Plan' : 'Upgrade Plan'}
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {planData?.has_stripe && (
+              <button
+                onClick={async () => {
+                  setOpeningPortal(true);
+                  try {
+                    const res = await api.post('/stripe/create-portal-session');
+                    if (res.data?.url) window.location.href = res.data.url;
+                    else toast?.('Failed to open billing portal', 'error');
+                  } catch (err) {
+                    toast?.('Failed to open billing portal', 'error');
+                  } finally { setOpeningPortal(false); }
+                }}
+                disabled={openingPortal}
+                style={{ background: '#fff', color: planColor, border: `2px solid ${planColor}`, borderRadius: 8, padding: '8px 16px', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, opacity: openingPortal ? 0.6 : 1 }}
+              >
+                <Wallet width={14} height={14} /> {openingPortal ? 'Opening…' : 'Manage Billing'}
+              </button>
+            )}
+            <button
+              onClick={() => setShowUpgrade(true)}
+              style={{ background: planColor, color: '#fff', border: 'none', borderRadius: 8, padding: '8px 20px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+            >
+              {plan === 'enterprise' ? 'Manage Plan' : 'Upgrade Plan'}
+            </button>
+          </div>
         </div>
 
         {isTrial && trialDaysRemaining !== null && (
