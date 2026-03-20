@@ -199,7 +199,9 @@
   max-width: 920px;
   width: 100%;
   max-height: 90vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   box-shadow: 0 25px 80px rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.04);
   animation: modal-enter 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -214,6 +216,7 @@
   background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
   border-bottom: 1px solid #e2e8f0;
   border-radius: 20px 20px 0 0;
+  flex-shrink: 0;
 }
 .upgrade-modal-header h2 {
   font-size: 24px;
@@ -257,8 +260,11 @@
 .upgrade-billing-toggle {
   display: flex;
   justify-content: center;
-  margin: 0 32px 16px;
+  margin: 0 32px;
+  padding: 20px 0 16px;
   gap: 0;
+  flex-shrink: 0;
+  border-bottom: 1px solid #f1f5f9;
 }
 .upgrade-billing-btn {
   padding: 10px 28px;
@@ -294,6 +300,28 @@
   vertical-align: middle;
 }
 
+/* ── Scrollable body ── */
+.upgrade-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+.upgrade-modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+.upgrade-modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.upgrade-modal-body::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+.upgrade-modal-body::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
 .upgrade-plans-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -302,8 +330,25 @@
 }
 
 @media (max-width: 768px) {
-  .upgrade-plans-grid { grid-template-columns: 1fr; }
-  .upgrade-modal { max-width: 100%; }
+  .upgrade-plans-grid { grid-template-columns: 1fr; gap: 20px; }
+  .upgrade-modal { max-width: 100%; border-radius: 16px; }
+  .upgrade-modal-header { padding: 20px 20px 16px; border-radius: 16px 16px 0 0; }
+  .upgrade-modal-header h2 { font-size: 20px; }
+  .upgrade-billing-toggle { margin: 0 20px; padding: 16px 0 12px; }
+  .upgrade-billing-btn { padding: 8px 20px; font-size: 12px; }
+  .upgrade-plan-card { padding: 20px 16px 16px; }
+  .upgrade-modal-footer { padding: 12px 20px 16px; }
+}
+
+@media (max-width: 480px) {
+  .upgrade-overlay { padding: 10px; }
+  .upgrade-modal { max-height: 95vh; border-radius: 14px; }
+  .upgrade-modal-header { padding: 16px 16px 12px; border-radius: 14px 14px 0 0; }
+  .upgrade-modal-header h2 { font-size: 18px; }
+  .upgrade-modal-header p { font-size: 12px; }
+  .upgrade-billing-toggle { margin: 0 16px; }
+  .upgrade-plans-grid { padding: 16px; gap: 16px; }
+  .upgrade-close { top: 12px; right: 12px; width: 32px; height: 32px; font-size: 18px; }
 }
 
 /* ── Plan Card ── */
@@ -543,6 +588,7 @@
   font-size: 12px;
   color: #94a3b8;
   border-top: 1px solid #f1f5f9;
+  flex-shrink: 0;
 }
 .upgrade-modal-footer a {
   color: #2563eb;

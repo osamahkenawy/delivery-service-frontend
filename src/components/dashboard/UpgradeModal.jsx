@@ -497,13 +497,13 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         </div>
 
         {error && (
-          <div style={{ padding: '10px 16px', margin: '12px 28px 0', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, color: '#dc2626', fontSize: 13 }}>
+          <div style={{ padding: '10px 16px', margin: '12px 28px 0', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, color: '#dc2626', fontSize: 13, flexShrink: 0 }}>
             {error}
           </div>
         )}
 
         {previewLoading && (
-          <div style={{ padding: '16px 28px', textAlign: 'center', color: '#64748b', fontSize: 14 }}>
+          <div style={{ padding: '16px 28px', textAlign: 'center', color: '#64748b', fontSize: 14, flexShrink: 0 }}>
             <span className="upgrade-btn-spinner" style={{ marginRight: 8, borderTopColor: '#8b5cf6', borderColor: 'rgba(139,92,246,0.2)' }} />
             Calculating prorated cost...
           </div>
@@ -521,6 +521,9 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
             </button>
           ))}
         </div>
+
+        {/* ── Scrollable body: calculator, plans, support ── */}
+        <div className="upgrade-modal-body">
 
         {/* ── Delivery Calculator Toggle ── */}
         <div className="ucalc-bar">
@@ -727,6 +730,8 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
             </a>
           </div>
         </div>
+
+        </div>{/* end upgrade-modal-body */}
 
         <div className="upgrade-modal-footer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
