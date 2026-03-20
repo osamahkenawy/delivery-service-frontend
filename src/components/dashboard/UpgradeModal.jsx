@@ -675,7 +675,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                     <div className="upgrade-feature-item">
                       <svg className="upgrade-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                       <span>Geofencing-restricted deliveries</span>
-                      <span className="upgrade-feature-badge soon">Coming soon</span>
+                      {/* <span className="upgrade-feature-badge soon">Coming soon</span> */}
                     </div>
                   )}
                 </div>
