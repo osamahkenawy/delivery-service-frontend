@@ -468,10 +468,19 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
   // ──────────────────────────────────────────
   // Plan Selection View (default)
   // ──────────────────────────────────────────
+
+  const planIcons = {
+    starter: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>,
+    growth: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M23 6l-9.5 9.5-5-5L1 18"/><polyline points="17 6 23 6 23 12"/></svg>,
+    enterprise: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>,
+  };
+
   return (
     <div className="upgrade-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="upgrade-modal" style={{ position: 'relative' }}>
-        <button className="upgrade-close" onClick={onClose}>&times;</button>
+        <button className="upgrade-close" onClick={onClose}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
 
         <div className="upgrade-modal-header">
           <h2>{triggerReason ? (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" style={{verticalAlign:'middle',marginRight:6}}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Upgrade Required</>) : 'Choose Your Plan'}</h2>
@@ -488,37 +497,27 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         </div>
 
         {error && (
-          <div style={{ padding: '10px 16px', margin: '0 24px 12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, color: '#dc2626', fontSize: 13 }}>
+          <div style={{ padding: '10px 16px', margin: '12px 28px 0', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, color: '#dc2626', fontSize: 13 }}>
             {error}
           </div>
         )}
 
         {previewLoading && (
-          <div style={{ padding: '16px 24px', textAlign: 'center', color: '#6b7280', fontSize: 14 }}>
-            <span className="upgrade-btn-spinner" style={{ marginRight: 8 }} />
+          <div style={{ padding: '16px 28px', textAlign: 'center', color: '#64748b', fontSize: 14 }}>
+            <span className="upgrade-btn-spinner" style={{ marginRight: 8, borderTopColor: '#8b5cf6', borderColor: 'rgba(139,92,246,0.2)' }} />
             Calculating prorated cost...
           </div>
         )}
 
-        {/* ── BUG 11 FIX: Billing Cycle Toggle ── */}
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '0 24px 12px', gap: 0 }}>
+        {/* ── Billing Cycle Toggle ── */}
+        <div className="upgrade-billing-toggle">
           {['monthly', 'yearly'].map(cycle => (
             <button
               key={cycle}
+              className={`upgrade-billing-btn ${billingCycle === cycle ? 'is-active' : ''}`}
               onClick={() => setBillingCycle(cycle)}
-              style={{
-                padding: '8px 20px',
-                fontSize: 13,
-                fontWeight: billingCycle === cycle ? 700 : 500,
-                border: '1px solid #e5e7eb',
-                borderRadius: cycle === 'monthly' ? '8px 0 0 8px' : '0 8px 8px 0',
-                background: billingCycle === cycle ? '#f97316' : '#fff',
-                color: billingCycle === cycle ? '#fff' : '#6b7280',
-                cursor: 'pointer',
-                transition: 'all 0.15s',
-              }}
             >
-              {cycle === 'monthly' ? 'Monthly' : 'Yearly (Save ~15%)'}
+              {cycle === 'monthly' ? 'Monthly' : (<>Yearly<span className="upgrade-billing-yearly-badge">-15%</span></>)}
             </button>
           ))}
         </div>
@@ -628,53 +627,59 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                 className={`upgrade-plan-card ${isCurrent ? 'current' : ''} ${isRecommended ? 'recommended' : ''}`}
               >
                 {isCurrent && <div className="upgrade-plan-current-tag">Current Plan</div>}
+                {isRecommended && !isCurrent && <div className="upgrade-recommended-tag">Most Popular</div>}
+
+                <div className={`upgrade-plan-icon ${p.slug}`}>
+                  {planIcons[p.slug] || planIcons.starter}
+                </div>
                 <div className="upgrade-plan-name">{p.name}</div>
+
                 <div className="upgrade-plan-price">
                   {p.currency} {dynamicPrice} <span>{billingCycle === 'yearly' ? '/yr' : '/mo'}</span>
                 </div>
                 {billingCycle === 'yearly' && (
-                  <div style={{ fontSize: 12, color: '#16a34a', fontWeight: 600, marginTop: -4, marginBottom: 6 }}>
+                  <div className="upgrade-plan-price-sub">
                     {p.currency} {(dynamicPrice / 12).toFixed(0)}/mo billed annually
                   </div>
                 )}
                 {estimatedDeliveries > 0 && (
                   <div className="ucalc-price-note">
-                    Base {p.currency} {billingCycle === 'yearly' ? (p.yearlyPrice || Math.round(p.priceNum * 12 * 0.85)) : p.price}{billingCycle === 'yearly' ? '/yr' : '/mo'} + {(estimatedDeliveries - (p.baseStops || 0)).toLocaleString()} extra stops
+                    Base {p.currency} {billingCycle === 'yearly' ? (p.yearlyPrice || Math.round(p.priceNum * 12 * 0.85)) : p.price}{billingCycle === 'yearly' ? '/yr' : '/mo'} + {Math.max(0, estimatedDeliveries - (p.baseStops || 0)).toLocaleString()} extra stops
                   </div>
                 )}
 
-                <div className="upgrade-plan-limits">
-                  <div><strong>{p.limits.orders}</strong> Orders</div>
+                <div className="upgrade-plan-orders-badge">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                  Up to <strong style={{margin:'0 3px'}}>{p.limits.orders}</strong> orders
                 </div>
 
-                {PLAN_FEATURE_HEADERS[p.slug] && (
-                  <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', padding: '8px 0 4px', borderTop: '1px solid #f1f5f9' }}>
-                    {PLAN_FEATURE_HEADERS[p.slug]}
-                  </div>
-                )}
+                <div className="upgrade-features-header">
+                  {PLAN_FEATURE_HEADERS[p.slug] || 'Includes:'}
+                </div>
                 <div className="upgrade-plan-features">
                   {p.features.map((f, i) => {
                     const fk = p.featureKeys?.[i];
                     const isFree = fk && FREE_BADGE_KEYS.includes(fk);
                     return (
-                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" style={{ flexShrink: 0 }}><polyline points="20 6 9 17 4 12"/></svg>
+                      <div key={i} className="upgrade-feature-item">
+                        <svg className="upgrade-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                         <span>{f}</span>
-                        {isFree && <span style={{ fontSize: 10, fontWeight: 700, color: '#10b981', background: '#ecfdf5', borderRadius: 4, padding: '1px 6px', marginLeft: 4 }}>Free</span>}
+                        {isFree && <span className="upgrade-feature-badge free">Free</span>}
                       </div>
                     );
                   })}
                   {p.slug === 'enterprise' && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" style={{ flexShrink: 0 }}><polyline points="20 6 9 17 4 12"/></svg>
+                    <div className="upgrade-feature-item">
+                      <svg className="upgrade-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                       <span>Geofencing-restricted deliveries</span>
-                      <span style={{ fontSize: 10, fontWeight: 600, color: '#6b7280', background: '#f1f5f9', borderRadius: 4, padding: '1px 6px', marginLeft: 4 }}>Coming soon</span>
+                      <span className="upgrade-feature-badge soon">Coming soon</span>
                     </div>
                   )}
                 </div>
 
                 {isCurrent ? (
                   <button className="upgrade-plan-btn current-btn" disabled>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
                     Current Plan
                   </button>
                 ) : isDowngrade ? (
@@ -695,7 +700,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                     {loadingPlan === p.slug || (previewLoading && loadingPlan === null) ? (
                       <><span className="upgrade-btn-spinner" /> Processing...</>
                     ) : (
-                      isRecommended ? (<><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>Upgrade Now</>) : 'Select Plan'
+                      <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>{isRecommended ? 'Upgrade Now' : 'Select Plan'}</>
                     )}
                   </button>
                 )}
