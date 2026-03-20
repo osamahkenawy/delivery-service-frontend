@@ -19,6 +19,42 @@ const stripePromise = loadStripe(STRIPE_PK);
 
 const API_BASE = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : '';
 
+/* ── Feature key → human-readable text (matches landing page i18n) ── */
+const FEATURE_KEY_MAP = {
+  driverAppFree: 'Driver App (iOS & Android)',
+  starterF1: 'Create and optimize routes',
+  starterF2: 'Unlimited merchants and drivers',
+  starterF3: 'Real-time tracking and notifications',
+  starterF4: '1 custom delivery property',
+  starterF5: '5 proof of delivery photos per stop',
+  starterF6: '30 day data history',
+  growthF1: 'Branded recipient tracking page',
+  growthF2: 'Custom notification sender ID',
+  growthF3: '3 custom delivery properties',
+  growthF4: 'Extra proof of delivery photos per stop',
+  growthF5: '1 year data history',
+  enterpriseF1: 'Personalized onboarding',
+  enterpriseF2: '10 custom delivery properties',
+  enterpriseF3: '5 year data history',
+  enterpriseF4: 'Dedicated account manager',
+};
+
+/** Feature header per plan tier */
+const PLAN_FEATURE_HEADERS = {
+  starter: 'Get started with:',
+  growth: 'Everything in Starter, plus:',
+  enterprise: 'Everything in Growth, plus:',
+};
+
+/** Keys that should show a "Free" badge */
+const FREE_BADGE_KEYS = ['driverAppFree'];
+
+/** Resolve featureKeys array to human-readable strings */
+function resolveFeatureKeys(keys) {
+  if (!Array.isArray(keys) || keys.length === 0) return [];
+  return keys.map(k => FEATURE_KEY_MAP[k] || k);
+}
+
 /* ── Hardcoded fallback (only used when API is unreachable) ── */
 const FALLBACK_PLANS = [
   {
@@ -31,7 +67,8 @@ const FALLBACK_PLANS = [
     period: '/month',
     baseStops: 1000,
     extraRate: 0.007,
-    limits: { drivers: '10', users: '5', orders: '1,000/mo' },
+    limits: { orders: '1,000/mo' },
+    featureKeys: ['driverAppFree','starterF1','starterF2','starterF3','starterF4','starterF5','starterF6'],
     features: [
       'Driver App (iOS & Android)',
       'Create and optimize routes',
@@ -43,7 +80,7 @@ const FALLBACK_PLANS = [
     ],
   },
   {
-    slug: 'professional',
+    slug: 'growth',
     name: 'Growth',
     price: '225',
     priceNum: 225,
@@ -53,9 +90,10 @@ const FALLBACK_PLANS = [
     recommended: true,
     baseStops: 2000,
     extraRate: 0.01,
-    limits: { drivers: '50', users: '20', orders: '3,000/mo' },
+    limits: { orders: '3,000/mo' },
+    featureKeys: ['driverAppFree','growthF1','growthF2','growthF3','growthF4','growthF5'],
     features: [
-      'Everything in Starter',
+      'Driver App (iOS & Android)',
       'Branded recipient tracking page',
       'Custom notification sender ID',
       '3 custom delivery properties',
@@ -73,9 +111,10 @@ const FALLBACK_PLANS = [
     period: '/month',
     baseStops: 12000,
     extraRate: 0.012,
-    limits: { drivers: '999', users: '100', orders: '12,000/mo' },
+    limits: { orders: '12,000/mo' },
+    featureKeys: ['driverAppFree','enterpriseF1','enterpriseF2','enterpriseF3','enterpriseF4'],
     features: [
-      'Everything in Growth',
+      'Driver App (iOS & Android)',
       'Personalized onboarding',
       '10 custom delivery properties',
       '5 year data history',
@@ -86,9 +125,11 @@ const FALLBACK_PLANS = [
 
 /** Map an API plan object to the shape we render */
 function apiPlanToLocal(p) {
-  const features = Array.isArray(p.features) && p.features.length > 0
-    ? p.features
-    : (p.featureKeys || []);
+  // Prefer featureKeys (landing_features) → resolve to readable text
+  const fKeys = Array.isArray(p.featureKeys) && p.featureKeys.length > 0 ? p.featureKeys : [];
+  const features = fKeys.length > 0
+    ? resolveFeatureKeys(fKeys)
+    : (Array.isArray(p.features) && p.features.length > 0 ? p.features : []);
   return {
     slug: p.key,
     name: p.name,
@@ -100,9 +141,8 @@ function apiPlanToLocal(p) {
     baseStops: p.baseStops,
     extraRate: Number(p.extraRate),
     recommended: !!p.featured,
+    featureKeys: fKeys,
     limits: {
-      drivers: p.limits?.maxDrivers >= 999999 ? 'Unlimited' : String(p.limits?.maxDrivers ?? 'Unlimited'),
-      users: p.limits?.maxUsers >= 999999 ? 'Unlimited' : String(p.limits?.maxUsers ?? 'Unlimited'),
       orders: `${(p.limits?.maxOrdersPerMonth ?? p.baseStops).toLocaleString()}/mo`,
     },
     features,
@@ -604,15 +644,33 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                 )}
 
                 <div className="upgrade-plan-limits">
-                  <div><strong>{p.limits.drivers}</strong> Drivers</div>
-                  <div><strong>{p.limits.users}</strong> Users</div>
                   <div><strong>{p.limits.orders}</strong> Orders</div>
                 </div>
 
+                {PLAN_FEATURE_HEADERS[p.slug] && (
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', padding: '8px 0 4px', borderTop: '1px solid #f1f5f9' }}>
+                    {PLAN_FEATURE_HEADERS[p.slug]}
+                  </div>
+                )}
                 <div className="upgrade-plan-features">
-                  {p.features.map((f, i) => (
-                    <div key={i}>{f}</div>
-                  ))}
+                  {p.features.map((f, i) => {
+                    const fk = p.featureKeys?.[i];
+                    const isFree = fk && FREE_BADGE_KEYS.includes(fk);
+                    return (
+                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" style={{ flexShrink: 0 }}><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>{f}</span>
+                        {isFree && <span style={{ fontSize: 10, fontWeight: 700, color: '#10b981', background: '#ecfdf5', borderRadius: 4, padding: '1px 6px', marginLeft: 4 }}>Free</span>}
+                      </div>
+                    );
+                  })}
+                  {p.slug === 'enterprise' && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" style={{ flexShrink: 0 }}><polyline points="20 6 9 17 4 12"/></svg>
+                      <span>Geofencing-restricted deliveries</span>
+                      <span style={{ fontSize: 10, fontWeight: 600, color: '#6b7280', background: '#f1f5f9', borderRadius: 4, padding: '1px 6px', marginLeft: 4 }}>Coming soon</span>
+                    </div>
+                  )}
                 </div>
 
                 {isCurrent ? (
