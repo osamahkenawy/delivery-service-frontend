@@ -26,6 +26,7 @@ const FALLBACK_PLANS = [
     name: 'Starter',
     price: '125',
     priceNum: 125,
+    yearlyPrice: 1275,
     currency: 'AED',
     period: '/month',
     baseStops: 1000,
@@ -46,6 +47,7 @@ const FALLBACK_PLANS = [
     name: 'Growth',
     price: '225',
     priceNum: 225,
+    yearlyPrice: 2295,
     currency: 'AED',
     period: '/month',
     recommended: true,
@@ -66,6 +68,7 @@ const FALLBACK_PLANS = [
     name: 'Enterprise',
     price: '415',
     priceNum: 415,
+    yearlyPrice: 4233,
     currency: 'AED',
     period: '/month',
     baseStops: 12000,
@@ -91,6 +94,7 @@ function apiPlanToLocal(p) {
     name: p.name,
     price: String(p.base),
     priceNum: Number(p.base),
+    yearlyPrice: p.yearlyPrice ? Number(p.yearlyPrice) : Math.round(Number(p.base) * 12 * 0.85),
     currency: 'AED',
     period: '/month',
     baseStops: p.baseStops,
@@ -150,13 +154,15 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
     return Math.round(monthly);
   }, [drivers, stopsPerDriver, freq, workDays]);
 
-  /** Compute the dynamic price for a plan given estimated deliveries */
+  /** Compute the dynamic price for a plan given estimated deliveries and billing cycle */
   const computePrice = useCallback((plan) => {
-    if (!estimatedDeliveries || estimatedDeliveries <= 0) return plan.priceNum;
+    const isYearly = billingCycle === 'yearly';
+    const basePrice = isYearly ? (plan.yearlyPrice || Math.round(plan.priceNum * 12 * 0.85)) : plan.priceNum;
+    if (!estimatedDeliveries || estimatedDeliveries <= 0) return basePrice;
     const extra = Math.max(0, estimatedDeliveries - (plan.baseStops || 0));
-    const extraCost = Math.round(extra * (plan.extraRate || 0));
-    return plan.priceNum + extraCost;
-  }, [estimatedDeliveries]);
+    const extraCost = Math.round(extra * (plan.extraRate || 0) * (isYearly ? 12 : 1));
+    return basePrice + extraCost;
+  }, [estimatedDeliveries, billingCycle]);
 
   const handleUpdatePlans = useCallback(() => {
     const result = calcResult();
@@ -271,7 +277,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         setProrationPreview(null);
         // Show success message briefly, then close
         setError('');
-        alert(`✅ ${res.message}`);
+        alert(res.message);
         onClose();
       } else if (res.needs_checkout) {
         setError('Subscription requires checkout. Redirecting...');
@@ -305,7 +311,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
           {/* UX Message */}
           <div style={{ padding: '0 24px', marginBottom: 16 }}>
             <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '14px 18px', fontSize: 13, color: '#1e40af', lineHeight: 1.6 }}>
-              <strong>💡 How proration works:</strong><br />
+              <strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>How proration works:</strong><br />
               Your plan will be upgraded immediately. You will only be charged the prorated difference
               for the rest of this billing period. Your full new plan amount will start from the next renewal date.
             </div>
@@ -405,7 +411,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
               {confirmingUpgrade ? (
                 <><span className="upgrade-btn-spinner" /> Processing...</>
               ) : (
-                <>🚀 Confirm {p.is_upgrade ? 'Upgrade' : 'Change'} — Pay AED {p.proration.amount_due_now.toFixed(2)} Now</>
+                <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>Confirm {p.is_upgrade ? 'Upgrade' : 'Change'} — Pay AED {p.proration.amount_due_now.toFixed(2)} Now</>
               )}
             </button>
           </div>
@@ -428,7 +434,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         <button className="upgrade-close" onClick={onClose}>&times;</button>
 
         <div className="upgrade-modal-header">
-          <h2>{triggerReason ? '⚠️ Upgrade Required' : 'Choose Your Plan'}</h2>
+          <h2>{triggerReason ? (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" style={{verticalAlign:'middle',marginRight:6}}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Upgrade Required</>) : 'Choose Your Plan'}</h2>
           <p>
             {triggerReason
               ? `You've reached the limit on your ${planName} plan. Upgrade to unlock more.`
@@ -482,7 +488,8 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
           {estimatedDeliveries > 0 ? (
             <div className="ucalc-active">
               <span className="ucalc-active-label">
-                📦 Estimated: <strong>{estimatedDeliveries.toLocaleString()}</strong> deliveries/month
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                Estimated: <strong>{estimatedDeliveries.toLocaleString()}</strong> deliveries/month
               </span>
               <div className="ucalc-active-actions">
                 <button className="ucalc-edit-btn" onClick={() => setShowCalc(true)}>Edit</button>
@@ -491,7 +498,8 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
             </div>
           ) : (
             <button className="ucalc-open-btn" onClick={() => setShowCalc(true)}>
-              🧮 Use calculator to estimate your deliveries
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
+              Use calculator to estimate your deliveries
             </button>
           )}
         </div>
@@ -582,11 +590,16 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                 {isCurrent && <div className="upgrade-plan-current-tag">Current Plan</div>}
                 <div className="upgrade-plan-name">{p.name}</div>
                 <div className="upgrade-plan-price">
-                  {p.currency} {dynamicPrice} <span>{p.period}</span>
+                  {p.currency} {dynamicPrice} <span>{billingCycle === 'yearly' ? '/yr' : '/mo'}</span>
                 </div>
-                {estimatedDeliveries > 0 && dynamicPrice > p.priceNum && (
+                {billingCycle === 'yearly' && (
+                  <div style={{ fontSize: 12, color: '#16a34a', fontWeight: 600, marginTop: -4, marginBottom: 6 }}>
+                    {p.currency} {(dynamicPrice / 12).toFixed(0)}/mo billed annually
+                  </div>
+                )}
+                {estimatedDeliveries > 0 && (
                   <div className="ucalc-price-note">
-                    Base {p.currency} {p.price} + {(estimatedDeliveries - (p.baseStops || 0)).toLocaleString()} extra stops
+                    Base {p.currency} {billingCycle === 'yearly' ? (p.yearlyPrice || Math.round(p.priceNum * 12 * 0.85)) : p.price}{billingCycle === 'yearly' ? '/yr' : '/mo'} + {(estimatedDeliveries - (p.baseStops || 0)).toLocaleString()} extra stops
                   </div>
                 )}
 
@@ -624,7 +637,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                     {loadingPlan === p.slug || (previewLoading && loadingPlan === null) ? (
                       <><span className="upgrade-btn-spinner" /> Processing...</>
                     ) : (
-                      isRecommended ? '🚀 Upgrade Now' : 'Select Plan'
+                      isRecommended ? (<><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>Upgrade Now</>) : 'Select Plan'
                     )}
                   </button>
                 )}
