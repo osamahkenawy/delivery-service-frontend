@@ -330,25 +330,32 @@
 }
 
 @media (max-width: 768px) {
-  .upgrade-plans-grid { grid-template-columns: 1fr; gap: 20px; }
-  .upgrade-modal { max-width: 100%; border-radius: 16px; }
-  .upgrade-modal-header { padding: 20px 20px 16px; border-radius: 16px 16px 0 0; }
-  .upgrade-modal-header h2 { font-size: 20px; }
-  .upgrade-billing-toggle { margin: 0 20px; padding: 16px 0 12px; }
+  .upgrade-overlay { padding: 0; }
+  .upgrade-modal {
+    max-width: 100%;
+    width: 100%;
+    max-height: 100vh;
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .upgrade-modal-header { padding: 20px 20px 14px; border-radius: 0; }
+  .upgrade-modal-header h2 { font-size: 20px; padding-right: 36px; }
+  .upgrade-modal-header p { font-size: 13px; }
+  .upgrade-billing-toggle { margin: 0 16px; padding: 14px 0 12px; }
   .upgrade-billing-btn { padding: 8px 20px; font-size: 12px; }
+  .upgrade-plans-grid { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
   .upgrade-plan-card { padding: 20px 16px 16px; }
-  .upgrade-modal-footer { padding: 12px 20px 16px; }
-}
-
-@media (max-width: 480px) {
-  .upgrade-overlay { padding: 10px; }
-  .upgrade-modal { max-height: 95vh; border-radius: 14px; }
-  .upgrade-modal-header { padding: 16px 16px 12px; border-radius: 14px 14px 0 0; }
-  .upgrade-modal-header h2 { font-size: 18px; }
-  .upgrade-modal-header p { font-size: 12px; }
-  .upgrade-billing-toggle { margin: 0 16px; }
-  .upgrade-plans-grid { padding: 16px; gap: 16px; }
-  .upgrade-close { top: 12px; right: 12px; width: 32px; height: 32px; font-size: 18px; }
+  .upgrade-plan-card:hover { transform: none; box-shadow: none; }
+  .upgrade-plan-price { font-size: 28px; }
+  .upgrade-plan-name { font-size: 16px; }
+  .upgrade-plan-icon { width: 38px; height: 38px; }
+  .upgrade-plan-btn { padding: 11px; font-size: 13px; }
+  .upgrade-modal-footer { padding: 12px 16px 16px; font-size: 11px; }
+  .upgrade-close { top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 8px; }
+  .upgrade-support-section { margin: 0 16px 12px; padding: 14px 16px; }
+  .upgrade-support-contacts { flex-direction: column; }
+  .upgrade-support-link { justify-content: center; font-size: 11px; padding: 7px 12px; }
 }
 
 /* ── Plan Card ── */
