@@ -10,9 +10,38 @@ import UpgradeModal from './UpgradeModal';
 import './PlanBadge.css';
 
 export default function TrialBanner() {
-  const { isTrial, trialDaysRemaining, trialExpired, isTrialExpiring, isPastDue, subscriptionStatus, planName } = usePlanUsage();
+  const { isTrial, trialDaysRemaining, trialExpired, isTrialExpiring, isPastDue, subscriptionStatus, planName, cancelAtPeriodEnd, cancelAt } = usePlanUsage();
   const [dismissed, setDismissed] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
+
+  // Show for scheduled cancellation (cancel_at_period_end)
+  if (cancelAtPeriodEnd && subscriptionStatus === 'active') {
+    const cancelDate = cancelAt
+      ? new Date(cancelAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+      : 'the end of your billing period';
+    return (
+      <>
+        <div className="trial-banner expired">
+          <div className="trial-banner-inner">
+            <span className="trial-banner-icon-wrap expired-icon">
+              <WarningTriangle width={16} height={16} />
+            </span>
+            <span className="trial-banner-text">
+              <strong>Cancellation Scheduled</strong>&nbsp;&mdash;&nbsp;Your subscription will cancel on {cancelDate}. Reactivate to keep access.
+            </span>
+          </div>
+          <div className="trial-banner-actions">
+            <button className="trial-banner-btn" onClick={() => setShowUpgrade(true)}>
+              Reactivate <span className="btn-arrow">&rarr;</span>
+            </button>
+          </div>
+        </div>
+        {showUpgrade && (
+          <UpgradeModal onClose={() => setShowUpgrade(false)} triggerReason="Your subscription is scheduled for cancellation." />
+        )}
+      </>
+    );
+  }
 
   // Show for past_due subscription
   if (isPastDue) {

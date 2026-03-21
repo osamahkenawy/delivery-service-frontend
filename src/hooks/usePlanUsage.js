@@ -72,6 +72,8 @@ export default function usePlanUsage() {
   const trialEnd = planData?.trial_end || null;
   const trialDaysRemaining = planData?.trial_days_remaining;
   const trialExpired = planData?.trial_expired || subscriptionStatus === 'trial_expired';
+  const cancelAtPeriodEnd = planData?.cancel_at_period_end || false;
+  const cancelAt = planData?.cancel_at || null;
 
   // Warning thresholds (drivers are counted as users — unified limit)
   const isNearOrderLimit = (usage.orders_pct || 0) >= 80;
@@ -95,6 +97,8 @@ export default function usePlanUsage() {
     trialEnd,
     trialDaysRemaining,
     trialExpired,
+    cancelAtPeriodEnd,
+    cancelAt,
     isNearOrderLimit,
     isNearUserLimit,
     isAtUserLimit,
