@@ -4,7 +4,7 @@
  * Also shows for past_due subscription status
  */
 import { useState } from 'react';
-import { WarningTriangle, Clock } from 'iconoir-react';
+import { WarningTriangle, Clock, RocketIcon } from 'iconoir-react';
 import usePlanUsage from '../../hooks/usePlanUsage';
 import UpgradeModal from './UpgradeModal';
 import './PlanBadge.css';
@@ -19,12 +19,19 @@ export default function TrialBanner() {
     return (
       <>
         <div className="trial-banner expired">
-          <span className="trial-banner-text">
-            <WarningTriangle width={14} height={14} /> Your payment is past due. Please update your billing information to avoid service interruption.
-          </span>
-          <button className="trial-banner-btn" onClick={() => setShowUpgrade(true)}>
-            Update Billing
-          </button>
+          <div className="trial-banner-inner">
+            <span className="trial-banner-icon-wrap expired-icon">
+              <WarningTriangle width={16} height={16} />
+            </span>
+            <span className="trial-banner-text">
+              <strong>Payment Past Due</strong>&nbsp;&mdash;&nbsp;Update your billing information to avoid service interruption.
+            </span>
+          </div>
+          <div className="trial-banner-actions">
+            <button className="trial-banner-btn" onClick={() => setShowUpgrade(true)}>
+              Update Billing <span className="btn-arrow">&rarr;</span>
+            </button>
+          </div>
         </div>
         {showUpgrade && (
           <UpgradeModal onClose={() => setShowUpgrade(false)} triggerReason="Payment past due — update your billing." />
@@ -41,24 +48,40 @@ export default function TrialBanner() {
   if (dismissed && !trialExpired) return null;
 
   const isExpired = trialExpired || trialDaysRemaining <= 0;
+  const urgency = !isExpired && trialDaysRemaining <= 2 ? 'urgent' : '';
 
   return (
     <>
-      <div className={`trial-banner ${isExpired ? 'expired' : ''}`}>
-        <span className="trial-banner-text">
-          {isExpired
-            ? <><WarningTriangle width={14} height={14} /> Your trial has expired. Subscribe to a plan to continue using the platform.</>
-            : <><Clock width={14} height={14} /> Your trial expires in {trialDaysRemaining} day{trialDaysRemaining !== 1 ? 's' : ''}. Subscribe now to avoid interruption.</>
-          }
-        </span>
-        <button className="trial-banner-btn" onClick={() => setShowUpgrade(true)}>
-          {isExpired ? 'Subscribe Now' : 'View Plans'}
-        </button>
-        {!isExpired && (
-          <button className="trial-banner-close" onClick={() => setDismissed(true)} title="Dismiss">
-            &times;
+      <div className={`trial-banner ${isExpired ? 'expired' : ''} ${urgency}`}>
+        <div className="trial-banner-shimmer" />
+        <div className="trial-banner-inner">
+          {isExpired ? (
+            <span className="trial-banner-icon-wrap expired-icon">
+              <WarningTriangle width={16} height={16} />
+            </span>
+          ) : (
+            <span className="trial-banner-countdown">
+              <span className="countdown-number">{trialDaysRemaining}</span>
+              <span className="countdown-label">day{trialDaysRemaining !== 1 ? 's' : ''}</span>
+            </span>
+          )}
+          <span className="trial-banner-text">
+            {isExpired
+              ? <><strong>Trial Expired</strong>&nbsp;&mdash;&nbsp;Subscribe to a plan to continue using the platform.</>
+              : <><strong>Trial ending soon!</strong>&nbsp;&mdash;&nbsp;Upgrade now to keep all your data and features.</>
+            }
+          </span>
+        </div>
+        <div className="trial-banner-actions">
+          <button className="trial-banner-btn" onClick={() => setShowUpgrade(true)}>
+            {isExpired ? 'Subscribe Now' : 'View Plans'} <span className="btn-arrow">&rarr;</span>
           </button>
-        )}
+          {!isExpired && (
+            <button className="trial-banner-close" onClick={() => setDismissed(true)} title="Dismiss">
+              &times;
+            </button>
+          )}
+        </div>
       </div>
 
       {showUpgrade && (
