@@ -1453,7 +1453,6 @@
     "cash_on_delivery": "Cash on Delivery (COD)",
     "rules_configured": "{{count}} rules configured",
     "add_rule": "+ Add Rule",
-
     "rule_name": "Rule Name",
     "rule_name_placeholder": "e.g. Standard Delivery – Dubai",
     "zone_label": "Zone",
@@ -1475,7 +1474,6 @@
     "section_surcharges": "Surcharges",
     "section_limits": "Price Limits",
     "rule_active": "Rule Active",
-
     "header_name": "Rule / Zone",
     "header_client": "Client",
     "header_base": "Base",
@@ -1486,11 +1484,9 @@
     "header_limits": "Limits",
     "header_status": "Status",
     "header_actions": "Actions",
-
     "currency_value": "AED {{value}}",
     "active_label": "Active",
     "off_label": "Off",
-
     "price_calculator": "Price Calculator",
     "distance_km": "Distance (km)",
     "cod_amount_aed": "COD Amount (AED)",
@@ -1506,7 +1502,6 @@
       "surge_multiplier": "Surge Multiplier",
       "subtotal": "Subtotal"
     },
-
     "surge_title": "Surge Pricing",
     "add_surge": "+ Add Surge",
     "no_surge": "No surge rules — delivery fees stay flat 24/7",
@@ -1528,7 +1523,6 @@
     "multiplier": "Multiplier",
     "edit_surge": "Edit Surge Rule",
     "add_surge_rule": "Add Surge Rule",
-
     "add_pricing_rule": "Add Pricing Rule",
     "saving": "Saving...",
     "delete_confirm": "Delete this rule?",
@@ -2976,7 +2970,12 @@
     "check_availability_failed": "Failed to check availability. Please try again.",
     "connection_error": "Connection error. Please try again.",
     "signup_failed": "Signup failed. Please try again.",
-    "search_country": "Search country..."
+    "search_country": "Search country...",
+    "hero_title": "Your Deliveries, Simplified.",
+    "hero_text": "Stop chasing drivers and tracking spreadsheets. Traseallo automates your entire delivery workflow so you can focus on growing your business.",
+    "hero_stat_uptime": "Uptime",
+    "hero_stat_deliveries": "Deliveries",
+    "hero_stat_support": "Support"
   },
   "auth": {
     "login": "Login",

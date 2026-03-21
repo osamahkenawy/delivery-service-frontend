@@ -1375,7 +1375,6 @@
     "cash_on_delivery": "الدفع عند الاستلام (COD)",
     "rules_configured": "{{count}} قاعدة مُهيأة",
     "add_rule": "+ إضافة قاعدة",
-
     "rule_name": "اسم القاعدة",
     "rule_name_placeholder": "مثال: توصيل عادي – دبي",
     "zone_label": "المنطقة",
@@ -1400,7 +1399,6 @@
     "section_surcharges": "الرسوم الإضافية",
     "section_limits": "حدود السعر",
     "rule_active": "القاعدة نشطة",
-
     "header_name": "القاعدة / المنطقة",
     "header_client": "العميل",
     "header_base": "الأساسي",
@@ -1412,7 +1410,6 @@
     "header_priority": "الأولوية",
     "header_status": "الحالة",
     "header_actions": "الإجراءات",
-
     "currency_value": "{{value}} د.إ",
     "active_label": "نشط",
     "off_label": "معطل",
@@ -1420,7 +1417,6 @@
     "activate": "تفعيل",
     "deactivate": "تعطيل",
     "duplicate": "نسخ",
-
     "price_calculator": "حاسبة الأسعار",
     "distance_km": "المسافة (كم)",
     "order_subtotal": "إجمالي الطلب الفرعي (لفحص التوصيل المجاني)",
@@ -1447,7 +1443,6 @@
       "surge_multiplier": "مُضاعف الذروة",
       "subtotal": "المجموع الفرعي"
     },
-
     "surge_title": "تسعير الذروة",
     "add_surge": "+ إضافة قاعدة ذروة",
     "no_surge": "لا توجد قواعد ذروة — رسوم التوصيل ثابتة على مدار الساعة",
@@ -1489,7 +1484,6 @@
     "history_details": "التفاصيل",
     "no_history": "لا توجد تغييرات تسعير بعد",
     "no_history_sub": "سيتم تسجيل جميع تغييرات قواعد التسعير هنا لأغراض التدقيق",
-
     "add_pricing_rule": "إضافة قاعدة تسعير",
     "saving": "جاري الحفظ...",
     "delete_confirm": "هل تريد حذف هذه القاعدة؟",
@@ -2942,7 +2936,12 @@
     "check_availability_failed": "فشل التحقق من التوفر. يرجى المحاولة مرة أخرى.",
     "connection_error": "خطأ في الاتصال. يرجى المحاولة مرة أخرى.",
     "signup_failed": "فشل التسجيل. يرجى المحاولة مرة أخرى.",
-    "search_country": "ابحث عن بلد..."
+    "search_country": "ابحث عن بلد...",
+    "hero_title": "توصيلاتك، بكل بساطة.",
+    "hero_text": "توقف عن ملاحقة السائقين وتتبع الجداول. تراسيلو يؤتمت سير عمل التوصيل بالكامل حتى تتمكن من التركيز على تنمية أعمالك.",
+    "hero_stat_uptime": "وقت التشغيل",
+    "hero_stat_deliveries": "توصيلات",
+    "hero_stat_support": "دعم"
   },
   "auth": {
     "login": "تسجيل الدخول",
