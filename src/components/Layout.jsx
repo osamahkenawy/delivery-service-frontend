@@ -299,6 +299,7 @@ export default function Layout({ children }) {
                   { code: 'hi', label: 'हिन्दी' },
                   { code: 'tl', label: 'Tagalog' },
                   { code: 'tr', label: 'Türkçe' },
+                  { code: 'sw', label: 'Kiswahili' },
                 ].map(lang => (
                   <button
                     key={lang.code}

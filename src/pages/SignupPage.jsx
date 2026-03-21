@@ -120,6 +120,7 @@ const LANGUAGES = [
   { code: 'hi', label: 'हिन्दी',       dir: 'ltr' },
   { code: 'tl', label: 'Tagalog',    dir: 'ltr' },
   { code: 'tr', label: 'Türkçe',   dir: 'ltr' },
+  { code: 'sw', label: 'Kiswahili', dir: 'ltr' },
 ];
 
 /* ────────────────────────────────────────────────────────────

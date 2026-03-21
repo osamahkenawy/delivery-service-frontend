@@ -13,6 +13,7 @@ import ja from './locales/ja.json';
 import fr from './locales/fr.json';
 import ur from './locales/ur.json';
 import tr from './locales/tr.json';
+import sw from './locales/sw.json';
 
 const resources = {
   en: { translation: en },
@@ -25,7 +26,8 @@ const resources = {
   ja: { translation: ja },
   fr: { translation: fr },
   ur: { translation: ur },
-  tr: { translation: tr }
+  tr: { translation: tr },
+  sw: { translation: sw }
 };
 
 i18n
