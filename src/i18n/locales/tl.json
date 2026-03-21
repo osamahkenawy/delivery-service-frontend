@@ -186,7 +186,9 @@
     "load_error": "Unable to load details",
     "try_again": "Please try again",
     "export_csv": "Export CSV",
-    "order_num": "Order #"
+    "order_num": "Order #",
+    "day": "araw",
+    "days": "araw"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -271,7 +273,11 @@
     "customize_widgets": "Customize widgets",
     "active_label": "Active",
     "rate_label": "Rate",
-    "pending_label": "Pending"
+    "pending_label": "Pending",
+    "vs_yesterday": "vs kahapon",
+    "chart_orders": "Mga Order",
+    "chart_delivered": "Naihatid",
+    "updated": "Na-update"
   },
   "orders": {
     "title": "Orders",
@@ -3149,5 +3155,45 @@
     "login_phone": "Login Phone",
     "portal_link": "Link ng Portal",
     "login_hint": "Gamitin ang iyong email o telepono para mag-login. Kung nakalimutan mo ang iyong password, gamitin ang reset link sa login page."
+  },
+  "subscription": {
+    "cancellation_scheduled": "Nakaiskedyul na Pagkansela",
+    "cancel_on_date": "Makakansela ang iyong subscription sa {{date}}. Mag-reactivate para mapanatili ang access.",
+    "end_of_billing_period": "katapusan ng iyong billing period",
+    "reactivate": "I-reactivate",
+    "scheduled_for_cancellation": "Nakaiskedyul ang iyong subscription para sa pagkansela.",
+    "payment_past_due": "Lagpas na sa Due ang Bayad",
+    "update_billing_warning": "I-update ang iyong billing information para maiwasan ang pagkaputol ng serbisyo.",
+    "update_billing": "I-update ang Billing",
+    "past_due_reason": "Lagpas na sa due ang bayad — i-update ang iyong billing.",
+    "trial_expired": "Nag-expire na ang Trial",
+    "subscribe_to_continue": "Mag-subscribe sa isang plan para magpatuloy sa paggamit ng platform.",
+    "trial_ending_soon": "Malapit nang matapos ang trial!",
+    "upgrade_to_keep": "Mag-upgrade na para mapanatili ang lahat ng iyong data at features.",
+    "subscribe_now": "Mag-subscribe Na",
+    "view_plans": "Tingnan ang mga Plan",
+    "trial_has_ended": "Natapos na ang iyong trial period.",
+    "trial_days_left": "Trial: {{count}} araw na lang",
+    "manage": "Pamahalaan",
+    "upgrade": "I-upgrade",
+    "orders": "Mga Order",
+    "users": "Mga User"
+  },
+  "statuses": {
+    "pending": "Nakabinbin",
+    "confirmed": "Nakumpirma",
+    "assigned": "Naka-assign",
+    "picked_up": "Nakuha Na",
+    "in_transit": "Nasa Daan",
+    "delivered": "Naihatid",
+    "failed": "Nabigo",
+    "returned": "Naibalik",
+    "cancelled": "Nakansela"
+  },
+  "roles": {
+    "super_admin": "SUPER ADMIN",
+    "admin": "ADMIN",
+    "staff": "STAFF",
+    "driver": "DRIVER"
   }
 }

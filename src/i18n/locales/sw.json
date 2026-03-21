@@ -170,7 +170,9 @@
     "id": "ID",
     "menu": "Menyu",
     "home": "Nyumbani",
-    "overview": "Muhtasari"
+    "overview": "Muhtasari",
+    "day": "siku",
+    "days": "siku"
   },
   "dashboard": {
     "title": "Dashibodi",
@@ -240,7 +242,11 @@
     "all_systems_operational": "Mifumo yote inafanya kazi",
     "partial_outage": "Kutokufanya kazi kwa sehemu",
     "major_outage": "Kutokufanya kazi kwa kiasi kikubwa",
-    "scheduled_maintenance": "Matengenezo Yaliyopangwa"
+    "scheduled_maintenance": "Matengenezo Yaliyopangwa",
+    "vs_yesterday": "dhidi ya jana",
+    "chart_orders": "Oda",
+    "chart_delivered": "Zilizowasilishwa",
+    "updated": "Imesasishwa"
   },
   "orders": {
     "title": "Oda",
@@ -2592,5 +2598,45 @@
     "delivery_updates": "Masasisho ya Uwasilishaji",
     "order_confirmation": "Uthibitisho wa Oda",
     "tracking_update": "Sasaisho la Ufuatiliaji"
+  },
+  "subscription": {
+    "cancellation_scheduled": "Ukatishaji Umepangwa",
+    "cancel_on_date": "Usajili wako utakatishwa tarehe {{date}}. Amilisha tena kudumisha ufikiaji.",
+    "end_of_billing_period": "mwisho wa kipindi chako cha malipo",
+    "reactivate": "Amilisha Tena",
+    "scheduled_for_cancellation": "Usajili wako umepangwa kukatishwa.",
+    "payment_past_due": "Malipo Yamechelewa",
+    "update_billing_warning": "Sasisha maelezo yako ya malipo ili kuepuka usumbufu wa huduma.",
+    "update_billing": "Sasisha Malipo",
+    "past_due_reason": "Malipo yamechelewa — sasisha malipo yako.",
+    "trial_expired": "Jaribio Limeisha",
+    "subscribe_to_continue": "Jiandikishe kwa mpango ili kuendelea kutumia jukwaa.",
+    "trial_ending_soon": "Jaribio linakaribia kuisha!",
+    "upgrade_to_keep": "Boresha sasa ili kuhifadhi data na vipengele vyako vyote.",
+    "subscribe_now": "Jiandikishe Sasa",
+    "view_plans": "Tazama Mipango",
+    "trial_has_ended": "Kipindi chako cha jaribio kimeisha.",
+    "trial_days_left": "Jaribio: siku {{count}} zimebaki",
+    "manage": "Simamia",
+    "upgrade": "Boresha",
+    "orders": "Oda",
+    "users": "Watumiaji"
+  },
+  "statuses": {
+    "pending": "Inasubiri",
+    "confirmed": "Imethibitishwa",
+    "assigned": "Imegawiwa",
+    "picked_up": "Imechukuliwa",
+    "in_transit": "Njiani",
+    "delivered": "Imewasilishwa",
+    "failed": "Imeshindwa",
+    "returned": "Imerudishwa",
+    "cancelled": "Imeghairiwa"
+  },
+  "roles": {
+    "super_admin": "MSIMAMIZI MKUU",
+    "admin": "MSIMAMIZI",
+    "staff": "WAFANYAKAZI",
+    "driver": "DEREVA"
   }
 }

@@ -130,16 +130,16 @@ export default function Dashboard() {
     return (
       <span className={`delta-badge ${isUp ? 'up' : 'down'}`}>
         {isUp ? <StatUp width={11} height={11} /> : <StatDown width={11} height={11} />}
-        {Math.abs(delta)}% vs yesterday
+        {Math.abs(delta)}% {t('dashboard.vs_yesterday')}
       </span>
     );
   };
 
   const lineData = {
-    labels: chart.map(d => new Date(d.date).toLocaleDateString('en', { weekday: 'short' })),
+    labels: chart.map(d => new Date(d.date).toLocaleDateString(undefined, { weekday: 'short' })),
     datasets: [
       {
-        label: 'Orders',
+        label: t('dashboard.chart_orders'),
         data: chart.map(d => d.orders || 0),
         borderColor: '#244066',
         backgroundColor: 'rgba(36,64,102,0.08)',
@@ -147,7 +147,7 @@ export default function Dashboard() {
         pointBackgroundColor: '#244066',
       },
       {
-        label: 'Delivered',
+        label: t('dashboard.chart_delivered'),
         data: chart.map(d => d.delivered || 0),
         borderColor: '#22c55e',
         backgroundColor: 'rgba(34,197,94,0.08)',
@@ -167,7 +167,7 @@ export default function Dashboard() {
   };
 
   const statusData = {
-    labels: ['Delivered', 'In Transit', 'Pending', 'Failed'],
+    labels: [t('statuses.delivered'), t('statuses.in_transit'), t('statuses.pending'), t('statuses.failed')],
     datasets: [{
       data: [stats.delivered_today || 0, stats.active_orders || 0, stats.pending_orders || 0, stats.failed_today || 0],
       backgroundColor: ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444'],
@@ -179,10 +179,7 @@ export default function Dashboard() {
     plugins: { legend: { position: 'right', labels: { usePointStyle: true, padding: 12 } } }
   };
 
-  const statusLabel = (s) => {
-    const map = { pending: 'Pending', confirmed: 'Confirmed', assigned: 'Assigned', picked_up: 'Picked Up', in_transit: 'In Transit', delivered: 'Delivered', failed: 'Failed', returned: 'Returned', cancelled: 'Cancelled' };
-    return map[s] || s;
-  };
+  const statusLabel = (s) => t(`statuses.${s}`, s);
   const statusColor = (s) => {
     const map = { delivered: '#22c55e', failed: '#ef4444', returned: '#f97316', in_transit: '#3b82f6', assigned: '#8b5cf6', pending: '#d97706', picked_up: '#0ea5e9' };
     return map[s] || '#64748b';
@@ -217,7 +214,7 @@ export default function Dashboard() {
           </button>
           {lastRefreshed && (
             <span className="last-refreshed">
-              Updated {lastRefreshed.toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}
+              {t('dashboard.updated')} {lastRefreshed.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}
             </span>
           )}
           <Link to="/orders" className="btn-primary">
@@ -457,14 +454,14 @@ export default function Dashboard() {
                 labels: ordersByHour.map(h => h.label),
                 datasets: [
                   {
-                    label: 'Orders',
+                    label: t('dashboard.chart_orders'),
                     data: ordersByHour.map(h => h.orders),
                     backgroundColor: 'rgba(36, 64, 102, 0.75)',
                     borderRadius: 4,
                     borderSkipped: false,
                   },
                   {
-                    label: 'Delivered',
+                    label: t('dashboard.chart_delivered'),
                     data: ordersByHour.map(h => h.delivered),
                     backgroundColor: 'rgba(34, 197, 94, 0.75)',
                     borderRadius: 4,

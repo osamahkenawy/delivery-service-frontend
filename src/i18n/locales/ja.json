@@ -164,7 +164,9 @@
     "unknown": "不明",
     "other": "その他",
     "more": "その他",
-    "less": "折りたたむ"
+    "less": "折りたたむ",
+    "day": "日",
+    "days": "日"
   },
   "dashboard": {
     "title": "ダッシュボード",
@@ -240,7 +242,11 @@
     "scheduled_pickups": "予定済み集荷",
     "assigned_drivers": "割り当て済みドライバー",
     "unassigned_orders": "未割り当て注文",
-    "dispatch_queue": "配車キュー"
+    "dispatch_queue": "配車キュー",
+    "vs_yesterday": "前日比",
+    "chart_orders": "注文",
+    "chart_delivered": "配達済み",
+    "updated": "更新"
   },
   "orders": {
     "title": "注文",
@@ -2686,5 +2692,45 @@
     "broadcast": "一斉送信",
     "send_broadcast": "一斉送信する",
     "message_history": "メッセージ履歴"
+  },
+  "subscription": {
+    "cancellation_scheduled": "キャンセル予定",
+    "cancel_on_date": "サブスクリプションは{{date}}にキャンセルされます。アクセスを維持するには再有効化してください。",
+    "end_of_billing_period": "請求期間の終了時",
+    "reactivate": "再有効化",
+    "scheduled_for_cancellation": "サブスクリプションはキャンセル予定です。",
+    "payment_past_due": "支払い期限超過",
+    "update_billing_warning": "サービス中断を避けるため、請求情報を更新してください。",
+    "update_billing": "請求情報を更新",
+    "past_due_reason": "支払い期限超過 — 請求情報を更新してください。",
+    "trial_expired": "トライアル期限切れ",
+    "subscribe_to_continue": "プラットフォームの使用を続けるにはプランに登録してください。",
+    "trial_ending_soon": "トライアルがもうすぐ終了します！",
+    "upgrade_to_keep": "すべてのデータと機能を維持するために今すぐアップグレードしてください。",
+    "subscribe_now": "今すぐ登録",
+    "view_plans": "プランを見る",
+    "trial_has_ended": "トライアル期間が終了しました。",
+    "trial_days_left": "トライアル: 残り{{count}}日",
+    "manage": "管理",
+    "upgrade": "アップグレード",
+    "orders": "注文",
+    "users": "ユーザー"
+  },
+  "statuses": {
+    "pending": "保留中",
+    "confirmed": "確認済み",
+    "assigned": "割り当て済み",
+    "picked_up": "集荷済み",
+    "in_transit": "配送中",
+    "delivered": "配達済み",
+    "failed": "失敗",
+    "returned": "返品済み",
+    "cancelled": "キャンセル済み"
+  },
+  "roles": {
+    "super_admin": "スーパー管理者",
+    "admin": "管理者",
+    "staff": "スタッフ",
+    "driver": "ドライバー"
   }
 }

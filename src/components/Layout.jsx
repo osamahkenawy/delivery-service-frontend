@@ -313,11 +313,11 @@ export default function Layout({ children }) {
             )}
           </div>
 
-          {user?.role === 'superadmin'  && <span className="role-badge super-admin">SUPER ADMIN</span>}
-          {user?.role === 'super_admin' && <span className="role-badge super-admin">SUPER ADMIN</span>}
-          {user?.role === 'admin'       && <span className="role-badge admin">ADMIN</span>}
-          {user?.role === 'dispatcher'  && <span className="role-badge staff">STAFF</span>}
-          {user?.role === 'driver'      && <span className="role-badge staff" style={{ background: '#f973161a', color: '#f97316', borderColor: '#f97316' }}>DRIVER</span>}
+          {user?.role === 'superadmin'  && <span className="role-badge super-admin">{t('roles.super_admin')}</span>}
+          {user?.role === 'super_admin' && <span className="role-badge super-admin">{t('roles.super_admin')}</span>}
+          {user?.role === 'admin'       && <span className="role-badge admin">{t('roles.admin')}</span>}
+          {user?.role === 'dispatcher'  && <span className="role-badge staff">{t('roles.staff')}</span>}
+          {user?.role === 'driver'      && <span className="role-badge staff" style={{ background: '#f973161a', color: '#f97316', borderColor: '#f97316' }}>{t('roles.driver')}</span>}
 
           <div className="user-menu-wrapper">
             <button className="user-avatar-toggle" onClick={() => setShowUserMenu(!showUserMenu)}>
@@ -336,7 +336,7 @@ export default function Layout({ children }) {
               </div>
               <button onClick={handleLogout} className="user-dropdown-item danger">
                 <LogOut width={18} height={18} />
-                Logout
+                {t('common.logout')}
               </button>
             </div>
           </div>

@@ -166,7 +166,9 @@
     "per_page": "لكل صفحة",
     "showing": "عرض",
     "results": "نتائج",
-    "page": "صفحة"
+    "page": "صفحة",
+    "day": "يوم",
+    "days": "أيام"
   },
   "dashboard": {
     "title": "لوحة التحكم",
@@ -251,7 +253,11 @@
     "customize_widgets": "تخصيص الأدوات",
     "active_label": "نشط",
     "rate_label": "النسبة",
-    "pending_label": "معلق"
+    "pending_label": "معلق",
+    "vs_yesterday": "مقارنة بالأمس",
+    "chart_orders": "الطلبات",
+    "chart_delivered": "تم التسليم",
+    "updated": "آخر تحديث"
   },
   "orders": {
     "title": "الطلبات",
@@ -3324,5 +3330,45 @@
       "delivery_link": "تسجيل دخول التوصيل ←",
       "connection_error": "خطأ في الاتصال. يرجى المحاولة مرة أخرى."
     }
+  },
+  "subscription": {
+    "cancellation_scheduled": "إلغاء مجدول",
+    "cancel_on_date": "سيتم إلغاء اشتراكك في {{date}}. أعد التفعيل للحفاظ على الوصول.",
+    "end_of_billing_period": "نهاية فترة الفوترة",
+    "reactivate": "إعادة التفعيل",
+    "scheduled_for_cancellation": "اشتراكك مجدول للإلغاء.",
+    "payment_past_due": "دفعة متأخرة",
+    "update_billing_warning": "قم بتحديث معلومات الفوترة لتجنب انقطاع الخدمة.",
+    "update_billing": "تحديث الفوترة",
+    "past_due_reason": "دفعة متأخرة — قم بتحديث الفوترة.",
+    "trial_expired": "انتهت الفترة التجريبية",
+    "subscribe_to_continue": "اشترك في خطة لمواصلة استخدام المنصة.",
+    "trial_ending_soon": "الفترة التجريبية تنتهي قريبًا!",
+    "upgrade_to_keep": "قم بالترقية الآن للحفاظ على جميع بياناتك وميزاتك.",
+    "subscribe_now": "اشترك الآن",
+    "view_plans": "عرض الخطط",
+    "trial_has_ended": "انتهت فترتك التجريبية.",
+    "trial_days_left": "تجريبي: {{count}} يوم/أيام متبقية",
+    "manage": "إدارة",
+    "upgrade": "ترقية",
+    "orders": "الطلبات",
+    "users": "المستخدمون"
+  },
+  "statuses": {
+    "pending": "قيد الانتظار",
+    "confirmed": "مؤكد",
+    "assigned": "تم التعيين",
+    "picked_up": "تم الاستلام",
+    "in_transit": "قيد التوصيل",
+    "delivered": "تم التسليم",
+    "failed": "فشل",
+    "returned": "مُرجع",
+    "cancelled": "ملغي"
+  },
+  "roles": {
+    "super_admin": "مدير عام",
+    "admin": "مدير",
+    "staff": "موظف",
+    "driver": "سائق"
   }
 }

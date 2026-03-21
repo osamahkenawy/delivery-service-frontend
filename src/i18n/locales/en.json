@@ -187,7 +187,9 @@
     "load_error": "Unable to load details",
     "try_again": "Please try again",
     "export_csv": "Export CSV",
-    "order_num": "Order #"
+    "order_num": "Order #",
+    "day": "day",
+    "days": "days"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -272,7 +274,11 @@
     "customize_widgets": "Customize widgets",
     "active_label": "Active",
     "rate_label": "Rate",
-    "pending_label": "Pending"
+    "pending_label": "Pending",
+    "vs_yesterday": "vs yesterday",
+    "chart_orders": "Orders",
+    "chart_delivered": "Delivered",
+    "updated": "Updated"
   },
   "orders": {
     "title": "Orders",
@@ -3358,5 +3364,45 @@
     "login_phone": "Login Phone",
     "portal_link": "Portal Link",
     "login_hint": "Use your email or phone to log in. If you forgot your password, use the reset link on the login page."
+  },
+  "subscription": {
+    "cancellation_scheduled": "Cancellation Scheduled",
+    "cancel_on_date": "Your subscription will cancel on {{date}}. Reactivate to keep access.",
+    "end_of_billing_period": "the end of your billing period",
+    "reactivate": "Reactivate",
+    "scheduled_for_cancellation": "Your subscription is scheduled for cancellation.",
+    "payment_past_due": "Payment Past Due",
+    "update_billing_warning": "Update your billing information to avoid service interruption.",
+    "update_billing": "Update Billing",
+    "past_due_reason": "Payment past due — update your billing.",
+    "trial_expired": "Trial Expired",
+    "subscribe_to_continue": "Subscribe to a plan to continue using the platform.",
+    "trial_ending_soon": "Trial ending soon!",
+    "upgrade_to_keep": "Upgrade now to keep all your data and features.",
+    "subscribe_now": "Subscribe Now",
+    "view_plans": "View Plans",
+    "trial_has_ended": "Your trial period has ended.",
+    "trial_days_left": "Trial: {{count}} day(s) left",
+    "manage": "Manage",
+    "upgrade": "Upgrade",
+    "orders": "Orders",
+    "users": "Users"
+  },
+  "statuses": {
+    "pending": "Pending",
+    "confirmed": "Confirmed",
+    "assigned": "Assigned",
+    "picked_up": "Picked Up",
+    "in_transit": "In Transit",
+    "delivered": "Delivered",
+    "failed": "Failed",
+    "returned": "Returned",
+    "cancelled": "Cancelled"
+  },
+  "roles": {
+    "super_admin": "SUPER ADMIN",
+    "admin": "ADMIN",
+    "staff": "STAFF",
+    "driver": "DRIVER"
   }
 }

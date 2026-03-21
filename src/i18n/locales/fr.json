@@ -164,7 +164,9 @@
     "unknown": "Inconnu",
     "other": "Autre",
     "more": "Plus",
-    "less": "Moins"
+    "less": "Moins",
+    "day": "jour",
+    "days": "jours"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -240,7 +242,11 @@
     "scheduled_pickups": "Enlèvements planifiés",
     "assigned_drivers": "Chauffeurs assignés",
     "unassigned_orders": "Commandes non assignées",
-    "dispatch_queue": "File de dispatch"
+    "dispatch_queue": "File de dispatch",
+    "vs_yesterday": "vs hier",
+    "chart_orders": "Commandes",
+    "chart_delivered": "Livrées",
+    "updated": "Mis à jour"
   },
   "orders": {
     "title": "Commandes",
@@ -2686,5 +2692,45 @@
     "broadcast": "Diffusion",
     "send_broadcast": "Envoyer une diffusion",
     "message_history": "Historique des messages"
+  },
+  "subscription": {
+    "cancellation_scheduled": "Annulation programmée",
+    "cancel_on_date": "Votre abonnement sera annulé le {{date}}. Réactivez pour conserver l'accès.",
+    "end_of_billing_period": "la fin de votre période de facturation",
+    "reactivate": "Réactiver",
+    "scheduled_for_cancellation": "Votre abonnement est programmé pour annulation.",
+    "payment_past_due": "Paiement en retard",
+    "update_billing_warning": "Mettez à jour vos informations de facturation pour éviter une interruption de service.",
+    "update_billing": "Mettre à jour la facturation",
+    "past_due_reason": "Paiement en retard — mettez à jour votre facturation.",
+    "trial_expired": "Essai expiré",
+    "subscribe_to_continue": "Abonnez-vous à un plan pour continuer à utiliser la plateforme.",
+    "trial_ending_soon": "L'essai se termine bientôt !",
+    "upgrade_to_keep": "Mettez à niveau maintenant pour conserver toutes vos données et fonctionnalités.",
+    "subscribe_now": "S'abonner maintenant",
+    "view_plans": "Voir les plans",
+    "trial_has_ended": "Votre période d'essai est terminée.",
+    "trial_days_left": "Essai : {{count}} jour(s) restant(s)",
+    "manage": "Gérer",
+    "upgrade": "Mettre à niveau",
+    "orders": "Commandes",
+    "users": "Utilisateurs"
+  },
+  "statuses": {
+    "pending": "En attente",
+    "confirmed": "Confirmé",
+    "assigned": "Assigné",
+    "picked_up": "Récupéré",
+    "in_transit": "En transit",
+    "delivered": "Livré",
+    "failed": "Échoué",
+    "returned": "Retourné",
+    "cancelled": "Annulé"
+  },
+  "roles": {
+    "super_admin": "SUPER ADMIN",
+    "admin": "ADMIN",
+    "staff": "PERSONNEL",
+    "driver": "CHAUFFEUR"
   }
 }

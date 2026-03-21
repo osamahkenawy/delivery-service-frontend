@@ -3,6 +3,7 @@
  * Module D.5 — Shows current plan, usage percentages, and trial countdown
  */
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import usePlanUsage from '../../hooks/usePlanUsage';
 import UpgradeModal from './UpgradeModal';
 import './PlanBadge.css';
@@ -16,6 +17,7 @@ const PLAN_COLORS = {
 };
 
 export default function PlanBadge({ collapsed = false }) {
+  const { t } = useTranslation();
   const { planData, loading, plan, planName, usage, isTrial, trialDaysRemaining, isTrialExpiring, hasAnyWarning } = usePlanUsage();
   const [showUpgrade, setShowUpgrade] = useState(false);
 
@@ -40,22 +42,22 @@ export default function PlanBadge({ collapsed = false }) {
         <div className="plan-badge-header">
           <span className="plan-badge-name" style={{ color: colors.text }}>{planName}</span>
           <button className="plan-badge-upgrade" onClick={() => setShowUpgrade(true)}>
-            {plan === 'enterprise' || plan === 'self_hosted' ? 'Manage' : 'Upgrade'}
+            {plan === 'enterprise' || plan === 'self_hosted' ? t('subscription.manage') : t('subscription.upgrade')}
           </button>
         </div>
 
         {isTrial && trialDaysRemaining !== null && (
           <div className={`plan-trial-countdown ${isTrialExpiring ? 'warning' : ''}`}>
             {trialDaysRemaining > 0
-              ? `Trial: ${trialDaysRemaining} day${trialDaysRemaining !== 1 ? 's' : ''} left`
-              : 'Trial expired'}
+              ? t('subscription.trial_days_left', { count: trialDaysRemaining })
+              : t('subscription.trial_expired')}
           </div>
         )}
 
         {/* Usage mini-bars */}
         <div className="plan-usage-bars">
-          <UsageBar label="Orders" current={usage.orders_this_month} max={usage.orders_limit} pct={usage.orders_pct} color={colors.bar} />
-          <UsageBar label="Users" current={usage.active_users} max={usage.users_limit} pct={usage.users_pct} color={colors.bar} />
+          <UsageBar label={t('subscription.orders')} current={usage.orders_this_month} max={usage.orders_limit} pct={usage.orders_pct} color={colors.bar} />
+          <UsageBar label={t('subscription.users')} current={usage.active_users} max={usage.users_limit} pct={usage.users_pct} color={colors.bar} />
         </div>
       </div>
 

@@ -164,7 +164,9 @@
     "unknown": "未知",
     "other": "其他",
     "more": "更多",
-    "less": "更少"
+    "less": "更少",
+    "day": "天",
+    "days": "天"
   },
   "dashboard": {
     "title": "仪表板",
@@ -240,7 +242,11 @@
     "scheduled_pickups": "已预约取件",
     "assigned_drivers": "已分配司机",
     "unassigned_orders": "未分配订单",
-    "dispatch_queue": "派送队列"
+    "dispatch_queue": "派送队列",
+    "vs_yesterday": "较昨日",
+    "chart_orders": "订单",
+    "chart_delivered": "已送达",
+    "updated": "更新于"
   },
   "orders": {
     "title": "订单",
@@ -2712,5 +2718,45 @@
     "login_phone": "登录电话",
     "portal_link": "门户链接",
     "login_hint": "使用您的邮箱或电话号码登录。如果忘记密码，请使用登录页面的重置链接。"
+  },
+  "subscription": {
+    "cancellation_scheduled": "取消已安排",
+    "cancel_on_date": "您的订阅将于 {{date}} 取消。重新激活以保持访问权限。",
+    "end_of_billing_period": "您的计费周期结束时",
+    "reactivate": "重新激活",
+    "scheduled_for_cancellation": "您的订阅已安排取消。",
+    "payment_past_due": "付款逾期",
+    "update_billing_warning": "更新您的计费信息以避免服务中断。",
+    "update_billing": "更新计费",
+    "past_due_reason": "付款逾期 — 请更新您的计费信息。",
+    "trial_expired": "试用已过期",
+    "subscribe_to_continue": "订阅计划以继续使用平台。",
+    "trial_ending_soon": "试用即将结束！",
+    "upgrade_to_keep": "立即升级以保留所有数据和功能。",
+    "subscribe_now": "立即订阅",
+    "view_plans": "查看计划",
+    "trial_has_ended": "您的试用期已结束。",
+    "trial_days_left": "试用：剩余 {{count}} 天",
+    "manage": "管理",
+    "upgrade": "升级",
+    "orders": "订单",
+    "users": "用户"
+  },
+  "statuses": {
+    "pending": "待处理",
+    "confirmed": "已确认",
+    "assigned": "已分配",
+    "picked_up": "已取件",
+    "in_transit": "运输中",
+    "delivered": "已送达",
+    "failed": "失败",
+    "returned": "已退回",
+    "cancelled": "已取消"
+  },
+  "roles": {
+    "super_admin": "超级管理员",
+    "admin": "管理员",
+    "staff": "员工",
+    "driver": "司机"
   }
 }

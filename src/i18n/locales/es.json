@@ -187,7 +187,9 @@
     "load_error": "No se pudieron cargar los detalles",
     "try_again": "Por favor, inténtalo de nuevo",
     "export_csv": "Exportar CSV",
-    "order_num": "Pedido #"
+    "order_num": "Pedido #",
+    "day": "día",
+    "days": "días"
   },
   "dashboard": {
     "title": "Panel",
@@ -272,7 +274,11 @@
     "customize_widgets": "Personalizar widgets",
     "active_label": "Activo",
     "rate_label": "Tasa",
-    "pending_label": "Pendiente"
+    "pending_label": "Pendiente",
+    "vs_yesterday": "vs ayer",
+    "chart_orders": "Pedidos",
+    "chart_delivered": "Entregados",
+    "updated": "Actualizado"
   },
   "orders": {
     "title": "Pedidos",
@@ -2582,5 +2588,45 @@
     "login_phone": "Teléfono de acceso",
     "portal_link": "Enlace del portal",
     "login_hint": "Usa tu correo o teléfono para iniciar sesión. Si olvidaste tu contraseña, usa el enlace de restablecimiento en la página de inicio de sesión."
+  },
+  "subscription": {
+    "cancellation_scheduled": "Cancelación programada",
+    "cancel_on_date": "Tu suscripción se cancelará el {{date}}. Reactiva para mantener el acceso.",
+    "end_of_billing_period": "el final de tu período de facturación",
+    "reactivate": "Reactivar",
+    "scheduled_for_cancellation": "Tu suscripción está programada para cancelación.",
+    "payment_past_due": "Pago vencido",
+    "update_billing_warning": "Actualiza tu información de facturación para evitar la interrupción del servicio.",
+    "update_billing": "Actualizar facturación",
+    "past_due_reason": "Pago vencido — actualiza tu facturación.",
+    "trial_expired": "Prueba expirada",
+    "subscribe_to_continue": "Suscríbete a un plan para seguir usando la plataforma.",
+    "trial_ending_soon": "¡La prueba termina pronto!",
+    "upgrade_to_keep": "Actualiza ahora para conservar todos tus datos y funciones.",
+    "subscribe_now": "Suscribirse ahora",
+    "view_plans": "Ver planes",
+    "trial_has_ended": "Tu período de prueba ha terminado.",
+    "trial_days_left": "Prueba: {{count}} día(s) restante(s)",
+    "manage": "Administrar",
+    "upgrade": "Mejorar",
+    "orders": "Pedidos",
+    "users": "Usuarios"
+  },
+  "statuses": {
+    "pending": "Pendiente",
+    "confirmed": "Confirmado",
+    "assigned": "Asignado",
+    "picked_up": "Recogido",
+    "in_transit": "En tránsito",
+    "delivered": "Entregado",
+    "failed": "Fallido",
+    "returned": "Devuelto",
+    "cancelled": "Cancelado"
+  },
+  "roles": {
+    "super_admin": "SUPER ADMIN",
+    "admin": "ADMIN",
+    "staff": "PERSONAL",
+    "driver": "CONDUCTOR"
   }
 }

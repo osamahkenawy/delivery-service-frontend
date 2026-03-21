@@ -180,7 +180,9 @@
     "customer": "کسٹمر",
     "merchant": "مرچنٹ",
     "operator": "آپریٹر",
-    "viewer": "ناظر"
+    "viewer": "ناظر",
+    "day": "دن",
+    "days": "دن"
   },
   "dashboard": {
     "title": "ڈیش بورڈ",
@@ -251,7 +253,11 @@
     "list_view": "فہرست کا منظر",
     "grid_view": "گرڈ منظر",
     "summary": "خلاصہ",
-    "detailed": "تفصیلی"
+    "detailed": "تفصیلی",
+    "vs_yesterday": "کل کے مقابلے",
+    "chart_orders": "آرڈرز",
+    "chart_delivered": "ڈیلیور شدہ",
+    "updated": "اپ ڈیٹ"
   },
   "orders": {
     "title": "آرڈرز",
@@ -2657,5 +2663,45 @@
     "broadcast": "نشریات",
     "send_broadcast": "نشریات بھیجیں",
     "message_history": "پیغام تاریخ"
+  },
+  "subscription": {
+    "cancellation_scheduled": "منسوخی طے شدہ",
+    "cancel_on_date": "آپ کی سبسکرپشن {{date}} کو منسوخ ہو جائے گی۔ رسائی برقرار رکھنے کے لیے دوبارہ فعال کریں۔",
+    "end_of_billing_period": "آپ کے بلنگ دور کے اختتام پر",
+    "reactivate": "دوبارہ فعال کریں",
+    "scheduled_for_cancellation": "آپ کی سبسکرپشن منسوخی کے لیے طے شدہ ہے۔",
+    "payment_past_due": "ادائیگی واجب الادا",
+    "update_billing_warning": "سروس میں خلل سے بچنے کے لیے اپنی بلنگ معلومات اپ ڈیٹ کریں۔",
+    "update_billing": "بلنگ اپ ڈیٹ کریں",
+    "past_due_reason": "ادائیگی واجب الادا — اپنی بلنگ اپ ڈیٹ کریں۔",
+    "trial_expired": "ٹرائل ختم ہو گیا",
+    "subscribe_to_continue": "پلیٹ فارم استعمال جاری رکھنے کے لیے پلان سبسکرائب کریں۔",
+    "trial_ending_soon": "ٹرائل جلد ختم ہو رہا ہے!",
+    "upgrade_to_keep": "اپنا تمام ڈیٹا اور فیچرز برقرار رکھنے کے لیے ابھی اپ گریڈ کریں۔",
+    "subscribe_now": "ابھی سبسکرائب کریں",
+    "view_plans": "پلانز دیکھیں",
+    "trial_has_ended": "آپ کا ٹرائل ختم ہو گیا ہے۔",
+    "trial_days_left": "ٹرائل: {{count}} دن باقی",
+    "manage": "انتظام",
+    "upgrade": "اپ گریڈ",
+    "orders": "آرڈرز",
+    "users": "صارفین"
+  },
+  "statuses": {
+    "pending": "زیر التوا",
+    "confirmed": "تصدیق شدہ",
+    "assigned": "تفویض شدہ",
+    "picked_up": "اٹھایا گیا",
+    "in_transit": "راستے میں",
+    "delivered": "ڈیلیور ہو گیا",
+    "failed": "ناکام",
+    "returned": "واپس",
+    "cancelled": "منسوخ"
+  },
+  "roles": {
+    "super_admin": "سپر ایڈمن",
+    "admin": "ایڈمن",
+    "staff": "اسٹاف",
+    "driver": "ڈرائیور"
   }
 }

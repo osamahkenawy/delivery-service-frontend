@@ -186,7 +186,9 @@
     "load_error": "Unable to load details",
     "try_again": "Please try again",
     "export_csv": "Export CSV",
-    "order_num": "Order #"
+    "order_num": "Order #",
+    "day": "dia",
+    "days": "dias"
   },
   "dashboard": {
     "title": "Painel",
@@ -271,7 +273,11 @@
     "customize_widgets": "Personalizar widgets",
     "active_label": "Ativo",
     "rate_label": "Taxa",
-    "pending_label": "Pendente"
+    "pending_label": "Pendente",
+    "vs_yesterday": "vs ontem",
+    "chart_orders": "Pedidos",
+    "chart_delivered": "Entregues",
+    "updated": "Atualizado"
   },
   "orders": {
     "title": "Orders",
@@ -3113,5 +3119,45 @@
     "login_phone": "Telefone de acesso",
     "portal_link": "Link do portal",
     "login_hint": "Use o seu email ou telefone para entrar. Se esqueceu a palavra-passe, use o link de reposição na página de login."
+  },
+  "subscription": {
+    "cancellation_scheduled": "Cancelamento agendado",
+    "cancel_on_date": "Sua assinatura será cancelada em {{date}}. Reative para manter o acesso.",
+    "end_of_billing_period": "o final do seu período de cobrança",
+    "reactivate": "Reativar",
+    "scheduled_for_cancellation": "Sua assinatura está agendada para cancelamento.",
+    "payment_past_due": "Pagamento em atraso",
+    "update_billing_warning": "Atualize suas informações de cobrança para evitar interrupção do serviço.",
+    "update_billing": "Atualizar cobrança",
+    "past_due_reason": "Pagamento em atraso — atualize sua cobrança.",
+    "trial_expired": "Período de teste expirado",
+    "subscribe_to_continue": "Assine um plano para continuar usando a plataforma.",
+    "trial_ending_soon": "O teste termina em breve!",
+    "upgrade_to_keep": "Atualize agora para manter todos os seus dados e recursos.",
+    "subscribe_now": "Assinar agora",
+    "view_plans": "Ver planos",
+    "trial_has_ended": "Seu período de teste terminou.",
+    "trial_days_left": "Teste: {{count}} dia(s) restante(s)",
+    "manage": "Gerenciar",
+    "upgrade": "Atualizar",
+    "orders": "Pedidos",
+    "users": "Usuários"
+  },
+  "statuses": {
+    "pending": "Pendente",
+    "confirmed": "Confirmado",
+    "assigned": "Atribuído",
+    "picked_up": "Coletado",
+    "in_transit": "Em trânsito",
+    "delivered": "Entregue",
+    "failed": "Falhou",
+    "returned": "Devolvido",
+    "cancelled": "Cancelado"
+  },
+  "roles": {
+    "super_admin": "SUPER ADMIN",
+    "admin": "ADMIN",
+    "staff": "EQUIPE",
+    "driver": "MOTORISTA"
   }
 }

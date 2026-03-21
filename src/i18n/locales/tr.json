@@ -180,7 +180,9 @@
     "customer": "Müşteri",
     "merchant": "Satıcı",
     "operator": "Operatör",
-    "viewer": "İzleyici"
+    "viewer": "İzleyici",
+    "day": "gün",
+    "days": "gün"
   },
   "dashboard": {
     "title": "Gösterge Paneli",
@@ -251,7 +253,11 @@
     "list_view": "Liste Görünümü",
     "grid_view": "Izgara Görünümü",
     "summary": "Özet",
-    "detailed": "Detaylı"
+    "detailed": "Detaylı",
+    "vs_yesterday": "düne göre",
+    "chart_orders": "Siparişler",
+    "chart_delivered": "Teslim Edilen",
+    "updated": "Güncellendi"
   },
   "orders": {
     "title": "Siparişler",
@@ -2599,5 +2605,45 @@
     "delivery_updates": "Teslimat Guncellemeleri",
     "order_confirmation": "Siparis Onay",
     "tracking_update": "Takip Guncellemesi"
+  },
+  "subscription": {
+    "cancellation_scheduled": "İptal Planlandı",
+    "cancel_on_date": "Aboneliğiniz {{date}} tarihinde iptal edilecek. Erişimi korumak için yeniden etkinleştirin.",
+    "end_of_billing_period": "faturalama döneminizin sonunda",
+    "reactivate": "Yeniden Etkinleştir",
+    "scheduled_for_cancellation": "Aboneliğiniz iptal için planlanmıştır.",
+    "payment_past_due": "Ödeme Gecikmiş",
+    "update_billing_warning": "Hizmet kesintisini önlemek için fatura bilgilerinizi güncelleyin.",
+    "update_billing": "Faturalama Güncelle",
+    "past_due_reason": "Ödeme gecikmiş — faturalama bilgilerini güncelleyin.",
+    "trial_expired": "Deneme Süresi Doldu",
+    "subscribe_to_continue": "Platformu kullanmaya devam etmek için bir plana abone olun.",
+    "trial_ending_soon": "Deneme süresi yakında bitiyor!",
+    "upgrade_to_keep": "Tüm verilerinizi ve özelliklerinizi korumak için şimdi yüks eltin.",
+    "subscribe_now": "Şimdi Abone Ol",
+    "view_plans": "Planları Gör",
+    "trial_has_ended": "Deneme süreniz sona erdi.",
+    "trial_days_left": "Deneme: {{count}} gün kaldı",
+    "manage": "Yönet",
+    "upgrade": "Yükselt",
+    "orders": "Siparişler",
+    "users": "Kullanıcılar"
+  },
+  "statuses": {
+    "pending": "Beklemede",
+    "confirmed": "Onaylandı",
+    "assigned": "Atandı",
+    "picked_up": "Alındı",
+    "in_transit": "Yolda",
+    "delivered": "Teslim Edildi",
+    "failed": "Başarısız",
+    "returned": "İade Edildi",
+    "cancelled": "İptal Edildi"
+  },
+  "roles": {
+    "super_admin": "SÜPER YÖNETİCİ",
+    "admin": "YÖNETİCİ",
+    "staff": "PERSONEL",
+    "driver": "SÜRÜCÜ"
   }
 }
