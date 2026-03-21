@@ -155,7 +155,7 @@ export default function Layout({ children }) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
 
-  const isRTL = i18n.language === 'ar';
+  const isRTL = i18n.language === 'ar' || i18n.language === 'ur';
 
   useEffect(() => {
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
@@ -180,7 +180,7 @@ export default function Layout({ children }) {
   };
 
   const changeLanguage = (lng) => {
-    const rtlLangs = ['ar'];
+    const rtlLangs = ['ar', 'ur'];
     i18n.changeLanguage(lng);
     document.documentElement.dir = rtlLangs.includes(lng) ? 'rtl' : 'ltr';
     document.documentElement.lang = lng;
@@ -292,8 +292,13 @@ export default function Layout({ children }) {
                   { code: 'ar', label: 'العربية' },
                   { code: 'es', label: 'Español' },
                   { code: 'pt', label: 'Português' },
+                  { code: 'zh', label: '中文' },
+                  { code: 'ja', label: '日本語' },
+                  { code: 'fr', label: 'Français' },
+                  { code: 'ur', label: 'اردو' },
                   { code: 'hi', label: 'हिन्दी' },
                   { code: 'tl', label: 'Tagalog' },
+                  { code: 'tr', label: 'Türkçe' },
                 ].map(lang => (
                   <button
                     key={lang.code}

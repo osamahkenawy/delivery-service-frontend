@@ -12,8 +12,13 @@ const LANGUAGES = [
   { code: 'ar', label: 'العربية',    dir: 'rtl' },
   { code: 'es', label: 'Español',    dir: 'ltr' },
   { code: 'pt', label: 'Português',  dir: 'ltr' },
+  { code: 'zh', label: '中文',      dir: 'ltr' },
+  { code: 'ja', label: '日本語',    dir: 'ltr' },
+  { code: 'fr', label: 'Français',  dir: 'ltr' },
+  { code: 'ur', label: 'اردو',     dir: 'rtl' },
   { code: 'hi', label: 'हिन्दी',       dir: 'ltr' },
   { code: 'tl', label: 'Tagalog',    dir: 'ltr' },
+  { code: 'tr', label: 'Türkçe',   dir: 'ltr' },
 ];
 
 export default function LoginPage() {

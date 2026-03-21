@@ -8,6 +8,11 @@ import es from './locales/es.json';
 import pt from './locales/pt.json';
 import hi from './locales/hi.json';
 import tl from './locales/tl.json';
+import zh from './locales/zh.json';
+import ja from './locales/ja.json';
+import fr from './locales/fr.json';
+import ur from './locales/ur.json';
+import tr from './locales/tr.json';
 
 const resources = {
   en: { translation: en },
@@ -15,7 +20,12 @@ const resources = {
   es: { translation: es },
   pt: { translation: pt },
   hi: { translation: hi },
-  tl: { translation: tl }
+  tl: { translation: tl },
+  zh: { translation: zh },
+  ja: { translation: ja },
+  fr: { translation: fr },
+  ur: { translation: ur },
+  tr: { translation: tr }
 };
 
 i18n
