@@ -14,8 +14,8 @@ export default function TrialBanner() {
   const [dismissed, setDismissed] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
 
-  // Show for scheduled cancellation (cancel_at_period_end)
-  if (cancelAtPeriodEnd && subscriptionStatus === 'active') {
+  // Show for scheduled cancellation (cancel_at_period_end OR cancel_at set)
+  if ((cancelAtPeriodEnd || cancelAt) && subscriptionStatus === 'active') {
     const cancelDate = cancelAt
       ? new Date(cancelAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
       : 'the end of your billing period';
