@@ -182,7 +182,11 @@
     "operator": "Operatör",
     "viewer": "İzleyici",
     "day": "gün",
-    "days": "gün"
+    "days": "gün",
+    "livemap": "Canlı Harita",
+    "tracking": "Takip",
+    "bulk_import": "Toplu İçe Aktarma",
+    "cod_reconciliation": "Kapıda Ödeme Mutabakatı"
   },
   "dashboard": {
     "title": "Gösterge Paneli",

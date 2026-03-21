@@ -166,7 +166,11 @@
     "more": "その他",
     "less": "折りたたむ",
     "day": "日",
-    "days": "日"
+    "days": "日",
+    "livemap": "ライブマップ",
+    "tracking": "追跡",
+    "bulk_import": "一括インポート",
+    "cod_reconciliation": "代引き照合"
   },
   "dashboard": {
     "title": "ダッシュボード",

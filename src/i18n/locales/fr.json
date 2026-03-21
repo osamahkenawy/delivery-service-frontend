@@ -166,7 +166,11 @@
     "more": "Plus",
     "less": "Moins",
     "day": "jour",
-    "days": "jours"
+    "days": "jours",
+    "livemap": "Carte en direct",
+    "tracking": "Suivi",
+    "bulk_import": "Importation en masse",
+    "cod_reconciliation": "Rapprochement contre remboursement"
   },
   "dashboard": {
     "title": "Tableau de bord",

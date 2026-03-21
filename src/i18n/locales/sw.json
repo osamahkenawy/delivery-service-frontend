@@ -172,7 +172,11 @@
     "home": "Nyumbani",
     "overview": "Muhtasari",
     "day": "siku",
-    "days": "siku"
+    "days": "siku",
+    "livemap": "Ramani ya Moja kwa Moja",
+    "tracking": "Ufuatiliaji",
+    "bulk_import": "Uingizaji wa Wingi",
+    "cod_reconciliation": "Upatanisho wa Malipo Wakati wa Uwasilishaji"
   },
   "dashboard": {
     "title": "Dashibodi",

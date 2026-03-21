@@ -182,7 +182,11 @@
     "operator": "آپریٹر",
     "viewer": "ناظر",
     "day": "دن",
-    "days": "دن"
+    "days": "دن",
+    "livemap": "لائیو نقشہ",
+    "tracking": "ٹریکنگ",
+    "bulk_import": "بلک امپورٹ",
+    "cod_reconciliation": "COD مطابقت"
   },
   "dashboard": {
     "title": "ڈیش بورڈ",

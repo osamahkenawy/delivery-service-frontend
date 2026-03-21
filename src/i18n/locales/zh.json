@@ -166,7 +166,11 @@
     "more": "更多",
     "less": "更少",
     "day": "天",
-    "days": "天"
+    "days": "天",
+    "livemap": "实时地图",
+    "tracking": "追踪",
+    "bulk_import": "批量导入",
+    "cod_reconciliation": "货到付款对账"
   },
   "dashboard": {
     "title": "仪表板",
