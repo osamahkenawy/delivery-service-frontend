@@ -6,10 +6,12 @@ import {
 } from 'iconoir-react';
 import './SuperAdmin.css';
 import { CardListSkeleton } from '../../components/Loader';
+import { useSAToast } from './SAToastContext';
 const API = import.meta.env.VITE_API_URL || '/api';
 
 const SuperAdminSettings = () => {
   const { t } = useTranslation();
+  const showToast = useSAToast();
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -26,8 +28,10 @@ const SuperAdminSettings = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) setSettings(await res.json());
+      else showToast('Failed to load settings', 'error');
     } catch (e) {
       console.error('Failed to fetch settings:', e);
+      showToast('Connection error loading settings', 'error');
     } finally {
       setLoading(false);
     }
@@ -44,10 +48,14 @@ const SuperAdminSettings = () => {
       });
       if (res.ok) {
         setSaved(true);
+        showToast('Settings saved successfully');
         setTimeout(() => setSaved(false), 3000);
+      } else {
+        showToast('Failed to save settings', 'error');
       }
     } catch (e) {
       console.error('Failed to save settings:', e);
+      showToast('Connection error saving settings', 'error');
     } finally {
       setSaving(false);
     }

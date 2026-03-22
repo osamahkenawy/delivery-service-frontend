@@ -1,27 +1,152 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Menu, LogOut, Home, Building, User, Settings, ShieldCheck,
-  Globe, Package, Bell, Search, NavArrowLeft, StatsReport, Activity,
+  Globe, Package, Bell, Search, NavArrowLeft, NavArrowRight, StatsReport, Activity,
   CreditCard, Megaphone, Mail, DollarCircle, Archive,
-  ChatLines, Palette, UserPlus, ClipboardCheck, CheckCircle, QrCode, Suitcase
+  ChatLines, Palette, UserPlus, ClipboardCheck, CheckCircle, QrCode, Suitcase,
+  Xmark, SidebarCollapse, SidebarExpand
 } from 'iconoir-react';
 import SEO from '../../components/SEO';
+import { SAToastProvider } from './SAToastContext';
+import { SABreadcrumb } from './components';
+import { formatRelative } from './utils/dateFormat';
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 import './SuperAdmin.css';
+
+const SESSION_CHECK_INTERVAL = 5 * 60 * 1000;
 
 const SuperAdminLayout = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const searchRef = useRef(null);
+  const searchTimerRef = useRef(null);
+
+  // Dropdown states
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const notifRef = useRef(null);
+  const userMenuRef = useRef(null);
+
+  // Mock notifications (will be replaced with real data later)
+  const [notifications] = useState([
+    { id: 1, text: 'New tenant "FastDeliver" signed up', type: 'info', time: new Date(Date.now() - 1800000), unread: true },
+    { id: 2, text: 'Trial expiring for "QuickShip" in 3 days', type: 'warning', time: new Date(Date.now() - 7200000), unread: true },
+    { id: 3, text: 'Backup completed successfully', type: 'success', time: new Date(Date.now() - 86400000), unread: false },
+  ]);
+
+  const unreadCount = notifications.filter(n => n.unread).length;
+
+  const expireSession = useCallback(() => {
+    localStorage.removeItem('superAdminToken');
+    setSessionExpired(true);
+    setTimeout(() => navigate('/super-admin/login'), 2000);
+  }, [navigate]);
+
+  // Keyboard shortcut: Cmd+K / Ctrl+K
+  useEffect(() => {
+    const handler = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        searchRef.current?.focus();
+        setSearchOpen(true);
+      }
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setSearchQuery('');
+        setSearchResults(null);
+        setNotifOpen(false);
+        setUserMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
+  // Close dropdowns on click outside
+  useEffect(() => {
+    const handler = (e) => {
+      if (searchOpen && !e.target.closest('.sa-search-container')) {
+        setSearchOpen(false);
+      }
+      if (notifOpen && notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+      if (userMenuOpen && userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [searchOpen, notifOpen, userMenuOpen]);
+
+  // Close everything on navigation
+  useEffect(() => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    setSearchResults(null);
+    setNotifOpen(false);
+    setUserMenuOpen(false);
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  // Debounced search
+  const handleSearch = useCallback((value) => {
+    setSearchQuery(value);
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    if (value.length < 2) { setSearchResults(null); return; }
+    setSearchLoading(true);
+    searchTimerRef.current = setTimeout(async () => {
+      try {
+        const token = localStorage.getItem('superAdminToken');
+        const res = await fetch(`${API_BASE_URL}/super-admin/search?q=${encodeURIComponent(value)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          setSearchResults(await res.json());
+        }
+      } catch {
+        // Fail silently for search
+      } finally {
+        setSearchLoading(false);
+      }
+    }, 300);
+  }, []);
 
   useEffect(() => {
     checkAuth();
   }, []);
+
+  // Periodic session validation
+  useEffect(() => {
+    if (!user) return;
+    const interval = setInterval(async () => {
+      try {
+        const token = localStorage.getItem('superAdminToken');
+        if (!token) { expireSession(); return; }
+        const res = await fetch(`${API_BASE_URL}/super-admin/session`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) expireSession();
+      } catch {
+        // Network error — don't expire, might be temporary
+      }
+    }, SESSION_CHECK_INTERVAL);
+    return () => clearInterval(interval);
+  }, [user, expireSession]);
 
   const checkAuth = async () => {
     const token = localStorage.getItem('superAdminToken');
@@ -43,7 +168,6 @@ const SuperAdminLayout = () => {
       setUser(data.user);
     } catch (error) {
       localStorage.removeItem('superAdminToken');
-      localStorage.removeItem('superAdminUser');
       navigate('/super-admin/login');
     } finally {
       setLoading(false);
@@ -52,7 +176,6 @@ const SuperAdminLayout = () => {
 
   const handleLogout = () => {
     localStorage.removeItem('superAdminToken');
-    localStorage.removeItem('superAdminUser');
     navigate('/super-admin/login');
   };
 
@@ -115,6 +238,8 @@ const SuperAdminLayout = () => {
     },
   ];
 
+  const layoutClass = sidebarCollapsed ? 'sidebar-collapsed' : '';
+
   if (loading) {
     return (
       <div className="super-admin-loading">
@@ -125,20 +250,35 @@ const SuperAdminLayout = () => {
   }
 
   return (
-    <div className={`super-admin-layout ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
+    <div className={`super-admin-layout ${layoutClass}`}>
       <SEO 
         title="Super Admin - Trasealla CRM | System Administration" 
         description="Super Admin panel for Trasealla CRM. Manage tenants, users, and system settings."
         noindex={true}
       />
-      {/* Sidebar */}
-      <aside className={`sa-sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
+
+      {/* Mobile backdrop */}
+      {mobileOpen && (
+        <div className="sa-sidebar-backdrop visible" onClick={() => setMobileOpen(false)} />
+      )}
+
+      {/* ── Sidebar ── */}
+      <aside className={`sa-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+        {/* Collapse button (desktop) */}
+        <button
+          className="sa-sidebar-collapse-btn"
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {sidebarCollapsed ? <SidebarExpand size={14} /> : <SidebarCollapse size={14} />}
+        </button>
+
         <div className="sa-sidebar-header">
           <div className="sa-logo">
             <img src="/assets/images/logos/logo-full-color_white@3x.png" alt="Traseallo" />
           </div>
           <div className="sa-badge">
-            <ShieldCheck size={14} />
+            <ShieldCheck size={12} />
             <span>Super Admin</span>
           </div>
         </div>
@@ -153,6 +293,7 @@ const SuperAdminLayout = () => {
                 <Link
                   key={item.path}
                   to={item.path}
+                  title={sidebarCollapsed ? item.label : undefined}
                   className={`sa-nav-item ${location.pathname.startsWith(item.path) ? 'active' : ''}`}
                 >
                   <item.icon size={18} />
@@ -164,6 +305,16 @@ const SuperAdminLayout = () => {
         </nav>
 
         <div className="sa-sidebar-footer">
+          {/* User profile card in sidebar */}
+          <div className="sa-sidebar-user">
+            <div className="sa-sidebar-user-avatar">
+              {user?.full_name?.charAt(0) || 'A'}
+            </div>
+            <div className="sa-sidebar-user-info">
+              <span className="sa-sidebar-user-name">{user?.full_name}</span>
+              <span className="sa-sidebar-user-role">{user?.role?.replace('_', ' ')}</span>
+            </div>
+          </div>
           <button className="sa-logout-btn" onClick={handleLogout}>
             <LogOut size={18} />
             <span>Logout</span>
@@ -171,51 +322,185 @@ const SuperAdminLayout = () => {
         </div>
       </aside>
 
-      {/* Main Content */}
+      {/* ── Main Content ── */}
       <div className="sa-main">
         {/* Topbar */}
         <header className="sa-topbar">
           <div className="sa-topbar-left">
-            <button className="sa-menu-toggle" onClick={() => setSidebarOpen(!sidebarOpen)}>
-              <Menu size={24} />
+            <button className="sa-menu-toggle" onClick={() => setMobileOpen(!mobileOpen)}>
+              <Menu size={22} />
             </button>
             <Link to="/dashboard" className="sa-back-to-crm">
-              <NavArrowLeft size={18} />
+              <NavArrowLeft size={16} />
               <span>Back to CRM</span>
             </Link>
+            <SABreadcrumb />
           </div>
 
           <div className="sa-topbar-right">
-            <div className="sa-search">
-              <Search size={18} />
-              <input type="text" placeholder="Search tenants, users..." />
+            {/* Search */}
+            <div className={`sa-search-container ${searchOpen ? 'active' : ''}`}>
+              <div className="sa-search">
+                <Search size={16} />
+                <input
+                  ref={searchRef}
+                  type="text"
+                  placeholder="Search... (⌘K)"
+                  value={searchQuery}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  onFocus={() => setSearchOpen(true)}
+                />
+                {searchQuery ? (
+                  <button className="sa-search-clear" onClick={() => { setSearchQuery(''); setSearchResults(null); }}>
+                    <Xmark size={14} />
+                  </button>
+                ) : (
+                  <kbd className="sa-search-kbd">⌘K</kbd>
+                )}
+              </div>
+              {searchOpen && searchQuery.length >= 2 && (
+                <div className="sa-search-dropdown">
+                  {searchLoading ? (
+                    <div className="sa-search-loading">Searching...</div>
+                  ) : searchResults && (searchResults.tenants?.length || searchResults.users?.length || searchResults.tickets?.length) ? (
+                    <>
+                      {searchResults.tenants?.length > 0 && (
+                        <div className="sa-search-section">
+                          <div className="sa-search-section-label">Tenants</div>
+                          {searchResults.tenants.map(t => (
+                            <Link key={`t-${t.id}`} to={`/super-admin/tenants/${t.id}`} className="sa-search-item" onClick={() => setSearchOpen(false)}>
+                              <Building size={16} />
+                              <div>
+                                <div className="sa-search-item-name">{t.name}</div>
+                                <div className="sa-search-item-meta">{t.email} · <span className={`sa-search-status ${t.status}`}>{t.status}</span></div>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                      {searchResults.users?.length > 0 && (
+                        <div className="sa-search-section">
+                          <div className="sa-search-section-label">Users</div>
+                          {searchResults.users.map(u => (
+                            <Link key={`u-${u.id}`} to="/super-admin/users" className="sa-search-item" onClick={() => setSearchOpen(false)}>
+                              <User size={16} />
+                              <div>
+                                <div className="sa-search-item-name">{u.full_name || u.username}</div>
+                                <div className="sa-search-item-meta">{u.email} · {u.role}</div>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                      {searchResults.tickets?.length > 0 && (
+                        <div className="sa-search-section">
+                          <div className="sa-search-section-label">Tickets</div>
+                          {searchResults.tickets.map(tk => (
+                            <Link key={`tk-${tk.id}`} to="/super-admin/tickets" className="sa-search-item" onClick={() => setSearchOpen(false)}>
+                              <ChatLines size={16} />
+                              <div>
+                                <div className="sa-search-item-name">{tk.subject}</div>
+                                <div className="sa-search-item-meta">{tk.tenant_name} · {tk.status}</div>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="sa-search-empty">No results for "{searchQuery}"</div>
+                  )}
+                </div>
+              )}
             </div>
 
-            <button className="sa-topbar-btn">
-              <Bell size={20} />
-            </button>
+            {/* Notifications */}
+            <div style={{ position: 'relative' }} ref={notifRef}>
+              <button className="sa-topbar-btn" onClick={() => { setNotifOpen(!notifOpen); setUserMenuOpen(false); }}>
+                <Bell size={19} />
+                {unreadCount > 0 && <span className="sa-notif-dot" />}
+              </button>
+              {notifOpen && (
+                <div className="sa-notif-dropdown">
+                  <div className="sa-notif-dropdown-header">
+                    <h4>Notifications</h4>
+                    {unreadCount > 0 && (
+                      <button className="sa-notif-mark-read">Mark all read</button>
+                    )}
+                  </div>
+                  <div className="sa-notif-list">
+                    {notifications.length === 0 ? (
+                      <div className="sa-notif-empty">No notifications</div>
+                    ) : (
+                      notifications.map(n => (
+                        <div key={n.id} className={`sa-notif-item ${n.unread ? 'unread' : ''}`}>
+                          <div className={`sa-notif-icon ${n.type}`}>
+                            {n.type === 'info' && <Building size={16} />}
+                            {n.type === 'warning' && <Bell size={16} />}
+                            {n.type === 'success' && <CheckCircle size={16} />}
+                          </div>
+                          <div className="sa-notif-body">
+                            <p className="sa-notif-text">{n.text}</p>
+                            <span className="sa-notif-time">{formatRelative(n.time)}</span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
-            <button className="sa-topbar-btn">
-              <Globe size={20} />
-            </button>
-
-            <div className="sa-user-info">
-              <div className="sa-user-avatar">
-                {user?.full_name?.charAt(0) || 'A'}
-              </div>
-              <div className="sa-user-details">
-                <span className="sa-user-name">{user?.full_name}</span>
-                <span className="sa-user-role">{user?.role?.replace('_', ' ')}</span>
-              </div>
+            {/* User menu */}
+            <div style={{ position: 'relative' }} ref={userMenuRef}>
+              <button className="sa-user-menu-trigger" onClick={() => { setUserMenuOpen(!userMenuOpen); setNotifOpen(false); }}>
+                <div className="sa-user-avatar">
+                  {user?.full_name?.charAt(0) || 'A'}
+                </div>
+                <div className="sa-user-details">
+                  <span className="sa-user-name">{user?.full_name}</span>
+                  <span className="sa-user-role">{user?.role?.replace('_', ' ')}</span>
+                </div>
+              </button>
+              {userMenuOpen && (
+                <div className="sa-user-dropdown">
+                  <Link to="/super-admin/settings" className="sa-user-dropdown-item" onClick={() => setUserMenuOpen(false)}>
+                    <Settings size={16} /> Settings
+                  </Link>
+                  <Link to="/super-admin/audit-log" className="sa-user-dropdown-item" onClick={() => setUserMenuOpen(false)}>
+                    <ClipboardCheck size={16} /> Audit Log
+                  </Link>
+                  <Link to="/dashboard" className="sa-user-dropdown-item" onClick={() => setUserMenuOpen(false)}>
+                    <NavArrowLeft size={16} /> Back to CRM
+                  </Link>
+                  <div className="sa-user-dropdown-divider" />
+                  <button className="sa-user-dropdown-item danger" onClick={handleLogout}>
+                    <LogOut size={16} /> Logout
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
 
         {/* Page Content */}
         <main className="sa-content">
-          <Outlet context={{ user }} />
+          <SAToastProvider>
+            <Outlet context={{ user }} />
+          </SAToastProvider>
         </main>
       </div>
+
+      {/* Session Expired Overlay */}
+      {sessionExpired && (
+        <div className="sa-session-expired-overlay">
+          <div className="sa-session-expired-card">
+            <ShieldCheck size={32} />
+            <h3>Session Expired</h3>
+            <p>Your session has expired. Redirecting to login...</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

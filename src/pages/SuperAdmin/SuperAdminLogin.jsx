@@ -25,7 +25,6 @@ export default function SuperAdminLogin() {
       const data = await res.json();
       if (res.ok && data.token) {
         localStorage.setItem('superAdminToken', data.token);
-        localStorage.setItem('superAdminUser', JSON.stringify(data.user));
         navigate('/super-admin/dashboard');
       } else {
         setError(data.error || data.message || 'Invalid credentials');

@@ -7,11 +7,13 @@ import {
 } from 'iconoir-react';
 import './SuperAdmin.css';
 import { StatCardSkeleton, ChartSkeleton } from '../../components/Loader';
+import { useSAToast } from './SAToastContext';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 
 const SuperAdminAnalytics = () => {
   const { t } = useTranslation();
+  const showToast = useSAToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -25,8 +27,10 @@ const SuperAdminAnalytics = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) setData(await res.json());
+      else showToast('Failed to load analytics', 'error');
     } catch (e) {
       console.error('Analytics fetch failed:', e);
+      showToast('Connection error loading analytics', 'error');
     } finally {
       setLoading(false);
     }

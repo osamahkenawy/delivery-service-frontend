@@ -5,6 +5,7 @@ import {
   Refresh, ChatBubble
 } from 'iconoir-react';
 import './SuperAdmin.css';
+import { useSAToast } from './SAToastContext';
 
 const API = import.meta.env.VITE_API_URL || '/api';
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`, 'Content-Type': 'application/json' });
@@ -25,6 +26,7 @@ const STATUS_CONFIG = {
 };
 
 const SuperAdminTickets = () => {
+  const showToast = useSAToast();
   const [tickets, setTickets] = useState([]);
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);

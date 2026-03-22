@@ -1,39 +1,45 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Building, User, Check, CheckCircle, Clock,
-  Xmark, Plus, Eye, ArrowRight
+  Building, User, CheckCircle, Clock, DollarCircle,
+  Plus, Eye, ArrowRight, ArrowUp, ArrowDown,
+  GraphUp, Trophy, WarningTriangle, Bell, StatsReport,
+  Calendar, Group, ShieldAlert, Package
 } from 'iconoir-react';
+import Chart from 'react-apexcharts';
 import SEO from '../../components/SEO';
 import { StatCardSkeleton, CardListSkeleton } from '../../components/Loader';
+import { useSAToast } from './SAToastContext';
+import { SAStatCard, SABadge } from './components';
+import { formatDate, formatRelative } from './utils/dateFormat';
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 import './SuperAdmin.css';
 
+const PLAN_COLORS = ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#8b5cf6', '#94a3b8'];
+
 const SuperAdminDashboard = () => {
   const { t } = useTranslation();
-  const [stats, setStats] = useState(null);
-  const [recentTenants, setRecentTenants] = useState([]);
+  const showToast = useSAToast();
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
+  useEffect(() => { fetchDashboard(); }, []);
 
-  const fetchStats = async () => {
+  const fetchDashboard = async () => {
     try {
       const token = localStorage.getItem('superAdminToken');
-      const response = await fetch(`${API_BASE_URL}/super-admin/stats`, {
+      const res = await fetch(`${API_BASE_URL}/super-admin/dashboard`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-
-      if (response.ok) {
-        const data = await response.json();
-        setStats(data.stats);
-        setRecentTenants(data.recentTenants);
+      if (res.ok) {
+        setData(await res.json());
+      } else {
+        showToast('Failed to load dashboard', 'error');
       }
-    } catch (error) {
-      console.error('Failed to fetch stats:', error);
+    } catch (err) {
+      console.error('Dashboard fetch error:', err);
+      showToast('Connection error loading dashboard', 'error');
     } finally {
       setLoading(false);
     }
@@ -48,6 +54,101 @@ const SuperAdminDashboard = () => {
     }
   };
 
+  const getGreeting = () => {
+    const h = new Date().getHours();
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
+  };
+
+  const getActivityDot = (action) => {
+    if (!action) return 'default';
+    if (action.includes('signup') || action.includes('create')) return 'signup';
+    if (action.includes('order')) return 'order';
+    if (action.includes('ticket')) return 'ticket';
+    return 'default';
+  };
+
+  const getAlertIcon = (type) => {
+    switch (type) {
+      case 'warning': return <Clock size={18} />;
+      case 'danger': return <ShieldAlert size={18} />;
+      case 'info': return <Bell size={18} />;
+      default: return <WarningTriangle size={18} />;
+    }
+  };
+
+  // ── Chart configs ──
+  const revenueChartOpts = useMemo(() => {
+    if (!data?.revenueByMonth?.length) return null;
+    const months = data.revenueByMonth.map(r => {
+      const [y, m] = r.month.split('-');
+      return new Date(y, m - 1).toLocaleDateString('en', { month: 'short' });
+    });
+    return {
+      options: {
+        chart: { type: 'area', toolbar: { show: false }, sparkline: { enabled: false }, fontFamily: 'inherit' },
+        colors: ['#6366f1'],
+        fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 100] } },
+        stroke: { curve: 'smooth', width: 2.5 },
+        dataLabels: { enabled: false },
+        xaxis: { categories: months, labels: { style: { colors: '#94a3b8', fontSize: '11px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+        yaxis: { labels: { style: { colors: '#94a3b8', fontSize: '11px' }, formatter: v => `${(v / 1000).toFixed(0)}k` } },
+        grid: { borderColor: '#f1f5f9', strokeDashArray: 3 },
+        tooltip: { y: { formatter: v => `AED ${Number(v).toLocaleString()}` } },
+      },
+      series: [{ name: 'Revenue', data: data.revenueByMonth.map(r => Number(r.revenue) || 0) }]
+    };
+  }, [data?.revenueByMonth]);
+
+  const tenantGrowthChartOpts = useMemo(() => {
+    if (!data?.tenantGrowthByMonth?.length) return null;
+    const months = data.tenantGrowthByMonth.map(r => {
+      const [y, m] = r.month.split('-');
+      return new Date(y, m - 1).toLocaleDateString('en', { month: 'short' });
+    });
+    return {
+      options: {
+        chart: { type: 'bar', toolbar: { show: false }, fontFamily: 'inherit' },
+        colors: ['#22c55e'],
+        plotOptions: { bar: { borderRadius: 6, columnWidth: '55%' } },
+        dataLabels: { enabled: false },
+        xaxis: { categories: months, labels: { style: { colors: '#94a3b8', fontSize: '11px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+        yaxis: { labels: { style: { colors: '#94a3b8', fontSize: '11px' } } },
+        grid: { borderColor: '#f1f5f9', strokeDashArray: 3 },
+        tooltip: { y: { formatter: v => `${v} tenants` } },
+      },
+      series: [{ name: 'New Tenants', data: data.tenantGrowthByMonth.map(r => Number(r.new_tenants) || 0) }]
+    };
+  }, [data?.tenantGrowthByMonth]);
+
+  const planChartOpts = useMemo(() => {
+    if (!data?.planDistribution?.length) return null;
+    const labels = data.planDistribution.map(p => p.plan_name === 'none' ? 'No Plan' : (p.plan_name || 'Unknown'));
+    const values = data.planDistribution.map(p => Number(p.count) || 0);
+    return {
+      options: {
+        chart: { type: 'donut', fontFamily: 'inherit' },
+        colors: PLAN_COLORS.slice(0, labels.length),
+        labels,
+        legend: { show: false },
+        dataLabels: { enabled: false },
+        stroke: { width: 2, colors: ['#fff'] },
+        plotOptions: { pie: { donut: { size: '72%', labels: { show: true, total: { show: true, label: 'Total', fontSize: '13px', fontWeight: 500, color: '#94a3b8', formatter: w => w.globals.seriesTotals.reduce((a, b) => a + b, 0) } } } } },
+        tooltip: { y: { formatter: v => `${v} tenants` } },
+      },
+      series: values
+    };
+  }, [data?.planDistribution]);
+
+  const kpi = data?.kpi || {};
+  const adminName = (() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('superAdminUser') || '{}');
+      return u.full_name || u.username || 'Admin';
+    } catch { return 'Admin'; }
+  })();
+
   if (loading) {
     return (
       <div className="sa-dashboard">
@@ -60,158 +161,255 @@ const SuperAdminDashboard = () => {
   return (
     <div className="sa-dashboard">
       <SEO page="superAdminDashboard" noindex={true} />
-      <div className="sa-page-header">
-        <div>
-          <h1>Platform Dashboard</h1>
-          <p>Overview of Trasealla CRM platform</p>
-        </div>
-        <Link to="/super-admin/tenants" className="sa-primary-btn">
-          <Plus size={18} />
-          <span>New Tenant</span>
-        </Link>
-      </div>
 
-      {/* Stats Cards */}
-      <div className="sa-stats-grid">
-        <div className="sa-stat-card">
-          <div className="sa-stat-icon primary">
-            <Building size={24} />
-          </div>
-          <div className="sa-stat-content">
-            <h3>{stats?.total_tenants || 0}</h3>
-            <p>Total Tenants</p>
-          </div>
+      {/* ── Welcome Banner ── */}
+      <div className="sa-welcome-banner">
+        <div className="sa-welcome-info">
+          <h1>{getGreeting()}, {adminName}</h1>
+          <p>{new Date().toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
         </div>
-
-        <div className="sa-stat-card">
-          <div className="sa-stat-icon success">
-            <CheckCircle size={24} />
-          </div>
-          <div className="sa-stat-content">
-            <h3>{stats?.active_tenants || 0}</h3>
-            <p>Active Tenants</p>
-          </div>
-        </div>
-
-        <div className="sa-stat-card">
-          <div className="sa-stat-icon warning">
-            <Clock size={24} />
-          </div>
-          <div className="sa-stat-content">
-            <h3>{stats?.trial_tenants || 0}</h3>
-            <p>Trial Tenants</p>
-          </div>
-        </div>
-
-        <div className="sa-stat-card">
-          <div className="sa-stat-icon info">
-            <User size={24} />
-          </div>
-          <div className="sa-stat-content">
-            <h3>{stats?.total_users || 0}</h3>
-            <p>Total Users</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Stats */}
-      <div className="sa-dashboard-row">
-        <div className="sa-card large">
-          <div className="sa-card-header">
-            <h2>Platform Overview</h2>
-            <Link to="/super-admin/analytics" className="sa-link">
-              View Analytics <ArrowRight size={16} />
-            </Link>
-          </div>
-          <div className="sa-overview-grid">
-            <div className="sa-overview-item">
-              <div className="sa-overview-label">Monthly Recurring Revenue</div>
-              <div className="sa-overview-value">
-                <Check size={20} className="success" />
-                <span>AED 0</span>
-              </div>
-            </div>
-            <div className="sa-overview-item">
-              <div className="sa-overview-label">Active Subscriptions</div>
-              <div className="sa-overview-value">
-                <CheckCircle size={20} className="success" />
-                <span>{stats?.active_tenants || 0}</span>
-              </div>
-            </div>
-            <div className="sa-overview-item">
-              <div className="sa-overview-label">Suspended Accounts</div>
-              <div className="sa-overview-value">
-                <Xmark size={20} className="warning" />
-                <span>{stats?.suspended_tenants || 0}</span>
-              </div>
-            </div>
-            <div className="sa-overview-item">
-              <div className="sa-overview-label">Trial Conversions</div>
-              <div className="sa-overview-value">
-                <Check size={20} className="primary" />
-                <span>0%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Recent Tenants */}
-      <div className="sa-card">
-        <div className="sa-card-header">
-          <h2>Recent Tenants</h2>
-          <Link to="/super-admin/tenants" className="sa-link">
-            View All <ArrowRight size={16} />
+        <div className="sa-welcome-actions">
+          <Link to="/super-admin/tenants" className="sa-welcome-btn primary">
+            <Plus size={16} /> New Tenant
+          </Link>
+          <Link to="/super-admin/analytics" className="sa-welcome-btn ghost">
+            <GraphUp size={16} /> Analytics
           </Link>
         </div>
-        <div className="sa-table-wrapper">
-          <table className="sa-table">
-            <thead>
-              <tr>
-                <th>Company</th>
-                <th>Industry</th>
-                <th>Email</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentTenants.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="sa-empty-row">
-                    No tenants found
-                  </td>
-                </tr>
-              ) : (
-                recentTenants.map((tenant) => (
-                  <tr key={tenant.id}>
-                    <td>
-                      <div className="sa-tenant-name">
-                        <div className="sa-tenant-avatar">
-                          {tenant.name?.charAt(0)}
-                        </div>
-                        <span>{tenant.name}</span>
-                      </div>
-                    </td>
-                    <td>{tenant.industry || '-'}</td>
-                    <td>{tenant.email || '-'}</td>
-                    <td>
-                      <span className={`sa-status-badge ${getStatusColor(tenant.status)}`}>
-                        {tenant.status}
-                      </span>
-                    </td>
-                    <td>{new Date(tenant.created_at).toLocaleDateString()}</td>
-                    <td>
-                      <Link to={`/super-admin/tenants/${tenant.id}`} className="sa-action-btn">
-                        <Eye size={18} />
-                      </Link>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      </div>
+
+      {/* ── KPI Cards ── */}
+      <div className="sa-stats-grid-v2">
+        <SAStatCard
+          icon={Building}
+          value={kpi.total_tenants || 0}
+          label="Total Tenants"
+          trend={kpi.tenant_growth ? `${kpi.tenant_growth > 0 ? '+' : ''}${kpi.tenant_growth}%` : undefined}
+          color="primary"
+        />
+        <SAStatCard
+          icon={CheckCircle}
+          value={kpi.active_tenants || 0}
+          label="Active Tenants"
+          color="success"
+        />
+        <SAStatCard
+          icon={DollarCircle}
+          value={`AED ${Number(kpi.mrr || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+          label="Monthly Revenue"
+          color="warning"
+        />
+        <SAStatCard
+          icon={Package}
+          value={kpi.total_orders || 0}
+          label="Total Orders"
+          trend={kpi.order_growth ? `${kpi.order_growth > 0 ? '+' : ''}${kpi.order_growth}%` : undefined}
+          color="info"
+        />
+      </div>
+
+      {/* ── Quick Stats Row ── */}
+      <div className="sa-quick-stats">
+        <div className="sa-quick-stat"><Clock size={15} /> <strong>{kpi.trial_tenants || 0}</strong> Trials</div>
+        <div className="sa-quick-stat"><User size={15} /> <strong>{kpi.total_users || 0}</strong> Users</div>
+        <div className="sa-quick-stat"><ShieldAlert size={15} /> <strong>{kpi.suspended_tenants || 0}</strong> Suspended</div>
+      </div>
+
+      {/* ── Revenue Chart + Tenant Growth ── */}
+      <div className="sa-dash-grid two-col">
+        <div className="sa-chart-card">
+          <div className="sa-chart-card-header">
+            <div>
+              <h3>Revenue Overview</h3>
+              <p className="sa-chart-subtitle">Last 6 months</p>
+            </div>
+            <Link to="/super-admin/analytics" className="sa-link">Details <ArrowRight size={14} /></Link>
+          </div>
+          {revenueChartOpts ? (
+            <Chart options={revenueChartOpts.options} series={revenueChartOpts.series} type="area" height={280} />
+          ) : (
+            <div className="sa-feed-empty">
+              <GraphUp size={32} />
+              <p>No revenue data yet</p>
+            </div>
+          )}
+        </div>
+
+        <div className="sa-chart-card">
+          <div className="sa-chart-card-header">
+            <div>
+              <h3>Tenant Growth</h3>
+              <p className="sa-chart-subtitle">New signups per month</p>
+            </div>
+          </div>
+          {tenantGrowthChartOpts ? (
+            <Chart options={tenantGrowthChartOpts.options} series={tenantGrowthChartOpts.series} type="bar" height={280} />
+          ) : (
+            <div className="sa-feed-empty">
+              <Building size={32} />
+              <p>No tenant growth data</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Activity Feed + Plan Distribution + Alerts ── */}
+      <div className="sa-dash-grid three-col">
+        {/* Activity Feed */}
+        <div className="sa-chart-card">
+          <div className="sa-chart-card-header">
+            <h3>Recent Activity</h3>
+            <Link to="/super-admin/activity-log" className="sa-link">View All <ArrowRight size={14} /></Link>
+          </div>
+          {data?.recentActivity?.length > 0 ? (
+            <ul className="sa-activity-feed">
+              {data.recentActivity.slice(0, 8).map((a, i) => (
+                <li key={a.id || i} className="sa-activity-item">
+                  <div className={`sa-activity-dot ${getActivityDot(a.action)}`} />
+                  <div className="sa-activity-content">
+                    <div className="sa-activity-text">
+                      <strong>{a.tenant_name || a.user_name || 'System'}</strong>{' '}
+                      {a.details || a.action}
+                    </div>
+                    <div className="sa-activity-time">{formatRelative(a.created_at)}</div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="sa-feed-empty">
+              <StatsReport size={32} />
+              <p>No recent activity</p>
+            </div>
+          )}
+        </div>
+
+        {/* Plan Distribution */}
+        <div className="sa-chart-card">
+          <div className="sa-chart-card-header">
+            <h3>Plan Distribution</h3>
+          </div>
+          {planChartOpts ? (
+            <>
+              <Chart options={planChartOpts.options} series={planChartOpts.series} type="donut" height={200} />
+              <div className="sa-plan-legend">
+                {data.planDistribution.map((p, i) => (
+                  <div key={p.plan_name} className="sa-plan-legend-item">
+                    <div className="sa-plan-legend-left">
+                      <div className="sa-plan-legend-dot" style={{ background: PLAN_COLORS[i] || '#94a3b8' }} />
+                      <span className="sa-plan-legend-name">{p.plan_name === 'none' ? 'No Plan' : (p.plan_name || 'Unknown')}</span>
+                    </div>
+                    <span className="sa-plan-legend-count">{p.count}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="sa-feed-empty">
+              <Group size={32} />
+              <p>No plan data</p>
+            </div>
+          )}
+        </div>
+
+        {/* Alerts */}
+        <div className="sa-chart-card">
+          <div className="sa-chart-card-header">
+            <h3>Alerts</h3>
+          </div>
+          {data?.alerts?.length > 0 ? (
+            <div className="sa-alerts-list">
+              {data.alerts.map((alert, i) => (
+                <Link key={i} to={alert.link || '#'} className="sa-alert-item">
+                  <div className={`sa-alert-icon ${alert.type}`}>
+                    {getAlertIcon(alert.type)}
+                  </div>
+                  <div className="sa-alert-info">
+                    <div className="sa-alert-title">{alert.title}</div>
+                    <div className="sa-alert-message">{alert.message}</div>
+                  </div>
+                  <ArrowRight size={16} color="#94a3b8" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="sa-feed-empty">
+              <CheckCircle size={32} />
+              <p>No active alerts — all clear!</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Recent Tenants Cards + Top Tenants Leaderboard ── */}
+      <div className="sa-dash-grid two-col">
+        {/* Recent Tenants — Card Grid */}
+        <div className="sa-chart-card">
+          <div className="sa-chart-card-header">
+            <h3>Recent Tenants</h3>
+            <Link to="/super-admin/tenants" className="sa-link">View All <ArrowRight size={14} /></Link>
+          </div>
+          {data?.recentTenants?.length > 0 ? (
+            <div className="sa-tenant-cards">
+              {data.recentTenants.map(tenant => (
+                <Link key={tenant.id} to={`/super-admin/tenants/${tenant.id}`} className="sa-tenant-card">
+                  <div className="sa-tenant-card-top">
+                    <div className="sa-tenant-card-avatar">{tenant.name?.charAt(0)}</div>
+                    <div className="sa-tenant-card-info">
+                      <h4>{tenant.name}</h4>
+                      <span>{tenant.industry || tenant.email}</span>
+                    </div>
+                    <SABadge color={getStatusColor(tenant.status)} size="sm">{tenant.status}</SABadge>
+                  </div>
+                  <div className="sa-tenant-card-meta">
+                    <div className="sa-tenant-card-stat"><User size={13} /> <strong>{tenant.user_count || 0}</strong> users</div>
+                    <div className="sa-tenant-card-stat"><Calendar size={13} /> {formatDate(tenant.created_at)}</div>
+                    {tenant.plan && <SABadge color="primary" size="sm">{tenant.plan}</SABadge>}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="sa-feed-empty">
+              <Building size={32} />
+              <p>No tenants yet. Create your first tenant to get started.</p>
+            </div>
+          )}
+        </div>
+
+        {/* Top Performing Tenants */}
+        <div className="sa-chart-card">
+          <div className="sa-chart-card-header">
+            <div>
+              <h3>Top Tenants</h3>
+              <p className="sa-chart-subtitle">By order count</p>
+            </div>
+            <Link to="/super-admin/analytics" className="sa-link">Details <ArrowRight size={14} /></Link>
+          </div>
+          {data?.topTenants?.length > 0 ? (
+            <ul className="sa-leaderboard">
+              {data.topTenants.map((tenant, i) => (
+                <li key={tenant.id} className="sa-leaderboard-item">
+                  <div className={`sa-leaderboard-rank ${i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : 'default'}`}>
+                    {i + 1}
+                  </div>
+                  <div className="sa-leaderboard-info">
+                    <div className="sa-leaderboard-name">{tenant.name}</div>
+                    <div className="sa-leaderboard-meta">{tenant.users || 0} users · <SABadge color={getStatusColor(tenant.status)} size="sm">{tenant.status}</SABadge></div>
+                  </div>
+                  <div className="sa-leaderboard-stat">
+                    <strong>{tenant.order_count}</strong>
+                    <span>AED {Number(tenant.revenue || 0).toLocaleString()}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="sa-feed-empty">
+              <Trophy size={32} />
+              <p>No order data yet</p>
+            </div>
+          )}
         </div>
       </div>
     </div>

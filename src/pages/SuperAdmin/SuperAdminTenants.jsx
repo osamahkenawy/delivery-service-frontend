@@ -7,6 +7,7 @@ import {
   StatsReport, Activity
 } from 'iconoir-react';
 import avatarPlaceholder from '../../assets/images/TrasealloLogos/avatar-placeholder.png';
+import { useSAToast } from './SAToastContext';
 import './SuperAdminModern.css';
 
 const API = import.meta.env.VITE_API_URL || '/api';
@@ -21,6 +22,7 @@ const avatarColor = (name = '') => {
 };
 
 const SuperAdminTenants = () => {
+  const showToast = useSAToast();
   const [tenants, setTenants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -36,7 +38,7 @@ const SuperAdminTenants = () => {
       const r = await fetch(`${API}/super-admin/tenants`, { headers: { Authorization: `Bearer ${token}` } });
       const d = await r.json();
       setTenants(d.tenants || d.data || []);
-    } catch { setTenants([]); }
+    } catch { setTenants([]); showToast('Failed to load tenants', 'error'); }
     setLoading(false);
   }, []);
 
