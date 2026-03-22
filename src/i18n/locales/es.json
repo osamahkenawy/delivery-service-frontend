@@ -333,7 +333,9 @@
       "edit": "Editar",
       "track_live": "Seguimiento en Vivo",
       "cancel_order": "Cancelar Pedido",
-      "keep_order": "Mantener Pedido"
+      "keep_order": "Mantener Pedido",
+      "share_whatsapp": "Compartir por WhatsApp",
+      "whatsapp_recipient": "WhatsApp del destinatario"
     },
     "filters": {
       "all_with_count": "Todos ({{count}})",
@@ -452,7 +454,30 @@
       "next": "Siguiente",
       "saving": "Guardando…",
       "update_order": "Actualizar Pedido",
-      "create_order": "Crear Pedido"
+      "create_order": "Crear Pedido",
+      "pickup_notes": "Notas de recolección",
+      "scan_barcode": "Escanear código preimpreso (Opcional)",
+      "sender_type_label": "¿Quién envía?",
+      "flat_number": "Depto. / Unidad No.",
+      "sender_client": "Cliente",
+      "address_types": {
+        "building": "Edificio",
+        "warehouse": "Almacén",
+        "compound": "Complejo",
+        "villa": "Villa",
+        "other": "Otro",
+        "office": "Oficina"
+      },
+      "sender_client_desc": "Un cliente está enviando paquetes",
+      "select_type": "Seleccionar tipo...",
+      "business_sender_info": "Información del remitente desde su perfil comercial",
+      "step4_desc": "Verifique todo antes de crear",
+      "sender_business_desc": "Usted es el remitente (restaurante, tienda, etc.)",
+      "address_type": "Tipo de dirección",
+      "sender_business": "Negocio",
+      "step4_title": "Revisar y confirmar",
+      "floor": "Piso",
+      "building_name": "Nombre del edificio / villa"
     },
     "placeholders": {
       "company_or_person": "Nombre de empresa o persona",
@@ -470,7 +495,11 @@
       "description": "¿Qué se está entregando?",
       "instructions": "Tocar el timbre, dejar en recepción...",
       "notes": "Notas privadas para el equipo...",
-      "search_address": "Buscar dirección en EAU..."
+      "search_address": "Buscar dirección en EAU...",
+      "building_villa_name": "ej. Torre Al Fahad",
+      "flat_unit": "ej. 301",
+      "pickup_notes": "Notas para el conductor de recolección...",
+      "floor": "ej. 3"
     },
     "validation": {
       "select_client_or_sender": "Seleccione un cliente o ingrese el nombre del remitente",
@@ -482,7 +511,8 @@
       "cod_range": "El monto contra reembolso está fuera de rango",
       "fee_range": "El costo de entrega está fuera de rango",
       "discount_range": "El descuento está fuera de rango",
-      "no_driver_for_assigned": "No se puede marcar como asignado hasta que se asigne un conductor a este pedido"
+      "no_driver_for_assigned": "No se puede marcar como asignado hasta que se asigne un conductor a este pedido",
+      "sender_name_required": "El nombre del remitente es obligatorio"
     },
     "toast": {
       "updated": "Pedido actualizado correctamente",
@@ -517,6 +547,77 @@
       "prepaid": "Prepago",
       "credit": "Crédito",
       "wallet": "Billetera"
+    },
+    "mode": {
+      "barcode": "Código de barras / Masivo",
+      "single": "Entrega única",
+      "single_desc": "Un remitente, un destinatario",
+      "barcode_desc": "Escanear códigos preimpresos",
+      "multi_stop": "Múltiples paradas",
+      "multi_stop_desc": "Un remitente, múltiples paradas"
+    },
+    "review": {
+      "discount": "Descuento",
+      "delivery_stops": "Paradas de entrega",
+      "sender_business": "Remitente (Negocio)",
+      "stops": "Paradas",
+      "sender": "Remitente y recolección",
+      "total_cod": "COD Total",
+      "summary": "Resumen del pedido",
+      "packages": "Paquetes",
+      "edit": "Editar",
+      "total": "Total",
+      "delivery_fees": "Tarifas de envío"
+    },
+    "packages": {
+      "location_auto": "Ubicación auto-completada desde la zona",
+      "description": "Descripción",
+      "lng": "Longitud",
+      "address": "Dirección",
+      "cod": "COD (AED)",
+      "auto_stops": "Auto-generar paradas",
+      "no_packages_hint": "Haga clic en \"Agregar paquetes\" para crear seguimiento a nivel de paquete con códigos individuales",
+      "creating": "Creando…",
+      "select_zone": "Seleccionar zona...",
+      "weight": "Peso (kg)",
+      "expand_details": "Mostrar detalles",
+      "section_hint": "Cada paquete obtiene su propio código de barras, destinatario y seguimiento. Deje filas vacías para omitir.",
+      "add_packages": "Agregar paquetes",
+      "error_required": "Se requiere al menos un paquete con nombre, teléfono y dirección",
+      "zone": "Zona de entrega",
+      "delivered_count": "{{delivered}}/{{total}} entregados",
+      "emirate": "Emirato",
+      "remove_row": "Eliminar",
+      "collapse_details": "Ocultar detalles",
+      "package_num": "Paquete {{num}}",
+      "lat": "Latitud",
+      "area": "Área",
+      "phone": "Teléfono",
+      "new_packages": "Nuevos paquetes",
+      "toggle_hide": "Ocultar paquetes",
+      "special_instructions": "Instrucciones especiales",
+      "no_packages": "Aún no se han agregado paquetes",
+      "name": "Nombre del destinatario",
+      "toggle_show": "Agregar paquetes (Multi-paquete)",
+      "create_btn": "Crear {{count}} paquete(s)",
+      "add_row": "Agregar otro paquete",
+      "search_address": "Buscar dirección para este paquete...",
+      "failed_count": "{{count}} fallidos"
+    },
+    "stops": {
+      "payment_charges": "Pago y cargos",
+      "pin_on_map": "Fijar en mapa",
+      "add_package": "Agregar paquete",
+      "stop": "Parada",
+      "duplicate": "Duplicar",
+      "remove": "Eliminar",
+      "hide_map": "Ocultar mapa",
+      "pkg": "Paquete",
+      "stop_label": "Parada",
+      "packages_total": "paquetes",
+      "add_another": "Agregar otra parada",
+      "add_stop": "Agregar parada",
+      "stops": "Paradas"
     }
   },
   "clients": {
@@ -991,6 +1092,123 @@
       "revenue": "Ingresos",
       "cod_collected": "Contra Reembolso Cobrado",
       "success_rate": "Tasa de Éxito"
+    },
+    "col": {
+      "avg_value": "Valor promedio",
+      "failed": "Fallido",
+      "reason": "Motivo",
+      "method": "Método",
+      "total": "Total",
+      "client": "Cliente",
+      "revenue_generated": "Ingresos generados",
+      "status": "Estado",
+      "pct_failed": "% Fallidos",
+      "company": "Empresa",
+      "success_rate": "Tasa de éxito",
+      "driver": "Conductor",
+      "pct_total": "% del Total",
+      "success_pct": "% Éxito",
+      "avg_time": "Tiempo promedio",
+      "orders": "Pedidos",
+      "vehicle": "Vehículo",
+      "zone": "Zona",
+      "cod": "COD",
+      "actions": "Acciones",
+      "rating": "Calificación",
+      "slowest": "Más lento",
+      "type": "Tipo",
+      "count": "Cantidad",
+      "delivered": "Entregado",
+      "revenue": "Ingresos"
+    },
+    "pdf": {
+      "orders_by_zone": "Pedidos por zona",
+      "revenue": "Ingresos",
+      "total_revenue": "Ingresos totales",
+      "orders": "Pedidos",
+      "overview": "Resumen",
+      "driver_performance": "Rendimiento del conductor",
+      "success_rate": "Tasa de éxito",
+      "total": "Total",
+      "cod_collected": "COD cobrado",
+      "success_pct": "% Éxito",
+      "top_clients": "Mejores clientes",
+      "generated_period": "Generado: {{date}}  |  Período: Últimos {{days}} días",
+      "metric": "Métrica",
+      "driver": "Conductor",
+      "delivered": "Entregado",
+      "client": "Cliente",
+      "title": "Informe de entregas",
+      "value": "Valor",
+      "avg_value": "Valor promedio",
+      "vehicle": "Vehículo",
+      "zone": "Zona",
+      "total_orders": "Total de pedidos",
+      "failed": "Fallido"
+    },
+    "schedules": {
+      "empty_title": "Sin informes programados",
+      "sent_success": "¡Informe enviado exitosamente!",
+      "activate": "Activar",
+      "col": {
+        "schedule": "Horario",
+        "recipients": "Destinatarios"
+      },
+      "weekly": "Semanal (Lunes 7:00 AM)",
+      "create_btn": "Crear",
+      "daily": "Diario (7:00 AM)",
+      "desc": "Configure informes automáticos diarios o semanales enviados a su correo.",
+      "pause": "Pausar",
+      "title": "Informes programados por correo",
+      "paused": "Pausado",
+      "new": "Nuevo horario",
+      "delete_confirm": "¿Eliminar este informe programado?",
+      "freq": {
+        "daily": "Diario",
+        "weekly": "Semanal"
+      },
+      "recipients_label": "Destinatarios (correos separados por comas)",
+      "empty_sub": "Cree un horario para recibir informes automáticos por correo.",
+      "send_now": "Enviar ahora",
+      "recipients_placeholder": "admin@empresa.com, gerente@empresa.com"
+    },
+    "chart": {
+      "revenue_series": "Ingresos",
+      "by_emirate": "Pedidos por emirato",
+      "order_type_breakdown": "Desglose por tipo de pedido",
+      "top_clients_revenue": "Mejores clientes por ingresos",
+      "cod_series": "COD",
+      "success_label": "éxito",
+      "revenue_by_client": "Ingresos por cliente",
+      "top_drivers": "Mejores conductores por entregas",
+      "zone_density": "Densidad de pedidos por zona",
+      "total_series": "Total",
+      "revenue_by_payment": "Ingresos por método de pago",
+      "orders_label": "pedidos",
+      "orders_by_zone": "Pedidos por zona",
+      "driver_settlements": "Liquidaciones de conductores",
+      "revenue_trend": "Tendencia de ingresos",
+      "other_label": "Otro",
+      "orders_series": "Pedidos",
+      "failed_label": "Fallido",
+      "payment_breakdown": "Desglose de pagos",
+      "payment_distribution": "Distribución de métodos de pago",
+      "order_types_dist": "Distribución de tipos de pedido",
+      "top_clients": "Mejores clientes por pedidos",
+      "revenue_by_zone": "Ingresos por zona",
+      "delivered_label": "Entregado",
+      "status_breakdown": "Desglose de estado de pedidos",
+      "avg_minutes_series": "Minutos promedio"
+    },
+    "financial": {
+      "discounts": "Descuentos",
+      "cod_settled": "COD liquidado",
+      "cod_collected": "COD cobrado",
+      "net_revenue": "Ingreso neto",
+      "gross_fees": "Tarifas brutas",
+      "delivered_orders_sub": "{{count}} pedidos entregados",
+      "outstanding_sub": "Pendiente: {{amount}}",
+      "cod_pending": "COD pendiente"
     }
   },
   "invoices": {
@@ -1053,7 +1271,12 @@
     "total": "Total",
     "status_label": "Estado",
     "na": "N/D",
-    "prev": "Anterior"
+    "prev": "Anterior",
+    "generate_failed": "Error al generar facturas",
+    "generate_invoices": "Generar facturas faltantes",
+    "generating": "Generando...",
+    "generate_none": "Todos los pedidos ya tienen facturas - nada que generar",
+    "generate_success": "Se generaron {{count}} factura(s) exitosamente"
   },
   "wallet": {
     "title": "Billetera y COD",
@@ -1175,7 +1398,54 @@
       "phone": "Teléfono",
       "address": "Dirección"
     },
-    "tap_to_pick": "Haga clic en el mapa para establecer la ubicación de recogida"
+    "tap_to_pick": "Haga clic en el mapa para establecer la ubicación de recogida",
+    "stats": {
+      "total_returns": "TOTAL DE DEVOLUCIONES",
+      "rejected": "RECHAZADO",
+      "pending": "PENDIENTE",
+      "in_progress": "EN PROGRESO",
+      "completed": "COMPLETADO"
+    },
+    "modal": {
+      "new_title": "Nueva solicitud de devolución",
+      "detail_title": "Detalles de devolución"
+    },
+    "reasons": {
+      "wrong_item": "Artículo equivocado entregado",
+      "duplicate_order": "Pedido duplicado",
+      "other": "Otro",
+      "damaged_item": "Artículo dañado",
+      "not_as_described": "No coincide con la descripción",
+      "missing_parts": "Piezas faltantes",
+      "changed_mind": "El cliente cambió de opinión",
+      "late_delivery": "Entrega tardía",
+      "defective": "Producto defectuoso"
+    },
+    "tabs": {
+      "all": "Todas las devoluciones",
+      "rejected": "Rechazado",
+      "completed": "Completado",
+      "in_progress": "En progreso",
+      "pending": "Pendiente"
+    },
+    "status_labels": {
+      "picked_up": "Recogido",
+      "approved": "Aprobado",
+      "cancelled": "Cancelado",
+      "received": "Recibido",
+      "rejected": "Rechazado",
+      "requested": "Solicitado",
+      "refunded": "Reembolsado",
+      "pickup_scheduled": "Recolección programada"
+    },
+    "col": {
+      "actions": "Acciones",
+      "status": "Estado",
+      "order_num": "Pedido #",
+      "reason": "Motivo",
+      "requested": "Solicitado"
+    },
+    "submit": "Enviar devolución"
   },
   "pricing": {
     "title": "Reglas de Precios",
@@ -1229,7 +1499,47 @@
       "same_day": "Mismo Día",
       "scheduled": "Programado",
       "return": "Devolución"
-    }
+    },
+    "days": {
+      "wednesday": "Miércoles",
+      "monday": "Lunes",
+      "saturday": "Sábado",
+      "thursday": "Jueves",
+      "tuesday": "Martes",
+      "sunday": "Domingo",
+      "friday": "Viernes"
+    },
+    "active_label": "Activo",
+    "header_per_kg": "Por KG",
+    "section_surcharges": "Recargos",
+    "header_limits": "Límites",
+    "client_types": {
+      "vip": "VIP",
+      "individual": "Individual",
+      "all": "Todos los clientes",
+      "business": "Negocio"
+    },
+    "header_base": "Base",
+    "header_client": "Cliente",
+    "breakdown": {
+      "surge_multiplier": "Multiplicador de demanda",
+      "distance_fee": "Tarifa por distancia",
+      "subtotal": "Subtotal",
+      "express_surcharge": "Recargo exprés",
+      "weight_fee": "Tarifa por peso",
+      "cod_fee": "Tarifa COD",
+      "base_price": "Precio base"
+    },
+    "section_limits": "Límites de precio",
+    "header_express": "Exprés",
+    "header_name": "Regla / Zona",
+    "header_status": "Estado",
+    "header_actions": "Acciones",
+    "header_per_km": "Por KM",
+    "off_label": "Inactivo",
+    "header_cod_pct": "COD%",
+    "section_per_unit": "Tarifas por unidad",
+    "currency_value": "AED {{value}}"
   },
   "cod": {
     "title": "Conciliación COD",
@@ -1267,7 +1577,7 @@
     "from": "Desde",
     "to": "Hasta",
     "stats": {
-      "total": "TOTAL COD",
+      "total": "COD TOTAL",
       "collected": "COBRADO",
       "pending": "PENDIENTE",
       "settled": "LIQUIDADO",
@@ -1284,8 +1594,42 @@
       "settled": "Liquidado"
     },
     "driver": {
-      "already_settled": "Ya Liquidado"
-    }
+      "already_settled": "Ya Liquidado",
+      "orders": "PEDIDOS",
+      "total_cod": "COD TOTAL",
+      "collected": "COBRADO",
+      "delivered": "ENTREGADO",
+      "pending": "PENDIENTE"
+    },
+    "modal": {
+      "notes": "Notas (opcional)",
+      "confirm_text": "Esto marcará todos los montos COD pendientes de {{driverName}} como liquidados.",
+      "amount_to_settle": "Monto a liquidar",
+      "delivered_orders": "Pedidos entregados",
+      "pending_amount": "Monto pendiente",
+      "total_orders": "Total de pedidos",
+      "title_order": "Liquidar pedido {{orderNumber}}",
+      "notes_placeholder": "ej. Efectivo recibido, ref. transferencia bancaria...",
+      "total_collected": "Total cobrado",
+      "confirm_order_text": "Esto marcará el monto COD de este pedido como liquidado.",
+      "title": "Liquidar COD — {{driverName}}",
+      "success": "Liquidación completada exitosamente"
+    },
+    "col": {
+      "notes": "Notas",
+      "delivery_fee": "Tarifa de envío",
+      "recipient": "Destinatario",
+      "driver": "Conductor",
+      "date": "Fecha",
+      "orders_count": "Pedidos",
+      "order": "Pedido #",
+      "cod_status": "Estado COD",
+      "status": "Estado",
+      "amount": "Monto COD",
+      "order_status": "Estado del pedido",
+      "actions": "Acciones"
+    },
+    "settle_failed": "Error en la liquidación. Por favor intente de nuevo."
   },
   "dispatch": {
     "title": "Panel de Asignación",
@@ -1320,7 +1664,74 @@
       "in_transit": "En Tránsito",
       "delivered": "Entregado",
       "available": "Disponible"
-    }
+    },
+    "error": {
+      "assignment_failed": "Asignación fallida",
+      "assign_failed": "Error al asignar. Por favor intente de nuevo."
+    },
+    "payment": {
+      "prepaid": "Prepago",
+      "cod": "COD",
+      "credit": "Crédito",
+      "wallet": "Billetera"
+    },
+    "filter_results": "Mostrando resultados para",
+    "popup": {
+      "delivery_address": "Dirección de entrega",
+      "driver": "Conductor",
+      "fee": "Tarifa:",
+      "vehicle": "Vehículo",
+      "active_orders_other": "{{count}} pedidos activos",
+      "cod": "COD",
+      "recipient": "Destinatario",
+      "zone": "Zona:",
+      "active_orders_one": "{{count}} pedido activo",
+      "prepaid": "Prepago"
+    },
+    "stats_total": "Total de pedidos",
+    "scan_barcode": "Escanear código de barras",
+    "results_found": "resultados encontrados",
+    "tab_deliveries": "Entregas",
+    "col": {
+      "unassigned": "Sin asignar",
+      "in_progress": "En progreso"
+    },
+    "selected": "Seleccionado",
+    "sidebar": {
+      "unassigned": "Sin asignar ({{count}})",
+      "active": "Activos ({{count}})"
+    },
+    "stats_unassigned": "Sin asignar",
+    "stats_active": "En progreso",
+    "order_selected_suffix": "seleccionado(s)",
+    "scanner_search": "Buscar",
+    "clear_filter": "Limpiar",
+    "select": "Seleccionar",
+    "scanner_hint": "Apunte su cámara hacia un código de barras o QR",
+    "legend": {
+      "unassigned": "Sin asignar",
+      "in_progress": "En progreso",
+      "drivers": "Conductores"
+    },
+    "no_results": "No se encontraron pedidos",
+    "pickup_count": "{{count}} pendientes",
+    "scanner_no_camera": "No se puede acceder a la cámara. Verifique los permisos e intente de nuevo.",
+    "map": {
+      "no_locations": "No hay ubicaciones para mostrar",
+      "no_coords": "Los pedidos y conductores necesitan coordenadas GPS para aparecer en el mapa"
+    },
+    "search_driver": "Buscar por nombre, teléfono, placa...",
+    "stats_drivers": "Conductores disponibles",
+    "fee": "Tarifa",
+    "tab_pickups": "Recolecciones",
+    "scanner_manual": "O ingrese el código manualmente",
+    "scanner_not_supported": "Escáner de cámara no compatible en este navegador. Escriba el código manualmente.",
+    "view": {
+      "board": "Tablero",
+      "map": "Mapa"
+    },
+    "scanner_title": "Escanear código de barras / QR",
+    "search_placeholder": "Buscar por pedido #, código de barras o destinatario..."
   },
   "performance": {
     "title": "Rendimiento y SLA",
@@ -1371,7 +1782,8 @@
       "delivered": "Entregado",
       "in_transit": "En Tránsito",
       "pending": "Pendiente",
-      "failed": "Fallido"
+      "failed": "Fallido",
+      "top_drivers_sub": "Por tasa de éxito de entrega"
     },
     "col": {
       "rank": "#",
@@ -1380,7 +1792,10 @@
       "delivered": "Entregado",
       "failed": "Fallido",
       "avg_time": "Tiempo Prom."
-    }
+    },
+    "avg_time": "Tiempo promedio de entrega",
+    "sla_avg_sub": "{{time}} promedio",
+    "no_orders_period": "No se encontraron pedidos asignados para el período seleccionado"
   },
   "driverDashboard": {
     "title": "Panel del Conductor",
@@ -1476,7 +1891,26 @@
     "driver_status_available": "Disponible",
     "driver_status_busy": "Ocupado",
     "driver_status_on_break": "En Descanso",
-    "driver_status_offline": "Fuera de Línea"
+    "driver_status_offline": "Fuera de Línea",
+    "loading_pickups": "Cargando sus recolecciones...",
+    "pickup_fail": "Fallido",
+    "pickup_failed_toast": "Recolección marcada como fallida",
+    "deliver_to": "Entregar a",
+    "pickup_order": "Orden de recolección",
+    "pickup_arrived": "Llegó",
+    "pickup_scheduled": "Programado",
+    "navigate_to_pickup": "Navegar a recolección",
+    "pickup_arrived_toast": "Marcado como llegado a la ubicación de recolección ✓",
+    "pickup_from": "Recoger de",
+    "tab_pickups": "Recolecciones",
+    "pickup_confirmed_toast": "¡Recolección confirmada! El pedido ya fue recogido ✓",
+    "arrived_at_pickup": "Llegó a recolección",
+    "no_pickups_hint": "Cuando se le asignen recolecciones, aparecerán aquí.",
+    "no_pickups": "Sin asignaciones de recolección",
+    "pickup_fail_reason": "Motivo del fallo de recolección (opcional):",
+    "confirm_pickup": "Confirmar recolección",
+    "pickup_pending": "Recolección pendiente",
+    "pickup_en_route": "En camino"
   },
   "driverHome": {
     "welcome": "¡Bienvenido de nuevo!",
@@ -1581,7 +2015,10 @@
       "platform_fee": "Tarifa de Plataforma",
       "net_payable": "Neto a Pagar al Comercio",
       "total": "Monto Total"
-    }
+    },
+    "print_shipping_label": "Imprimir etiqueta de envío",
+    "print_label": "Imprimir etiqueta",
+    "awb_number": "Número AWB"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -1778,7 +2215,58 @@
     "recipient": "Destinatario",
     "status_label": "Estado",
     "token_label": "Token",
-    "type_label": "Tipo"
+    "type_label": "Tipo",
+    "quantity_label": "Cantidad (1–200)",
+    "delete_token": "Eliminar token",
+    "link": "Vincular",
+    "no_pregenerated": "Aún no hay códigos de barras pregenerados",
+    "link_modal_title": "Vincular token a pedido",
+    "view_grid": "Cuadrícula",
+    "link_no_orders": "No se encontraron pedidos",
+    "status_expired": "Expirado",
+    "link_no_match": "Ningún pedido coincide con su búsqueda",
+    "preprint_subtitle": "Códigos de barras preimpresos: {{available}} disponibles, {{used}} usados",
+    "generate_count": "Generar {{count}} códigos de barras",
+    "d_remaining": "{{count}}d restantes",
+    "th_created": "Creado",
+    "filter_available": "Solo disponibles",
+    "confirm_unlink": "¿Desvincular este token de su pedido? El pedido obtendrá un nuevo token de seguimiento aleatorio.",
+    "tab_orders": "Códigos de pedidos",
+    "stats_total": "Total",
+    "batch_name_label": "Nombre del lote (opcional)",
+    "days_remaining": "{{count}} días",
+    "link_search_placeholder": "Buscar por número de pedido, nombre o token de seguimiento...",
+    "stats_used": "Usados",
+    "print_all_available": "Imprimir todos disponibles ({{count}})",
+    "generating": "Generando...",
+    "th_linked_order": "Pedido vinculado",
+    "batch_placeholder": "ej. Lote Marzo, Almacén A",
+    "stats_available": "Disponibles",
+    "tab_preprint": "Preimpresión",
+    "pre_print_badge": "PREIMPRESIÓN",
+    "status_available": "Disponible",
+    "confirm_delete_token": "¿Eliminar este token sin usar?",
+    "status_linked": "Vinculado",
+    "unlink_failed": "Error al desvincular",
+    "unlink": "Desvincular",
+    "link_failed": "Error al vincular",
+    "th_actions": "Acciones",
+    "no_pregenerated_hint": "Genere códigos de barras para imprimir y pegar en los paquetes antes de crear pedidos.",
+    "filter_used": "Solo usados",
+    "generate_modal_desc": "Cree etiquetas de código de barras para imprimir y pegar en los paquetes antes de crear pedidos.",
+    "view_table": "Tabla",
+    "filter_all": "Todos los tokens",
+    "th_batch": "Lote",
+    "th_token": "Token",
+    "link_to_order": "Vincular a pedido",
+    "link_modal_token": "Token:",
+    "stats_expired": "Expirados",
+    "generate_barcodes": "Generar códigos de barras",
+    "th_expires": "Expira",
+    "link_footer": "Haga clic en un pedido para vincular el token {{token}}",
+    "unlink_from_order": "Desvincular del pedido",
+    "generate_modal_title": "Generar códigos de barras preimpresos",
+    "th_status": "Estado"
   },
   "bulkImport": {
     "title": "Importación Masiva",
@@ -1905,7 +2393,81 @@
     "not_found": "Envío no encontrado",
     "token_not_found": "Token de seguimiento no encontrado",
     "na": "N/D",
-    "view_details": "Ver detalles"
+    "view_details": "Ver detalles",
+    "timestamp": {
+      "in_transit": "En tránsito",
+      "returned": "Devuelto",
+      "picked_up": "Recogido",
+      "failed": "Fallido",
+      "delivered": "Entregado"
+    },
+    "status": {
+      "delivered": "Entregado",
+      "assigned": "Asignado",
+      "in_transit": "En tránsito",
+      "cancelled": "Cancelado",
+      "pending": "Pendiente",
+      "confirmed": "Confirmado",
+      "returned": "Devuelto",
+      "picked_up": "Recogido",
+      "failed": "Fallido"
+    },
+    "tabs": {
+      "pending": "Pendientes",
+      "delivered": "Entregados",
+      "failed": "Fallidos",
+      "active": "Activos",
+      "all": "Todos los envíos"
+    },
+    "items_col": {
+      "price": "Precio",
+      "item": "Artículo",
+      "weight": "Peso",
+      "qty": "Cant."
+    },
+    "section": {
+      "instructions": "Instrucciones especiales",
+      "items_title": "Artículos del pedido",
+      "timeline": "Cronología de seguimiento",
+      "pod": "Prueba de entrega",
+      "progress": "Progreso de entrega",
+      "timestamps": "Marcas de tiempo",
+      "items": "Artículos del pedido ({{count}})",
+      "order_info": "Información del pedido",
+      "driver": "Conductor asignado"
+    },
+    "col": {
+      "status": "Estado",
+      "zone": "Zona",
+      "driver": "Conductor",
+      "payment": "Pago",
+      "order_num": "Pedido #",
+      "created": "Creado",
+      "actions": "Acciones",
+      "recipient": "Destinatario",
+      "tracking": "Seguimiento"
+    },
+    "status_short": {
+      "in_transit": "Tránsito",
+      "delivered": "Entregado",
+      "assigned": "Asignado",
+      "pending": "Pendiente",
+      "confirmed": "Confirmado",
+      "picked_up": "Recogido"
+    },
+    "drawer": {
+      "title": "Detalles del envío"
+    },
+    "stats": {
+      "total": "TOTAL DE ENVÍOS",
+      "in_transit": "EN TRÁNSITO",
+      "failed_returned": "FALLIDO / DEVUELTO",
+      "delivered": "ENTREGADO",
+      "today": "HOY"
+    },
+    "pod": {
+      "signed_by": "Firmado por"
+    }
   },
   "trackingPublic": {
     "title": "Seguimiento de Entrega",
@@ -1929,7 +2491,28 @@
     "delivery_platform": "Plataforma de Entregas",
     "invalid_tracking_link": "Enlace de seguimiento inválido",
     "unable_to_load": "No se pudo cargar la información de seguimiento",
-    "order_not_found": "Pedido no encontrado"
+    "order_not_found": "Pedido no encontrado",
+    "status": {
+      "returned": "Devuelto",
+      "failed": "Entrega fallida",
+      "picked_up": "Recogido",
+      "in_transit": "En camino",
+      "pending": "Pedido realizado",
+      "cancelled": "Cancelado",
+      "assigned": "Conductor asignado",
+      "confirmed": "Confirmado",
+      "delivered": "Entregado"
+    },
+    "detail": {
+      "emirate": "Emirato",
+      "scheduled": "Programado",
+      "payment": "Pago",
+      "cod_amount": "Monto COD",
+      "type": "Tipo",
+      "address": "Dirección",
+      "recipient": "Destinatario",
+      "aed": "AED"
+    }
   },
   "driverScan": {
     "title": "Escaneo del Conductor",
@@ -1959,7 +2542,16 @@
     "update_failed": "Error al actualizar",
     "scan_logged": "Escaneo registrado",
     "scan_failed": "Escaneo fallido",
-    "camera_error": "Error de cámara. Prueba ingreso manual abajo."
+    "camera_error": "Error de cámara. Prueba ingreso manual abajo.",
+    "action": {
+      "delivered": "Marcar entregado",
+      "in_transit": "En reparto",
+      "returned": "Devolver al almacén",
+      "failed": "Entrega fallida",
+      "picked_up": "Marcar recogido",
+      "confirmed": "Confirmar",
+      "cancelled": "Cancelar"
+    }
   },
   "integrations": {
     "title": "Integraciones",
@@ -1987,7 +2579,83 @@
     "sent": "Enviado",
     "failed": "Fallido",
     "all_status": "Todos los estados",
-    "dismiss": "Descartar"
+    "dismiss": "Descartar",
+    "col": {
+      "name": "Nombre",
+      "expires": "Expira",
+      "actions": "Acciones",
+      "event": "Evento",
+      "endpoint": "Endpoint",
+      "permissions": "Permisos",
+      "attempt": "Intento",
+      "duration": "Duración",
+      "created": "Creado",
+      "status": "Estado",
+      "time": "Hora",
+      "key_preview": "Vista previa de clave",
+      "http": "HTTP"
+    },
+    "return_events": "Eventos de devolución",
+    "modal": {
+      "edit_webhook": "Editar webhook",
+      "add_webhook": "Agregar endpoint de webhook"
+    },
+    "page_info": "Página {{page}} de {{total}}",
+    "status_failed": "Fallido",
+    "form": {
+      "description": "Descripción (opcional)",
+      "permissions": "Permisos",
+      "endpoint_url": "URL del endpoint *",
+      "key_name_placeholder": "ej. WooCommerce",
+      "expires_at": "Expira el (opcional)",
+      "endpoint_name": "Nombre del endpoint *",
+      "key_name": "Nombre de la clave *"
+    },
+    "last_fired": "Último disparo: ",
+    "deliveries_total": "{{count}} entregas en total",
+    "tab_webhooks": "Webhooks",
+    "hmac_hint": "Solicitudes firmadas con X-Trasealla-Signature HMAC-SHA256.",
+    "create_webhook": "Crear webhook",
+    "tab_delivery_log": "Registro de entregas",
+    "endpoint_url_placeholder": "https://tuapp.com/webhook",
+    "add_endpoint": "Agregar endpoint",
+    "pause": "Pausar",
+    "webhooks_title": "Endpoints de webhook",
+    "no_webhooks_hint": "Agregue un endpoint para recibir eventos en tiempo real",
+    "update_webhook": "Actualizar",
+    "status_sent": "Enviado",
+    "webhooks_sub": "Enviar eventos HTTP POST en tiempo real a sus apps al cambiar el estado del pedido",
+    "finance_events": "Eventos financieros",
+    "enable": "Habilitar",
+    "generate_key_btn": "Generar clave",
+    "paused": "Pausado",
+    "revoke": "Revocar",
+    "generating": "Generando…",
+    "prev": "Anterior",
+    "driver_events": "Eventos de conductor",
+    "active": "Activo",
+    "api_keys_sub": "Autenticar sistemas externos — Shopify, WooCommerce, ERPs",
+    "order_events": "Eventos de pedido",
+    "test_failed_result": "✗ Fallido — {{response}}",
+    "activate": "Activar",
+    "testing": "Probando…",
+    "delivery_log_title": "Registro de entregas de webhook",
+    "status_pending": "Pendiente",
+    "test_ping": "Prueba Ping",
+    "delete_webhook_confirm": "¿Eliminar este webhook?",
+    "description_placeholder": "¿Qué hace este endpoint?",
+    "test_sent_success": "✓ Prueba enviada — HTTP {{status}} ({{ms}}ms)",
+    "endpoint_name_placeholder": "ej. Actualización Shopify",
+    "no_response": "Sin respuesta",
+    "failures_count": "{{count}} fallos",
+    "revoked": "Revocado",
+    "add_first_endpoint": "Agregar primer endpoint",
+    "delete_key_confirm": "¿Eliminar esta clave?",
+    "tab_api_docs": "Documentación API",
+    "saving": "Guardando…",
+    "no_deliveries_hint": "Los eventos de webhook aparecerán aquí cuando se activen",
+    "expires_never": "Nunca",
+    "key_created_notice": "Clave API creada — cópiela ahora, no se mostrará de nuevo"
   },
   "resetPassword": {
     "title": "Establecer Nueva Contraseña",
@@ -1999,7 +2667,20 @@
     "updated_title": "¡Contraseña Actualizada!",
     "mismatch": "Las contraseñas no coinciden",
     "brand": "Trasealla",
-    "missing_token": "Falta o es inválido el enlace de restablecimiento. Solicita uno nuevo."
+    "missing_token": "Falta o es inválido el enlace de restablecimiento. Solicita uno nuevo.",
+    "strength_fair": "Regular",
+    "go_to_sign_in": "Ir a iniciar sesión",
+    "saving": "Guardando…",
+    "network_error": "Error de red. Por favor intente de nuevo.",
+    "strength_weak": "Débil",
+    "password_too_short": "La contraseña debe tener al menos 6 caracteres.",
+    "success_message": "Su contraseña ha sido cambiada exitosamente. Ahora puede iniciar sesión con su nueva contraseña.",
+    "passwords_no_match": "Las contraseñas no coinciden.",
+    "back_to_sign_in": "Volver a iniciar sesión",
+    "reset_failed": "Error al restablecer. El enlace puede haber expirado — solicite uno nuevo.",
+    "strength_strong": "Fuerte",
+    "set_new_password": "Establecer nueva contraseña",
+    "strength_good": "Buena"
   },
   "validation": {
     "required": "Este campo es obligatorio",
@@ -2088,7 +2769,9 @@
       "notifications": "Notificaciones",
       "categories": "Categorías",
       "roles": "Roles",
-      "users": "Usuarios"
+      "users": "Usuarios",
+      "subscription": "Suscripción",
+      "labels": "Etiquetas de envío"
     },
     "tab_descriptions": {
       "general": "Información de la empresa, marca y preferencias regionales",
@@ -2096,7 +2779,9 @@
       "notifications": "Configuración de SMTP de correo y pasarela SMS",
       "categories": "Gestionar categorías de pedidos y tipos de envío",
       "roles": "Definir roles y configurar permisos de módulos",
-      "users": "Gestionar miembros del equipo y sus roles"
+      "users": "Gestionar miembros del equipo y sus roles",
+      "subscription": "Ver su plan actual, límites de uso y opciones de mejora",
+      "labels": "Diseño de etiquetas de envío, contenido y configuración AWB"
     },
     "general": {
       "company_info": "Información de la Empresa",
@@ -2125,7 +2810,14 @@
       "timezone": "Zona Horaria",
       "currency": "Moneda",
       "country": "País",
-      "default_language": "Idioma Predeterminado"
+      "default_language": "Idioma Predeterminado",
+      "building_name": "Nombre del edificio",
+      "select_country": "Seleccionar país",
+      "floor": "Piso",
+      "select_emirate": "Seleccionar emirato",
+      "office_number": "Oficina / Unidad No.",
+      "area": "Área / Distrito",
+      "search_address_placeholder": "Buscar o escribir dirección de la empresa..."
     },
     "users": {
       "title": "Miembros del Equipo",
@@ -2159,6 +2851,90 @@
       "dispatcher": "Despachador",
       "driver": "Conductor",
       "client": "Cliente"
+    },
+    "notifications": {
+      "twilio_phone": "Número de teléfono Twilio",
+      "email_smtp": "Correo / SMTP",
+      "twilio_sid": "SID de cuenta Twilio",
+      "email_smtp_sub": "Configurar envío de correo saliente",
+      "smtp_username": "Usuario SMTP",
+      "smtp_host": "Host SMTP",
+      "from_name": "Nombre del remitente",
+      "sms_sender_id": "ID de remitente SMS",
+      "smtp_port": "Puerto SMTP",
+      "sms_info": "Las notificaciones SMS se envían automáticamente cuando cambia el estado del pedido si el seguimiento por SMS está habilitado en la configuración de entregas.",
+      "sms_title": "Configuración de SMS",
+      "twilio_token": "Token de autenticación Twilio",
+      "smtp_password": "Contraseña SMTP",
+      "reply_to": "Correo de respuesta",
+      "sms_sub": "Configurar pasarela SMS para notificaciones"
+    },
+    "categories": {
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "edit_title": "Editar categoría",
+      "delete_confirm": "¿Eliminar categoría \"{{name}}\"?",
+      "name_en": "Nombre (Inglés) *",
+      "title": "Categorías de pedidos",
+      "color": "Color",
+      "description": "Descripción",
+      "count": "{{count}} categorías · Usadas para clasificar envíos",
+      "updated": "Categoría actualizada",
+      "add": "Agregar categoría",
+      "empty": "Aún no hay categorías",
+      "loading": "Cargando categorías…",
+      "deleted": "Categoría eliminada",
+      "new_title": "Nueva categoría",
+      "update": "Actualizar",
+      "create": "Crear",
+      "name_ar": "Nombre (Árabe)",
+      "created": "Categoría creada",
+      "delete_failed": "Error al eliminar categoría",
+      "save_failed": "Error al guardar categoría"
+    },
+    "financial": {
+      "subtitle": "Configure tasas de comisión, tarifas y parámetros financieros",
+      "platform_fee": "Tarifa de plataforma (%)",
+      "payment_gateway_fee": "Tarifa de pasarela de pago (%)",
+      "late_settlement_fee": "Penalización por liquidación tardía (%)",
+      "title": "Configuración financiera y de comisiones",
+      "free_delivery_min": "Mín. pedido para envío gratis",
+      "commission_rate": "Tasa de comisión (%)"
+    },
+    "delivery": {
+      "defaults_sub": "Valores predeterminados aplicados a nuevos pedidos",
+      "max_cod": "Monto máximo COD (AED)",
+      "platform_commission": "Comisión de plataforma (%)",
+      "express_enabled": "Entrega exprés",
+      "driver_tips_desc": "Permitir que los destinatarios den propina al conductor",
+      "max_weight": "Peso máximo (kg)",
+      "expected_days": "Días estimados de entrega",
+      "return_desc": "Habilitar logística inversa / devoluciones",
+      "driver_commission": "Comisión del conductor (%)",
+      "cod_desc": "Permitir pedidos pagados contra entrega",
+      "sms_tracking": "Notificaciones de seguimiento por SMS",
+      "driver_tips": "Propinas al conductor",
+      "return_enabled": "Pedidos de devolución",
+      "defaults": "Valores predeterminados de entrega",
+      "feature_toggles": "Opciones de funcionalidad",
+      "default_emirate": "Emirato predeterminado",
+      "email_tracking_desc": "Enviar correos automáticos al cambiar el estado",
+      "cod_enabled": "Pago contra entrega (COD)",
+      "express_desc": "Permitir pedidos del mismo día / exprés",
+      "feature_toggles_sub": "Habilitar o deshabilitar funciones de la plataforma",
+      "sms_tracking_desc": "Enviar SMS automáticos al cambiar el estado",
+      "email_tracking": "Notificaciones de seguimiento por correo",
+      "default_fee": "Tarifa de envío predeterminada (AED)"
+    },
+    "tax": {
+      "vat_trn": "Número de registro de IVA (TRN)",
+      "vat_rate": "Tasa de IVA (%)",
+      "apply_on_delivery": "Aplicar IVA en tarifa de envío",
+      "subtitle": "Configurar tasas de IVA y registro fiscal",
+      "vat_enabled": "Habilitar IVA",
+      "apply_on_delivery_desc": "Incluir cálculo de IVA en los cargos de envío",
+      "vat_enabled_desc": "Aplicar IVA a tarifas de envío y facturas (estándar EAU: 5%)",
+      "title": "Configuración de impuestos e IVA"
     }
   },
   "footer": {

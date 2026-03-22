@@ -168,7 +168,28 @@
     "results": "نتائج",
     "page": "صفحة",
     "day": "يوم",
-    "days": "أيام"
+    "days": "أيام",
+    "payment_method": "Payment",
+    "order_num": "Order #",
+    "vehicle": "Vehicle",
+    "unassigned": "Unassigned",
+    "load_error": "Unable to load details",
+    "exporting": "Exporting…",
+    "try_again": "Please try again",
+    "emirate": "Emirate",
+    "item": "Item",
+    "recipient": "Recipient",
+    "sending": "Sending…",
+    "saving": "Saving…",
+    "export_csv": "Export CSV",
+    "submitting": "Submitting…",
+    "no_results_hint": "Try adjusting your search or filters",
+    "plate": "Plate",
+    "city": "City",
+    "save_changes": "Save Changes",
+    "area": "Area",
+    "track": "Track",
+    "creating": "Creating…"
   },
   "dashboard": {
     "title": "لوحة التحكم",
@@ -384,7 +405,8 @@
       "created": "تم الإنشاء:",
       "picked_up": "تم الاستلام:",
       "delivered": "تم التسليم:",
-      "failed": "فشل:"
+      "failed": "فشل:",
+      "no_limit": "No limit"
     },
     "form": {
       "step1_title": "المُرسِل والاستلام",
@@ -643,7 +665,9 @@
     },
     "validation": {
       "full_name_required": "الاسم الكامل مطلوب",
-      "phone_required": "رقم الهاتف مطلوب"
+      "phone_required": "رقم الهاتف مطلوب",
+      "full_name": "Full name is required",
+      "phone": "Phone number is required"
     },
     "toast": {
       "updated": "تم تحديث العميل بنجاح!",
@@ -698,7 +722,14 @@
       "total_orders_label": "إجمالي الطلبات",
       "delivered_label": "تم التوصيل",
       "credit_limit_label": "حد الائتمان",
-      "emirate_label": "الإمارة"
+      "emirate_label": "الإمارة",
+      "corporate_sub": "business accounts",
+      "orders": "Total Orders",
+      "ecommerce_sub": "online stores",
+      "total": "Total Clients",
+      "total_sub": "active",
+      "corporate": "Corporate B2B",
+      "orders_sub": "all time"
     },
     "form": {
       "edit_title": "تعديل العميل",
@@ -738,7 +769,10 @@
     "modal": {
       "step_info": "الخطوة {{step}} من {{total}} — {{desc}}",
       "deactivate_title": "تعطيل العميل؟",
-      "deactivate_message": "سيتم وضع {{name}} كعميل غير نشط. لن يتم حذف أي بيانات."
+      "deactivate_message": "سيتم وضع {{name}} كعميل غير نشط. لن يتم حذف أي بيانات.",
+      "step_of": "Step {{step}} of {{total}}",
+      "new_title": "New Client",
+      "edit_title": "Edit Client"
     },
     "table": {
       "client": "العميل",
@@ -747,14 +781,16 @@
       "emirate": "الإمارة",
       "orders": "الطلبات",
       "credit_limit": "حد الائتمان",
-      "status": "الحالة"
+      "status": "الحالة",
+      "done": "done"
     },
     "drawer": {
       "profile_information": "معلومات الملف الشخصي",
       "total_orders": "إجمالي الطلبات",
       "delivered": "تم التوصيل",
       "credit_limit": "حد الائتمان",
-      "no_limit": "بلا حد"
+      "no_limit": "بلا حد",
+      "recent_orders": "Recent Orders"
     },
     "profile": {
       "phone": "الهاتف",
@@ -767,8 +803,54 @@
       "joined": "تاريخ الانضمام"
     },
     "page": {
-      "subtitle": "{{total}} مسجل · {{activeCount}} نشط"
-    }
+      "subtitle": "{{total}} مسجل · {{activeCount}} نشط",
+      "title": "Clients"
+    },
+    "pagination": {
+      "next": "Next",
+      "showing": "Showing {{start}}–{{end}} of {{total}} clients",
+      "prev": "Prev"
+    },
+    "step": {
+      "business_info_desc": "Type, category & emirate",
+      "basic_info": "Basic Info",
+      "business_info": "Business Info",
+      "address_limit": "Address & Limit",
+      "basic_info_desc": "Name & contact details",
+      "address_limit_desc": "Location, credit & notes"
+    },
+    "col": {
+      "contact": "Contact",
+      "credit_limit": "Credit Limit",
+      "client": "Client"
+    },
+    "status": {
+      "no_limit": "No limit",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "no_results": "No clients match your filters",
+    "button_labels": {
+      "saving": "Saving…",
+      "back": "Back",
+      "cancel": "Cancel",
+      "next": "Next"
+    },
+    "add_first": "+ Add First Client",
+    "confirm": {
+      "title": "Deactivate Client?",
+      "body": "will be marked as inactive. No data will be deleted.",
+      "deactivate": "Deactivate"
+    },
+    "zone": {
+      "est_time": "Est.",
+      "radius": "Radius",
+      "base_fee": "Base fee"
+    },
+    "empty_title": "No clients yet",
+    "empty_sub": "Add your first client to get started",
+    "search_location": "Search Location",
+    "orders_done": "done"
   },
   "drivers": {
     "title": "السائقون",
