@@ -16,7 +16,7 @@ import { formatDate, formatRelative } from './utils/dateFormat';
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 import './SuperAdmin.css';
 
-const PLAN_COLORS = ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#8b5cf6', '#94a3b8'];
+const PLAN_COLORS = ['#1e3a5f', '#f97316', '#10b981', '#3b82f6', '#ef4444', '#8b5cf6', '#94a3b8'];
 
 const SuperAdminDashboard = () => {
   const { t } = useTranslation();
@@ -88,7 +88,7 @@ const SuperAdminDashboard = () => {
     return {
       options: {
         chart: { type: 'area', toolbar: { show: false }, sparkline: { enabled: false }, fontFamily: 'inherit' },
-        colors: ['#6366f1'],
+        colors: ['#1e3a5f'],
         fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 100] } },
         stroke: { curve: 'smooth', width: 2.5 },
         dataLabels: { enabled: false },
@@ -110,7 +110,7 @@ const SuperAdminDashboard = () => {
     return {
       options: {
         chart: { type: 'bar', toolbar: { show: false }, fontFamily: 'inherit' },
-        colors: ['#22c55e'],
+        colors: ['#f97316'],
         plotOptions: { bar: { borderRadius: 6, columnWidth: '55%' } },
         dataLabels: { enabled: false },
         xaxis: { categories: months, labels: { style: { colors: '#94a3b8', fontSize: '11px' } }, axisBorder: { show: false }, axisTicks: { show: false } },

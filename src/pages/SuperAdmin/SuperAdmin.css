@@ -1,10 +1,11 @@
 /* Super Admin Styles */
 :root {
-  --sa-primary: #6366f1;
-  --sa-primary-dark: #4f46e5;
-  --sa-primary-light: #818cf8;
+  --sa-primary: #1e3a5f;
+  --sa-primary-dark: #152d4a;
+  --sa-primary-light: #2a4d73;
   --sa-accent: #f97316;
   --sa-accent-dark: #ea580c;
+  --sa-accent-light: #fed7aa;
   --sa-success: #10b981;
   --sa-success-light: #d1fae5;
   --sa-warning: #f59e0b;
@@ -37,7 +38,7 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  background: linear-gradient(135deg, var(--sa-primary) 0%, var(--sa-primary-dark) 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
 }
 
 .login-background {
@@ -299,41 +300,33 @@
   white-space: nowrap;
 }
 
-.sa-logo img {
+.sa-logo img.sa-logo-full {
   height: 36px;
   object-fit: contain;
   flex-shrink: 0;
+  display: block;
 }
 
-.sa-sidebar.collapsed .sa-logo img {
-  height: 28px;
+.sa-logo img.sa-logo-icon {
+  height: 36px;
+  width: 36px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: none;
+  border-radius: 10px;
+}
+
+.sa-sidebar.collapsed .sa-logo img.sa-logo-full {
+  display: none;
+}
+
+.sa-sidebar.collapsed .sa-logo img.sa-logo-icon {
+  display: block;
 }
 
 .sa-sidebar.collapsed .sa-sidebar-header {
   padding: 20px 12px;
   justify-content: center;
-}
-
-.sa-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: rgba(99, 102, 241, 0.25);
-  color: var(--sa-primary-light);
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  white-space: nowrap;
-  transition: opacity 0.2s;
-}
-
-.sa-sidebar.collapsed .sa-badge {
-  opacity: 0;
-  width: 0;
-  padding: 0;
-  overflow: hidden;
 }
 
 .sa-nav {
@@ -417,7 +410,7 @@
 }
 
 .sa-nav-item.active {
-  background: rgba(99, 102, 241, 0.2);
+  background: rgba(249, 115, 22, 0.15);
   color: #fff;
   font-weight: 600;
 }
@@ -430,7 +423,7 @@
   bottom: 6px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--sa-primary-light);
+  background: var(--sa-accent);
 }
 
 .sa-sidebar.collapsed .sa-nav-item.active::before {
@@ -477,7 +470,7 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--sa-primary) 0%, var(--sa-primary-dark) 100%);
+  background: linear-gradient(135deg, var(--sa-accent) 0%, var(--sa-accent-dark) 100%);
   color: #fff;
   display: flex;
   align-items: center;
@@ -579,9 +572,9 @@
 }
 
 .sa-sidebar-collapse-btn:hover {
-  background: var(--sa-primary);
+  background: var(--sa-accent);
   color: #fff;
-  border-color: var(--sa-primary);
+  border-color: var(--sa-accent);
 }
 
 .sa-sidebar.collapsed .sa-sidebar-collapse-btn {
@@ -2516,7 +2509,7 @@
 .sa-status-badge.cancelled { background: #f3f4f6; color: #6b7280; text-decoration: line-through; }
 .sa-status-badge.past_due { background: #fee2e2; color: #dc2626; }
 .sa-status-badge.paused { background: #fff7ed; color: #c2410c; }
-.sa-status-badge.trialing { background: #ede9fe; color: #7c3aed; }
+.sa-status-badge.trialing { background: var(--sa-accent-light); color: var(--sa-accent-dark); }
 .sa-status-badge.open { background: #dbeafe; color: #1d4ed8; }
 .sa-status-badge.in_progress { background: #fff7ed; color: #c2410c; }
 .sa-status-badge.waiting { background: #fef3c7; color: #92400e; }
@@ -2526,7 +2519,7 @@
 .sa-status-badge.warning { background: #fff7ed; color: #c2410c; }
 .sa-status-badge.critical { background: #fee2e2; color: #dc2626; }
 .sa-status-badge.maintenance { background: #fef3c7; color: #92400e; }
-.sa-status-badge.update { background: #ede9fe; color: #7c3aed; }
+.sa-status-badge.update { background: var(--sa-accent-light); color: var(--sa-accent-dark); }
 
 /* --- Status Dot --- */
 .sa-status-dot {
@@ -3419,12 +3412,17 @@
   }
   .sa-sidebar .sa-nav-section-label,
   .sa-sidebar .sa-nav-item span,
-  .sa-sidebar .sa-badge,
   .sa-sidebar .sa-sidebar-user-info,
   .sa-sidebar .sa-logout-btn span {
     opacity: 0;
     width: 0;
     overflow: hidden;
+  }
+  .sa-sidebar .sa-logo img.sa-logo-full {
+    display: none;
+  }
+  .sa-sidebar .sa-logo img.sa-logo-icon {
+    display: block;
   }
   .sa-sidebar .sa-nav-item {
     justify-content: center;
@@ -3458,12 +3456,17 @@
   }
   .sa-sidebar .sa-nav-section-label,
   .sa-sidebar .sa-nav-item span,
-  .sa-sidebar .sa-badge,
   .sa-sidebar .sa-sidebar-user-info,
   .sa-sidebar .sa-logout-btn span {
     opacity: 1;
     width: auto;
     overflow: visible;
+  }
+  .sa-sidebar .sa-logo img.sa-logo-full {
+    display: block;
+  }
+  .sa-sidebar .sa-logo img.sa-logo-icon {
+    display: none;
   }
   .sa-sidebar .sa-nav-item {
     justify-content: flex-start;
@@ -3599,7 +3602,7 @@
   justify-content: center;
 }
 
-.sa-stat-icon-v2.primary { background: rgba(99, 102, 241, 0.1); color: var(--sa-primary); }
+.sa-stat-icon-v2.primary { background: rgba(30, 58, 95, 0.1); color: var(--sa-primary); }
 .sa-stat-icon-v2.success { background: var(--sa-success-light); color: var(--sa-success); }
 .sa-stat-icon-v2.warning { background: var(--sa-warning-light); color: var(--sa-warning); }
 .sa-stat-icon-v2.info { background: var(--sa-info-light); color: var(--sa-info); }
@@ -3661,7 +3664,7 @@
   flex-shrink: 0;
 }
 
-.sa-badge-primary { background: rgba(99, 102, 241, 0.1); color: var(--sa-primary); }
+.sa-badge-primary { background: rgba(30, 58, 95, 0.1); color: var(--sa-primary); }
 .sa-badge-success { background: var(--sa-success-light); color: var(--sa-success); }
 .sa-badge-warning { background: var(--sa-warning-light); color: var(--sa-warning); }
 .sa-badge-danger { background: var(--sa-danger-light); color: var(--sa-danger); }
@@ -3930,7 +3933,7 @@
 
 /* ── Welcome Banner ── */
 .sa-welcome-banner {
-  background: linear-gradient(135deg, var(--sa-primary) 0%, #4f46e5 50%, #7c3aed 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #2a4d73 100%);
   border-radius: var(--sa-radius-lg);
   padding: 32px 36px;
   margin-bottom: 28px;
@@ -3999,12 +4002,12 @@
 }
 
 .sa-welcome-btn.primary {
-  background: #fff;
-  color: var(--sa-primary);
+  background: var(--sa-accent);
+  color: #fff;
 }
 
 .sa-welcome-btn.primary:hover {
-  background: rgba(255,255,255,0.9);
+  background: var(--sa-accent-dark);
   transform: translateY(-1px);
 }
 
@@ -4209,7 +4212,7 @@
 .sa-tenant-card:hover {
   box-shadow: var(--sa-shadow-md);
   transform: translateY(-2px);
-  border-color: var(--sa-primary);
+  border-color: var(--sa-accent);
 }
 
 .sa-tenant-card-top {
@@ -4223,7 +4226,7 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: linear-gradient(135deg, var(--sa-primary) 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, var(--sa-primary) 0%, var(--sa-primary-light) 100%);
   color: #fff;
   display: flex;
   align-items: center;
@@ -4432,10 +4435,22 @@
 }
 
 /* ── Responsive — Phase 3 dashboard ── */
+@media (max-width: 1280px) {
+  .sa-dash-grid.three-col {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sa-dash-grid.three-col > *:last-child {
+    grid-column: span 2;
+  }
+}
+
 @media (max-width: 1024px) {
   .sa-dash-grid.two-col,
   .sa-dash-grid.three-col {
     grid-template-columns: 1fr;
+  }
+  .sa-dash-grid.three-col > *:last-child {
+    grid-column: span 1;
   }
   .sa-dash-grid.equal {
     grid-template-columns: 1fr;
@@ -4447,6 +4462,12 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 18px;
+  }
+  .sa-quick-stats {
+    flex-wrap: wrap;
+  }
+  .sa-activity-feed {
+    max-height: 300px;
   }
 }
 
@@ -4467,6 +4488,22 @@
   .sa-tenant-cards {
     grid-template-columns: 1fr;
   }
+  .sa-chart-card {
+    padding: 18px;
+  }
+  .sa-leaderboard-item {
+    gap: 10px;
+  }
+  .sa-leaderboard-stat {
+    min-width: 60px;
+  }
+  .sa-quick-stats {
+    gap: 8px;
+  }
+  .sa-quick-stat {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -4475,5 +4512,25 @@
   }
   .sa-welcome-info h1 {
     font-size: 18px;
+  }
+  .sa-chart-card {
+    padding: 14px;
+  }
+  .sa-chart-card-header h3 {
+    font-size: 14px;
+  }
+  .sa-tenant-card {
+    padding: 14px;
+  }
+  .sa-tenant-card-top {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .sa-tenant-card-meta {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sa-alert-item {
+    padding: 10px 12px;
   }
 }

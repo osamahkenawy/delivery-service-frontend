@@ -275,11 +275,8 @@ const SuperAdminLayout = () => {
 
         <div className="sa-sidebar-header">
           <div className="sa-logo">
-            <img src="/assets/images/logos/logo-full-color_white@3x.png" alt="Traseallo" />
-          </div>
-          <div className="sa-badge">
-            <ShieldCheck size={12} />
-            <span>Super Admin</span>
+            <img className="sa-logo-full" src="/assets/images/logos/logo-full-color_white@3x.png" alt="Traseallo" />
+            <img className="sa-logo-icon" src="/assets/images/logos/traseallo-icon.png" alt="Traseallo" />
           </div>
         </div>
  
