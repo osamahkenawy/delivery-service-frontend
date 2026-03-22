@@ -6,7 +6,7 @@ import {
   Globe, Package, Bell, Search, NavArrowLeft, NavArrowRight, StatsReport, Activity,
   CreditCard, Megaphone, Mail, DollarCircle, Archive,
   ChatLines, Palette, UserPlus, ClipboardCheck, CheckCircle, QrCode, Suitcase,
-  Xmark, SidebarCollapse, SidebarExpand
+  Xmark, SidebarCollapse, SidebarExpand, Page
 } from 'iconoir-react';
 import SEO from '../../components/SEO';
 import { SAToastProvider } from './SAToastContext';
@@ -217,6 +217,7 @@ const SuperAdminLayout = () => {
       items: [
         { path: '/super-admin/branding', icon: Palette, label: 'Branding' },
         { path: '/super-admin/barcodes', icon: QrCode, label: 'Barcodes' },
+        { path: '/super-admin/legal-pages', icon: Page, label: 'Legal Pages' },
       ]
     },
     {

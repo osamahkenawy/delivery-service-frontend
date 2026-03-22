@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   CreditCard, Plus, EditPencil, Trash, CheckCircle, Clock,
   Xmark, Eye, Building, Refresh, Search, Filter, DeliveryTruck, Check, Globe,
+  Star, User, Group, Package, ArrowRight, WarningTriangle, Calendar,
 } from 'iconoir-react';
 import './SuperAdmin.css';
 import { TableSkeleton } from '../../components/Loader';
@@ -10,10 +11,28 @@ const API = import.meta.env.VITE_API_URL || '/api';
 const token = () => localStorage.getItem('superAdminToken');
 const headers = () => ({ Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' });
 
-const PLAN_COLORS = {
-  trial: '#6b7280', starter: '#3b82f6', professional: '#8b5cf6',
-  enterprise: '#f59e0b', self_hosted: '#10b981', pro: '#8b5cf6'
+const PLAN_GRADIENTS = {
+  trial:        { bg: 'linear-gradient(135deg, #64748b 0%, #475569 100%)', accent: '#64748b', light: '#f1f5f9' },
+  starter:      { bg: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)', accent: '#3b82f6', light: '#eff6ff' },
+  growth:       { bg: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)', accent: '#8b5cf6', light: '#f5f3ff' },
+  professional: { bg: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)', accent: '#8b5cf6', light: '#f5f3ff' },
+  enterprise:   { bg: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', accent: '#f59e0b', light: '#fffbeb' },
+  self_hosted:  { bg: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', accent: '#10b981', light: '#ecfdf5' },
 };
+const DEFAULT_GRADIENT = { bg: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)', accent: '#6366f1', light: '#eef2ff' };
+
+const STATUS_CONFIG = {
+  active:        { color: '#16a34a', bg: '#dcfce7', icon: '●' },
+  trialing:      { color: '#f59e0b', bg: '#fef3c7', icon: '◐' },
+  trial_expired: { color: '#dc2626', bg: '#fee2e2', icon: '○' },
+  past_due:      { color: '#dc2626', bg: '#fee2e2', icon: '!' },
+  cancelled:     { color: '#6b7280', bg: '#f3f4f6', icon: '✕' },
+  paused:        { color: '#c2410c', bg: '#fff7ed', icon: '‖' },
+  suspended:     { color: '#7c2d12', bg: '#fee2e2', icon: '⊘' },
+};
+
+const ALL_PLAN_SLUGS = ['trial', 'starter', 'growth', 'professional', 'enterprise', 'self_hosted'];
+const ALL_SUB_STATUSES = ['active', 'trialing', 'trial_expired', 'past_due', 'cancelled', 'paused', 'suspended'];
 
 const SuperAdminSubscriptions = () => {
   const [tab, setTab] = useState('plans');
@@ -27,6 +46,13 @@ const SuperAdminSubscriptions = () => {
   const [editSub, setEditSub] = useState(null);
   const [invoiceForm, setInvoiceForm] = useState({});
   const [tenants, setTenants] = useState([]);
+  const [toast, setToast] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  }, []);
 
   useEffect(() => { fetchData(); }, [tab]);
 
@@ -37,62 +63,121 @@ const SuperAdminSubscriptions = () => {
         const res = await fetch(`${API}/super-admin/plans`, { headers: headers() });
         if (res.ok) setPlans(await res.json());
       } else if (tab === 'subscriptions') {
-        const res = await fetch(`${API}/super-admin/subscriptions`, { headers: headers() });
-        if (res.ok) { const d = await res.json(); setSubscriptions(d.subscriptions || []); }
+        const [subRes, planRes] = await Promise.all([
+          fetch(`${API}/super-admin/subscriptions`, { headers: headers() }),
+          fetch(`${API}/super-admin/plans`, { headers: headers() }),
+        ]);
+        if (subRes.ok) { const d = await subRes.json(); setSubscriptions(d.subscriptions || []); }
+        if (planRes.ok) setPlans(await planRes.json());
       } else if (tab === 'invoices') {
-        const res = await fetch(`${API}/super-admin/invoices`, { headers: headers() });
-        if (res.ok) { const d = await res.json(); setInvoices(d.invoices || []); }
-        const tres = await fetch(`${API}/super-admin/tenants?limit=999`, { headers: headers() });
-        if (tres.ok) { const td = await tres.json(); setTenants(td.tenants || []); }
+        const [invRes, tRes] = await Promise.all([
+          fetch(`${API}/super-admin/invoices`, { headers: headers() }),
+          fetch(`${API}/super-admin/tenants?limit=999`, { headers: headers() }),
+        ]);
+        if (invRes.ok) { const d = await invRes.json(); setInvoices(d.invoices || []); }
+        if (tRes.ok) { const td = await tRes.json(); setTenants(td.tenants || []); }
       }
-    } catch (e) { console.error(e); }
+    } catch (e) { console.error(e); showToast('Failed to load data', 'error'); }
     setLoading(false);
   };
 
   const savePlan = async () => {
+    if (!editPlan.name || !editPlan.slug) { showToast('Name and slug are required', 'error'); return; }
+    setSaving(true);
     try {
       const res = await fetch(`${API}/super-admin/plans`, {
-        method: 'POST', headers: headers(),
-        body: JSON.stringify(editPlan)
+        method: 'POST', headers: headers(), body: JSON.stringify(editPlan)
       });
-      if (res.ok) { setShowPlanModal(false); setEditPlan(null); fetchData(); }
-    } catch (e) { console.error(e); }
+      if (res.ok) {
+        setShowPlanModal(false); setEditPlan(null); fetchData();
+        showToast(editPlan.id ? 'Plan updated successfully' : 'Plan created successfully');
+      } else {
+        const d = await res.json().catch(() => ({}));
+        showToast(d.error || 'Failed to save plan', 'error');
+      }
+    } catch (e) { showToast('Failed to save plan', 'error'); }
+    setSaving(false);
   };
 
   const deletePlan = async (id) => {
-    if (!confirm('Delete this plan?')) return;
-    await fetch(`${API}/super-admin/plans/${id}`, { method: 'DELETE', headers: headers() });
-    fetchData();
+    if (!confirm('Delete this plan? This cannot be undone.')) return;
+    try {
+      const res = await fetch(`${API}/super-admin/plans/${id}`, { method: 'DELETE', headers: headers() });
+      if (res.ok) { fetchData(); showToast('Plan deleted'); }
+      else showToast('Failed to delete plan', 'error');
+    } catch { showToast('Failed to delete plan', 'error'); }
   };
 
   const updateSubscription = async () => {
     if (!editSub) return;
-    await fetch(`${API}/super-admin/subscriptions/${editSub.id}`, {
-      method: 'PUT', headers: headers(), body: JSON.stringify(editSub)
-    });
-    setEditSub(null); fetchData();
+    setSaving(true);
+    try {
+      const res = await fetch(`${API}/super-admin/subscriptions/${editSub.id}`, {
+        method: 'PUT', headers: headers(), body: JSON.stringify(editSub)
+      });
+      if (res.ok) { setEditSub(null); fetchData(); showToast('Subscription updated'); }
+      else showToast('Failed to update subscription', 'error');
+    } catch { showToast('Failed to update subscription', 'error'); }
+    setSaving(false);
   };
 
   const createInvoice = async () => {
-    await fetch(`${API}/super-admin/invoices`, {
-      method: 'POST', headers: headers(), body: JSON.stringify(invoiceForm)
-    });
-    setShowInvoiceModal(false); setInvoiceForm({}); fetchData();
+    if (!invoiceForm.tenant_id || !invoiceForm.amount) { showToast('Tenant and amount are required', 'error'); return; }
+    setSaving(true);
+    try {
+      const res = await fetch(`${API}/super-admin/invoices`, {
+        method: 'POST', headers: headers(), body: JSON.stringify(invoiceForm)
+      });
+      if (res.ok) { setShowInvoiceModal(false); setInvoiceForm({}); fetchData(); showToast('Invoice created'); }
+      else showToast('Failed to create invoice', 'error');
+    } catch { showToast('Failed to create invoice', 'error'); }
+    setSaving(false);
   };
 
   const updateInvoiceStatus = async (id, status) => {
-    await fetch(`${API}/super-admin/invoices/${id}`, {
-      method: 'PUT', headers: headers(), body: JSON.stringify({ status })
-    });
-    fetchData();
+    try {
+      const res = await fetch(`${API}/super-admin/invoices/${id}`, {
+        method: 'PUT', headers: headers(), body: JSON.stringify({ status })
+      });
+      if (res.ok) { fetchData(); showToast(`Invoice marked as ${status}`); }
+      else showToast('Failed to update invoice', 'error');
+    } catch { showToast('Failed to update', 'error'); }
   };
 
   const fmtCur = (n) => `AED ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
   const safeFeatures = (f) => { if (Array.isArray(f)) return f; if (typeof f === 'string') { try { const p = JSON.parse(f); return Array.isArray(p) ? p : []; } catch { return []; } } return []; };
 
+  const getPlanTheme = (slug) => PLAN_GRADIENTS[slug] || PLAN_GRADIENTS[slug?.toLowerCase()] || DEFAULT_GRADIENT;
+  const getStatusStyle = (status) => STATUS_CONFIG[status] || STATUS_CONFIG.active;
+
+  // Summary stats
+  const activePlans = plans.filter(p => p.is_active).length;
+  const activeSubs = subscriptions.filter(s => s.status === 'active').length;
+  const totalMRR = subscriptions.filter(s => s.status === 'active').reduce((sum, s) => sum + Number(s.price_monthly || 0), 0);
+  const paidInvoices = invoices.filter(i => i.status === 'paid').length;
+
+  // Dynamic plan options for subscription edit (from actual plans loaded)
+  const planOptions = plans.length > 0
+    ? [...new Set([...plans.map(p => p.slug), ...ALL_PLAN_SLUGS])]
+    : ALL_PLAN_SLUGS;
+
+  const TAB_CONFIG = [
+    { key: 'plans', label: 'Plans', icon: <CreditCard width={16} height={16} /> },
+    { key: 'subscriptions', label: 'Subscriptions', icon: <Group width={16} height={16} /> },
+    { key: 'invoices', label: 'Invoices', icon: <Calendar width={16} height={16} /> },
+  ];
+
   return (
     <div className="sa-page">
+      {/* Toast */}
+      {toast && (
+        <div className={`sa-sub-toast ${toast.type}`}>
+          {toast.type === 'success' ? <CheckCircle width={16} height={16} /> : <WarningTriangle width={16} height={16} />}
+          {toast.message}
+        </div>
+      )}
+
       <div className="sa-page-header">
         <div>
           <h1>Subscriptions & Billing</h1>
@@ -100,11 +185,51 @@ const SuperAdminSubscriptions = () => {
         </div>
       </div>
 
+      {/* Summary Cards */}
+      <div className="sa-sub-stats">
+        <div className="sa-sub-stat-card" onClick={() => setTab('plans')}>
+          <div className="sa-sub-stat-icon" style={{ background: 'linear-gradient(135deg, #3b82f6, #2563eb)' }}>
+            <CreditCard width={20} height={20} />
+          </div>
+          <div className="sa-sub-stat-info">
+            <span className="sa-sub-stat-value">{activePlans}</span>
+            <span className="sa-sub-stat-label">Active Plans</span>
+          </div>
+        </div>
+        <div className="sa-sub-stat-card" onClick={() => setTab('subscriptions')}>
+          <div className="sa-sub-stat-icon" style={{ background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)' }}>
+            <Group width={20} height={20} />
+          </div>
+          <div className="sa-sub-stat-info">
+            <span className="sa-sub-stat-value">{activeSubs}</span>
+            <span className="sa-sub-stat-label">Active Subscriptions</span>
+          </div>
+        </div>
+        <div className="sa-sub-stat-card">
+          <div className="sa-sub-stat-icon" style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
+            <span style={{ fontSize: 16, fontWeight: 700 }}>$</span>
+          </div>
+          <div className="sa-sub-stat-info">
+            <span className="sa-sub-stat-value">{fmtCur(totalMRR)}</span>
+            <span className="sa-sub-stat-label">Monthly Recurring</span>
+          </div>
+        </div>
+        <div className="sa-sub-stat-card" onClick={() => setTab('invoices')}>
+          <div className="sa-sub-stat-icon" style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}>
+            <CheckCircle width={20} height={20} />
+          </div>
+          <div className="sa-sub-stat-info">
+            <span className="sa-sub-stat-value">{paidInvoices}</span>
+            <span className="sa-sub-stat-label">Paid Invoices</span>
+          </div>
+        </div>
+      </div>
+
       {/* Tabs */}
-      <div className="sa-tabs" style={{ marginBottom: 20 }}>
-        {['plans', 'subscriptions', 'invoices'].map(t => (
-          <button key={t} onClick={() => setTab(t)} className={`sa-tab ${tab === t ? 'active' : ''}`}>
-            {t.charAt(0).toUpperCase() + t.slice(1)}
+      <div className="sa-sub-tabs">
+        {TAB_CONFIG.map(t => (
+          <button key={t.key} onClick={() => setTab(t.key)} className={`sa-sub-tab ${tab === t.key ? 'active' : ''}`}>
+            {t.icon} {t.label}
           </button>
         ))}
       </div>
@@ -113,114 +238,203 @@ const SuperAdminSubscriptions = () => {
         <TableSkeleton rows={6} cols={5} />
       ) : (
         <>
-          {/* PLANS TAB */}
+          {/* ═══ PLANS TAB ═══ */}
           {tab === 'plans' && (
             <>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+              <div className="sa-sub-toolbar">
+                <span className="sa-sub-toolbar-count">{plans.length} plan{plans.length !== 1 ? 's' : ''}</span>
                 <button className="sa-primary-btn" onClick={() => { setEditPlan({ name: '', slug: '', description: '', max_drivers: 10, max_users: 5, max_orders_per_month: 1000, price_aed: 0, setup_fee_aed: 0, features: [], is_active: true, base_stops: 0, extra_rate_aed: 0, is_featured: false, badge_key: '', landing_features: [], landing_visible: true, sort_order: 0 }); setShowPlanModal(true); }}>
                   <Plus size={16} /> New Plan
                 </button>
               </div>
-              <div className="sa-plans-grid">
+              {plans.length === 0 ? (
+                <div className="sa-sub-empty">
+                  <CreditCard width={48} height={48} />
+                  <h3>No Plans Yet</h3>
+                  <p>Create your first pricing plan to get started</p>
+                  <button className="sa-primary-btn" onClick={() => { setEditPlan({ name: '', slug: '', description: '', max_drivers: 10, max_users: 5, max_orders_per_month: 1000, price_aed: 0, setup_fee_aed: 0, features: [], is_active: true, base_stops: 0, extra_rate_aed: 0, is_featured: false, badge_key: '', landing_features: [], landing_visible: true, sort_order: 0 }); setShowPlanModal(true); }}>
+                    <Plus size={16} /> Create First Plan
+                  </button>
+                </div>
+              ) : (
+              <div className="sa-sub-plans-grid">
                 {plans.map(plan => {
-                  const planColor = PLAN_COLORS[plan.slug] || PLAN_COLORS[plan.name?.toLowerCase()] || '#3b82f6';
+                  const theme = getPlanTheme(plan.slug);
+                  const features = safeFeatures(plan.features);
                   return (
-                  <div key={plan.id} className="sa-plan-card">
-                    <div className="sa-plan-header" style={{ borderBottomColor: planColor }}>
-                      <h3>{plan.name} {plan.is_featured ? <span style={{ fontSize: 11, background: '#3b82f620', color: '#3b82f6', padding: '2px 8px', borderRadius: 8, marginLeft: 6, display: 'inline-flex', alignItems: 'center', gap: 3 }}><Eye width={11} height={11} /> Featured</span> : null}</h3>
-                      <span className="sa-badge-pill" style={{ background: plan.is_active ? '#dcfce7' : '#fef2f2', color: plan.is_active ? '#16a34a' : '#dc2626' }}>
-                        {plan.is_active ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
-                    {plan.description && <p style={{ fontSize: 13, color: '#6b7280', margin: '8px 0 4px', fontStyle: 'italic' }}>{plan.description}</p>}
-                    <div className="sa-plan-price">{fmtCur(plan.price_aed)}<span>/mo</span></div>
-                    {plan.setup_fee_aed > 0 && <div style={{ fontSize: 11, color: '#9ca3af', marginTop: -4 }}>One-time setup: {fmtCur(plan.setup_fee_aed)}</div>}
-                    {plan.base_stops > 0 && (
-                      <div style={{ fontSize: 12, color: '#6366f1', marginTop: 4, fontWeight: 500 }}>
-                        <DeliveryTruck width={14} height={14} /> {Number(plan.base_stops).toLocaleString()} base stops · +{Number(plan.extra_rate_aed || 0).toFixed(4)} AED/extra
+                  <div key={plan.id} className={`sa-sub-plan-card ${plan.is_featured ? 'featured' : ''}`}>
+                    {plan.is_featured && <div className="sa-sub-plan-ribbon"><Star width={12} height={12} /> Featured</div>}
+                    <div className="sa-sub-plan-top" style={{ background: theme.bg }}>
+                      <div className="sa-sub-plan-name">{plan.name}</div>
+                      <div className="sa-sub-plan-status-row">
+                        <span className={`sa-sub-plan-badge ${plan.is_active ? 'active' : 'inactive'}`}>
+                          {plan.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                        {plan.landing_visible ? (
+                          <span className="sa-sub-plan-badge landing"><Globe width={11} height={11} /> #{plan.sort_order}</span>
+                        ) : null}
                       </div>
-                    )}
-                    <div className="sa-plan-features">
-                      <div className="sa-plan-limit"><strong>{plan.max_users || 5}</strong> Users</div>
-                      <div className="sa-plan-limit"><strong>{plan.max_drivers}</strong> Drivers</div>
-                      <div className="sa-plan-limit"><strong>{Number(plan.max_orders_per_month).toLocaleString()}</strong> Orders/mo</div>
-                      {safeFeatures(plan.features).map((f, i) => (
-                        <div key={i} className="sa-plan-feature"><CheckCircle size={14} style={{ color: planColor }} /> {f}</div>
-                      ))}
                     </div>
-                    {plan.landing_visible ? (
-                      <div style={{ fontSize: 11, color: '#10b981', marginTop: 6 }}><Check width={12} height={12} /> Visible on landing page (order: {plan.sort_order})</div>
-                    ) : (
-                      <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>Hidden from landing page</div>
-                    )}
-                    <div className="sa-plan-actions">
-                      <button onClick={() => { setEditPlan(plan); setShowPlanModal(true); }} className="sa-icon-btn"><EditPencil size={16} /></button>
-                      <button onClick={() => deletePlan(plan.id)} className="sa-icon-btn danger"><Trash size={16} /></button>
+
+                    <div className="sa-sub-plan-body">
+                      <div className="sa-sub-plan-price-row">
+                        <span className="sa-sub-plan-price" style={{ color: theme.accent }}>{fmtCur(plan.price_aed)}</span>
+                        <span className="sa-sub-plan-period">/mo</span>
+                      </div>
+                      {plan.setup_fee_aed > 0 && (
+                        <div className="sa-sub-plan-setup">+{fmtCur(plan.setup_fee_aed)} setup fee</div>
+                      )}
+                      {plan.description && <div className="sa-sub-plan-desc">{plan.description}</div>}
+
+                      {plan.base_stops > 0 && (
+                        <div className="sa-sub-plan-delivery" style={{ background: theme.light }}>
+                          <DeliveryTruck width={15} height={15} style={{ color: theme.accent }} />
+                          <span><strong>{Number(plan.base_stops).toLocaleString()}</strong> stops included</span>
+                          <span className="sa-sub-plan-extra">+{Number(plan.extra_rate_aed || 0).toFixed(4)} AED/extra</span>
+                        </div>
+                      )}
+
+                      <div className="sa-sub-plan-limits">
+                        <div className="sa-sub-plan-limit-item">
+                          <User width={14} height={14} />
+                          <strong>{plan.max_users || 5}</strong> Users
+                        </div>
+                        <div className="sa-sub-plan-limit-item">
+                          <Group width={14} height={14} />
+                          <strong>{plan.max_drivers}</strong> Drivers
+                        </div>
+                        <div className="sa-sub-plan-limit-item">
+                          <Package width={14} height={14} />
+                          <strong>{Number(plan.max_orders_per_month).toLocaleString()}</strong> Orders/mo
+                        </div>
+                      </div>
+
+                      {features.length > 0 && (
+                        <div className="sa-sub-plan-features">
+                          {features.map((f, i) => (
+                            <div key={i} className="sa-sub-plan-feat">
+                              <CheckCircle width={14} height={14} style={{ color: theme.accent, flexShrink: 0 }} />
+                              <span>{f}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="sa-sub-plan-actions">
+                      <button onClick={() => { setEditPlan(plan); setShowPlanModal(true); }} className="sa-sub-plan-btn edit">
+                        <EditPencil width={14} height={14} /> Edit
+                      </button>
+                      <button onClick={() => deletePlan(plan.id)} className="sa-sub-plan-btn delete">
+                        <Trash width={14} height={14} />
+                      </button>
                     </div>
                   </div>
                   );
                 })}
               </div>
+              )}
             </>
           )}
 
-          {/* SUBSCRIPTIONS TAB */}
+          {/* ═══ SUBSCRIPTIONS TAB ═══ */}
           {tab === 'subscriptions' && (
-            <div className="sa-card">
-              <div className="sa-table-container">
-                <table className="sa-table">
-                  <thead>
-                    <tr>
-                      <th>Tenant</th>
-                      <th>Plan</th>
-                      <th>Status</th>
-                      <th>Max Users</th>
-                      <th>Billing</th>
-                      <th>Monthly</th>
-                      <th>Period End</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {subscriptions.map(sub => (
-                      <tr key={sub.id}>
-                        <td><strong>{sub.tenant_name || `Tenant #${sub.tenant_id}`}</strong></td>
-                        <td>
-                          <span className="sa-badge-pill" style={{ background: `${PLAN_COLORS[sub.plan] || '#6b7280'}20`, color: PLAN_COLORS[sub.plan] || '#6b7280' }}>
-                            {sub.plan}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={`sa-status-badge ${sub.status}`}>{sub.status}</span>
-                        </td>
-                        <td>{sub.max_users}</td>
-                        <td>{sub.billing_cycle}</td>
-                        <td>{fmtCur(sub.price_monthly)}</td>
-                        <td>{fmtDate(sub.current_period_end)}</td>
-                        <td>
-                          <button className="sa-icon-btn" onClick={() => setEditSub({ ...sub })}>
-                            <EditPencil size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            <>
+              <div className="sa-sub-toolbar">
+                <span className="sa-sub-toolbar-count">{subscriptions.length} subscription{subscriptions.length !== 1 ? 's' : ''}</span>
               </div>
-            </div>
+              {subscriptions.length === 0 ? (
+                <div className="sa-sub-empty">
+                  <Group width={48} height={48} />
+                  <h3>No Subscriptions</h3>
+                  <p>Subscriptions will appear when tenants sign up</p>
+                </div>
+              ) : (
+              <div className="sa-card sa-sub-table-card">
+                <div className="sa-table-container">
+                  <table className="sa-table sa-sub-table">
+                    <thead>
+                      <tr>
+                        <th>Tenant</th>
+                        <th>Plan</th>
+                        <th>Status</th>
+                        <th>Users</th>
+                        <th>Billing</th>
+                        <th>Monthly Price</th>
+                        <th>Period End</th>
+                        <th style={{ width: 60 }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {subscriptions.map(sub => {
+                        const theme = getPlanTheme(sub.plan);
+                        const statusCfg = getStatusStyle(sub.status);
+                        return (
+                          <tr key={sub.id}>
+                            <td>
+                              <div className="sa-sub-tenant-cell">
+                                <div className="sa-sub-tenant-avatar" style={{ background: theme.bg }}>
+                                  {(sub.tenant_name || 'T')[0].toUpperCase()}
+                                </div>
+                                <div>
+                                  <div className="sa-sub-tenant-name">{sub.tenant_name || `Tenant #${sub.tenant_id}`}</div>
+                                  {sub.tenant_email && <div className="sa-sub-tenant-email">{sub.tenant_email}</div>}
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <span className="sa-sub-plan-pill" style={{ background: theme.light, color: theme.accent, borderColor: `${theme.accent}30` }}>
+                                {sub.plan}
+                              </span>
+                            </td>
+                            <td>
+                              <span className="sa-sub-status-pill" style={{ background: statusCfg.bg, color: statusCfg.color }}>
+                                <span className="sa-sub-status-dot" style={{ background: statusCfg.color }} />
+                                {sub.status?.replace(/_/g, ' ')}
+                              </span>
+                            </td>
+                            <td><span className="sa-sub-cell-num">{sub.max_users}</span></td>
+                            <td><span className="sa-sub-cell-cycle">{sub.billing_cycle}</span></td>
+                            <td><span className="sa-sub-cell-price">{fmtCur(sub.price_monthly)}</span></td>
+                            <td><span className="sa-sub-cell-date">{fmtDate(sub.current_period_end)}</span></td>
+                            <td>
+                              <button className="sa-sub-edit-btn" onClick={() => setEditSub({ ...sub })} title="Edit subscription">
+                                <EditPencil width={15} height={15} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              )}
+            </>
           )}
 
-          {/* INVOICES TAB */}
+          {/* ═══ INVOICES TAB ═══ */}
           {tab === 'invoices' && (
             <>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+              <div className="sa-sub-toolbar">
+                <span className="sa-sub-toolbar-count">{invoices.length} invoice{invoices.length !== 1 ? 's' : ''}</span>
                 <button className="sa-primary-btn" onClick={() => setShowInvoiceModal(true)}>
                   <Plus size={16} /> Create Invoice
                 </button>
               </div>
-              <div className="sa-card">
+              {invoices.length === 0 ? (
+                <div className="sa-sub-empty">
+                  <Calendar width={48} height={48} />
+                  <h3>No Invoices Yet</h3>
+                  <p>Create an invoice to start billing tenants</p>
+                  <button className="sa-primary-btn" onClick={() => setShowInvoiceModal(true)}>
+                    <Plus size={16} /> Create First Invoice
+                  </button>
+                </div>
+              ) : (
+              <div className="sa-card sa-sub-table-card">
                 <div className="sa-table-container">
-                  <table className="sa-table">
+                  <table className="sa-table sa-sub-table">
                     <thead>
                       <tr>
                         <th>Invoice #</th>
@@ -233,68 +447,71 @@ const SuperAdminSubscriptions = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {invoices.map(inv => (
-                        <tr key={inv.id}>
-                          <td><code>{inv.invoice_number}</code></td>
-                          <td>{inv.tenant_name || `#${inv.tenant_id}`}</td>
-                          <td><strong>{fmtCur(inv.amount)}</strong></td>
-                          <td>
-                            <span className={`sa-status-badge ${inv.status}`}>{inv.status}</span>
-                          </td>
-                          <td>{fmtDate(inv.due_date)}</td>
-                          <td>{fmtDate(inv.paid_at)}</td>
-                          <td>
-                            <div style={{ display: 'flex', gap: 4 }}>
-                              {inv.status !== 'paid' && (
-                                <button className="sa-icon-btn success" onClick={() => updateInvoiceStatus(inv.id, 'paid')} title="Mark Paid">
-                                  <CheckCircle size={16} />
-                                </button>
-                              )}
-                              {inv.status === 'draft' && (
-                                <button className="sa-icon-btn info" onClick={() => updateInvoiceStatus(inv.id, 'sent')} title="Mark Sent">
-                                  <Eye size={16} />
-                                </button>
-                              )}
-                              {inv.status === 'sent' && (
-                                <button className="sa-icon-btn warning" onClick={() => updateInvoiceStatus(inv.id, 'overdue')} title="Mark Overdue">
-                                  <Clock size={16} />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                      {invoices.length === 0 && (
-                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 40, color: '#9ca3af' }}>No invoices yet</td></tr>
-                      )}
+                      {invoices.map(inv => {
+                        const statusCfg = getStatusStyle(inv.status === 'paid' ? 'active' : inv.status === 'overdue' ? 'past_due' : inv.status === 'sent' ? 'trialing' : 'cancelled');
+                        return (
+                          <tr key={inv.id}>
+                            <td><code className="sa-sub-invoice-num">{inv.invoice_number}</code></td>
+                            <td className="sa-sub-tenant-name">{inv.tenant_name || `#${inv.tenant_id}`}</td>
+                            <td><strong className="sa-sub-cell-price">{fmtCur(inv.amount)}</strong></td>
+                            <td>
+                              <span className={`sa-sub-status-pill`} style={{ background: statusCfg.bg, color: statusCfg.color }}>
+                                <span className="sa-sub-status-dot" style={{ background: statusCfg.color }} />
+                                {inv.status}
+                              </span>
+                            </td>
+                            <td className="sa-sub-cell-date">{fmtDate(inv.due_date)}</td>
+                            <td className="sa-sub-cell-date">{fmtDate(inv.paid_at)}</td>
+                            <td>
+                              <div className="sa-sub-invoice-actions">
+                                {inv.status !== 'paid' && inv.status !== 'cancelled' && (
+                                  <button className="sa-sub-action-btn success" onClick={() => updateInvoiceStatus(inv.id, 'paid')} title="Mark Paid">
+                                    <CheckCircle width={15} height={15} />
+                                  </button>
+                                )}
+                                {inv.status === 'draft' && (
+                                  <button className="sa-sub-action-btn info" onClick={() => updateInvoiceStatus(inv.id, 'sent')} title="Mark Sent">
+                                    <ArrowRight width={15} height={15} />
+                                  </button>
+                                )}
+                                {inv.status === 'sent' && (
+                                  <button className="sa-sub-action-btn warning" onClick={() => updateInvoiceStatus(inv.id, 'overdue')} title="Mark Overdue">
+                                    <Clock width={15} height={15} />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               </div>
+              )}
             </>
           )}
         </>
       )}
 
-      {/* Plan Modal */}
+      {/* ═══ Plan Modal ═══ */}
       {showPlanModal && editPlan && (
         <div className="sa-modal-backdrop" onClick={() => setShowPlanModal(false)}>
-          <div className="sa-modal" style={{ maxWidth: 700 }} onClick={e => e.stopPropagation()}>
+          <div className="sa-modal sa-sub-modal-wide" onClick={e => e.stopPropagation()}>
             <div className="sa-modal-header">
               <h2>{editPlan.id ? 'Edit Plan' : 'New Plan'}</h2>
               <button className="sa-modal-close" onClick={() => setShowPlanModal(false)}>×</button>
             </div>
             <div className="sa-modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-              {/* Core Plan Fields */}
-              <h4 style={{ fontSize: 14, fontWeight: 600, color: '#374151', margin: '0 0 10px', borderBottom: '1px solid #e5e7eb', paddingBottom: 6 }}>Core Plan Settings</h4>
+              <div className="sa-sub-modal-section-title">Core Plan Settings</div>
               <div className="sa-form-grid">
                 <div className="sa-form-group">
                   <label>Plan Name</label>
-                  <input value={editPlan.name} onChange={e => setEditPlan({ ...editPlan, name: e.target.value })} />
+                  <input value={editPlan.name} onChange={e => setEditPlan({ ...editPlan, name: e.target.value })} placeholder="e.g. Growth" />
                 </div>
                 <div className="sa-form-group">
                   <label>Slug</label>
-                  <input value={editPlan.slug} onChange={e => setEditPlan({ ...editPlan, slug: e.target.value })} />
+                  <input value={editPlan.slug} onChange={e => setEditPlan({ ...editPlan, slug: e.target.value })} placeholder="e.g. growth" />
                 </div>
                 <div className="sa-form-group full-width">
                   <label>Description</label>
@@ -302,23 +519,23 @@ const SuperAdminSubscriptions = () => {
                 </div>
                 <div className="sa-form-group">
                   <label>Price (AED/mo)</label>
-                  <input type="number" value={editPlan.price_aed} onChange={e => setEditPlan({ ...editPlan, price_aed: parseFloat(e.target.value) })} />
+                  <input type="number" value={editPlan.price_aed} onChange={e => setEditPlan({ ...editPlan, price_aed: parseFloat(e.target.value) || 0 })} />
                 </div>
                 <div className="sa-form-group">
                   <label>Setup Fee (AED)</label>
-                  <input type="number" value={editPlan.setup_fee_aed || 0} onChange={e => setEditPlan({ ...editPlan, setup_fee_aed: parseFloat(e.target.value) })} />
+                  <input type="number" value={editPlan.setup_fee_aed || 0} onChange={e => setEditPlan({ ...editPlan, setup_fee_aed: parseFloat(e.target.value) || 0 })} />
                 </div>
                 <div className="sa-form-group">
                   <label>Max Users</label>
-                  <input type="number" value={editPlan.max_users || 5} onChange={e => setEditPlan({ ...editPlan, max_users: parseInt(e.target.value) })} />
+                  <input type="number" value={editPlan.max_users || 5} onChange={e => setEditPlan({ ...editPlan, max_users: parseInt(e.target.value) || 5 })} />
                 </div>
                 <div className="sa-form-group">
                   <label>Max Drivers</label>
-                  <input type="number" value={editPlan.max_drivers} onChange={e => setEditPlan({ ...editPlan, max_drivers: parseInt(e.target.value) })} />
+                  <input type="number" value={editPlan.max_drivers} onChange={e => setEditPlan({ ...editPlan, max_drivers: parseInt(e.target.value) || 10 })} />
                 </div>
                 <div className="sa-form-group">
                   <label>Max Orders/Month</label>
-                  <input type="number" value={editPlan.max_orders_per_month} onChange={e => setEditPlan({ ...editPlan, max_orders_per_month: parseInt(e.target.value) })} />
+                  <input type="number" value={editPlan.max_orders_per_month} onChange={e => setEditPlan({ ...editPlan, max_orders_per_month: parseInt(e.target.value) || 1000 })} />
                 </div>
                 <div className="sa-form-group full-width">
                   <label>Features (comma-separated)</label>
@@ -331,32 +548,35 @@ const SuperAdminSubscriptions = () => {
                 </div>
               </div>
 
-              {/* Landing Page Pricing Section */}
-              <h4 style={{ fontSize: 14, fontWeight: 600, color: '#6366f1', margin: '18px 0 10px', borderBottom: '1px solid #e5e7eb', paddingBottom: 6 }}><Globe width={14} height={14} /> Landing Page Pricing</h4>
+              <div className="sa-sub-modal-section-title accent">
+                <Globe width={14} height={14} /> Landing Page Pricing
+              </div>
               <div className="sa-form-grid">
                 <div className="sa-form-group">
                   <label>Base Stops (included deliveries)</label>
-                  <input type="number" value={editPlan.base_stops || 0} onChange={e => setEditPlan({ ...editPlan, base_stops: parseInt(e.target.value) })} placeholder="e.g. 1000" />
+                  <input type="number" value={editPlan.base_stops || 0} onChange={e => setEditPlan({ ...editPlan, base_stops: parseInt(e.target.value) || 0 })} placeholder="e.g. 1000" />
                 </div>
                 <div className="sa-form-group">
                   <label>Extra Rate (AED/delivery)</label>
-                  <input type="number" step="0.0001" value={editPlan.extra_rate_aed || 0} onChange={e => setEditPlan({ ...editPlan, extra_rate_aed: parseFloat(e.target.value) })} placeholder="e.g. 0.04" />
+                  <input type="number" step="0.0001" value={editPlan.extra_rate_aed || 0} onChange={e => setEditPlan({ ...editPlan, extra_rate_aed: parseFloat(e.target.value) || 0 })} placeholder="e.g. 0.04" />
                 </div>
                 <div className="sa-form-group">
                   <label>Sort Order</label>
-                  <input type="number" value={editPlan.sort_order || 0} onChange={e => setEditPlan({ ...editPlan, sort_order: parseInt(e.target.value) })} />
+                  <input type="number" value={editPlan.sort_order || 0} onChange={e => setEditPlan({ ...editPlan, sort_order: parseInt(e.target.value) || 0 })} />
                 </div>
                 <div className="sa-form-group">
                   <label>Badge i18n Key</label>
                   <input value={editPlan.badge_key || ''} onChange={e => setEditPlan({ ...editPlan, badge_key: e.target.value })} placeholder="e.g. pricing.bestForFleets" />
                 </div>
-                <div className="sa-form-group" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                <div className="sa-form-group full-width sa-sub-checkbox-row">
+                  <label className="sa-sub-checkbox">
                     <input type="checkbox" checked={!!editPlan.is_featured} onChange={e => setEditPlan({ ...editPlan, is_featured: e.target.checked })} />
+                    <span className="sa-sub-checkbox-mark" />
                     Featured Plan
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                  <label className="sa-sub-checkbox">
                     <input type="checkbox" checked={editPlan.landing_visible !== false && editPlan.landing_visible !== 0} onChange={e => setEditPlan({ ...editPlan, landing_visible: e.target.checked })} />
+                    <span className="sa-sub-checkbox-mark" />
                     Visible on Landing
                   </label>
                 </div>
@@ -373,50 +593,63 @@ const SuperAdminSubscriptions = () => {
             </div>
             <div className="sa-modal-footer">
               <button className="sa-secondary-btn" onClick={() => setShowPlanModal(false)}>Cancel</button>
-              <button className="sa-primary-btn" onClick={savePlan}>Save Plan</button>
+              <button className="sa-primary-btn" onClick={savePlan} disabled={saving}>
+                {saving ? 'Saving...' : 'Save Plan'}
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Subscription Edit Modal */}
+      {/* ═══ Subscription Edit Modal ═══ */}
       {editSub && (
         <div className="sa-modal-backdrop" onClick={() => setEditSub(null)}>
           <div className="sa-modal" onClick={e => e.stopPropagation()}>
             <div className="sa-modal-header">
-              <h2>Edit Subscription — {editSub.tenant_name}</h2>
+              <h2>Edit Subscription</h2>
               <button className="sa-modal-close" onClick={() => setEditSub(null)}>×</button>
+            </div>
+            <div className="sa-sub-modal-tenant-banner">
+              <div className="sa-sub-tenant-avatar" style={{ background: getPlanTheme(editSub.plan).bg, width: 36, height: 36, fontSize: 14 }}>
+                {(editSub.tenant_name || 'T')[0].toUpperCase()}
+              </div>
+              <div>
+                <div style={{ fontWeight: 600, color: '#1e293b' }}>{editSub.tenant_name}</div>
+                {editSub.tenant_email && <div style={{ fontSize: 12, color: '#6b7280' }}>{editSub.tenant_email}</div>}
+              </div>
             </div>
             <div className="sa-modal-body">
               <div className="sa-form-grid">
                 <div className="sa-form-group">
                   <label>Plan</label>
                   <select value={editSub.plan} onChange={e => setEditSub({ ...editSub, plan: e.target.value })}>
-                    <option value="trial">Trial</option><option value="starter">Starter</option>
-                    <option value="professional">Professional</option><option value="enterprise">Enterprise</option>
-                    <option value="self_hosted">Self-hosted</option>
+                    {planOptions.map(slug => (
+                      <option key={slug} value={slug}>{slug.charAt(0).toUpperCase() + slug.slice(1).replace(/_/g, ' ')}</option>
+                    ))}
                   </select>
                 </div>
                 <div className="sa-form-group">
                   <label>Status</label>
                   <select value={editSub.status} onChange={e => setEditSub({ ...editSub, status: e.target.value })}>
-                    <option value="active">Active</option><option value="past_due">Past Due</option>
-                    <option value="cancelled">Cancelled</option><option value="paused">Paused</option>
+                    {ALL_SUB_STATUSES.map(s => (
+                      <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ')}</option>
+                    ))}
                   </select>
                 </div>
                 <div className="sa-form-group">
                   <label>Max Users</label>
-                  <input type="number" value={editSub.max_users} onChange={e => setEditSub({ ...editSub, max_users: parseInt(e.target.value) })} />
+                  <input type="number" value={editSub.max_users} onChange={e => setEditSub({ ...editSub, max_users: parseInt(e.target.value) || 1 })} />
                 </div>
                 <div className="sa-form-group">
                   <label>Billing Cycle</label>
                   <select value={editSub.billing_cycle} onChange={e => setEditSub({ ...editSub, billing_cycle: e.target.value })}>
-                    <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
                   </select>
                 </div>
                 <div className="sa-form-group">
                   <label>Monthly Price (AED)</label>
-                  <input type="number" value={editSub.price_monthly} onChange={e => setEditSub({ ...editSub, price_monthly: parseFloat(e.target.value) })} />
+                  <input type="number" value={editSub.price_monthly} onChange={e => setEditSub({ ...editSub, price_monthly: parseFloat(e.target.value) || 0 })} />
                 </div>
                 <div className="sa-form-group">
                   <label>Period End</label>
@@ -426,13 +659,15 @@ const SuperAdminSubscriptions = () => {
             </div>
             <div className="sa-modal-footer">
               <button className="sa-secondary-btn" onClick={() => setEditSub(null)}>Cancel</button>
-              <button className="sa-primary-btn" onClick={updateSubscription}>Save Changes</button>
+              <button className="sa-primary-btn" onClick={updateSubscription} disabled={saving}>
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Invoice Create Modal */}
+      {/* ═══ Invoice Create Modal ═══ */}
       {showInvoiceModal && (
         <div className="sa-modal-backdrop" onClick={() => setShowInvoiceModal(false)}>
           <div className="sa-modal" onClick={e => e.stopPropagation()}>
@@ -451,7 +686,7 @@ const SuperAdminSubscriptions = () => {
                 </div>
                 <div className="sa-form-group">
                   <label>Amount (AED)</label>
-                  <input type="number" step="0.01" value={invoiceForm.amount || ''} onChange={e => setInvoiceForm({ ...invoiceForm, amount: parseFloat(e.target.value) })} />
+                  <input type="number" step="0.01" value={invoiceForm.amount || ''} onChange={e => setInvoiceForm({ ...invoiceForm, amount: parseFloat(e.target.value) || 0 })} />
                 </div>
                 <div className="sa-form-group">
                   <label>Due Date</label>
@@ -467,13 +702,15 @@ const SuperAdminSubscriptions = () => {
                 </div>
                 <div className="sa-form-group full-width">
                   <label>Notes</label>
-                  <textarea value={invoiceForm.notes || ''} onChange={e => setInvoiceForm({ ...invoiceForm, notes: e.target.value })} rows={3} />
+                  <textarea value={invoiceForm.notes || ''} onChange={e => setInvoiceForm({ ...invoiceForm, notes: e.target.value })} rows={3} placeholder="Optional invoice notes..." />
                 </div>
               </div>
             </div>
             <div className="sa-modal-footer">
               <button className="sa-secondary-btn" onClick={() => setShowInvoiceModal(false)}>Cancel</button>
-              <button className="sa-primary-btn" onClick={createInvoice}>Create Invoice</button>
+              <button className="sa-primary-btn" onClick={createInvoice} disabled={saving}>
+                {saving ? 'Creating...' : 'Create Invoice'}
+              </button>
             </div>
           </div>
         </div>

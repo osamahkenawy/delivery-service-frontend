@@ -62,6 +62,7 @@ import SuperAdminBulkOps from './pages/SuperAdmin/SuperAdminBulkOps';
 import SuperAdminBarcodes from './pages/SuperAdmin/SuperAdminBarcodes';
 import SuperAdminVacancies from './pages/SuperAdmin/SuperAdminVacancies';
 import SuperAdminLandingContacts from './pages/SuperAdmin/SuperAdminLandingContacts';
+import SuperAdminLegalPages from './pages/SuperAdmin/SuperAdminLegalPages';
 
 // Merchant Portal Pages
 import ClientLogin from './pages/ClientPortal/ClientLogin';
@@ -330,6 +331,7 @@ function App() {
           <Route path="barcodes" element={<SuperAdminBarcodes />} />
           <Route path="vacancies" element={<SuperAdminVacancies />} />
           <Route path="landing-contacts" element={<SuperAdminLandingContacts />} />
+          <Route path="legal-pages" element={<SuperAdminLegalPages />} />
         </Route>
 
         {/* Catch-all */}
