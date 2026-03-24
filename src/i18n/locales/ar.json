@@ -2222,8 +2222,6 @@
     "status_available": "متاح",
     "status_busy": "في التوصيل",
     "status_on_break": "في استراحة",
-    "status_returning": "عائد",
-    "status_break": "في استراحة",
     "status_offline": "غير متصل",
     "filter_available": "متاح",
     "filter_busy": "في التوصيل",

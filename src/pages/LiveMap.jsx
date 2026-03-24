@@ -291,6 +291,8 @@ export default function LiveMap() {
   };
 
   /* ── Fetch locations ───────────────────────────────────────── */
+  const [offlineCount, setOfflineCount] = useState(0);
+
   const fetchLocations = useCallback(() => {
     api.get('/drivers/live-locations').then(res => {
       if (res.success) {
@@ -298,6 +300,7 @@ export default function LiveMap() {
         res.data.forEach(d => { m[d.id] = d; });
         setDrivers(m);
         setLastUpdate(new Date());
+        if (res.offline_count != null) setOfflineCount(res.offline_count);
       }
     });
   }, []);
@@ -343,8 +346,8 @@ export default function LiveMap() {
 
   /* ── Phase-aware destination helper ────────────────────────── */
   const getDriverDest = (d) => {
-    const isPickupPhase = d.order_status === 'assigned' || d.order_status === 'picked_up';
-    const isDeliveryPhase = d.order_status === 'in_transit';
+    const isPickupPhase = d.order_status === 'assigned';
+    const isDeliveryPhase = d.order_status === 'in_transit' || d.order_status === 'picked_up';
     if (isPickupPhase && d.pickup_lat && d.pickup_lng) {
       return { lat: d.pickup_lat, lng: d.pickup_lng, phase: 'pickup', name: d.sender_name || d.sender_phone_num || '', address: d.sender_address || '', label: 'pickup' };
     }
@@ -423,7 +426,7 @@ export default function LiveMap() {
 
   const tile = TILE_LAYERS[mapStyle];
 
-  const offlineCount = counts.offline || 0;
+  // offlineCount is set from API response since live-locations excludes offline drivers
 
   return (
     <div className="page-container">

@@ -2174,8 +2174,6 @@
     "status_available": "Available",
     "status_busy": "On Delivery",
     "status_on_break": "On Break",
-    "status_returning": "Returning",
-    "status_break": "On Break",
     "status_offline": "Offline",
     "filter_available": "Available",
     "filter_busy": "On Delivery",
