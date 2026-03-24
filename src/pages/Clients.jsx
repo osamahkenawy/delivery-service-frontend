@@ -26,7 +26,7 @@ const TYPE_META = {
   individual: { bg: '#fef3c7', color: '#d97706', label: 'Individual'   },
   other:      { bg: '#f1f5f9', color: '#475569', label: 'Other'        },
 };
-const EMIRATES   = ['Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'];
+
 const CATEGORIES = ['retail','wholesale','food','logistics','healthcare','tech','other'];
 const STATUS_COLORS = {
   pending:'#f59e0b', confirmed:'#3b82f6', assigned:'#8b5cf6', picked_up:'#06b6d4',
@@ -38,7 +38,7 @@ const LIMIT = 10;
 const emptyForm = {
   full_name:'', company_name:'', email:'', phone:'', phone_alt:'',
   type:'individual', client_category:'other',
-  address_line1:'', area:'', city:'', emirate:'Dubai',
+  address_line1:'', area:'', city:'', emirate:'',
   zone_id:'', latitude:'', longitude:'',
   credit_limit:'', notes:'', is_active:true,
 };
@@ -156,7 +156,7 @@ function AddressSearch({ onSelect }) {
     timer.current = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(val)}&format=json&addressdetails=1&limit=6&countrycodes=ae`, { headers: { 'Accept-Language': 'en' } });
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(val)}&format=json&addressdetails=1&limit=6`, { headers: { 'Accept-Language': 'en' } });
         const data = await res.json();
         setResults(data);
         setOpen(data.length > 0);
@@ -284,7 +284,7 @@ export default function Clients() {
   const [page,          setPage]          = useState(1);
   const [search,        setSearch]        = useState('');
   const [typeFilter,    setTypeFilter]    = useState('');
-  const [emirateFilter, setEmirateFilter] = useState('');
+
   const [statusFilter,  setStatusFilter]  = useState('');
   const [showForm,      setShowForm]      = useState(false);
   const [step,          setStep]          = useState(1);
@@ -327,7 +327,6 @@ export default function Clients() {
     const params = new URLSearchParams({ page, limit: LIMIT });
     if (search)        params.set('search',  search);
     if (typeFilter)    params.set('type',    typeFilter);
-    if (emirateFilter) params.set('emirate', emirateFilter);
     const res = await api.get(`/clients?${params}`);
     if (res.success) {
       let data = res.data || [];
@@ -337,7 +336,7 @@ export default function Clients() {
       setTotal(res.pagination?.total || data.length);
     }
     setLoading(false);
-  }, [search, typeFilter, emirateFilter, statusFilter, page]);
+  }, [search, typeFilter, statusFilter, page]);
 
   useEffect(() => { fetchClients(); }, [fetchClients]);
 
@@ -425,7 +424,6 @@ export default function Clients() {
     const params = new URLSearchParams({ limit: 10000 });
     if (search)        params.set('search',  search);
     if (typeFilter)    params.set('type',    typeFilter);
-    if (emirateFilter) params.set('emirate', emirateFilter);
     const res = await api.get(`/clients?${params}`);
     setExporting(false);
     if (!res.success) { showToast(t('clients.toast.export_failed'), 'error'); return; }
@@ -433,10 +431,10 @@ export default function Clients() {
     let filtered = data;
     if (statusFilter === 'active')   filtered = filtered.filter(c => !!c.is_active);
     if (statusFilter === 'inactive') filtered = filtered.filter(c => !c.is_active);
-    const headers = ['ID','Name','Company','Type','Phone','Email','Emirate','Orders','Delivered','Credit Limit','Status'];
+    const headers = ['ID','Name','Company','Type','Phone','Email','City','Orders','Delivered','Credit Limit','Status'];
     const rows = filtered.map(c => [
       c.id, c.full_name, c.company_name||'', TYPE_META[c.type]?.label||c.type,
-      c.phone, c.email||'', c.emirate||'',
+      c.phone, c.email||'', c.city||'',
       c.total_orders||0, c.delivered_orders||0, c.credit_limit||0,
       c.is_active?'Active':'Inactive',
     ]);
@@ -447,8 +445,8 @@ export default function Clients() {
     a.click();
   };
 
-  const clearFilters = () => { setSearch(''); setTypeFilter(''); setEmirateFilter(''); setStatusFilter(''); setPage(1); };
-  const hasFilters   = search || typeFilter || emirateFilter || statusFilter;
+  const clearFilters = () => { setSearch(''); setTypeFilter(''); setStatusFilter(''); setPage(1); };
+  const hasFilters   = search || typeFilter || statusFilter;
   const activeCount  = clients.filter(c => !!c.is_active).length;
   const totalOrders  = clients.reduce((s,c) => s + (parseInt(c.total_orders)||0), 0);
 
@@ -507,11 +505,7 @@ export default function Clients() {
           <option value="">{t("common.all_types")}</option>
           {Object.entries(TYPE_META).map(([t,m]) => <option key={t} value={t}>{m.label}</option>)}
         </select>
-        <select value={emirateFilter} onChange={e=>{ setEmirateFilter(e.target.value); setPage(1); }}
-          style={{ ...INPUT, width:150 }}>
-          <option value="">{t("clients.all_emirates")}</option>
-          {EMIRATES.map(em => <option key={em} value={em}>{em}</option>)}
-        </select>
+
         <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}
           style={{ ...INPUT, width:128 }}>
           <option value="">{t("common.all_status")}</option>
@@ -571,7 +565,7 @@ export default function Clients() {
               <table style={{ width:'100%', borderCollapse:'collapse', minWidth:860 }}>
                 <thead>
                   <tr style={{ background:'#f8fafc', borderBottom:'2px solid #f1f5f9' }}>
-                    {[t('clients.table.client'), t('clients.table.type'), t('clients.table.contact'), t('clients.table.emirate'), t('clients.table.orders'), t('clients.table.credit_limit'), t('clients.table.status'), ''].map(h => (
+                    {[t('clients.table.client'), t('clients.table.type'), t('clients.table.contact'), t('clients.table.location'), t('clients.table.orders'), t('clients.table.credit_limit'), t('clients.table.status'), ''].map(h => (
                       <th key={h} style={{ padding:'10px 16px', textAlign: isRTL ? 'right' : 'left', fontSize:11,
                         fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.06em' }}>{h}</th>
                     ))}
@@ -617,7 +611,7 @@ export default function Clients() {
                         </td>
                         <td style={{ padding:'13px 16px' }}>
                           <div style={{ display:'flex', alignItems:'center', gap:5, fontSize:13, color:'#475569' }}>
-                            <MapPin width={13} height={13} color="#94a3b8" /> {client.emirate||'—'}
+                            <MapPin width={13} height={13} color="#94a3b8" /> {[client.city, client.area].filter(Boolean).join(', ') || '—'}
                           </div>
                         </td>
                         <td style={{ padding:'13px 16px' }}>
@@ -802,7 +796,7 @@ export default function Clients() {
                         { label: t('clients.drawer.total_orders'), Icon: Package, value: drawer.total_orders || 0, color: '#3b82f6' },
                         { label: t('clients.drawer.delivered'), Icon: CheckCircle, value: drawer.delivered_orders || 0, color: '#16a34a' },
                         { label: t('clients.drawer.credit_limit'), Icon: Wallet, value: creditVal > 0 ? `AED ${creditVal.toFixed(0)}` : t('clients.drawer.no_limit'), color: '#8b5cf6' },
-                        { label: t('clients.profile.emirate'), Icon: MapPin, value: drawer.emirate || '—', color: '#f97316' },
+                        { label: t('clients.profile.location'), Icon: MapPin, value: [drawer.city, drawer.area].filter(Boolean).join(', ') || '—', color: '#f97316' },
                       ];
                       return drawerKpiStats.map(s => (
                         <div key={s.label} style={{ background:'#fff', borderRadius:12, padding:'13px 15px',
@@ -830,7 +824,6 @@ export default function Clients() {
                         { label: t('clients.profile.phone'),    Icon: Phone,   value: drawer.phone},
                         { label: t('clients.profile.alt_phone'), Icon: Phone,   value: drawer.phone_alt},
                         { label: t('clients.profile.email'),    Icon: Mail,    value: drawer.email},
-                        { label: t('clients.profile.emirate'),  Icon: MapPin,  value: drawer.emirate},
                         { label: t('clients.profile.zone'),     Icon: MapPin,  value: drawer.zone_name},
                         { label: t('clients.profile.address'),  Icon: MapPin,  value: [drawer.address_line1, drawer.area, drawer.city].filter(Boolean).join(', ')},
                         { label: t('clients.profile.notes'),    Icon: Eye,     value: drawer.notes},
@@ -979,20 +972,25 @@ export default function Clients() {
                       </div>
                     )}
                     <div style={{ gridColumn:'1/-1' }}>
-                      <label style={LABEL}>{t("clients.emirate")}</label>
-                      <select value={form.emirate} onChange={e=>set('emirate',e.target.value)} style={INPUT}>
-                        {EMIRATES.map(em => <option key={em} value={em}>{em}</option>)}
-                      </select>
+                      <AddressSearch onSelect={({ lat, lng, address }) => {
+                        set('latitude', lat); set('longitude', lng);
+                        if (address) {
+                          const city = address.city || address.town || address.state || '';
+                          const area = address.suburb || address.neighbourhood || address.county || '';
+                          const street = address.road || '';
+                          if (city) set('city', city);
+                          if (area) set('area', area);
+                          if (street) set('address_line1', street);
+                        }
+                      }} />
                     </div>
                     <div style={{ gridColumn:'1/-1' }}>
                       <label style={LABEL}>{t("clients.delivery_zone")}</label>
                       <select value={form.zone_id} onChange={e=>set('zone_id',e.target.value)} style={INPUT}>
                         <option value="">{t('clients.form.select_zone')}</option>
-                        {zones
-                          .filter(z => !form.emirate || z.emirate === form.emirate)
-                          .map(z => (
+                        {zones.map(z => (
                             <option key={z.id} value={z.id}>
-                              {z.name}{z.city ? ` · ${z.city}` : ''} ({z.emirate})
+                              {z.name}{z.city ? ` · ${z.city}` : ''}
                             </option>
                           ))}
                       </select>

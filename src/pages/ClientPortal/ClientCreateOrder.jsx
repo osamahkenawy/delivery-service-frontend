@@ -102,11 +102,11 @@ export default function ClientCreateOrder() {
     return (
       <div className="cp-page">
         <div className="cp-success-page">
-          <div className="cp-success-icon-lg"><CheckCircle width={48} height={48} /></div>
+          <div className="cp-success-icon-lg"><CheckCircle width={44} height={44} /></div>
           <h2>Order Created Successfully!</h2>
           <p className="cp-detail-sub">Order Number: <strong>{success.order_number}</strong></p>
           <p className="cp-detail-sub">Tracking: <strong>{success.tracking_token}</strong></p>
-          <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
+          <div style={{ display: 'flex', gap: 14, marginTop: 24, justifyContent: 'center' }}>
             <button className="cp-btn cp-btn-primary" onClick={() => navigate(`/merchant/orders/${success.id}`)}>View Order</button>
             <button className="cp-btn cp-btn-outline" onClick={() => { setSuccess(null); setForm(f => ({ ...f, recipient_name: '', recipient_phone: '', recipient_email: '', recipient_address: '', recipient_area: '', cod_amount: '', description: '', special_instructions: '', notes: '' })); }}>Create Another</button>
           </div>
@@ -118,17 +118,22 @@ export default function ClientCreateOrder() {
   return (
     <div className="cp-page">
       <div className="cp-page-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <button className="cp-back-btn" onClick={() => navigate('/merchant/orders')}><ArrowLeft width={18} height={18} /></button>
-          <h1 className="cp-page-title" style={{ margin: 0 }}>Create New Order</h1>
+          <div>
+            <h1 className="cp-page-title" style={{ margin: 0, fontSize: 24 }}>
+              <Package width={24} height={24} style={{ color: '#f97316' }} /> Create New Order
+            </h1>
+            <p style={{ margin: '6px 0 0', fontSize: 13.5, color: '#64748b', fontWeight: 500 }}>Fill in the shipment details to create a new delivery order</p>
+          </div>
         </div>
       </div>
 
-      {error && <div className="ca-alert ca-alert-error" style={{ marginBottom: 16 }}>{error}</div>}
+      {error && <div className="ca-alert ca-alert-error" style={{ marginBottom: 20, borderRadius: 14, padding: '12px 18px' }}>{error}</div>}
 
       <form className="cp-create-form" onSubmit={handleSubmit}>
         {/* Barcode Scan Toggle */}
-        <div className="cp-scan-toggle">
+        <div className="cp-scan-toggle" style={{ marginBottom: 22 }}>
           <button type="button" className={`cp-toggle-btn ${!useScan ? 'active' : ''}`} onClick={() => setUseScan(false)}>
             <Plus width={16} height={16} /> New Barcode
           </button>
@@ -147,10 +152,11 @@ export default function ClientCreateOrder() {
         {/* Sender Section */}
         <div className="cp-form-section">
           <h3 className="cp-form-section-title">
-            <MapPin width={18} height={18} /> Pickup (Sender)
+            <MapPin width={20} height={20} /> Pickup (Sender)
           </h3>
           {savedAddresses.length > 0 && (
-            <div style={{ marginBottom: 12 }}>
+            <div style={{ marginBottom: 18 }}>
+              <label className="cp-form-label">Saved Address</label>
               <select className="cp-form-input" onChange={e => selectSavedAddress(e.target.value)} defaultValue="">
                 <option value="">-- Select saved address --</option>
                 {savedAddresses.map(a => (
@@ -162,40 +168,40 @@ export default function ClientCreateOrder() {
           <div className="cp-form-grid-3">
             <div>
               <label className="cp-form-label">Sender Name</label>
-              <input className="cp-form-input" value={form.sender_name} onChange={e => update('sender_name', e.target.value)} />
+              <input className="cp-form-input" value={form.sender_name} onChange={e => update('sender_name', e.target.value)} placeholder="Full name" />
             </div>
             <div>
               <label className="cp-form-label">Phone</label>
-              <input className="cp-form-input" value={form.sender_phone} onChange={e => update('sender_phone', e.target.value)} />
+              <input className="cp-form-input" value={form.sender_phone} onChange={e => update('sender_phone', e.target.value)} placeholder="+971 5X XXX XXXX" />
             </div>
             <div>
               <label className="cp-form-label">Address</label>
-              <input className="cp-form-input" value={form.sender_address} onChange={e => update('sender_address', e.target.value)} />
+              <input className="cp-form-input" value={form.sender_address} onChange={e => update('sender_address', e.target.value)} placeholder="Street, building, area" />
             </div>
           </div>
         </div>
 
         {/* Recipient Section */}
         <div className="cp-form-section">
-          <h3 className="cp-form-section-title"><MapPin width={18} height={18} /> Delivery (Recipient)</h3>
+          <h3 className="cp-form-section-title"><MapPin width={20} height={20} /> Delivery (Recipient)</h3>
           <div className="cp-form-grid-2">
             <div>
               <label className="cp-form-label">Recipient Name *</label>
-              <input className="cp-form-input" value={form.recipient_name} onChange={e => update('recipient_name', e.target.value)} required />
+              <input className="cp-form-input" value={form.recipient_name} onChange={e => update('recipient_name', e.target.value)} required placeholder="Full name" />
             </div>
             <div>
               <label className="cp-form-label">Phone *</label>
-              <input className="cp-form-input" value={form.recipient_phone} onChange={e => update('recipient_phone', e.target.value)} required />
+              <input className="cp-form-input" value={form.recipient_phone} onChange={e => update('recipient_phone', e.target.value)} required placeholder="+971 5X XXX XXXX" />
             </div>
           </div>
-          <div>
+          <div style={{ marginBottom: 18 }}>
             <label className="cp-form-label">Address *</label>
-            <input className="cp-form-input" value={form.recipient_address} onChange={e => update('recipient_address', e.target.value)} required />
+            <input className="cp-form-input" value={form.recipient_address} onChange={e => update('recipient_address', e.target.value)} required placeholder="Full delivery address" style={{ width: '100%' }} />
           </div>
           <div className="cp-form-grid-3">
             <div>
               <label className="cp-form-label">Area</label>
-              <input className="cp-form-input" value={form.recipient_area} onChange={e => update('recipient_area', e.target.value)} />
+              <input className="cp-form-input" value={form.recipient_area} onChange={e => update('recipient_area', e.target.value)} placeholder="e.g. Al Barsha" />
             </div>
             <div>
               <label className="cp-form-label">Emirate</label>
@@ -205,14 +211,14 @@ export default function ClientCreateOrder() {
             </div>
             <div>
               <label className="cp-form-label">Email</label>
-              <input className="cp-form-input" type="email" value={form.recipient_email} onChange={e => update('recipient_email', e.target.value)} />
+              <input className="cp-form-input" type="email" value={form.recipient_email} onChange={e => update('recipient_email', e.target.value)} placeholder="Optional" />
             </div>
           </div>
         </div>
 
         {/* Shipment Details */}
         <div className="cp-form-section">
-          <h3 className="cp-form-section-title"><Package width={18} height={18} /> Shipment Details</h3>
+          <h3 className="cp-form-section-title"><Package width={20} height={20} /> Shipment Details</h3>
           <div className="cp-form-grid-3">
             <div>
               <label className="cp-form-label">Order Type</label>
@@ -233,31 +239,31 @@ export default function ClientCreateOrder() {
             </div>
             <div>
               <label className="cp-form-label">Weight (kg)</label>
-              <input className="cp-form-input" type="number" step="0.1" value={form.weight_kg} onChange={e => update('weight_kg', e.target.value)} />
+              <input className="cp-form-input" type="number" step="0.1" value={form.weight_kg} onChange={e => update('weight_kg', e.target.value)} placeholder="0.0" />
             </div>
             <div>
               <label className="cp-form-label">Number of Packages</label>
               <input className="cp-form-input" type="number" min="1" max="50" value={form.packages_count} onChange={e => update('packages_count', e.target.value)} />
               {form.packages_count > 1 && (
-                <div style={{ fontSize: 11, color: '#f97316', marginTop: 4, fontWeight: 600 }}>
-                  {form.packages_count} packages will be created with individual barcodes
+                <div style={{ fontSize: 11, color: '#f97316', marginTop: 6, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  {form.packages_count} packages — individual barcodes
                 </div>
               )}
             </div>
           </div>
-          <div>
+          <div style={{ marginBottom: 18 }}>
             <label className="cp-form-label">Description</label>
-            <input className="cp-form-input" value={form.description} onChange={e => update('description', e.target.value)} placeholder="What's in the package?" />
+            <input className="cp-form-input" value={form.description} onChange={e => update('description', e.target.value)} placeholder="What's in the package?" style={{ width: '100%' }} />
           </div>
           <div>
             <label className="cp-form-label">Special Instructions</label>
-            <textarea className="cp-form-input cp-textarea" value={form.special_instructions} onChange={e => update('special_instructions', e.target.value)} placeholder="Delivery instructions, fragile notes..." />
+            <textarea className="cp-form-input cp-textarea" value={form.special_instructions} onChange={e => update('special_instructions', e.target.value)} placeholder="Delivery instructions, fragile notes, preferred time..." style={{ width: '100%' }} />
           </div>
         </div>
 
         {/* Payment */}
         <div className="cp-form-section">
-          <h3 className="cp-form-section-title"><CreditCard width={18} height={18} /> Payment</h3>
+          <h3 className="cp-form-section-title"><CreditCard width={20} height={20} /> Payment</h3>
           <div className="cp-form-grid-3">
             <div>
               <label className="cp-form-label">Payment Method</label>
@@ -270,12 +276,12 @@ export default function ClientCreateOrder() {
             {form.payment_method === 'cod' && (
               <div>
                 <label className="cp-form-label">COD Amount (AED)</label>
-                <input className="cp-form-input" type="number" step="0.01" value={form.cod_amount} onChange={e => update('cod_amount', e.target.value)} />
+                <input className="cp-form-input" type="number" step="0.01" value={form.cod_amount} onChange={e => update('cod_amount', e.target.value)} placeholder="0.00" />
               </div>
             )}
             <div>
               <label className="cp-form-label">Delivery Fee (AED)</label>
-              <input className="cp-form-input" type="number" step="0.01" value={form.delivery_fee} onChange={e => update('delivery_fee', e.target.value)} />
+              <input className="cp-form-input" type="number" step="0.01" value={form.delivery_fee} onChange={e => update('delivery_fee', e.target.value)} placeholder="0.00" />
             </div>
           </div>
         </div>
@@ -283,7 +289,7 @@ export default function ClientCreateOrder() {
         <div className="cp-form-actions">
           <button type="button" className="cp-btn cp-btn-outline" onClick={() => navigate('/merchant/orders')}>Cancel</button>
           <button type="submit" className="cp-btn cp-btn-primary" disabled={loading}>
-            {loading ? <span className="cp-spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> : <><Plus width={16} height={16} /> Create Order</>}
+            {loading ? <span className="cp-spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> : <><Plus width={18} height={18} /> Create Order</>}
           </button>
         </div>
       </form>

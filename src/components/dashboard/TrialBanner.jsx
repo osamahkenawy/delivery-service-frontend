@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { WarningTriangle, Clock, RocketIcon } from 'iconoir-react';
+import { WarningTriangle, Clock, Rocket } from 'iconoir-react';
 import usePlanUsage from '../../hooks/usePlanUsage';
 import UpgradeModal from './UpgradeModal';
 import './PlanBadge.css';

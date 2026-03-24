@@ -198,7 +198,7 @@ export default function ClientLogin() {
 
         {view === 'sent' && (
           <div className="ca-form" style={{ textAlign: 'center' }}>
-            <div className="ca-success-icon"><Mail width={32} height={32} /></div>
+            <div className="ca-success-icon"><Mail width={28} height={28} /></div>
             <h1 className="ca-title">{t('merchant.check_email', 'Check Your Email')}</h1>
             <p className="ca-subtitle">{t('merchant.reset_sent', "If that email is registered, you'll receive a reset link shortly.")}</p>
             <button type="button" className="ca-btn ca-btn-outline" onClick={() => setView('login')}>
@@ -209,10 +209,11 @@ export default function ClientLogin() {
       </div>
 
       <div className="ca-right">
+        <div className="ca-right-grid" />
         <div className="ca-hero-content">
           <div className="ca-hero-badge">Merchant Portal</div>
           <h2 className="ca-hero-title">{t('merchant.hero_title', 'Ship Smarter, Grow Faster')}</h2>
-          <p className="ca-hero-text">{t('merchant.hero_text', 'Create orders, print labels, track shipments, and manage invoices — all from one place.')}</p>
+          <p className="ca-hero-text">{t('merchant.hero_text', 'Create orders, print labels, track shipments, and manage invoices — all from one powerful dashboard.')}</p>
           <div className="ca-hero-features">
             <div className="ca-hero-feature"><span className="ca-feature-icon"><Package width={18} height={18} /></span> Create & track orders</div>
             <div className="ca-hero-feature"><span className="ca-feature-icon"><Tag width={18} height={18} /></span> Print shipping labels</div>

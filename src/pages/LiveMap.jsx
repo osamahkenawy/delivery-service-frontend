@@ -25,17 +25,8 @@ L.Icon.Default.mergeOptions({
 const STATUS_COLOR = {
   available: '#22c55e',
   busy:      '#f97316',
-  returning: '#8b5cf6',
-  break:     '#0ea5e9',
+  on_break:  '#0ea5e9',
   offline:   '#94a3b8',
-};
-
-const STATUS_LABELS = {
-  available: 'Available',
-  busy:      'On Delivery',
-  returning: 'Returning',
-  break:     'On Break',
-  offline:   'Offline',
 };
 
 /* ── SVG Driver icon ─────────────────────────────────────────── */
@@ -177,7 +168,7 @@ function RouteInfoModal({ info, onClose }) {
               </div>
               <div>
                 <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em' }}>
-                  {info.phase === 'pickup' ? (t("liveMap.pickup_destination") || 'Pickup') : info.phase === 'stop' ? (t("liveMap.stop_label") || 'Stop') : t("liveMap.delivery_to")}
+                  {info.phase === 'pickup' ? t("liveMap.pickup_destination") : info.phase === 'stop' ? t("liveMap.stop_label") : t("liveMap.delivery_to")}
                 </div>
                 <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', marginTop: 1 }}>{info.recipientName || t('liveMap.unknown_recipient')}</div>
                 {info.recipientAddress && <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>{info.recipientAddress}</div>}
@@ -193,7 +184,7 @@ function RouteInfoModal({ info, onClose }) {
               fontSize: 12, color: '#475569', fontWeight: 600,
             }}>
               <Package width={13} color="#6b7280" />
-              {t('liveMap.stop_progress') || 'Stops'}: {info.completedStops || 0} / {info.totalStops}
+              {t('liveMap.stop_progress')}: {info.completedStops || 0} / {info.totalStops}
             </div>
           )}
 
@@ -241,6 +232,17 @@ function FlyTo({ center, zoom }) {
   useEffect(() => {
     if (center) map.flyTo(center, zoom || 15, { duration: 1.2 });
   }, [center]);
+  return null;
+}
+
+function InvalidateSize() {
+  const map = useMap();
+  useEffect(() => {
+    const timer = setTimeout(() => map.invalidateSize(), 200);
+    const onResize = () => map.invalidateSize();
+    window.addEventListener('resize', onResize);
+    return () => { clearTimeout(timer); window.removeEventListener('resize', onResize); };
+  }, [map]);
   return null;
 }
 
@@ -337,7 +339,7 @@ export default function LiveMap() {
       socket.off('disconnect', onDisconnect);
       socket.off('driver:location', onLocation);
     };
-  }, [tenant]);
+  }, [tenant?.id]);
 
   /* ── Phase-aware destination helper ────────────────────────── */
   const getDriverDest = (d) => {
@@ -363,6 +365,11 @@ export default function LiveMap() {
   const driversWithRoute = allDrivers.filter(d => d.last_lat && d.last_lng && getDriverDest(d));
 
   /* ── Fetch OSRM routes ────────────────────────────────────── */
+  const routeDepKey = driversWithRoute.map(d => {
+    const dest = getDriverDest(d);
+    return `${d.id}-${parseFloat(d.last_lat).toFixed(3)}-${parseFloat(d.last_lng).toFixed(3)}-${parseFloat(dest?.lat).toFixed(3)}-${parseFloat(dest?.lng).toFixed(3)}`;
+  }).join(',');
+
   useEffect(() => {
     driversWithRoute.forEach(d => {
       const dest = getDriverDest(d);
@@ -382,7 +389,7 @@ export default function LiveMap() {
         }
       }).catch(() => { /* fallback to straight line */ });
     });
-  }, [driversWithRoute.map(d => { const dest = getDriverDest(d); return d.id + d.last_lat + (dest?.lat || ''); }).join(',')])
+  }, [routeDepKey])
 
   const counts = allDrivers.reduce((a, d) => { a[d.status] = (a[d.status] || 0) + 1; return a; }, {});
 
@@ -520,7 +527,7 @@ export default function LiveMap() {
         {Object.entries(STATUS_COLOR).filter(([s]) => s !== 'offline').map(([s, c]) => (
           <button key={s} onClick={() => setFilter(s)}
             style={{ padding: '4px 12px', borderRadius: 99, border: '2px solid ' + (filter === s ? c : 'transparent'), cursor: 'pointer', fontWeight: 600, fontSize: '.75rem', background: filter === s ? c + '20' : 'var(--bg-hover)', color: filter === s ? c : 'var(--text-secondary)', transition: 'all .2s' }}>
-            {t('liveMap.status_' + s)} ({counts[s] || 0})
+            {t('liveMap.filter_' + s)} ({counts[s] || 0})
           </button>
         ))}
       </div>
@@ -531,6 +538,7 @@ export default function LiveMap() {
         <div className="lm-map-panel" style={{ height: fullscreen ? '100vh' : undefined }}>
           <MapContainer center={[25.2, 55.3]} zoom={10} style={{ height: '100%', width: '100%' }}>
             <TileLayer attribution={tile.attr} url={tile.url} key={mapStyle} />
+            <InvalidateSize />
             {fitBounds && <FitBounds bounds={fitBounds} />}
             {flyTarget && <FlyTo center={flyTarget} zoom={15} />}
 
@@ -548,7 +556,7 @@ export default function LiveMap() {
               const elems = [];
 
               const routeColor = isPickup ? '#3b82f6' : '#f97316';
-              const destLabel = isPickup ? (d.sender_name || t('liveMap.pickup_label')) : isStop ? `${t('liveMap.stop_label') || 'Stop'} ${dest.stopNum || ''}` : (d.recipient_name || t('liveMap.delivery_fallback'));
+              const destLabel = isPickup ? (d.sender_name || t('liveMap.pickup_label')) : isStop ? `${t('liveMap.stop_label')} ${dest.stopNum || ''}` : (d.recipient_name || t('liveMap.delivery_fallback'));
 
               const mins = cached ? Math.ceil(cached.duration) : Math.ceil((dist / 40) * 60);
               const hrs  = Math.floor(mins / 60);
@@ -577,7 +585,7 @@ export default function LiveMap() {
                   <Tooltip sticky direction="top">
                     <div style={{ fontSize: '.75rem', fontWeight: 600, padding: '4px 2px' }}>
                       <div style={{ marginBottom: 4 }}>{d.full_name} → {destLabel}</div>
-                      {isStop && <div style={{ fontSize: '.65rem', color: '#6b7280', marginBottom: 3 }}>{t('liveMap.stop_progress') || 'Stops'}: {d.completed_stops || 0}/{d.total_stops || '?'}</div>}
+                      {isStop && <div style={{ fontSize: '.65rem', color: '#6b7280', marginBottom: 3 }}>{t('liveMap.stop_progress')}: {d.completed_stops || 0}/{d.total_stops || '?'}</div>}
                       <div style={{ display: 'flex', gap: 12, color: '#374151' }}>
                         <span><MapPin width={12} height={12} /> {t('liveMap.distance_km', { distance: dist.toFixed(1) })}</span>
                         <span><Clock width={12} height={12} /> ~{etaStr}</span>
@@ -616,7 +624,7 @@ export default function LiveMap() {
 
               const destIconFn = isPickup ? pickupIcon : deliveryIcon;
               const popupHeaderBg = isPickup ? 'linear-gradient(135deg, #3b82f6, #2563eb)' : 'linear-gradient(135deg, #ef4444, #dc2626)';
-              const popupTitle = isPickup ? t('liveMap.pickup_destination') || 'Pickup Destination' : isStop ? `${t('liveMap.stop_label') || 'Stop'} ${dest.stopNum || ''} — ${t('liveMap.delivery_destination')}` : t('liveMap.delivery_destination');
+              const popupTitle = isPickup ? t('liveMap.pickup_destination') : isStop ? `${t('liveMap.stop_label')} ${dest.stopNum || ''} — ${t('liveMap.delivery_destination')}` : t('liveMap.delivery_destination');
               const popupName = dest.name || '—';
               const popupAddr = dest.address;
               const popupPhone = isPickup ? d.sender_phone_num : (isStop ? d.active_stop_phone : d.recipient_phone);
@@ -667,7 +675,7 @@ export default function LiveMap() {
                         {d.is_multi_stop && d.total_stops > 0 && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#6b7280', padding: '4px 8px', background: '#f8fafc', borderRadius: 6, border: '1px solid #e2e8f0' }}>
                             <Package width={12} color="#6b7280" />
-                            <span style={{ fontWeight: 600 }}>{t('liveMap.stop_progress') || 'Stops'}: {d.completed_stops || 0} / {d.total_stops}</span>
+                            <span style={{ fontWeight: 600 }}>{t('liveMap.stop_progress')}: {d.completed_stops || 0} / {d.total_stops}</span>
                           </div>
                         )}
 
@@ -720,7 +728,7 @@ export default function LiveMap() {
                 ? haversineKm(parseFloat(d.last_lat), parseFloat(d.last_lng), parseFloat(driverDest.lat), parseFloat(driverDest.lng))
                 : null;
               const eta = dist ? Math.ceil((dist / 40) * 60) : null;
-              const phaseLabel = driverDest ? (driverDest.phase === 'pickup' ? (t('liveMap.heading_to_pickup') || 'To Pickup') : driverDest.phase === 'stop' ? `${t('liveMap.stop_label') || 'Stop'} ${driverDest.stopNum || ''}` : (t('liveMap.heading_to_delivery') || 'To Delivery')) : null;
+              const phaseLabel = driverDest ? (driverDest.phase === 'pickup' ? t('liveMap.heading_to_pickup') : driverDest.phase === 'stop' ? `${t('liveMap.stop_label')} ${driverDest.stopNum || ''}` : t('liveMap.heading_to_delivery')) : null;
 
               return (
                 <Marker key={d.id}
@@ -770,7 +778,7 @@ export default function LiveMap() {
                             </div>
                             {d.is_multi_stop && d.total_stops > 0 && (
                               <div style={{ fontSize: '.68rem', color: '#6b7280', display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 10 }}>
-                                <Package width={10} /> {t('liveMap.stop_progress') || 'Stops'}: {d.completed_stops || 0}/{d.total_stops}
+                                <Package width={10} /> {t('liveMap.stop_progress')}: {d.completed_stops || 0}/{d.total_stops}
                               </div>
                             )}
                           </>
@@ -814,26 +822,26 @@ export default function LiveMap() {
               <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#f97316', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }} /> {t('liveMap.status_busy')}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#8b5cf6', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }} /> {t('liveMap.status_returning')}
+              <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#0ea5e9', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }} /> {t('liveMap.status_on_break')}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <span style={{ width: 20, height: 0, borderTop: '2px dashed #f97316' }} /> {t('liveMap.legend_route')}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ width: 20, height: 0, borderTop: '2px dashed #3b82f6' }} /> {t('liveMap.legend_pickup_route') || 'Pickup'}
+              <span style={{ width: 20, height: 0, borderTop: '2px dashed #3b82f6' }} /> {t('liveMap.legend_pickup_route')}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <span style={{ width: 10, height: 14, borderRadius: '50% 50% 50% 0', background: '#ef4444', border: '1px solid #fff', transform: 'rotate(-45deg)', display: 'inline-block' }} /> {t('liveMap.legend_delivery')}
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ width: 10, height: 14, borderRadius: '50% 50% 50% 0', background: '#3b82f6', border: '1px solid #fff', transform: 'rotate(-45deg)', display: 'inline-block' }} /> {t('liveMap.legend_pickup') || 'Pickup'}
+              <span style={{ width: 10, height: 14, borderRadius: '50% 50% 50% 0', background: '#3b82f6', border: '1px solid #fff', transform: 'rotate(-45deg)', display: 'inline-block' }} /> {t('liveMap.legend_pickup')}
             </span>
           </div>
         </div>
 
         {/* SIDEBAR */}
         <div className="lm-sidebar" style={{ height: fullscreen ? '100vh' : undefined }}>
-          <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--border)' }}>
+          <div className="lm-fs-border" style={{ padding: '10px 12px', borderBottom: '1px solid var(--border)' }}>
             <div style={{
               display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px',
               background: 'var(--bg-hover)', borderRadius: 8, border: '1px solid var(--border)',
@@ -845,13 +853,13 @@ export default function LiveMap() {
             </div>
           </div>
 
-          <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontWeight: 700, fontSize: '.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>
+          <div className="lm-fs-border" style={{ padding: '10px 14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span className="lm-fs-muted" style={{ fontWeight: 700, fontSize: '.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>
               {t('liveMap.drivers_sidebar_title', { count: filtered.length })}
             </span>
           </div>
 
-          <div style={{ flex: 1, overflowY: 'auto' }}>
+          <div className="lm-sidebar-list">
             {filtered.length === 0 ? (
               <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)', fontSize: '.84rem' }}>{t("liveMap.no_drivers")}</div>
             ) : filtered.map(d => {
@@ -861,10 +869,11 @@ export default function LiveMap() {
                 ? haversineKm(parseFloat(d.last_lat), parseFloat(d.last_lng), parseFloat(sidebarDest.lat), parseFloat(sidebarDest.lng))
                 : null;
               const eta = dist ? Math.ceil((dist / 40) * 60) : null;
-              const sidebarPhaseLabel = sidebarDest ? (sidebarDest.phase === 'pickup' ? (t('liveMap.pickup_label') || 'Pickup') : sidebarDest.phase === 'stop' ? `${t('liveMap.stop_label') || 'Stop'} ${sidebarDest.stopNum || ''}` : '') : '';
+              const sidebarPhaseLabel = sidebarDest ? (sidebarDest.phase === 'pickup' ? t('liveMap.pickup_label') : sidebarDest.phase === 'stop' ? `${t('liveMap.stop_label')} ${sidebarDest.stopNum || ''}` : '') : '';
 
               return (
-                <div key={d.id} onClick={() => handleDriverClick(d)}
+                  <div key={d.id} onClick={() => handleDriverClick(d)}
+                  className="lm-fs-border"
                   style={{
                     padding: '10px 14px', borderBottom: '1px solid var(--border)',
                     display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer',
@@ -881,10 +890,10 @@ export default function LiveMap() {
                     <Truck width={16} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: '.82rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontWeight: 600, fontSize: '.82rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} className="lm-fs-name">
                       {d.full_name}
                     </div>
-                    <div style={{ fontSize: '.7rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ fontSize: '.7rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6 }} className="lm-fs-muted">
                       {d.zone_name || t('liveMap.no_zone')}
                       {d.last_ping && (
                         <><span style={{ color: '#d1d5db' }}>&middot;</span><span>{timeAgo(d.last_ping, t)}</span></>
@@ -946,13 +955,14 @@ export default function LiveMap() {
           display: grid;
           grid-template-columns: 1fr 300px;
           gap: 12px;
+          height: calc(100vh - 380px);
+          min-height: 400px;
         }
         .lm-map-panel {
           border-radius: 12px;
           overflow: hidden;
           border: 1px solid var(--border);
-          height: calc(100vh - 380px);
-          min-height: 400px;
+          height: 100%;
           position: relative;
         }
         .lm-sidebar {
@@ -962,9 +972,45 @@ export default function LiveMap() {
           overflow: hidden;
           display: flex;
           flex-direction: column;
-          height: calc(100vh - 380px);
-          min-height: 400px;
+          height: 100%;
         }
+        .lm-sidebar-list {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          margin: 8px;
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          background: #ffffff;
+          box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        /* ── Fullscreen dark overlay ── */
+        .lm-map-layout:fullscreen {
+          background: #111827;
+          padding: 0;
+          gap: 0;
+        }
+        .lm-map-layout:fullscreen .lm-map-panel,
+        .lm-map-layout:fullscreen .lm-sidebar {
+          height: 100vh;
+          border-radius: 0;
+          min-height: unset;
+        }
+        .lm-map-layout:fullscreen .lm-sidebar {
+          background: #1e293b;
+          border-color: #334155;
+          color: #e2e8f0;
+        }
+        .lm-map-layout:fullscreen .lm-sidebar input {
+          color: #e2e8f0;
+        }
+        .lm-map-layout:fullscreen .lm-sidebar-list {
+          border-color: #334155;
+          background: #1e293b;
+        }
+        .lm-map-layout:fullscreen .lm-sidebar .lm-fs-name { color: #f1f5f9 !important; }
+        .lm-map-layout:fullscreen .lm-sidebar .lm-fs-muted { color: #94a3b8 !important; }
+        .lm-map-layout:fullscreen .lm-sidebar .lm-fs-border { border-color: #334155 !important; }
         .drv-stat-clickable { cursor: pointer; position: relative; }
         .drv-stat-clickable:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
         .drv-stat-active-pip {
@@ -974,6 +1020,7 @@ export default function LiveMap() {
         @media (max-width: 1100px) {
           .lm-map-layout {
             grid-template-columns: 1fr;
+            height: auto;
           }
           .lm-map-panel {
             height: 50vh;
@@ -981,7 +1028,6 @@ export default function LiveMap() {
           }
           .lm-sidebar {
             height: 380px;
-            min-height: unset;
           }
         }
         @media (max-width: 768px) {
