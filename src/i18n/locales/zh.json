@@ -3063,7 +3063,11 @@
     "step_company": "公司信息",
     "terms_of_service": "服务条款",
     "terms_prefix": "注册即表示您同意我们的",
-    "trial_subtitle": "在 Traseallo 中设置您的公司工作区 — 无需信用卡。"
+    "trial_subtitle": "在 Traseallo 中设置您的公司工作区 — 无需信用卡。",
+    "admin_subtitle_prefix": "这将是",
+    "admin_subtitle_suffix": "的所有者账户。",
+    "password_min_length": "密码至少需要8个字符。",
+    "password_complexity": "密码必须包含大写字母、小写字母和数字。"
   },
   "statuses": {
     "assigned": "已分配",
@@ -3404,5 +3408,40 @@
     "zone_name": "区域名称",
     "zone_name_placeholder": "例如：迪拜市中心",
     "zones_configured": "已配置 {{count}} 个区域"
+  },
+  "signup_success": {
+    "title": "您的账户已成功创建！",
+    "desc_prefix": "我们已发送验证邮件至",
+    "desc_suffix": "请在登录前验证您的邮箱。",
+    "your_inbox": "您的收件箱",
+    "what_next": "接下来？",
+    "step_1": "打开收件箱中的验证邮件",
+    "step_2_prefix": "点击",
+    "step_2_btn": "验证我的邮箱",
+    "step_2_suffix": "按钮",
+    "step_3": "您将被重定向到登录页面",
+    "go_to_login": "前往登录",
+    "didnt_receive": "没有收到邮件？",
+    "resent_ok": "验证邮件已发送！",
+    "resend_btn": "重新发送验证邮件",
+    "sending": "发送中...",
+    "resend_error": "重发失败。",
+    "connection_error": "连接错误。",
+    "tips_title": "提示：",
+    "tip_spam": "检查垃圾邮件文件夹",
+    "tip_expires": "验证链接24小时后失效",
+    "tip_email": "确认邮箱地址正确"
+  },
+  "verify_email": {
+    "verifying": "正在验证您的邮箱...",
+    "verified_title": "邮箱已验证！",
+    "verified_msg": "邮箱验证成功。您现在可以登录。",
+    "already_verified_msg": "您的邮箱已经验证过了。",
+    "login_btn": "登录控制台",
+    "failed_title": "验证失败",
+    "no_token": "无效的验证链接。",
+    "connection_error": "连接错误。",
+    "back_to_login": "返回登录",
+    "create_new_account": "创建新账户"
   }
 }

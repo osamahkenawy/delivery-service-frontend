@@ -3063,7 +3063,11 @@
     "step_company": "کمپنی کی معلومات",
     "terms_of_service": "سروس کی شرائط",
     "terms_prefix": "سائن اپ کرکے، آپ ہماری",
-    "trial_subtitle": "Traseallo میں اپنی کمپنی کا ورک سپیس سیٹ اپ کریں — کریڈٹ کارڈ کی ضرورت نہیں۔"
+    "trial_subtitle": "Traseallo میں اپنی کمپنی کا ورک سپیس سیٹ اپ کریں — کریڈٹ کارڈ کی ضرورت نہیں۔",
+    "admin_subtitle_prefix": "یہ",
+    "admin_subtitle_suffix": "کا مالک اکاؤنٹ ہوگا۔",
+    "password_min_length": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔",
+    "password_complexity": "پاس ورڈ میں بڑے، چھوٹے حروف اور نمبر ہونا ضروری ہے۔"
   },
   "statuses": {
     "assigned": "تفویض شدہ",
@@ -3404,5 +3408,40 @@
     "zone_name": "زون کا نام",
     "zone_name_placeholder": "مثلاً ڈاؤن ٹاؤن دبئی",
     "zones_configured": "{{count}} زونز ترتیب شدہ"
+  },
+  "signup_success": {
+    "title": "آپ کا اکاؤنٹ کامیابی سے بنایا گیا!",
+    "desc_prefix": "ہم نے تصدیقی ای میل بھیجی ہے",
+    "desc_suffix": "لاگ ان سے پہلے اپنا ای میل تصدیق کریں۔",
+    "your_inbox": "آپ کے ان باکس میں",
+    "what_next": "اب کیا ہوگا؟",
+    "step_1": "اپنے ان باکس میں تصدیقی ای میل کھولیں",
+    "step_2_prefix": "",
+    "step_2_btn": "میرا ای میل تصدیق کریں",
+    "step_2_suffix": "بٹن پر کلک کریں",
+    "step_3": "آپ کو لاگ ان صفحے پر بھیجا جائے گا",
+    "go_to_login": "لاگ ان پر جائیں",
+    "didnt_receive": "ای میل نہیں ملی؟",
+    "resent_ok": "تصدیقی ای میل بھیج دی!",
+    "resend_btn": "دوبارہ بھیجیں",
+    "sending": "بھیج رہے ہیں...",
+    "resend_error": "دوبارہ بھیجنے میں ناکامی۔",
+    "connection_error": "کنکشن خرابی۔",
+    "tips_title": "تجاویز:",
+    "tip_spam": "سپیم فولڈر چیک کریں",
+    "tip_expires": "لنک 24 گھنٹے میں ختم ہو جائے گا",
+    "tip_email": "ای میل ایڈریس درست ہونا یقینی بنائیں"
+  },
+  "verify_email": {
+    "verifying": "ای میل تصدیق ہو رہی ہے...",
+    "verified_title": "ای میل تصدیق ہو گئی!",
+    "verified_msg": "ای میل کامیابی سے تصدیق ہو گئی۔ اب لاگ ان کریں۔",
+    "already_verified_msg": "آپ کی ای میل پہلے سے تصدیق شدہ ہے۔",
+    "login_btn": "ڈیش بورڈ میں لاگ ان",
+    "failed_title": "تصدیق ناکام",
+    "no_token": "غلط تصدیقی لنک۔",
+    "connection_error": "کنکشن خرابی۔",
+    "back_to_login": "لاگ ان پر واپس",
+    "create_new_account": "نیا اکاؤنٹ بنائیں"
   }
 }

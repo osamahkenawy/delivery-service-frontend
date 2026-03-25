@@ -3063,7 +3063,11 @@
     "step_company": "Şirket Bilgileri",
     "terms_of_service": "Hizmet Şartları",
     "terms_prefix": "Kayıt olarak,",
-    "trial_subtitle": "Traseallo’da şirketinizin çalışma alanını kurun — kredi kartı gerekmez."
+    "trial_subtitle": "Traseallo’da şirketinizin çalışma alanını kurun — kredi kartı gerekmez.",
+    "admin_subtitle_prefix": "Bu,",
+    "admin_subtitle_suffix": "için sahip hesabı olacaktır.",
+    "password_min_length": "Şifre en az 8 karakter olmalıdır.",
+    "password_complexity": "Şifre büyük harf, küçük harf ve rakam içermelidir."
   },
   "statuses": {
     "assigned": "Atandı",
@@ -3404,5 +3408,40 @@
     "zone_name": "Bölge Adı",
     "zone_name_placeholder": "ör. Dubai Şehir Merkezi",
     "zones_configured": "{{count}} bölge yapılandırıldı"
+  },
+  "signup_success": {
+    "title": "Hesabınız başarıyla oluşturuldu!",
+    "desc_prefix": "Doğrulama e-postası gönderdik:",
+    "desc_suffix": "Giriş yapmadan önce e-postanızı doğrulayın.",
+    "your_inbox": "gelen kutunuz",
+    "what_next": "Sırada ne var?",
+    "step_1": "Gelen kutunuzda doğrulama e-postasını açın",
+    "step_2_prefix": "",
+    "step_2_btn": "E-postamı Doğrula",
+    "step_2_suffix": "düğmesine tıklayın",
+    "step_3": "Giriş sayfasına yönlendirileceksiniz",
+    "go_to_login": "Girişe Git",
+    "didnt_receive": "E-posta almadınız mı?",
+    "resent_ok": "Doğrulama e-postası gönderildi!",
+    "resend_btn": "Yeniden gönder",
+    "sending": "Gönderiliyor...",
+    "resend_error": "Yeniden gönderilemedi.",
+    "connection_error": "Bağlantı hatası.",
+    "tips_title": "İpuçları:",
+    "tip_spam": "Spam klasörünü kontrol edin",
+    "tip_expires": "Bağlantı 24 saat içinde sona erer",
+    "tip_email": "E-posta adresinin doğru olduğundan emin olun"
+  },
+  "verify_email": {
+    "verifying": "E-posta doğrulanıyor...",
+    "verified_title": "E-posta Doğrulandı!",
+    "verified_msg": "E-posta başarıyla doğrulandı. Şimdi giriş yapabilirsiniz.",
+    "already_verified_msg": "E-postanız zaten doğrulanmış.",
+    "login_btn": "Panele Giriş Yap",
+    "failed_title": "Doğrulama Başarısız",
+    "no_token": "Geçersiz doğrulama bağlantısı.",
+    "connection_error": "Bağlantı hatası.",
+    "back_to_login": "Girişe Dön",
+    "create_new_account": "Yeni hesap oluştur"
   }
 }

@@ -3168,7 +3168,11 @@
     "hero_text": "Itigil na ang paghahabol sa mga driver at pagsusubaybay ng mga spreadsheet. Ino-automate ng Traseallo ang buong delivery workflow mo para makapag-focus ka sa pagpapalago ng iyong negosyo.",
     "hero_stat_uptime": "Uptime",
     "hero_stat_deliveries": "Mga Delivery",
-    "hero_stat_support": "Suporta"
+    "hero_stat_support": "Suporta",
+    "admin_subtitle_prefix": "Ito ang magiging owner account para sa",
+    "admin_subtitle_suffix": ".",
+    "password_min_length": "Ang password ay dapat hindi bababa sa 8 characters.",
+    "password_complexity": "Ang password ay dapat may uppercase, lowercase, at number."
   },
   "merchant": {
     "login": {
@@ -3406,5 +3410,40 @@
     "admin": "ADMIN",
     "staff": "STAFF",
     "driver": "DRIVER"
+  },
+  "signup_success": {
+    "title": "Matagumpay na nagawa ang iyong account!",
+    "desc_prefix": "Nagpadala kami ng verification email sa",
+    "desc_suffix": "I-verify ang email bago mag-login.",
+    "your_inbox": "iyong inbox",
+    "what_next": "Ano ang susunod?",
+    "step_1": "Buksan ang verification email sa inbox",
+    "step_2_prefix": "I-click ang",
+    "step_2_btn": "I-verify ang Email",
+    "step_2_suffix": "button",
+    "step_3": "Ire-redirect ka sa login page",
+    "go_to_login": "Pumunta sa Login",
+    "didnt_receive": "Hindi nakatanggap ng email?",
+    "resent_ok": "Naipadala ang verification email!",
+    "resend_btn": "I-resend ang verification email",
+    "sending": "Nagpapadala...",
+    "resend_error": "Nabigo ang pagpapadala.",
+    "connection_error": "Connection error.",
+    "tips_title": "Tips:",
+    "tip_spam": "Tingnan ang spam folder",
+    "tip_expires": "Mag-e-expire ang link sa 24 oras",
+    "tip_email": "Siguraduhing tama ang email address"
+  },
+  "verify_email": {
+    "verifying": "Vine-verify ang email...",
+    "verified_title": "Na-verify ang Email!",
+    "verified_msg": "Matagumpay na na-verify ang email. Maaari ka nang mag-login.",
+    "already_verified_msg": "Na-verify na ang iyong email.",
+    "login_btn": "Mag-login sa Dashboard",
+    "failed_title": "Nabigo ang Verification",
+    "no_token": "Invalid na verification link.",
+    "connection_error": "Connection error.",
+    "back_to_login": "Bumalik sa Login",
+    "create_new_account": "Gumawa ng bagong account"
   }
 }

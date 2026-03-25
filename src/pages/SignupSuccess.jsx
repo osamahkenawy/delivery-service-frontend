@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, Navigate } from 'react-router-dom';
 import { Mail, CheckCircle, ArrowRight } from 'iconoir-react';
+import { useTranslation } from 'react-i18next';
 import './SignupSuccess.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -8,9 +9,15 @@ const API_URL = import.meta.env.VITE_API_URL || '/api';
 export default function SignupSuccess() {
   const location = useLocation();
   const email = location.state?.email || '';
+  const { t } = useTranslation();
   const [resending, setResending] = useState(false);
   const [resent, setResent] = useState(false);
   const [resendError, setResendError] = useState('');
+
+  // Redirect to signup if accessed directly without email state
+  if (!email) {
+    return <Navigate to="/signup" replace />;
+  }
 
   const handleResend = async () => {
     if (!email || resending) return;
@@ -27,10 +34,10 @@ export default function SignupSuccess() {
         setResent(true);
         setTimeout(() => setResent(false), 5000);
       } else {
-        setResendError(data.message || 'Failed to resend.');
+        setResendError(data.message || t('signup_success.resend_error'));
       }
     } catch {
-      setResendError('Connection error. Please try again.');
+      setResendError(t('signup_success.connection_error'));
     } finally {
       setResending(false);
     }
@@ -51,54 +58,52 @@ export default function SignupSuccess() {
           </div>
         </div>
 
-        <h1>Your account has been created successfully!</h1>
+        <h1>{t('signup_success.title')}</h1>
         <p className="ss-desc">
-          We have sent a verification email to{' '}
-          {email ? <strong>{email}</strong> : 'your inbox'}.
+          {t('signup_success.desc_prefix')}{' '}
+          <strong>{email}</strong>.
           <br />
-          Please verify your email before logging in.
+          {t('signup_success.desc_suffix')}
         </p>
 
         <div className="ss-info-box">
-          <p><strong>What happens next?</strong></p>
+          <p><strong>{t('signup_success.what_next')}</strong></p>
           <ol>
-            <li>Open the verification email in your inbox</li>
-            <li>Click the <strong>"Verify My Email"</strong> button</li>
-            <li>You'll be redirected to the login page</li>
+            <li>{t('signup_success.step_1')}</li>
+            <li>{t('signup_success.step_2_prefix')} <strong>"{t('signup_success.step_2_btn')}"</strong> {t('signup_success.step_2_suffix')}</li>
+            <li>{t('signup_success.step_3')}</li>
           </ol>
         </div>
 
         <Link to="/login" className="ss-btn-primary">
-          Go to Login <ArrowRight width={16} height={16} />
+          {t('signup_success.go_to_login')} <ArrowRight width={16} height={16} />
         </Link>
 
-        {email && (
-          <div className="ss-resend">
-            <p>Didn't receive the email?</p>
-            {resent ? (
-              <span className="ss-resent-ok">
-                <CheckCircle width={14} height={14} /> Verification email sent!
-              </span>
-            ) : (
-              <button
-                type="button"
-                className="ss-resend-btn"
-                onClick={handleResend}
-                disabled={resending}
-              >
-                {resending ? 'Sending...' : 'Resend verification email'}
-              </button>
-            )}
-            {resendError && <p className="ss-resend-error">{resendError}</p>}
-          </div>
-        )}
+        <div className="ss-resend">
+          <p>{t('signup_success.didnt_receive')}</p>
+          {resent ? (
+            <span className="ss-resent-ok">
+              <CheckCircle width={14} height={14} /> {t('signup_success.resent_ok')}
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="ss-resend-btn"
+              onClick={handleResend}
+              disabled={resending}
+            >
+              {resending ? t('signup_success.sending') : t('signup_success.resend_btn')}
+            </button>
+          )}
+          {resendError && <p className="ss-resend-error">{resendError}</p>}
+        </div>
 
         <div className="ss-tips">
-          <p><strong>Tips:</strong></p>
+          <p><strong>{t('signup_success.tips_title')}</strong></p>
           <ul>
-            <li>Check your spam/junk folder</li>
-            <li>The verification link expires in 24 hours</li>
-            <li>Make sure the email address is correct</li>
+            <li>{t('signup_success.tip_spam')}</li>
+            <li>{t('signup_success.tip_expires')}</li>
+            <li>{t('signup_success.tip_email')}</li>
           </ul>
         </div>
       </div>

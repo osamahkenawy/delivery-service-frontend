@@ -23,6 +23,10 @@ export default function ClientLogin() {
   const [error, setError]       = useState('');
   const [unverified, setUnverified] = useState(false);
 
+  // Resend verification state
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendMsg, setResendMsg] = useState('');
+
   // Forgot password state
   const [view, setView]         = useState('login'); // login | forgot | sent
   const [fpEmail, setFpEmail]   = useState('');
@@ -96,6 +100,27 @@ export default function ClientLogin() {
     } catch { setFpError('Network error'); } finally { setFpLoading(false); }
   };
 
+  const handleResendVerification = async () => {
+    if (!email || resendLoading) return;
+    setResendLoading(true);
+    setResendMsg('');
+    try {
+      const res = await fetch(`${API_URL}/public/resend-verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      setResendMsg(data.success
+        ? t('merchant.resend_success', 'Verification email sent! Check your inbox.')
+        : (data.message || t('merchant.resend_failed', 'Failed to send. Please try again.')));
+    } catch {
+      setResendMsg(t('merchant.resend_error', 'Connection error. Please try again.'));
+    } finally {
+      setResendLoading(false);
+    }
+  };
+
   const logoUrl = branding?.logo_url
     ? '/api/file?path=' + encodeURIComponent(branding.logo_url.replace(/^\/uploads\//, ''))
     : '/assets/images/logos/trasealla_with_bg.jpg';
@@ -122,7 +147,26 @@ export default function ClientLogin() {
             {unverified && (
               <div className="ca-alert ca-alert-warning">
                 <Mail width={16} height={16} />
-                <span>{t('merchant.verify_email_prompt', 'Please verify your email. Check your inbox.')}</span>
+                <div style={{ flex: 1 }}>
+                  <span>{t('merchant.verify_email_prompt', 'Please verify your email. Check your inbox.')}</span>
+                  <div style={{ marginTop: 6 }}>
+                    {resendMsg ? (
+                      <span style={{ fontSize: 13 }}>{resendMsg}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ca-link"
+                        style={{ fontSize: 13 }}
+                        onClick={handleResendVerification}
+                        disabled={resendLoading}
+                      >
+                        {resendLoading
+                          ? t('merchant.resending', 'Sending...')
+                          : t('merchant.resend_verification', 'Resend verification email')}
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             )}
 

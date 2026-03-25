@@ -3063,7 +3063,11 @@
     "step_company": "Informations entreprise",
     "terms_of_service": "Conditions d’utilisation",
     "terms_prefix": "En vous inscrivant, vous acceptez nos",
-    "trial_subtitle": "Configurez l’espace de travail de votre entreprise sur Traseallo — sans carte de crédit."
+    "trial_subtitle": "Configurez l’espace de travail de votre entreprise sur Traseallo — sans carte de crédit.",
+    "admin_subtitle_prefix": "Ce sera le compte propriétaire de",
+    "admin_subtitle_suffix": ".",
+    "password_min_length": "Le mot de passe doit contenir au moins 8 caractères.",
+    "password_complexity": "Le mot de passe doit inclure majuscule, minuscule et un chiffre."
   },
   "statuses": {
     "assigned": "Assigné",
@@ -3404,5 +3408,40 @@
     "zone_name": "Nom de la zone",
     "zone_name_placeholder": "ex. Centre-ville de Dubaï",
     "zones_configured": "{{count}} zones configurées"
+  },
+  "signup_success": {
+    "title": "Votre compte a été créé avec succès !",
+    "desc_prefix": "Nous avons envoyé un e-mail de vérification à",
+    "desc_suffix": "Veuillez vérifier votre e-mail avant de vous connecter.",
+    "your_inbox": "votre boîte de réception",
+    "what_next": "Et maintenant ?",
+    "step_1": "Ouvrez l'e-mail de vérification",
+    "step_2_prefix": "Cliquez sur le bouton",
+    "step_2_btn": "Vérifier mon e-mail",
+    "step_2_suffix": "",
+    "step_3": "Vous serez redirigé vers la page de connexion",
+    "go_to_login": "Aller à la connexion",
+    "didnt_receive": "Vous n'avez pas reçu l'e-mail ?",
+    "resent_ok": "E-mail de vérification envoyé !",
+    "resend_btn": "Renvoyer l'e-mail",
+    "sending": "Envoi en cours...",
+    "resend_error": "Échec du renvoi.",
+    "connection_error": "Erreur de connexion.",
+    "tips_title": "Conseils :",
+    "tip_spam": "Vérifiez votre dossier spam",
+    "tip_expires": "Le lien expire dans 24 heures",
+    "tip_email": "Vérifiez l'adresse e-mail"
+  },
+  "verify_email": {
+    "verifying": "Vérification en cours...",
+    "verified_title": "E-mail vérifié !",
+    "verified_msg": "E-mail vérifié avec succès. Vous pouvez maintenant vous connecter.",
+    "already_verified_msg": "Votre e-mail est déjà vérifié.",
+    "login_btn": "Se connecter au tableau de bord",
+    "failed_title": "Vérification échouée",
+    "no_token": "Lien de vérification invalide.",
+    "connection_error": "Erreur de connexion.",
+    "back_to_login": "Retour à la connexion",
+    "create_new_account": "Créer un nouveau compte"
   }
 }

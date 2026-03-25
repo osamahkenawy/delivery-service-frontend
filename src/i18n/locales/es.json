@@ -2992,7 +2992,11 @@
     "hero_text": "Deja de perseguir repartidores y rastrear hojas de cálculo. Traseallo automatiza todo tu flujo de entregas para que puedas enfocarte en hacer crecer tu negocio.",
     "hero_stat_uptime": "Disponibilidad",
     "hero_stat_deliveries": "Entregas",
-    "hero_stat_support": "Soporte"
+    "hero_stat_support": "Soporte",
+    "admin_subtitle_prefix": "Esta será la cuenta propietaria de",
+    "admin_subtitle_suffix": ".",
+    "password_min_length": "La contraseña debe tener al menos 8 caracteres.",
+    "password_complexity": "La contraseña debe incluir mayúsculas, minúsculas y un número."
   },
   "pickup": {
     "stat_pending": "Recogida pendiente",
@@ -3404,5 +3408,40 @@
     "admin": "ADMIN",
     "staff": "PERSONAL",
     "driver": "CONDUCTOR"
+  },
+  "signup_success": {
+    "title": "¡Tu cuenta ha sido creada exitosamente!",
+    "desc_prefix": "Hemos enviado un correo de verificación a",
+    "desc_suffix": "Verifica tu correo antes de iniciar sesión.",
+    "your_inbox": "tu bandeja de entrada",
+    "what_next": "¿Qué sigue?",
+    "step_1": "Abre el correo de verificación en tu bandeja",
+    "step_2_prefix": "Haz clic en el botón",
+    "step_2_btn": "Verificar mi correo",
+    "step_2_suffix": "",
+    "step_3": "Serás redirigido a la página de inicio de sesión",
+    "go_to_login": "Ir al inicio de sesión",
+    "didnt_receive": "¿No recibiste el correo?",
+    "resent_ok": "¡Correo de verificación enviado!",
+    "resend_btn": "Reenviar correo de verificación",
+    "sending": "Enviando...",
+    "resend_error": "Error al reenviar. Inténtalo de nuevo.",
+    "connection_error": "Error de conexión. Inténtalo de nuevo.",
+    "tips_title": "Consejos:",
+    "tip_spam": "Revisa tu carpeta de spam",
+    "tip_expires": "El enlace expira en 24 horas",
+    "tip_email": "Asegúrate de que el correo sea correcto"
+  },
+  "verify_email": {
+    "verifying": "Verificando tu correo...",
+    "verified_title": "¡Correo verificado!",
+    "verified_msg": "Correo verificado exitosamente. Ya puedes iniciar sesión.",
+    "already_verified_msg": "Tu correo ya fue verificado. Puedes iniciar sesión.",
+    "login_btn": "Iniciar sesión en tu panel",
+    "failed_title": "Verificación fallida",
+    "no_token": "Enlace de verificación inválido.",
+    "connection_error": "Error de conexión.",
+    "back_to_login": "Volver al inicio de sesión",
+    "create_new_account": "Crear una nueva cuenta"
   }
 }

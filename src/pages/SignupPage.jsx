@@ -223,6 +223,8 @@ export default function SignupPage() {
     if (!adminEmail.trim()) errors.admin_email = t('signup.admin_email_required');
     else if (!emailRegex.test(adminEmail.trim())) errors.admin_email = t('signup.admin_email_invalid');
     if (!password) errors.password = t('signup.password_required');
+    else if (password.length < 8) errors.password = t('signup.password_min_length');
+    else if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) errors.password = t('signup.password_complexity');
     if (!confirmPassword) errors.confirm_password = t('signup.confirm_password_required');
     else if (password !== confirmPassword) errors.confirm_password = t('signup.passwords_mismatch');
     setFieldErrors(errors);
@@ -401,7 +403,7 @@ export default function SignupPage() {
               </button>
 
               <h1>{t('signup.create_admin_account')}</h1>
-              <p className="sp-subtitle" dangerouslySetInnerHTML={{ __html: t('signup.admin_subtitle', { company: companyName }) }} />
+              <p className="sp-subtitle">{t('signup.admin_subtitle_prefix')} <strong>{companyName}</strong>{t('signup.admin_subtitle_suffix')}</p>
 
               <div className="sp-field">
                 <label htmlFor="adminName">

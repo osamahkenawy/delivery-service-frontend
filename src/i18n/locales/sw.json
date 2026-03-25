@@ -3063,7 +3063,11 @@
     "step_company": "Taarifa za Kampuni",
     "terms_of_service": "Masharti ya Huduma",
     "terms_prefix": "Kwa kujisajili, unakubali",
-    "trial_subtitle": "Weka nafasi ya kazi ya kampuni yako katika Traseallo — hakuna kadi ya mkopo inayohitajika."
+    "trial_subtitle": "Weka nafasi ya kazi ya kampuni yako katika Traseallo — hakuna kadi ya mkopo inayohitajika.",
+    "admin_subtitle_prefix": "Hii itakuwa akaunti ya mmiliki wa",
+    "admin_subtitle_suffix": ".",
+    "password_min_length": "Nenosiri lazima iwe na herufi 8 au zaidi.",
+    "password_complexity": "Nenosiri lazima iwe na herufi kubwa, ndogo na nambari."
   },
   "statuses": {
     "assigned": "Imegawiwa",
@@ -3404,5 +3408,40 @@
     "zone_name": "Jina la Kanda",
     "zone_name_placeholder": "mf. Downtown Dubai",
     "zones_configured": "Maeneo {{count}} yamesanidiwa"
+  },
+  "signup_success": {
+    "title": "Akaunti yako imeundwa kwa mafanikio!",
+    "desc_prefix": "Tumetuma barua pepe ya uthibitisho kwa",
+    "desc_suffix": "Tafadhali thibitisha barua pepe yako kabla ya kuingia.",
+    "your_inbox": "kikasha chako",
+    "what_next": "Nini kinafuata?",
+    "step_1": "Fungua barua pepe ya uthibitisho",
+    "step_2_prefix": "Bonyeza kitufe cha",
+    "step_2_btn": "Thibitisha Barua Pepe",
+    "step_2_suffix": "",
+    "step_3": "Utaelekezwa kwenye ukurasa wa kuingia",
+    "go_to_login": "Nenda Kuingia",
+    "didnt_receive": "Hujapokea barua pepe?",
+    "resent_ok": "Barua pepe ya uthibitisho imetumwa!",
+    "resend_btn": "Tuma tena",
+    "sending": "Inatuma...",
+    "resend_error": "Imeshindwa kutuma tena.",
+    "connection_error": "Hitilafu ya muunganisho.",
+    "tips_title": "Vidokezo:",
+    "tip_spam": "Angalia folda ya barua taka",
+    "tip_expires": "Kiungo kinaisha baada ya masaa 24",
+    "tip_email": "Hakikisha anwani ya barua pepe ni sahihi"
+  },
+  "verify_email": {
+    "verifying": "Inathibitisha barua pepe...",
+    "verified_title": "Barua Pepe Imethibitishwa!",
+    "verified_msg": "Barua pepe imethibitishwa kwa mafanikio. Unaweza kuingia sasa.",
+    "already_verified_msg": "Barua pepe yako tayari imethibitishwa.",
+    "login_btn": "Ingia kwenye Dashibodi",
+    "failed_title": "Uthibitisho Umeshindwa",
+    "no_token": "Kiungo batili cha uthibitisho.",
+    "connection_error": "Hitilafu ya muunganisho.",
+    "back_to_login": "Rudi Kuingia",
+    "create_new_account": "Unda akaunti mpya"
   }
 }

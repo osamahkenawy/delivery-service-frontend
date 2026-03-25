@@ -3142,7 +3142,11 @@
     "hero_text": "Pare de perseguir motoristas e rastrear planilhas. O Traseallo automatiza todo o seu fluxo de entregas para que você possa focar no crescimento do seu negócio.",
     "hero_stat_uptime": "Disponibilidade",
     "hero_stat_deliveries": "Entregas",
-    "hero_stat_support": "Suporte"
+    "hero_stat_support": "Suporte",
+    "admin_subtitle_prefix": "Esta será a conta proprietária de",
+    "admin_subtitle_suffix": ".",
+    "password_min_length": "A senha deve ter pelo menos 8 caracteres.",
+    "password_complexity": "A senha deve incluir maiúsculas, minúsculas e um número."
   },
   "pickup": {
     "stat_pending": "Recolha pendente",
@@ -3404,5 +3408,40 @@
     "admin": "ADMIN",
     "staff": "EQUIPE",
     "driver": "MOTORISTA"
+  },
+  "signup_success": {
+    "title": "Sua conta foi criada com sucesso!",
+    "desc_prefix": "Enviamos um e-mail de verificação para",
+    "desc_suffix": "Verifique seu e-mail antes de fazer login.",
+    "your_inbox": "sua caixa de entrada",
+    "what_next": "O que acontece agora?",
+    "step_1": "Abra o e-mail de verificação",
+    "step_2_prefix": "Clique no botão",
+    "step_2_btn": "Verificar meu e-mail",
+    "step_2_suffix": "",
+    "step_3": "Você será redirecionado para a página de login",
+    "go_to_login": "Ir para o login",
+    "didnt_receive": "Não recebeu o e-mail?",
+    "resent_ok": "E-mail de verificação enviado!",
+    "resend_btn": "Reenviar e-mail",
+    "sending": "Enviando...",
+    "resend_error": "Falha ao reenviar.",
+    "connection_error": "Erro de conexão.",
+    "tips_title": "Dicas:",
+    "tip_spam": "Verifique a pasta de spam",
+    "tip_expires": "O link expira em 24 horas",
+    "tip_email": "Verifique o endereço de e-mail"
+  },
+  "verify_email": {
+    "verifying": "Verificando seu e-mail...",
+    "verified_title": "E-mail verificado!",
+    "verified_msg": "E-mail verificado com sucesso. Você pode fazer login.",
+    "already_verified_msg": "Seu e-mail já foi verificado.",
+    "login_btn": "Entrar no painel",
+    "failed_title": "Verificação falhou",
+    "no_token": "Link de verificação inválido.",
+    "connection_error": "Erro de conexão.",
+    "back_to_login": "Voltar ao login",
+    "create_new_account": "Criar nova conta"
   }
 }
