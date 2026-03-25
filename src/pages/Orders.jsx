@@ -2122,7 +2122,7 @@ export default function Orders() {
                 )}
 
                 {/* ═══════ Step 1: Sender & Pickup ═══════ */}
-                {step === 1 && (() => { const _showMap = form.sender_type === 'client' && !form.client_id; return (
+                {step === 1 && (() => { const _bizNoAddr = form.sender_type === 'business' && (!tenantInfo || !tenantInfo.address); const _showMap = (form.sender_type === 'client' && !form.client_id) || _bizNoAddr; return (
                   <div style={{ display:'flex',
                     flexDirection: (_mob || _tab) ? 'column' : (isRTL ? 'row-reverse' : 'row'),
                     gap: _mob ? 12 : 24 }}>
@@ -2202,6 +2202,15 @@ export default function Orders() {
                             <div style={{ color:'#64748b', fontSize:12 }}>{[tenantInfo.address, tenantInfo.city, tenantInfo.country].filter(Boolean).join(', ')}</div>
                           )}
                         </div>
+                      </div>
+                    )}
+
+                    {/* ── Business sender: no address hint ── */}
+                    {form.sender_type === 'business' && (!tenantInfo || !tenantInfo.address) && (
+                      <div style={{ gridColumn:'1/-1', padding:'10px 14px', background:'linear-gradient(135deg,#fffbeb,#fef3c7)',
+                        borderRadius:10, border:'1px solid #fde68a', display:'flex', alignItems:'center', gap:8 }}>
+                        <MapPin width={16} height={16} color="#d97706" style={{ flexShrink:0 }} />
+                        <span style={{ fontSize:12, color:'#92400e', fontWeight:600 }}>{t('orders.form.no_business_address_hint')}</span>
                       </div>
                     )}
 

@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Key, Network, DataTransferBoth, Plus, Trash, RefreshDouble,
   Copy, Check, ArrowUpRight, Lock, CheckCircle, Clock, Book, Xmark,
+  Search, EditPencil, WarningTriangle, Shield, Eye, EyeClosed, Activity,
 } from 'iconoir-react';
 import api from '../lib/api';
 import './Integrations.css';
@@ -10,6 +11,25 @@ import { useTranslation } from 'react-i18next';
 const fmtDate = d => d ? new Date(d).toLocaleDateString('en-AE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 const fmtTime = d => d ? new Date(d).toLocaleString('en-AE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 const trunc   = (s, n = 50) => s?.length > n ? s.slice(0, n) + '…' : s;
+
+function timeAgo(d) {
+  if (!d) return null;
+  const diff = Date.now() - new Date(d).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return fmtDate(d);
+}
+
+const PERM_META = {
+  read:  { label: 'integrations.read_only',   color: '#16a34a', bg: '#dcfce7', icon: Eye,    scopes: 'orders:read, tracking:read' },
+  write: { label: 'integrations.read_write',   color: '#2563eb', bg: '#dbeafe', icon: EditPencil, scopes: 'orders:read/write, tracking:read' },
+  full:  { label: 'integrations.full_access',  color: '#9333ea', bg: '#f3e8ff', icon: Shield, scopes: 'All permissions' },
+};
 
 const EVENT_GROUPS = {
   'Order Events':   ['order.created','order.confirmed','order.assigned','order.picked_up','order.in_transit','order.delivered','order.failed','order.returned','order.cancelled'],
@@ -26,13 +46,18 @@ const STATUS_BADGE = {
 
 function APIKeysTab() {
   const { t } = useTranslation();
-  const [keys,       setKeys]       = useState([]);
-  const [loading,    setLoading]    = useState(true);
-  const [showCreate, setShowCreate] = useState(false);
-  const [form,       setForm]       = useState({ name: '', permissions: 'read', expires_at: '' });
-  const [saving,     setSaving]     = useState(false);
-  const [newKey,     setNewKey]     = useState(null);
-  const [copied,     setCopied]     = useState(false);
+  const [keys,         setKeys]         = useState([]);
+  const [loading,      setLoading]      = useState(true);
+  const [showCreate,   setShowCreate]   = useState(false);
+  const [form,         setForm]         = useState({ name: '', description: '', permissions: 'read', expires_at: '' });
+  const [saving,       setSaving]       = useState(false);
+  const [newKey,       setNewKey]       = useState(null);
+  const [copied,       setCopied]       = useState(false);
+  const [search,       setSearch]       = useState('');
+  const [editKey,      setEditKey]      = useState(null);
+  const [editForm,     setEditForm]     = useState({ name: '', description: '' });
+  const [expandedId,   setExpandedId]   = useState(null);
+  const [regenConfirm, setRegenConfirm] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -43,96 +68,336 @@ function APIKeysTab() {
 
   useEffect(() => { load(); }, [load]);
 
+  const filtered = useMemo(() => {
+    if (!search.trim()) return keys;
+    const q = search.toLowerCase();
+    return keys.filter(k =>
+      k.name?.toLowerCase().includes(q) ||
+      k.description?.toLowerCase().includes(q) ||
+      k.key_preview?.toLowerCase().includes(q)
+    );
+  }, [keys, search]);
+
   const handleCreate = async e => {
     e.preventDefault(); setSaving(true);
     const res = await api.post('/integrations', form);
     if (res.success) {
-      setNewKey(res.data?.key || res.data?.api_key || res.data?.secret);
-      setForm({ name: '', permissions: 'read', expires_at: '' });
+      setNewKey(res.data?.api_key);
+      setForm({ name: '', description: '', permissions: 'read', expires_at: '' });
       setShowCreate(false);
       load();
     }
     setSaving(false);
   };
 
+  const handleEdit = async e => {
+    e.preventDefault(); setSaving(true);
+    const res = await api.put(`/integrations/${editKey.id}`, editForm);
+    if (res.success) { setEditKey(null); load(); }
+    setSaving(false);
+  };
+
+  const handleRegenerate = async (id) => {
+    const res = await api.post(`/integrations/${id}/regenerate`);
+    if (res.success) {
+      setNewKey(res.data?.api_key);
+      setRegenConfirm(null);
+      load();
+    }
+  };
+
   const copy = val => { navigator.clipboard.writeText(val); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+
+  const permLevel = (perms) => {
+    if (!perms) return 'read';
+    const raw = typeof perms === 'string' ? perms.replace(/[\[\]"]/g, '') : perms;
+    if (raw === 'full' || raw === '"full"') return 'full';
+    if (raw === 'write' || raw === '"write"') return 'write';
+    if (typeof raw === 'string' && raw.includes('write')) return 'write';
+    return 'read';
+  };
+
+  const activeCount = keys.filter(k => k.is_active).length;
+  const revokedCount = keys.filter(k => !k.is_active).length;
+  const totalRequests = keys.reduce((s, k) => s + (k.request_count || 0), 0);
 
   return (
     <div>
+      {/* ── Stats bar ────────────────────────────────────────── */}
+      {keys.length > 0 && (
+        <div className="intg-stats-bar">
+          <div className="intg-stat-card">
+            <Key width={18} height={18} />
+            <div className="intg-stat-value">{keys.length}</div>
+            <div className="intg-stat-label">{t('integrations.total_keys', 'Total Keys')}</div>
+          </div>
+          <div className="intg-stat-card">
+            <CheckCircle width={18} height={18} style={{ color: '#16a34a' }} />
+            <div className="intg-stat-value">{activeCount}</div>
+            <div className="intg-stat-label">{t('integrations.active', 'Active')}</div>
+          </div>
+          <div className="intg-stat-card">
+            <Lock width={18} height={18} style={{ color: '#dc2626' }} />
+            <div className="intg-stat-value">{revokedCount}</div>
+            <div className="intg-stat-label">{t('integrations.revoked', 'Revoked')}</div>
+          </div>
+          <div className="intg-stat-card">
+            <Activity width={18} height={18} style={{ color: '#2563eb' }} />
+            <div className="intg-stat-value">{totalRequests.toLocaleString()}</div>
+            <div className="intg-stat-label">{t('integrations.total_requests', 'Total Requests')}</div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Header + search ─────────────────────────────────── */}
       <div className="intg-section-header">
         <div>
-          <h3 className="intg-section-title">{t("integrations.api_keys")}</h3>
+          <h3 className="intg-section-title">{t('integrations.api_keys')}</h3>
           <p className="intg-section-sub">{t('integrations.api_keys_sub')}</p>
         </div>
-        <button className="btn-primary" onClick={() => setShowCreate(true)}>
-          <Plus width={16} height={16} /> {t('integrations.generate_key_btn')}
-        </button>
+        <div className="intg-header-actions">
+          {keys.length > 0 && (
+            <div className="intg-search-wrap">
+              <Search width={14} height={14} />
+              <input
+                value={search} onChange={e => setSearch(e.target.value)}
+                placeholder={t('integrations.search_keys', 'Search keys…')}
+                className="intg-search-input"
+              />
+            </div>
+          )}
+          <button className="btn-primary" onClick={() => setShowCreate(true)}>
+            <Plus width={16} height={16} /> {t('integrations.generate_key_btn')}
+          </button>
+        </div>
       </div>
+
+      {/* ── New key banner ──────────────────────────────────── */}
       {newKey && (
         <div className="intg-key-banner">
           <div className="intg-key-banner-title"><CheckCircle width={17} height={17} /> {t('integrations.key_created_notice')}</div>
           <div className="intg-key-banner-row">
             <code className="intg-key-code">{newKey}</code>
-            <button className={`intg-copy-btn${copied?' copied':''}`} onClick={() => copy(newKey)}>
+            <button className={`intg-copy-btn${copied ? ' copied' : ''}`} onClick={() => copy(newKey)}>
               {copied ? <Check width={14} height={14} /> : <Copy width={14} height={14} />} {copied ? t('common.copied') : t('common.copy')}
             </button>
           </div>
           <button className="intg-dismiss" onClick={() => setNewKey(null)}>{t('integrations.dismiss')}</button>
         </div>
       )}
+
+      {/* ── Key list ────────────────────────────────────────── */}
       {loading ? <div className="loading-state">{t('common.loading')}</div>
        : keys.length === 0 ? (
         <div className="empty-state">
           <Key width={40} height={40} className="empty-state-icon" />
-          <div className="empty-state-title">{t("integrations.no_keys")}</div>
-          <div className="empty-state-sub">{t("integrations.api_keys_desc")}</div>
+          <div className="empty-state-title">{t('integrations.no_keys')}</div>
+          <div className="empty-state-sub">{t('integrations.api_keys_desc')}</div>
+          <button className="btn-primary" style={{ marginTop: 16 }} onClick={() => setShowCreate(true)}>
+            <Plus width={14} height={14} /> {t('integrations.generate_key_btn')}
+          </button>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="empty-state">
+          <Search width={36} height={36} className="empty-state-icon" />
+          <div className="empty-state-title">{t('integrations.no_search_results', 'No matching keys')}</div>
+          <div className="empty-state-sub">{t('integrations.try_different_search', 'Try a different search term')}</div>
         </div>
       ) : (
-        <div className="data-card">
-          <table className="data-table">
-            <thead><tr>{[t('integrations.col.name'),t('integrations.col.key_preview'),t('integrations.col.permissions'),t('integrations.col.status'),t('integrations.col.expires'),t('integrations.col.created'),t('integrations.col.actions')].map((h,i)=><th key={i}>{h}</th>)}</tr></thead>
-            <tbody>
-              {keys.map(k => (
-                <tr key={k.id}>
-                  <td><div className="td-primary">{k.name}</div></td>
-                  <td><code className="intg-key-preview">{k.key_preview || (k.api_key ? k.api_key.slice(0,22)+'…' : '••••')}</code></td>
-                  <td><span className="badge badge-blue">{k.permissions||'read'}</span></td>
-                  <td><span className={`badge ${k.is_active?'badge-green':'badge-gray'}`}>{k.is_active?t('integrations.active'):t('integrations.revoked')}</span></td>
-                  <td className="td-secondary">{k.expires_at ? fmtDate(k.expires_at) : t('integrations.expires_never')}</td>
-                  <td className="td-secondary">{fmtDate(k.created_at)}</td>
-                  <td>
-                    <div className="row-actions">
-                      <button className="btn-ghost-sm" onClick={() => api.patch(`/integrations/${k.id}/toggle`).then(load)}>
+        <div className="intg-keys-list">
+          {filtered.map(k => {
+            const perm = PERM_META[permLevel(k.permissions)] || PERM_META.read;
+            const PermIcon = perm.icon;
+            const isExpired = k.expires_at && new Date(k.expires_at) < new Date();
+            const isExpanded = expandedId === k.id;
+
+            return (
+              <div key={k.id} className={`intg-key-card${!k.is_active ? ' revoked' : ''}${isExpired ? ' expired' : ''}`}>
+                <div className="intg-key-card-top" onClick={() => setExpandedId(isExpanded ? null : k.id)}>
+                  <div className="intg-key-card-icon" style={{ background: k.is_active ? perm.bg : '#f1f5f9', color: k.is_active ? perm.color : '#94a3b8' }}>
+                    <PermIcon width={20} height={20} />
+                  </div>
+                  <div className="intg-key-card-info">
+                    <div className="intg-key-card-name">
+                      {k.name}
+                      {!k.is_active && <span className="intg-key-badge-revoked">{t('integrations.revoked')}</span>}
+                      {isExpired && k.is_active && <span className="intg-key-badge-expired">{t('integrations.expired', 'Expired')}</span>}
+                    </div>
+                    {k.description && <div className="intg-key-card-desc">{k.description}</div>}
+                    <div className="intg-key-card-meta">
+                      <code className="intg-key-preview">{k.key_preview || '••••••'}</code>
+                      <span className="intg-key-perm-badge" style={{ background: perm.bg, color: perm.color }}>{t(perm.label)}</span>
+                      {k.expires_at && (
+                        <span className={`intg-key-meta-item${isExpired ? ' expired' : ''}`}>
+                          <Clock width={12} height={12} /> {isExpired ? t('integrations.expired', 'Expired') : t('integrations.expires_on', 'Expires')} {fmtDate(k.expires_at)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="intg-key-card-stats">
+                    <div className="intg-key-stat">
+                      <div className="intg-key-stat-value">{(k.request_count || 0).toLocaleString()}</div>
+                      <div className="intg-key-stat-label">{t('integrations.requests', 'Requests')}</div>
+                    </div>
+                    <div className="intg-key-stat">
+                      <div className="intg-key-stat-value">{timeAgo(k.last_used_at) || t('integrations.never_used', 'Never')}</div>
+                      <div className="intg-key-stat-label">{t('integrations.last_used', 'Last Used')}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── Expanded details ──────────────────────── */}
+                {isExpanded && (
+                  <div className="intg-key-card-expanded">
+                    <div className="intg-key-detail-grid">
+                      <div className="intg-key-detail">
+                        <span className="intg-key-detail-label">{t('integrations.col.created', 'Created')}</span>
+                        <span>{fmtDate(k.created_at)}</span>
+                      </div>
+                      <div className="intg-key-detail">
+                        <span className="intg-key-detail-label">{t('integrations.col.permissions', 'Permissions')}</span>
+                        <span>{perm.scopes}</span>
+                      </div>
+                      <div className="intg-key-detail">
+                        <span className="intg-key-detail-label">{t('integrations.last_ip', 'Last IP')}</span>
+                        <span>{k.last_used_ip || '—'}</span>
+                      </div>
+                      <div className="intg-key-detail">
+                        <span className="intg-key-detail-label">{t('integrations.col.expires', 'Expires')}</span>
+                        <span>{k.expires_at ? fmtDate(k.expires_at) : t('integrations.expires_never')}</span>
+                      </div>
+                    </div>
+                    <div className="intg-key-card-actions">
+                      <button className="btn-ghost-sm" onClick={(e) => { e.stopPropagation(); setEditKey(k); setEditForm({ name: k.name, description: k.description || '' }); }}>
+                        <EditPencil width={13} height={13} /> {t('common.edit', 'Edit')}
+                      </button>
+                      <button className="btn-ghost-sm" onClick={(e) => { e.stopPropagation(); api.patch(`/integrations/${k.id}/toggle`).then(load); }}>
                         {k.is_active ? t('integrations.revoke') : t('integrations.enable')}
                       </button>
-                      <button className="btn-danger-sm" onClick={async()=>{if(!confirm(t('integrations.delete_key_confirm')))return; await api.delete(`/integrations/${k.id}`); load();}}>
-                        <Trash width={13} height={13} />
+                      <button className="btn-ghost-sm intg-btn-regen" onClick={(e) => { e.stopPropagation(); setRegenConfirm(k.id); }}>
+                        <RefreshDouble width={13} height={13} /> {t('integrations.regenerate', 'Regenerate')}
+                      </button>
+                      <button className="btn-danger-sm" onClick={async (e) => {
+                        e.stopPropagation();
+                        if (!confirm(t('integrations.delete_key_confirm'))) return;
+                        await api.delete(`/integrations/${k.id}`); load();
+                      }}>
+                        <Trash width={13} height={13} /> {t('common.delete', 'Delete')}
                       </button>
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
+
+      {/* ── Create Modal ────────────────────────────────────── */}
       {showCreate && (
-        <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setShowCreate(false)}>
-          <div className="modal-box">
-            <div className="modal-header"><h3>{t("integrations.generate_key")}</h3><button className="modal-close" onClick={()=>setShowCreate(false)}><Xmark width={16} height={16} /></button></div>
-            <form onSubmit={handleCreate}>
-              <div className="form-group"><label>{t('integrations.form.key_name')}</label><input required value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder={t('integrations.form.key_name_placeholder')} className="form-input" /></div>
-              <div className="form-group"><label>{t('integrations.form.permissions')}</label>
-                <select value={form.permissions} onChange={e=>setForm(f=>({...f,permissions:e.target.value}))} className="form-select">
-                  <option value="read">{t("integrations.read_only")}</option><option value="write">{t("integrations.read_write")}</option><option value="full">{t("integrations.full_access")}</option>
-                </select>
+        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setShowCreate(false)}>
+          <div className="modal-box intg-create-modal">
+            <div className="modal-header">
+              <div>
+                <h3>{t('integrations.generate_key')}</h3>
+                <p className="modal-header-sub">{t('integrations.generate_key_subtitle', 'Create a new API key for external integrations')}</p>
               </div>
-              <div className="form-group"><label>{t('integrations.form.expires_at')}</label><input type="date" value={form.expires_at} onChange={e=>setForm(f=>({...f,expires_at:e.target.value}))} className="form-input" /></div>
+              <button className="modal-close" onClick={() => setShowCreate(false)}><Xmark width={16} height={16} /></button>
+            </div>
+            <form onSubmit={handleCreate}>
+              <div className="form-group">
+                <label>{t('integrations.form.key_name')}</label>
+                <input required value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                  placeholder={t('integrations.form.key_name_placeholder')} className="form-input" maxLength={100} />
+              </div>
+              <div className="form-group">
+                <label>{t('integrations.form.description', 'Description (optional)')}</label>
+                <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                  placeholder={t('integrations.description_placeholder_key', 'e.g. Used by Shopify order sync')} className="form-input" maxLength={500} />
+              </div>
+
+              {/* ── Permission cards ─────────────────────── */}
+              <div className="form-group">
+                <label>{t('integrations.form.permissions')}</label>
+                <div className="intg-perm-cards">
+                  {Object.entries(PERM_META).map(([key, meta]) => {
+                    const Icon = meta.icon;
+                    return (
+                      <label key={key} className={`intg-perm-card${form.permissions === key ? ' selected' : ''}`}
+                        style={{ '--perm-color': meta.color, '--perm-bg': meta.bg }}>
+                        <input type="radio" name="permissions" value={key} checked={form.permissions === key}
+                          onChange={() => setForm(f => ({ ...f, permissions: key }))} />
+                        <div className="intg-perm-card-icon" style={{ background: meta.bg, color: meta.color }}>
+                          <Icon width={18} height={18} />
+                        </div>
+                        <div className="intg-perm-card-text">
+                          <strong>{t(meta.label)}</strong>
+                          <span>{meta.scopes}</span>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>{t('integrations.form.expires_at')}</label>
+                <input type="date" value={form.expires_at} onChange={e => setForm(f => ({ ...f, expires_at: e.target.value }))}
+                  className="form-input" min={new Date().toISOString().split('T')[0]} />
+                <span className="form-hint">{t('integrations.expires_hint', 'Leave empty for a non-expiring key')}</span>
+              </div>
+
               <div className="modal-footer">
-                <button type="button" className="btn-ghost" onClick={()=>setShowCreate(false)}>{t("common.cancel")}</button>
-                <button type="submit" className="btn-primary" disabled={saving}>{saving?t('integrations.generating'):t('integrations.generate_key_btn')}</button>
+                <button type="button" className="btn-ghost" onClick={() => setShowCreate(false)}>{t('common.cancel')}</button>
+                <button type="submit" className="btn-primary" disabled={saving}>
+                  {saving ? t('integrations.generating') : <><Key width={14} height={14} /> {t('integrations.generate_key_btn')}</>}
+                </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Edit Modal ──────────────────────────────────────── */}
+      {editKey && (
+        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setEditKey(null)}>
+          <div className="modal-box">
+            <div className="modal-header">
+              <h3>{t('integrations.edit_key', 'Edit API Key')}</h3>
+              <button className="modal-close" onClick={() => setEditKey(null)}><Xmark width={16} height={16} /></button>
+            </div>
+            <form onSubmit={handleEdit}>
+              <div className="form-group">
+                <label>{t('integrations.form.key_name')}</label>
+                <input required value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))} className="form-input" maxLength={100} />
+              </div>
+              <div className="form-group">
+                <label>{t('integrations.form.description', 'Description (optional)')}</label>
+                <input value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))} className="form-input" maxLength={500}
+                  placeholder={t('integrations.description_placeholder_key', 'e.g. Used by Shopify order sync')} />
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-ghost" onClick={() => setEditKey(null)}>{t('common.cancel')}</button>
+                <button type="submit" className="btn-primary" disabled={saving}>{saving ? t('integrations.saving') : t('common.save', 'Save')}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Regenerate Confirm ──────────────────────────────── */}
+      {regenConfirm && (
+        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setRegenConfirm(null)}>
+          <div className="modal-box intg-confirm-modal">
+            <div className="intg-confirm-icon"><WarningTriangle width={32} height={32} /></div>
+            <h3>{t('integrations.regenerate_confirm_title', 'Regenerate API Key?')}</h3>
+            <p>{t('integrations.regenerate_confirm_desc', 'The current key will stop working immediately. Any integrations using this key will break until they are updated with the new key.')}</p>
+            <div className="modal-footer">
+              <button className="btn-ghost" onClick={() => setRegenConfirm(null)}>{t('common.cancel')}</button>
+              <button className="btn-danger" onClick={() => handleRegenerate(regenConfirm)}>
+                <RefreshDouble width={14} height={14} /> {t('integrations.regenerate', 'Regenerate')}
+              </button>
+            </div>
           </div>
         </div>
       )}

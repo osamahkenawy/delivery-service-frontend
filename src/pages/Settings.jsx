@@ -5,7 +5,7 @@ import {
   Settings as SettingsIcon, User, Building, DeliveryTruck, Mail, Bell,
   Label as Tag, Plus, Trash, CheckCircle, WarningCircle, Globe, Phone,
   MapPin, Wallet, Clock, EditPencil, Xmark, Upload, Eye, EyeClosed,
-  NavArrowRight, SwitchOn as ToggleOn, ShieldCheck, Printer,
+  NavArrowRight, SwitchOn as ToggleOn, ShieldCheck, Printer, Camera,
   Home, Package, StatsUpSquare, Wrench, Page, WarningTriangle, Check,
   Search as SearchIcon,
 } from 'iconoir-react';
@@ -689,6 +689,31 @@ function DeliveryTab({ data, setData, onSave, saving }) {
             { key:'sms_tracking_enabled',  label:t('settings.delivery.sms_tracking'),        desc:t('settings.delivery.sms_tracking_desc') },
             { key:'email_tracking_enabled',label:t('settings.delivery.email_tracking'),      desc:t('settings.delivery.email_tracking_desc') },
             { key:'driver_tip_enabled',    label:t('settings.delivery.driver_tips'),         desc:t('settings.delivery.driver_tips_desc') },
+          ].map(({ key, label, desc }) => (
+            <div key={key} className="stg-toggle-row">
+              <div>
+                <div className="stg-toggle-label">{label}</div>
+                <div className="stg-toggle-desc">{desc}</div>
+              </div>
+              <Toggle on={!!s[key]} onChange={v => set(key, v)} />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="stg-section">
+        <div className="stg-section-head">
+          <div className="stg-section-icon teal"><Camera width={18} height={18}/></div>
+          <div>
+            <div className="stg-section-title">{t('settings.delivery.driver_app_requirements', 'Driver App Requirements')}</div>
+            <div className="stg-section-sub">{t('settings.delivery.driver_app_requirements_sub', 'Configure what drivers must provide when completing deliveries')}</div>
+          </div>
+        </div>
+        <div className="stg-toggles">
+          {[
+            { key:'require_photo_proof',  label:t('settings.delivery.require_photo_proof', 'Require Photo Proof'),    desc:t('settings.delivery.require_photo_proof_desc', 'Drivers must take at least one photo before confirming delivery') },
+            { key:'require_signature',    label:t('settings.delivery.require_signature', 'Require Signature'),       desc:t('settings.delivery.require_signature_desc', 'Drivers must capture recipient signature before confirming delivery') },
+            { key:'require_barcode_scan', label:t('settings.delivery.require_barcode_scan', 'Require Barcode Scan'),  desc:t('settings.delivery.require_barcode_scan_desc', 'Drivers must scan the package barcode before confirming delivery') },
           ].map(({ key, label, desc }) => (
             <div key={key} className="stg-toggle-row">
               <div>
