@@ -367,31 +367,78 @@ export default function LiveMap() {
   const withGPS = filtered.filter(d => d.last_lat && d.last_lng);
   const driversWithRoute = allDrivers.filter(d => d.last_lat && d.last_lng && getDriverDest(d));
 
-  /* ── Fetch OSRM routes ────────────────────────────────────── */
+  /* ── Fetch OSRM routes (throttled to avoid rate-limits) ───── */
   const routeDepKey = driversWithRoute.map(d => {
     const dest = getDriverDest(d);
     return `${d.id}-${parseFloat(d.last_lat).toFixed(3)}-${parseFloat(d.last_lng).toFixed(3)}-${parseFloat(dest?.lat).toFixed(3)}-${parseFloat(dest?.lng).toFixed(3)}`;
   }).join(',');
 
   useEffect(() => {
-    driversWithRoute.forEach(d => {
-      const dest = getDriverDest(d);
-      if (!dest) return;
-      const cacheKey = `${d.id}-${parseFloat(d.last_lat).toFixed(4)}-${parseFloat(d.last_lng).toFixed(4)}-${parseFloat(dest.lat).toFixed(4)}-${parseFloat(dest.lng).toFixed(4)}`;
-      if (routeFetchedRef.current.has(cacheKey)) return;
-      routeFetchedRef.current.add(cacheKey);
-      const url = `https://router.project-osrm.org/route/v1/driving/${d.last_lng},${d.last_lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
-      fetch(url).then(r => r.json()).then(data => {
-        if (data.code === 'Ok' && data.routes?.[0]) {
-          const route = data.routes[0];
-          const coords = route.geometry.coordinates.map(c => [c[1], c[0]]); // [lng,lat] -> [lat,lng]
-          setRouteCache(prev => ({
-            ...prev,
-            [d.id]: { coords, distance: route.distance / 1000, duration: route.duration / 60 },
-          }));
+    let cancelled = false;
+    async function fetchRoutes() {
+      // Collect all routes that need fetching
+      const toFetch = [];
+      for (const d of driversWithRoute) {
+        const dest = getDriverDest(d);
+        if (!dest) continue;
+        const cacheKey = `${d.id}-${parseFloat(d.last_lat).toFixed(4)}-${parseFloat(d.last_lng).toFixed(4)}-${parseFloat(dest.lat).toFixed(4)}-${parseFloat(dest.lng).toFixed(4)}`;
+        if (routeFetchedRef.current.has(cacheKey)) continue;
+        toFetch.push({ d, dest, cacheKey });
+      }
+      if (!toFetch.length || cancelled) return;
+
+      // Use backend batch-routes endpoint (proxied through self-hosted OSRM)
+      try {
+        const batchPayload = {
+          routes: toFetch.map((item, i) => ({
+            id: item.d.id,
+            from_lat: item.d.last_lat,
+            from_lng: item.d.last_lng,
+            to_lat: item.dest.lat,
+            to_lng: item.dest.lng,
+          }))
+        };
+        const res = await api.post('/routing/batch-routes', batchPayload);
+        if (res.success && res.data && !cancelled) {
+          const newRoutes = {};
+          res.data.forEach((r, i) => {
+            const item = toFetch[i];
+            if (r.success && r.polyline?.length) {
+              routeFetchedRef.current.add(item.cacheKey);
+              newRoutes[item.d.id] = { coords: r.polyline, distance: r.distance_km, duration: r.duration_min };
+            }
+          });
+          if (Object.keys(newRoutes).length > 0) {
+            setRouteCache(prev => ({ ...prev, ...newRoutes }));
+          }
         }
-      }).catch(() => { /* fallback to straight line */ });
-    });
+      } catch {
+        // Backend routing unavailable — try direct OSRM as fallback
+        for (const item of toFetch) {
+          if (cancelled) break;
+          try {
+            const url = `https://router.project-osrm.org/route/v1/driving/${item.d.last_lng},${item.d.last_lat};${item.dest.lng},${item.dest.lat}?overview=full&geometries=geojson`;
+            const r = await fetch(url);
+            if (!r.ok) throw new Error(r.status);
+            const data = await r.json();
+            if (data.code === 'Ok' && data.routes?.[0]) {
+              const route = data.routes[0];
+              const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
+              routeFetchedRef.current.add(item.cacheKey);
+              if (!cancelled) {
+                setRouteCache(prev => ({
+                  ...prev,
+                  [item.d.id]: { coords, distance: route.distance / 1000, duration: route.duration / 60 },
+                }));
+              }
+            }
+          } catch { /* retry next cycle */ }
+          await new Promise(res => setTimeout(res, 350));
+        }
+      }
+    }
+    fetchRoutes();
+    return () => { cancelled = true; };
   }, [routeDepKey])
 
   const counts = allDrivers.reduce((a, d) => { a[d.status] = (a[d.status] || 0) + 1; return a; }, {});
