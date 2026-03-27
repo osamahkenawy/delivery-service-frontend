@@ -10,6 +10,7 @@ import api from '../lib/api';
 import { TableSkeleton } from '../components/Loader';
 import { shareViaWhatsApp, buildClientMessage } from '../lib/whatsapp';
 import Toast, { useToast } from '../components/Toast';
+import PhoneInputShared from '../components/PhoneInput';
 import { useTranslation } from 'react-i18next';
 
 /* ── WhatsApp SVG Icon ── */
@@ -297,6 +298,8 @@ export default function Clients() {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [phoneCode, setPhoneCode] = useState('+971');
+  const [phoneAltCode, setPhoneAltCode] = useState('+971');
   const set = (k, v) => setForm(p => {
     const next = { ...p, [k]: v };
     if (k === 'zone_id') {
@@ -351,13 +354,25 @@ export default function Clients() {
   const openEdit = (c, e) => {
     e?.stopPropagation();
     setSelected(c);
-    setForm({ ...emptyForm, ...c });
+    // Extract phone code from stored phone number (e.g. "+971501234567" → code="+971", number="501234567")
+    let pCode = '+971', pNum = c.phone || '';
+    let paCode = '+971', paNum = c.phone_alt || '';
+    const extractCode = (phone) => {
+      if (!phone) return ['+971', ''];
+      const m = phone.match(/^(\+\d{1,4})(.*)/);
+      return m ? [m[1], m[2]] : ['+971', phone];
+    };
+    [pCode, pNum] = extractCode(c.phone);
+    [paCode, paNum] = extractCode(c.phone_alt);
+    setPhoneCode(pCode); setPhoneAltCode(paCode);
+    setForm({ ...emptyForm, ...c, phone: pNum, phone_alt: paNum });
     setFormError(''); setStep(1);
     setShowForm(true);
   };
 
   const openCreate = () => {
     setSelected(null); setForm(emptyForm);
+    setPhoneCode('+971'); setPhoneAltCode('+971');
     setFormError(''); setStep(1);
     setShowForm(true);
   };
@@ -380,9 +395,14 @@ export default function Clients() {
     e.stopPropagation();
     if (step !== STEPS.length) return; // safety guard — only submit on last step
     setSaving(true); setFormError('');
+    const payload = {
+      ...form,
+      phone: form.phone ? `${phoneCode}${form.phone}` : '',
+      phone_alt: form.phone_alt ? `${phoneAltCode}${form.phone_alt}` : '',
+    };
     const res = selected
-      ? await api.put(`/clients/${selected.id}`, form)
-      : await api.post('/clients', form);
+      ? await api.put(`/clients/${selected.id}`, payload)
+      : await api.post('/clients', payload);
     if (res.success) {
       showToast(selected ? t('clients.toast.updated') : t('clients.toast.created'));
       setShowForm(false); setSelected(null);
@@ -933,13 +953,26 @@ export default function Clients() {
                     </div>
                     <div>
                       <label style={LABEL}>{t('clients.form.phone')}</label>
-                      <input required value={form.phone} onChange={e=>set('phone',e.target.value)}
-                        style={INPUT} placeholder={t('clients.form.phone_placeholder')} />
+                      <PhoneInputShared
+                        id="client-phone"
+                        value={form.phone}
+                        onChange={v => set('phone', v)}
+                        phoneCode={phoneCode}
+                        onPhoneCodeChange={setPhoneCode}
+                        placeholder={t('clients.form.phone_placeholder')}
+                        required
+                      />
                     </div>
                     <div>
                       <label style={LABEL}>{t("clients.form.alternate_phone")}</label>
-                      <input value={form.phone_alt} onChange={e=>set('phone_alt',e.target.value)}
-                        style={INPUT} placeholder={t('clients.form.optional')} />
+                      <PhoneInputShared
+                        id="client-phone-alt"
+                        value={form.phone_alt}
+                        onChange={v => set('phone_alt', v)}
+                        phoneCode={phoneAltCode}
+                        onPhoneCodeChange={setPhoneAltCode}
+                        placeholder={t('clients.form.optional')}
+                      />
                     </div>
                     <div style={{ gridColumn:'1/-1' }}>
                       <label style={LABEL}>{t('clients.form.email')}</label>
@@ -971,19 +1004,6 @@ export default function Clients() {
                           style={INPUT} placeholder={t('clients.form.company_placeholder')} />
                       </div>
                     )}
-                    <div style={{ gridColumn:'1/-1' }}>
-                      <AddressSearch onSelect={({ lat, lng, address }) => {
-                        set('latitude', lat); set('longitude', lng);
-                        if (address) {
-                          const city = address.city || address.town || address.state || '';
-                          const area = address.suburb || address.neighbourhood || address.county || '';
-                          const street = address.road || '';
-                          if (city) set('city', city);
-                          if (area) set('area', area);
-                          if (street) set('address_line1', street);
-                        }
-                      }} />
-                    </div>
                     <div style={{ gridColumn:'1/-1' }}>
                       <label style={LABEL}>{t("clients.delivery_zone")}</label>
                       <select value={form.zone_id} onChange={e=>set('zone_id',e.target.value)} style={INPUT}>
@@ -1034,68 +1054,64 @@ export default function Clients() {
                         </button>
                       </div>
 
-                      {/* Search Location - Full Width */}
+                      {/* Search Location + auto-fill address fields */}
                       <div style={{ gridColumn:'1/-1' }}>
-                        <AddressSearch onSelect={({ lat, lng }) => { set('latitude', lat); set('longitude', lng); }} />
+                        <AddressSearch onSelect={({ lat, lng, display, address }) => {
+                          set('latitude', lat); set('longitude', lng);
+                          if (display) set('address_line1', display.split(',').slice(0, 2).join(','));
+                          if (address) {
+                            const city = address.city || address.town || address.state || '';
+                            const area = address.suburb || address.neighbourhood || address.county || '';
+                            if (city) set('city', city);
+                            if (area) set('area', area);
+                          }
+                        }} />
                       </div>
 
-                      {/* Latitude & Longitude - Side by Side */}
-                      <div>
-                        <label style={{ ...LABEL, marginBottom:4 }}>{t('clients.form.latitude')}</label>
-                        <input type="number" step="any" value={form.latitude}
-                          onChange={e=>set('latitude',e.target.value)}
-                          style={INPUT} placeholder={t('clients.form.latitude_placeholder')} />
-                      </div>
-                      <div>
-                        <label style={{ ...LABEL, marginBottom:4 }}>{t('clients.form.longitude')}</label>
-                        <input type="number" step="any" value={form.longitude}
-                          onChange={e=>set('longitude',e.target.value)}
-                          style={INPUT} placeholder={t('clients.form.longitude_placeholder')} />
-                      </div>
-
-                      {/* Zone Helper Buttons */}
-                      <div style={{ gridColumn:'1/-1', display:'flex', gap:8 }}>
-                        {zoneData?.center_lat && (
-                          <button type="button"
-                            onClick={() => { set('latitude', String(zoneData.center_lat)); set('longitude', String(zoneData.center_lng)); }}
-                            style={{ padding:'7px 12px', fontSize:12, borderRadius:7, border:'1px solid #f97316',
-                              background:'#fff7ed', color:'#f97316', cursor:'pointer', fontWeight:600 }}>
-                            {t('clients.button.use_zone_center')}
-                          </button>
-                        )}
-                        <button type="button"
-                          onClick={() => navigator.geolocation?.getCurrentPosition(
-                            p => { set('latitude', p.coords.latitude.toFixed(7)); set('longitude', p.coords.longitude.toFixed(7)); },
-                            () => {}
+                      {/* Map — pick or adjust pin */}
+                      <div style={{ gridColumn:'1/-1' }}>
+                        <LocationPickerMap
+                          lat={form.latitude}
+                          lng={form.longitude}
+                          onPick={(lat, lng) => { set('latitude', lat); set('longitude', lng); }}
+                        />
+                        <div style={{ display:'flex', gap:8, marginTop:8 }}>
+                          {zoneData?.center_lat && (
+                            <button type="button"
+                              onClick={() => { set('latitude', String(zoneData.center_lat)); set('longitude', String(zoneData.center_lng)); }}
+                              style={{ padding:'7px 12px', fontSize:12, borderRadius:7, border:'1px solid #f97316',
+                                background:'#fff7ed', color:'#f97316', cursor:'pointer', fontWeight:600 }}>
+                              {t('clients.button.use_zone_center')}
+                            </button>
                           )}
-                          style={{ padding:'7px 12px', fontSize:12, borderRadius:7, border:'1px solid #6366f1',
-                            background:'#eef2ff', color:'#6366f1', cursor:'pointer', fontWeight:600, display:'flex', alignItems:'center', gap:5 }}>
-                          <MapPin width={13} height={13} /> {t('clients.button.my_gps')}
-                        </button>
+                          <button type="button"
+                            onClick={() => navigator.geolocation?.getCurrentPosition(
+                              p => { set('latitude', p.coords.latitude.toFixed(7)); set('longitude', p.coords.longitude.toFixed(7)); },
+                              () => {}
+                            )}
+                            style={{ padding:'7px 12px', fontSize:12, borderRadius:7, border:'1px solid #6366f1',
+                              background:'#eef2ff', color:'#6366f1', cursor:'pointer', fontWeight:600, display:'flex', alignItems:'center', gap:5 }}>
+                            <MapPin width={13} height={13} /> {t('clients.button.my_gps')}
+                          </button>
+                        </div>
                       </div>
 
-                      {/* Street Address */}
-                      <div style={{ gridColumn:'1/-1' }}>
-                        <label style={LABEL}>{t('clients.form.street_address')}</label>
-                        <input value={form.address_line1} onChange={e=>set('address_line1',e.target.value)}
-                          style={INPUT} placeholder={t('clients.form.street_address_placeholder')} />
-                      </div>
-
-                      {/* Area & City - Auto-fetch from Zone */}
-                      <div>
-                        <label style={LABEL}>{t("clients.form.area")}</label>
-                        <input value={form.area} onChange={e=>set('area',e.target.value)}
-                          style={INPUT} placeholder={zoneData?.name ? `e.g. ${zoneData.name}` : t('clients.form.area_placeholder')}
-                          disabled={!!zoneData} />
-                        {zoneData && <div style={{ fontSize:11, color:'#16a34a', marginTop:4, display:'flex', alignItems:'center', gap:3 }}><CheckCircle width={12} height={12} /> {t('clients.form.auto_populated')}</div>}
-                      </div>
-                      <div>
-                        <label style={LABEL}>{t('clients.form.city')}</label>
-                        <input value={form.city} onChange={e=>set('city',e.target.value)}
-                          style={INPUT} placeholder={zoneData?.city ? zoneData.city : t('clients.form.city_placeholder')}
-                          disabled={!!zoneData} />
-                        {zoneData && <div style={{ fontSize:11, color:'#16a34a', marginTop:4, display:'flex', alignItems:'center', gap:3 }}><CheckCircle width={12} height={12} /> {t('clients.form.auto_populated')}</div>}
-                      </div>
+                      {/* Auto-filled address summary (read-only) */}
+                      {(form.address_line1 || form.city || form.area) && (
+                        <div style={{ gridColumn:'1/-1', padding:'10px 14px', background:'#f8fafc', borderRadius:10, border:'1px solid #e2e8f0' }}>
+                          <div style={{ fontSize:11, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.04em', marginBottom:4 }}>
+                            {t('clients.form.selected_address', 'Selected Address')}
+                          </div>
+                          <div style={{ fontSize:13, color:'#1e293b', fontWeight:500 }}>
+                            {[form.address_line1, form.area, form.city].filter(Boolean).join(', ') || '—'}
+                          </div>
+                          {form.latitude && form.longitude && (
+                            <div style={{ fontSize:11, color:'#94a3b8', marginTop:2 }}>
+                              {form.latitude}, {form.longitude}
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       {/* Credit Limit */}
                       <div style={{ gridColumn:'1/-1' }}>
@@ -1103,15 +1119,6 @@ export default function Clients() {
                         <input type="number" min="0" value={form.credit_limit}
                           onChange={e=>set('credit_limit',e.target.value)}
                           style={INPUT} placeholder={t('clients.form.credit_limit_placeholder')} />
-                      </div>
-
-                      {/* Map */}
-                      <div style={{ gridColumn:'1/-1', marginTop:8 }}>
-                        <LocationPickerMap
-                          lat={form.latitude}
-                          lng={form.longitude}
-                          onPick={(lat, lng) => { set('latitude', lat); set('longitude', lng); }}
-                        />
                       </div>
 
                       {/* Internal Notes */}

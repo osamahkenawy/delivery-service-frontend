@@ -2,42 +2,10 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Eye, EyeClosed, WarningTriangle, ArrowLeft, ArrowRight, Check, Building, User, Phone, Mail, Lock, Globe, Language } from 'iconoir-react';
+import { PHONE_CODES as SHARED_CODES, loadCountries } from '../components/PhoneInput';
 import './SignupPage.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
-
-/* ────────────────────────────────────────────────────────────
-   Country phone codes — modern dropdown with flags
-   ──────────────────────────────────────────────────────────── */
-const PHONE_CODES = [
-  { code: '+971', flag: '🇦🇪', name: 'UAE' },
-  { code: '+966', flag: '🇸🇦', name: 'Saudi Arabia' },
-  { code: '+973', flag: '🇧🇭', name: 'Bahrain' },
-  { code: '+968', flag: '🇴🇲', name: 'Oman' },
-  { code: '+965', flag: '🇰🇼', name: 'Kuwait' },
-  { code: '+974', flag: '🇶🇦', name: 'Qatar' },
-  { code: '+962', flag: '🇯🇴', name: 'Jordan' },
-  { code: '+961', flag: '🇱🇧', name: 'Lebanon' },
-  { code: '+20',  flag: '🇪🇬', name: 'Egypt' },
-  { code: '+91',  flag: '🇮🇳', name: 'India' },
-  { code: '+92',  flag: '🇵🇰', name: 'Pakistan' },
-  { code: '+63',  flag: '🇵🇭', name: 'Philippines' },
-  { code: '+44',  flag: '🇬🇧', name: 'United Kingdom' },
-  { code: '+1',   flag: '🇺🇸', name: 'United States' },
-  { code: '+49',  flag: '🇩🇪', name: 'Germany' },
-  { code: '+33',  flag: '🇫🇷', name: 'France' },
-  { code: '+90',  flag: '🇹🇷', name: 'Turkey' },
-  { code: '+234', flag: '🇳🇬', name: 'Nigeria' },
-  { code: '+27',  flag: '🇿🇦', name: 'South Africa' },
-  { code: '+55',  flag: '🇧🇷', name: 'Brazil' },
-  { code: '+86',  flag: '🇨🇳', name: 'China' },
-  { code: '+81',  flag: '🇯🇵', name: 'Japan' },
-  { code: '+82',  flag: '🇰🇷', name: 'South Korea' },
-  { code: '+61',  flag: '🇦🇺', name: 'Australia' },
-  { code: '+60',  flag: '🇲🇾', name: 'Malaysia' },
-  { code: '+65',  flag: '🇸🇬', name: 'Singapore' },
-  { code: '+62',  flag: '🇮🇩', name: 'Indonesia' },
-];
 
 /* ────────────────────────────────────────────────────────────
    Phone Input with Country Code Dropdown
@@ -45,8 +13,12 @@ const PHONE_CODES = [
 function PhoneInput({ value, onChange, phoneCode, onPhoneCodeChange, placeholder, id, searchPlaceholder }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [codes, setCodes] = useState(SHARED_CODES);
   const ref = useRef(null);
-  const selected = PHONE_CODES.find(c => c.code === phoneCode) || PHONE_CODES[0];
+
+  useEffect(() => { loadCountries().then(() => setCodes([...SHARED_CODES])); }, []);
+
+  const selected = codes.find(c => c.code === phoneCode) || codes[0];
 
   useEffect(() => {
     const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -55,8 +27,8 @@ function PhoneInput({ value, onChange, phoneCode, onPhoneCodeChange, placeholder
   }, []);
 
   const filtered = search
-    ? PHONE_CODES.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || c.code.includes(search))
-    : PHONE_CODES;
+    ? codes.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || c.code.includes(search))
+    : codes;
 
   return (
     <div className="sp-phone-wrap" ref={ref}>
