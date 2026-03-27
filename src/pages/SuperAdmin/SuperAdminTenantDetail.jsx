@@ -184,6 +184,36 @@ const SuperAdminTenantDetail = () => {
     setTrialAction(null);
   };
 
+  // ── Module Toggle Handlers ──
+  const toggleModule = async (moduleId) => {
+    const current = [...allowedModules];
+    const updated = current.includes(moduleId)
+      ? current.filter(m => m !== moduleId)
+      : [...current, moduleId];
+    try {
+      const r = await fetch(`${API}/super-admin/tenants/${id}/modules`, {
+        method: 'POST', headers, body: JSON.stringify({ modules: updated }),
+      });
+      if (r.ok) {
+        setTenant(p => ({ ...p, allowed_modules: updated }));
+        showToast(`Module ${current.includes(moduleId) ? 'disabled' : 'enabled'}`);
+      } else showToast('Failed to update modules', 'error');
+    } catch { showToast('Failed to update modules', 'error'); }
+  };
+
+  const toggleAllModules = async (enableAll) => {
+    const updated = enableAll ? allModules.map(m => m.id) : [];
+    try {
+      const r = await fetch(`${API}/super-admin/tenants/${id}/modules`, {
+        method: 'POST', headers, body: JSON.stringify({ modules: updated }),
+      });
+      if (r.ok) {
+        setTenant(p => ({ ...p, allowed_modules: updated }));
+        showToast(enableAll ? 'All modules enabled' : 'All modules disabled');
+      } else showToast('Failed to update modules', 'error');
+    } catch { showToast('Failed to update modules', 'error'); }
+  };
+
   // Derive display values
   const companyName = tenant.name || tenant.company_name || 'Unnamed Tenant';
   const logoSrc = tenant.logo_url || avatarPlaceholder;
@@ -504,13 +534,19 @@ const SuperAdminTenantDetail = () => {
         {/* ---- MODULES ---- */}
         {activeTab === 'modules' && (
           <div className="sa-modern-card">
-            <h3 className="sa-card-heading">Modules ({allowedModules.length} enabled of {allModules.length})</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 className="sa-card-heading" style={{ margin: 0 }}>Modules ({allowedModules.length} enabled of {allModules.length})</h3>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="sa-btn sa-btn-outline" style={{ fontSize: 12, padding: '4px 12px' }} onClick={() => toggleAllModules(true)}>Enable All</button>
+                <button className="sa-btn sa-btn-outline" style={{ fontSize: 12, padding: '4px 12px' }} onClick={() => toggleAllModules(false)}>Disable All</button>
+              </div>
+            </div>
             {allModules.length > 0 ? (
               <div className="sa-modules-grid">
                 {allModules.map(m => {
                   const enabled = allowedModules.includes(m.id);
                   return (
-                    <div key={m.id} className={`sa-module-chip ${enabled ? 'enabled' : 'disabled'}`}>
+                    <div key={m.id} className={`sa-module-chip ${enabled ? 'enabled' : 'disabled'}`} onClick={() => toggleModule(m.id)} style={{ cursor: 'pointer' }}>
                       <Package size={16} />
                       <span>{m.name}</span>
                       {enabled && <CheckCircle size={14} className="sa-module-check" />}
