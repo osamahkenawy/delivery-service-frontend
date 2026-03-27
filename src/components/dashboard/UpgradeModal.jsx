@@ -315,10 +315,40 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         invalidatePlanCache();
         refresh();
         setProrationPreview(null);
-        // Show success message briefly, then close
         setError('');
         alert(res.message);
         onClose();
+      } else if (res.requires_action && res.payment_intent_client_secret) {
+        // 3D Secure / SCA authentication required
+        try {
+          const stripe = await stripePromise;
+          const { error: confirmError } = await stripe.confirmCardPayment(res.payment_intent_client_secret);
+          if (confirmError) {
+            setError(confirmError.message || 'Payment authentication failed. Please try again.');
+          } else {
+            // Payment confirmed after 3DS — retry the upgrade
+            const retry = await api.post('/stripe/upgrade-subscription', {
+              plan: prorationPreview.new_plan,
+              billing_cycle: prorationPreview.billing_cycle,
+              proration_date: prorationPreview.proration_date,
+              estimated_deliveries: estimatedDeliveries || 0,
+            });
+            if (retry.success) {
+              invalidatePlanCache();
+              refresh();
+              setProrationPreview(null);
+              setError('');
+              alert(retry.message);
+              onClose();
+            } else {
+              setError(retry.message || 'Upgrade failed after payment verification. Please try again.');
+            }
+          }
+        } catch (stripeErr) {
+          setError('Payment authentication failed. Please try again.');
+        }
+      } else if (res.payment_failed) {
+        setError(res.message || 'Payment failed. Please update your payment method in Manage Billing and try again.');
       } else if (res.needs_checkout) {
         setError('Subscription requires checkout. Redirecting...');
         setTimeout(() => handleFirstTimeCheckout(prorationPreview.new_plan), 1500);
@@ -326,10 +356,15 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         setError(res.message || 'Upgrade failed. Please try again.');
       }
     } catch (err) {
-      setError('Failed to process upgrade. Please contact support.');
+      const msg = err?.response?.data?.message || err?.message || '';
+      if (msg.includes('Payment failed') || msg.includes('declined')) {
+        setError(msg);
+      } else {
+        setError('Failed to process upgrade. Please contact support.');
+      }
     }
     setConfirmingUpgrade(false);
-  }, [prorationPreview, onClose, refresh, handleFirstTimeCheckout]);
+  }, [prorationPreview, onClose, refresh, handleFirstTimeCheckout, estimatedDeliveries]);
 
   // ──────────────────────────────────────────
   // Proration Confirmation View
