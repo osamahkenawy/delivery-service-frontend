@@ -30,6 +30,7 @@ const STATUS_META = {
   pending:    { label: 'Pending',    bg: '#fef3c7', color: '#d97706', icon: Clock },
   confirmed:  { label: 'Confirmed',  bg: '#dbeafe', color: '#2563eb', icon: Check },
   assigned:   { label: 'Assigned',   bg: '#ede9fe', color: '#7c3aed', icon: User },
+  accepted:   { label: 'Accepted',   bg: '#e0e7ff', color: '#1565C0', icon: Check },
   picked_up:  { label: 'Picked Up',  bg: '#fce7f3', color: '#be185d', icon: Package },
   in_transit: { label: 'In Transit', bg: '#e0f2fe', color: '#0369a1', icon: DeliveryTruck },
   delivered:  { label: 'Delivered',  bg: '#dcfce7', color: '#16a34a', icon: Check },
@@ -38,12 +39,13 @@ const STATUS_META = {
   cancelled:  { label: 'Cancelled',  bg: '#f1f5f9', color: '#64748b', icon: Prohibition },
 };
 
-const STATUS_FLOW = ['pending', 'confirmed', 'assigned', 'picked_up', 'in_transit', 'delivered'];
+const STATUS_FLOW = ['pending', 'confirmed', 'assigned', 'accepted', 'picked_up', 'in_transit', 'delivered'];
 
 const NEXT_STATUSES = {
   pending:    ['confirmed', 'cancelled'],
   confirmed:  ['assigned',  'cancelled'],
-  assigned:   ['picked_up', 'cancelled'],
+  assigned:   ['accepted', 'picked_up', 'cancelled'],
+  accepted:   ['picked_up', 'cancelled', 'assigned'],
   picked_up:  ['in_transit'],
   in_transit: ['delivered', 'failed', 'returned'],
   delivered:  [],

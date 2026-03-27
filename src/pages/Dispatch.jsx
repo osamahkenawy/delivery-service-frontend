@@ -613,6 +613,7 @@ export default function Dispatch() {
       pending:    { bg: '#fef3c7', color: '#d97706', label: t('dispatch.status.pending') },
       confirmed:  { bg: '#dbeafe', color: '#1d4ed8', label: t('dispatch.status.confirmed') },
       assigned:   { bg: '#ede9fe', color: '#7c3aed', label: t('dispatch.status.assigned') },
+      accepted:   { bg: '#e0e7ff', color: '#1565C0', label: t('dispatch.status.accepted', 'Accepted') },
       picked_up:  { bg: '#fce7f3', color: '#be185d', label: t('dispatch.status.picked_up') },
       in_transit: { bg: '#e0f2fe', color: '#0369a1', label: t('dispatch.status.in_transit') },
       delivered:  { bg: '#dcfce7', color: '#16a34a', label: t('dispatch.status.delivered') },

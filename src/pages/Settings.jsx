@@ -528,6 +528,8 @@ function DeliveryTab({ data, setData, onSave, saving }) {
   const isRTL = i18n.language === 'ar';
   const s = data.settings || {};
   const set = (k, v) => setData(d => ({ ...d, settings: { ...d.settings, [k]: v } }));
+  const { hasFeature, plan } = usePlanUsage();
+  const canCustody = hasFeature('proof_of_custody');
 
   return (
     <form onSubmit={onSave} className="stg-content">
@@ -701,7 +703,7 @@ function DeliveryTab({ data, setData, onSave, saving }) {
         </div>
       </div>
 
-      <div className="stg-section">
+      <div className="stg-section" style={{ position: 'relative' }}>
         <div className="stg-section-head">
           <div className="stg-section-icon teal"><Camera width={18} height={18}/></div>
           <div>
@@ -709,6 +711,13 @@ function DeliveryTab({ data, setData, onSave, saving }) {
             <div className="stg-section-sub">{t('settings.delivery.driver_app_requirements_sub', 'Configure what drivers must provide when completing deliveries')}</div>
           </div>
         </div>
+        {!canCustody && (
+          <div style={{ position:'absolute', inset:0, zIndex:5, background:'rgba(255,255,255,0.7)', backdropFilter:'blur(2px)', borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:6 }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span style={{ fontWeight:600, color:'#7c3aed', fontSize:14 }}>Growth Plan Required</span>
+            <span style={{ fontSize:12, color:'#64748b' }}>Proof-of-delivery requirements need Growth or higher</span>
+          </div>
+        )}
         <div className="stg-toggles">
           {[
             { key:'require_photo_proof',  label:t('settings.delivery.require_photo_proof', 'Require Photo Proof'),    desc:t('settings.delivery.require_photo_proof_desc', 'Drivers must take at least one photo before confirming delivery') },
@@ -744,6 +753,8 @@ function NotificationsTab({ data, setData, onSave, saving }) {
   const s = data.settings || {};
   const set = (k, v) => setData(d => ({ ...d, settings: { ...d.settings, [k]: v } }));
   const [showPass, setShowPass] = useState(false);
+  const { hasFeature, plan } = usePlanUsage();
+  const canCustomSms = hasFeature('custom_sms_sender');
 
   return (
     <form onSubmit={onSave} className="stg-content">
@@ -790,7 +801,15 @@ function NotificationsTab({ data, setData, onSave, saving }) {
         </div>
       </div>
 
-      <div className="stg-section">
+      <div className="stg-section" style={{ position:'relative' }}>
+        {!canCustomSms && (
+          <div style={{ position:'absolute', inset:0, background:'rgba(255,255,255,0.75)', backdropFilter:'blur(2px)',
+            zIndex:10, borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:8 }}>
+            <ShieldCheck width={28} height={28} style={{ color:'#7c3aed' }} />
+            <span style={{ fontWeight:700, fontSize:15, color:'#5b21b6' }}>Growth Plan Required</span>
+            <span style={{ fontSize:13, color:'#64748b' }}>Upgrade to customize your SMS sender ID</span>
+          </div>
+        )}
         <div className="stg-section-head">
           <div className="stg-section-icon green"><Bell width={18} height={18}/></div>
           <div>

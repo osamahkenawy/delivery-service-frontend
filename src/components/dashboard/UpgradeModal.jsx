@@ -618,6 +618,35 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         )}
 
         <div className="upgrade-plans-grid">
+          {/* Trial plan card (shown only when on trial) */}
+          {currentPlan === 'trial' && (
+            <div className="upgrade-plan-card current" style={{ borderColor: '#f59e0b40' }}>
+              <div className="upgrade-plan-current-tag" style={{ background: '#fef3c7', color: '#92400e' }}>Current Plan</div>
+              <div className="upgrade-plan-icon starter" style={{ background: '#fef3c740' }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </div>
+              <div className="upgrade-plan-name">Free Trial</div>
+              <div className="upgrade-plan-price">FREE <span>/ 7 days</span></div>
+              <div className="upgrade-plan-orders-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                Up to <strong style={{margin:'0 3px'}}>25/mo</strong> orders
+              </div>
+              <div className="upgrade-features-header">Explore the platform:</div>
+              <div className="upgrade-plan-features">
+                {['All features accessible', '3 users / 3 drivers', '25 orders per month', '5 photos per stop', '30-day data history'].map((f,i) => (
+                  <div key={i} className="upgrade-feature-item">
+                    <svg className="upgrade-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>{f}</span>
+                  </div>
+                ))}
+              </div>
+              <button className="upgrade-plan-btn current-btn" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                Current Plan
+              </button>
+            </div>
+          )}
+
           {PLANS.map((p) => {
             const isCurrent = p.slug === currentPlan;
             const isRecommended = p.recommended && !isCurrent;

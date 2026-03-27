@@ -79,6 +79,7 @@ export default function usePlanUsage() {
   const isNearOrderLimit = (usage.orders_pct || 0) >= 80;
   const isNearUserLimit = (usage.users_pct || 0) >= 80;
   const isAtUserLimit = (usage.users_pct || 0) >= 100;
+  const isAtOrderLimit = (usage.orders_pct || 0) >= 100;
   const hasAnyWarning = isNearOrderLimit || isNearUserLimit;
   const isTrialExpiring = isTrial && trialDaysRemaining !== null && trialDaysRemaining <= 7 && trialDaysRemaining > 0;
 
@@ -102,6 +103,7 @@ export default function usePlanUsage() {
     isNearOrderLimit,
     isNearUserLimit,
     isAtUserLimit,
+    isAtOrderLimit,
     hasAnyWarning,
     isTrialExpiring,
     isPastDue: subscriptionStatus === 'past_due',

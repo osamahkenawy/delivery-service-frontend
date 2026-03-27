@@ -237,6 +237,7 @@
 .trk-status.pending    { background: #fff7ed; color: #d97706; }
 .trk-status.confirmed  { background: #eff6ff; color: #2563eb; }
 .trk-status.assigned   { background: #f0f1ff; color: #667eea; }
+.trk-status.accepted   { background: #e0e7ff; color: #1565C0; }
 .trk-status.picked_up  { background: #ecfdf5; color: #059669; }
 .trk-status.in_transit { background: #fef3c7; color: #b45309; }
 .trk-status.delivered  { background: #dcfce7; color: #16a34a; }

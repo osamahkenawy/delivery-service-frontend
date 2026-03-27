@@ -14,6 +14,7 @@ import './DriverHome.css';
 /* ── Status meta ── */
 const STATUS_META = {
   assigned:   { label: 'Assigned',   color: '#7c3aed', bg: '#ede9fe' },
+  accepted:   { label: 'Accepted',   color: '#1565C0', bg: '#e0e7ff' },
   picked_up:  { label: 'Picked Up',  color: '#be185d', bg: '#fce7f3' },
   in_transit: { label: 'In Transit', color: '#0369a1', bg: '#e0f2fe' },
   delivered:  { label: 'Delivered',  color: '#16a34a', bg: '#dcfce7' },

@@ -17,7 +17,7 @@ const WhatsAppIcon = ({ width = 16, height = 16, color = 'currentColor' }) => (
 );
 
 const STATUS_COLORS = {
-  pending: '#f59e0b', confirmed: '#3b82f6', assigned: '#8b5cf6', picked_up: '#6366f1',
+  pending: '#f59e0b', confirmed: '#3b82f6', assigned: '#8b5cf6', accepted: '#1565C0', picked_up: '#6366f1',
   in_transit: '#0ea5e9', delivered: '#10b981', failed: '#ef4444', returned: '#f97316', cancelled: '#94a3b8',
 };
 

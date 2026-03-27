@@ -12,7 +12,8 @@ import {
 } from 'iconoir-react';
 import api from '../lib/api';
 import { TableSkeleton } from '../components/Loader';
-import { dispatchPlanUpdate } from '../hooks/usePlanUsage';
+import usePlanUsage, { dispatchPlanUpdate } from '../hooks/usePlanUsage';
+import UpgradeModal from '../components/dashboard/UpgradeModal';
 import JsBarcode from 'jsbarcode';
 import Toast, { useToast } from '../components/Toast';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
@@ -523,6 +524,10 @@ export default function Orders() {
   const debounceRef = useRef(null);
   const didAutoOpen = useRef(false);
 
+  /* Plan usage for order limit warnings */
+  const { usage, plan, isAtOrderLimit, refresh: refreshPlan } = usePlanUsage();
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
   /* Auto-open new order if ?client_id= is in the URL (from Clients drawer) */
   useEffect(() => {
     if (didAutoOpen.current) return;
@@ -770,6 +775,10 @@ export default function Orders() {
   };
 
   const openNew = (presetClient) => {
+    if (isAtOrderLimit) {
+      setShowUpgradeModal(true);
+      return;
+    }
     setSelected(null);
     const f = { ...EMPTY_FORM };
     if (presetClient) {
@@ -1190,13 +1199,33 @@ export default function Orders() {
           )}
           <button onClick={() => openNew()}
             style={{ padding:'10px 22px', borderRadius:10, border:'none',
-              background:'linear-gradient(135deg,#f97316,#ea580c)', color:'#fff',
-              cursor:'pointer', fontWeight:700, fontSize:14, display:'flex', alignItems:'center', gap:7,
-              boxShadow:'0 4px 14px rgba(249,115,22,0.3)' }}>
+              background: isAtOrderLimit ? '#9ca3af' : 'linear-gradient(135deg,#f97316,#ea580c)', color:'#fff',
+              cursor: isAtOrderLimit ? 'not-allowed' : 'pointer', fontWeight:700, fontSize:14, display:'flex', alignItems:'center', gap:7,
+              boxShadow: isAtOrderLimit ? 'none' : '0 4px 14px rgba(249,115,22,0.3)' }}
+            title={isAtOrderLimit ? `Order limit reached (${usage?.orders_this_month || '?'}/${usage?.orders_limit || '?'})` : ''}>
             <Plus width={16} height={16} /> {t('orders.new_order')}
           </button>
         </div>
       </div>
+
+      {/* Order limit warning banner */}
+      {isAtOrderLimit && (
+        <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:10, padding:'12px 18px',
+          marginBottom:16, display:'flex', alignItems:'center', gap:10, justifyContent:'space-between' }}>
+          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+            <WarningTriangle width={18} height={18} style={{ color:'#dc2626' }} />
+            <span style={{ color:'#991b1b', fontWeight:600, fontSize:14 }}>
+              Order limit reached ({usage?.orders_this_month || 0}/{usage?.orders_limit || 0}).
+              Upgrade your plan to create more orders.
+            </span>
+          </div>
+          <button onClick={() => setShowUpgradeModal(true)}
+            style={{ padding:'8px 18px', borderRadius:8, border:'none', background:'#dc2626', color:'#fff',
+              cursor:'pointer', fontWeight:700, fontSize:13, whiteSpace:'nowrap' }}>
+            Upgrade
+          </button>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div style={{ display:'flex', gap:16, marginBottom:24, flexWrap:'wrap' }}>
@@ -3025,6 +3054,7 @@ export default function Orders() {
       )}
 
       <Toast toasts={toasts} />
+      {showUpgradeModal && <UpgradeModal onClose={() => setShowUpgradeModal(false)} triggerReason="Order limit reached. Upgrade your plan to create more orders." />}
     </div>
   );
 }

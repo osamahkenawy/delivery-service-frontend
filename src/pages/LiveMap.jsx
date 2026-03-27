@@ -346,7 +346,7 @@ export default function LiveMap() {
 
   /* ── Phase-aware destination helper ────────────────────────── */
   const getDriverDest = (d) => {
-    const isPickupPhase = d.order_status === 'assigned';
+    const isPickupPhase = d.order_status === 'assigned' || d.order_status === 'accepted';
     const isDeliveryPhase = d.order_status === 'in_transit' || d.order_status === 'picked_up';
     if (isPickupPhase && d.pickup_lat && d.pickup_lng) {
       return { lat: d.pickup_lat, lng: d.pickup_lng, phase: 'pickup', name: d.sender_name || d.sender_phone_num || '', address: d.sender_address || '', label: 'pickup' };
@@ -647,7 +647,7 @@ export default function LiveMap() {
               );
 
               {/* Pickup marker: show during assigned/picked_up phase */}
-              if (d.pickup_lat && d.pickup_lng && (d.order_status === 'assigned' || d.order_status === 'picked_up')) {
+              if (d.pickup_lat && d.pickup_lng && (d.order_status === 'assigned' || d.order_status === 'accepted' || d.order_status === 'picked_up')) {
                 const pP = [parseFloat(d.pickup_lat), parseFloat(d.pickup_lng)];
                 /* Only draw separate dashed line if NOT the primary route target (i.e. during in_transit it would be secondary) */
                 if (!isPickup) {
