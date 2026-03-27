@@ -14,6 +14,7 @@ import api from '../lib/api';
 import { TableSkeleton } from '../components/Loader';
 import usePlanUsage, { dispatchPlanUpdate } from '../hooks/usePlanUsage';
 import UpgradeModal from '../components/dashboard/UpgradeModal';
+import PhoneInput from '../components/PhoneInput';
 import JsBarcode from 'jsbarcode';
 import Toast, { useToast } from '../components/Toast';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
@@ -76,6 +77,7 @@ const ADDRESS_TYPES = ['building','villa','compound','office','warehouse','other
 
 const EMPTY_STOP = {
   recipient_name:'', recipient_phone:'', recipient_email:'',
+  phone_code:'+971',
   recipient_address:'', recipient_area:'', recipient_emirate:'Dubai',
   address_type:'', building_name:'', floor_number:'', flat_number:'',
   recipient_lat:'', recipient_lng:'', zone_id:'',
@@ -525,7 +527,7 @@ export default function Orders() {
   const didAutoOpen = useRef(false);
 
   /* Plan usage for order limit warnings */
-  const { usage, plan, isAtOrderLimit, refresh: refreshPlan } = usePlanUsage();
+  const { usage, plan, isAtOrderLimit, hasFeature, refresh: refreshPlan } = usePlanUsage();
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   /* Auto-open new order if ?client_id= is in the URL (from Clients drawer) */
@@ -926,7 +928,7 @@ export default function Orders() {
         sender_name: form.sender_name, sender_phone: form.sender_phone,
         sender_address: form.sender_address,
         sender_lat: form.sender_lat || undefined, sender_lng: form.sender_lng || undefined,
-        recipient_name: first.recipient_name, recipient_phone: first.recipient_phone,
+        recipient_name: first.recipient_name, recipient_phone: (first.phone_code || '+971') + first.recipient_phone,
         recipient_email: first.recipient_email || undefined,
         recipient_address: first.recipient_address,
         recipient_area: first.recipient_area || undefined,
@@ -964,7 +966,7 @@ export default function Orders() {
       stops.forEach(s => {
         s.packages.forEach(p => {
           allPkgs.push({
-            recipient_name: s.recipient_name, recipient_phone: s.recipient_phone,
+            recipient_name: s.recipient_name, recipient_phone: (s.phone_code || '+971') + s.recipient_phone,
             recipient_address: s.recipient_address, recipient_area: s.recipient_area || '',
             recipient_emirate: s.recipient_emirate || 'Dubai',
             address_type: s.address_type || '', building_name: s.building_name || '',
@@ -994,7 +996,8 @@ export default function Orders() {
           ? t('orders.toast.updated')
           : `${t('orders.toast.created')} \u2014 ${res.data?.order_number || ''}${validPkgs.length > 0 ? ` (${validPkgs.length} ${t('orders.stops.packages_total')})` : ''}`);
       } else {
-        setFormError(res.message || t('orders.toast.save_failed'));
+        if (res.upgrade_required) { setShowUpgradeModal(true); setFormError(''); }
+        else setFormError(res.message || t('orders.toast.save_failed'));
       }
     } catch { setFormError(t('orders.toast.network_error')); }
     finally { setSaving(false); }
@@ -2128,23 +2131,26 @@ export default function Orders() {
                 {!selected && (
                   <div style={{ display:'flex', gap:8, marginBottom:18, padding:6, background:'#f8fafc', borderRadius:12, border:'1px solid #e2e8f0' }}>
                     {[
-                      { key:'single',     icon:<Mail width={16} height={16} />, label:t('orders.mode.single'),     desc:t('orders.mode.single_desc') },
-                      { key:'multi_stop', icon:<MapPin width={16} height={16} />, label:t('orders.mode.multi_stop'), desc:t('orders.mode.multi_stop_desc') },
-                      { key:'barcode',    icon:<ScanBarcode width={16} height={16} />, label:t('orders.mode.barcode'),    desc:t('orders.mode.barcode_desc') },
+                      { key:'single',     icon:<Mail width={16} height={16} />, label:t('orders.mode.single'),     desc:t('orders.mode.single_desc'), locked:false },
+                      { key:'multi_stop', icon:<MapPin width={16} height={16} />, label:t('orders.mode.multi_stop'), desc:t('orders.mode.multi_stop_desc'), locked:!hasFeature('multi_stop') },
+                      { key:'barcode',    icon:<ScanBarcode width={16} height={16} />, label:t('orders.mode.barcode'),    desc:t('orders.mode.barcode_desc'), locked:false },
                     ].map(m => (
                       <button key={m.key} type="button" onClick={() => {
+                        if (m.locked) { setShowUpgradeModal(true); return; }
                         setOrderMode(m.key);
                         if (m.key === 'single' && stops.length > 1) setStops(prev => [prev[0]]);
                       }}
                         style={{ flex:1, padding: _mob ? '8px 4px' : '10px 8px', borderRadius:10,
                           border: orderMode === m.key ? '2px solid #f97316' : '2px solid transparent',
-                          background: orderMode === m.key ? 'linear-gradient(135deg,#fff7ed,#fef3c7)' : '#fff',
-                          cursor:'pointer', textAlign:'center', transition:'all 0.15s' }}>
+                          background: m.locked ? '#f1f5f9' : orderMode === m.key ? 'linear-gradient(135deg,#fff7ed,#fef3c7)' : '#fff',
+                          cursor: m.locked ? 'not-allowed' : 'pointer', textAlign:'center', transition:'all 0.15s',
+                          opacity: m.locked ? 0.6 : 1, position:'relative' }}>
                         <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:5 }}>
-                          <span style={{ display:'flex', color: orderMode === m.key ? '#ea580c' : '#94a3b8' }}>{m.icon}</span>
-                          <span style={{ fontWeight:700, fontSize: _mob ? 11 : 13, color: orderMode === m.key ? '#ea580c' : '#64748b' }}>{m.label}</span>
+                          <span style={{ display:'flex', color: m.locked ? '#94a3b8' : orderMode === m.key ? '#ea580c' : '#94a3b8' }}>{m.icon}</span>
+                          <span style={{ fontWeight:700, fontSize: _mob ? 11 : 13, color: m.locked ? '#94a3b8' : orderMode === m.key ? '#ea580c' : '#64748b' }}>{m.label}</span>
+                          {m.locked && <span style={{ fontSize:10, marginLeft:2 }}>🔒</span>}
                         </div>
-                        {!_mob && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2 }}>{m.desc}</div>}
+                        {!_mob && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2 }}>{m.locked ? t('orders.mode.upgrade_required') || 'Growth plan required' : m.desc}</div>}
                       </button>
                     ))}
                   </div>
@@ -2368,7 +2374,7 @@ export default function Orders() {
                           {'\u00B7'} {stops.reduce((a, s) => a + s.packages.length, 0)} {t('orders.stops.packages_total')}
                         </span>
                       </div>
-                      {orderMode !== 'single' && (
+                      {orderMode !== 'single' && hasFeature('multi_stop') && (
                         <button type="button" onClick={addStop}
                           style={{ padding:'6px 14px', borderRadius:10, border:'2px dashed #f97316', background:'#fff',
                             cursor:'pointer', fontSize:12, fontWeight:700, color:'#ea580c', display:'flex', alignItems:'center', gap:5 }}>
@@ -2428,9 +2434,14 @@ export default function Orders() {
                           </div>
                           <div>
                             <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.recipient_phone')} *</label>
-                            <input value={stop.recipient_phone} placeholder="+971..."
-                              onChange={e => updateStop(sIdx, 'recipient_phone', e.target.value)}
-                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }} />
+                            <PhoneInput
+                              value={stop.recipient_phone}
+                              onChange={val => updateStop(sIdx, 'recipient_phone', val)}
+                              phoneCode={stop.phone_code || '+971'}
+                              onPhoneCodeChange={code => updateStop(sIdx, 'phone_code', code)}
+                              placeholder={t('orders.placeholders.phone') || 'Phone number'}
+                              required
+                            />
                           </div>
                           <div>
                             <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.delivery_zone')}</label>
@@ -2572,7 +2583,7 @@ export default function Orders() {
                     ))}
 
                     {/* Add another stop (bottom) */}
-                    {orderMode !== 'single' && (
+                    {orderMode !== 'single' && hasFeature('multi_stop') && (
                       <button type="button" onClick={addStop}
                         style={{ padding:'10px', borderRadius:12, border:'2px dashed #cbd5e1', background:'#fff', cursor:'pointer',
                           fontSize:13, fontWeight:700, color:'#64748b', display:'flex', alignItems:'center', gap:6,
