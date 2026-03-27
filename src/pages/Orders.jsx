@@ -14,7 +14,7 @@ import api from '../lib/api';
 import { TableSkeleton } from '../components/Loader';
 import usePlanUsage, { dispatchPlanUpdate } from '../hooks/usePlanUsage';
 import UpgradeModal from '../components/dashboard/UpgradeModal';
-import PhoneInput from '../components/PhoneInput';
+import PhoneInput, { getPhoneCodeForCountry } from '../components/PhoneInput';
 import JsBarcode from 'jsbarcode';
 import Toast, { useToast } from '../components/Toast';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
@@ -665,7 +665,7 @@ export default function Orders() {
   const updateStop = (idx, field, value) => {
     setStops(prev => { const n = [...prev]; n[idx] = { ...n[idx], [field]: value }; return n; });
   };
-  const addStop = () => setStops(prev => [...prev, { ...EMPTY_STOP, packages:[{ ...EMPTY_PKG }] }]);
+  const addStop = () => setStops(prev => [...prev, { ...EMPTY_STOP, phone_code: getPhoneCodeForCountry(tenantInfo?.country), packages:[{ ...EMPTY_PKG }] }]);
   const removeStop = (idx) => setStops(prev => prev.length <= 1 ? prev : prev.filter((_, i) => i !== idx));
   const duplicateStop = (idx) => setStops(prev => {
     const copy = JSON.parse(JSON.stringify(prev[idx]));
@@ -792,7 +792,7 @@ export default function Orders() {
       f.sender_lng = presetClient.longitude || '';
     }
     setForm(f);
-    setStops([{ ...EMPTY_STOP, packages:[{ ...EMPTY_PKG }] }]);
+    setStops([{ ...EMPTY_STOP, phone_code: getPhoneCodeForCountry(tenantInfo?.country), packages:[{ ...EMPTY_PKG }] }]);
     setOrderMode('single');
     setStep(1); setFormError(''); setShowForm(true);
   };
