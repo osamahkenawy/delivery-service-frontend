@@ -74,14 +74,25 @@ const SuperAdminTenants = () => {
   };
 
   const toggleStatus = async (id, current) => {
+    const newStatus = current === 'active' ? 'suspended' : 'active';
+    const action = newStatus === 'active' ? 'activate' : 'pause';
+    if (newStatus === 'suspended' && !confirm('Pause this tenant? All their users will be deactivated.')) return;
     try {
       const token = localStorage.getItem('superAdminToken');
-      await fetch(`${API}/super-admin/tenants/${id}/toggle-status`, {
+      const r = await fetch(`${API}/super-admin/tenants/${id}/toggle-status`, {
         method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: current === 'active' ? 'suspended' : 'active' })
+        body: JSON.stringify({ status: newStatus })
       });
-      fetchTenants();
-    } catch {}
+      const d = await r.json();
+      if (r.ok && d.success) {
+        showToast(d.message || `Tenant ${action}d successfully`);
+        fetchTenants();
+      } else {
+        showToast(d.error || d.message || `Failed to ${action} tenant`, 'error');
+      }
+    } catch (err) {
+      showToast(`Failed to ${action} tenant`, 'error');
+    }
   };
 
   /* ---- Render ---- */
