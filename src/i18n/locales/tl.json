@@ -656,22 +656,22 @@
     "no_clients": "Walang nahanap na client",
     "no_limit": "0 Walang limitasyon",
     "search_location": "Maghanap ng Lokasyon",
-    "no_results": "Walang client na tumutugma sa iyong mga filter",
-    "empty_title": "Wala pang mga client",
-    "empty_sub": "Magdagdag ng iyong unang client para magsimula",
-    "add_first": "+ Magdagdag ng Unang Client",
+    "no_results": "Walang kliyente na tumutugma sa mga filter",
+    "empty_title": "Wala pang kliyente",
+    "empty_sub": "Magdagdag ng unang kliyente para magsimula",
+    "add_first": "+ Magdagdag ng Unang Kliyente",
     "active_status": "Aktibo",
     "shown": "ipinapakita",
     "segment_label": "SEGMENT",
-    "orders_done": "tapos",
+    "orders_done": "tapos na",
     "total_label": "kabuuan",
     "step": {
       "basic_info": "Pangunahing Info",
-      "basic_info_desc": "Pangalan at kontak",
+      "basic_info_desc": "Pangalan at contact details",
       "business_info": "Info ng Negosyo",
       "business_info_desc": "Uri, kategorya at emirate",
       "address_limit": "Address at Limitasyon",
-      "address_limit_desc": "Lokasyon, credit at mga tala"
+      "address_limit_desc": "Lokasyon, credit at notes"
     },
     "steps": {
       "step_1_title": "Pangunahing Info",
@@ -682,8 +682,8 @@
       "step_3_desc": "Lokasyon, credit at mga tala"
     },
     "validation": {
-      "full_name": "Kinakailangan ang buong pangalan",
-      "phone": "Kinakailangan ang numero ng telepono",
+      "full_name": "Kailangan ang buong pangalan",
+      "phone": "Kailangan ang numero ng telepono",
       "full_name_required": "Kinakailangan ang buong pangalan",
       "phone_required": "Kinakailangan ang numero ng telepono"
     },
@@ -712,13 +712,13 @@
       "business_accounts": "mga business account",
       "ecommerce": "E-Commerce",
       "online_stores": "mga online store",
-      "total": "Kabuuang Client",
+      "total": "Kabuuang Kliyente",
       "total_sub": "aktibo",
       "orders": "Kabuuang Order",
       "orders_sub": "lahat ng oras",
-      "corporate": "Korporasyong B2B",
-      "corporate_sub": "mga business account",
-      "ecommerce_sub": "mga online store",
+      "corporate": "Corporate B2B",
+      "corporate_sub": "mga corporate account",
+      "ecommerce_sub": "mga online na tindahan",
       "total_orders_label": "Kabuuang Order",
       "delivered_label": "Na-deliver",
       "credit_limit_label": "Limitasyon sa Kredito",
@@ -726,11 +726,11 @@
     },
     "col": {
       "client": "Kliyente",
-      "contact": "Kontak",
-      "credit_limit": "Limitasyon sa Kredito"
+      "contact": "Contact",
+      "credit_limit": "Credit Limit"
     },
     "drawer": {
-      "recent_orders": "Mga Kamakailang Order",
+      "recent_orders": "Kamakailang mga Order",
       "profile_information": "Impormasyon ng Profile",
       "total_orders": "Kabuuang Order",
       "delivered": "Na-deliver",
@@ -770,7 +770,8 @@
       "my_gps": "📍 Aking GPS",
       "update_submit": "I-update ang Client",
       "create_submit": "Gumawa ng Client",
-      "search_location": "Maghanap ng Lokasyon"
+      "search_location": "Maghanap ng Lokasyon",
+      "selected_address": "Napiling Address"
     },
     "button": {
       "export_csv": "I-export CSV",
@@ -794,33 +795,34 @@
       "clear": "Burahin"
     },
     "page": {
-      "title": "Mga Client",
+      "title": "Mga Kliyente",
       "subtitle": "{{total}} nakarehistro · {{activeCount}} aktibo"
     },
     "pagination": {
-      "showing": "Ipinapakita ang {{start}}–{{end}} sa {{total}} client",
+      "showing": "Nagpapakita ng {{start}}–{{end}} sa {{total}} kliyente",
       "prev": "Nakaraan",
       "next": "Susunod"
     },
     "table": {
-      "done": "tapos",
+      "done": "tapos na",
       "client": "Kliyente",
       "type": "Uri",
       "contact": "Kontak",
       "emirate": "Emirate",
       "orders": "Mga Order",
       "credit_limit": "Limitasyon sa Kredito",
-      "status": "Katayuan"
+      "status": "Katayuan",
+      "location": "Lokasyon"
     },
     "status": {
       "active": "Aktibo",
-      "inactive": "Hindi aktibo",
+      "inactive": "Hindi Aktibo",
       "no_limit": "Walang limitasyon"
     },
     "modal": {
-      "edit_title": "I-edit ang Client",
-      "new_title": "Bagong Client",
-      "step_of": "Hakbang {{step}} sa {{total}}",
+      "edit_title": "I-edit ang Kliyente",
+      "new_title": "Bagong Kliyente",
+      "step_of": "Hakbang {{step}} ng {{total}}",
       "step_info": "Hakbang {{step}} sa {{total}} — {{desc}}",
       "deactivate_title": "I-deactivate ang Client?",
       "deactivate_message": "Ang {{name}} ay mamarkahan bilang inactive. Walang data ang matatanggal."
@@ -833,22 +835,23 @@
       "zone": "Zone",
       "address": "Address",
       "notes": "Mga Tala",
-      "joined": "Sumali"
+      "joined": "Sumali",
+      "location": "Lokasyon"
     },
     "zone": {
       "radius": "Radius",
-      "base_fee": "Base na bayad",
+      "base_fee": "Base fee",
       "est_time": "Est."
     },
     "button_labels": {
       "back": "Bumalik",
       "cancel": "Kanselahin",
       "next": "Susunod",
-      "saving": "Sine-save…"
+      "saving": "Nagse-save…"
     },
     "confirm": {
-      "title": "I-deactivate ang Client?",
-      "body": "mamarkahan bilang inactive. Walang data ang matatanggal.",
+      "title": "I-deactivate ang Kliyente?",
+      "body": "ita-tag bilang hindi aktibo. Walang data na mabubura.",
       "deactivate": "I-deactivate"
     }
   },

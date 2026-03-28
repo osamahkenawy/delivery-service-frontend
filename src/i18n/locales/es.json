@@ -656,9 +656,9 @@
     "no_clients": "No se encontraron clientes",
     "no_limit": "0 Sin límite",
     "search_location": "Buscar Ubicación",
-    "no_results": "Ningún cliente coincide con tus filtros",
+    "no_results": "No hay clientes que coincidan con los filtros",
     "empty_title": "Aún no hay clientes",
-    "empty_sub": "Agrega tu primer cliente para comenzar",
+    "empty_sub": "Agrega tu primer cliente para empezar",
     "add_first": "+ Agregar Primer Cliente",
     "active_status": "Activo",
     "shown": "mostrados",
@@ -666,17 +666,17 @@
     "orders_done": "completados",
     "total_label": "total",
     "step": {
-      "basic_info": "Información Básica",
+      "basic_info": "Info Básica",
       "basic_info_desc": "Nombre y datos de contacto",
-      "business_info": "Información del Negocio",
+      "business_info": "Info Comercial",
       "business_info_desc": "Tipo, categoría y emirato",
       "address_limit": "Dirección y Límite",
       "address_limit_desc": "Ubicación, crédito y notas"
     },
     "steps": {
-      "step_1_title": "Información Básica",
+      "step_1_title": "Info Básica",
       "step_1_desc": "Nombre y datos de contacto",
-      "step_2_title": "Información del Negocio",
+      "step_2_title": "Info Comercial",
       "step_2_desc": "Tipo, categoría y emirato",
       "step_3_title": "Dirección y Límite",
       "step_3_desc": "Ubicación, crédito y notas"
@@ -688,8 +688,8 @@
       "phone_required": "El número de teléfono es obligatorio"
     },
     "toast": {
-      "updated": "¡Cliente actualizado correctamente!",
-      "created": "¡Cliente creado correctamente!",
+      "updated": "¡Cliente actualizado con éxito!",
+      "created": "¡Cliente creado con éxito!",
       "save_failed": "Error al guardar",
       "status_update_failed": "Error al actualizar el estado",
       "export_failed": "Error al exportar",
@@ -699,18 +699,18 @@
     },
     "empty": {
       "no_clients": "Aún no hay clientes",
-      "first_client_help": "Agrega tu primer cliente para comenzar",
-      "filter_mismatch": "Ningún cliente coincide con tus filtros",
+      "first_client_help": "Agrega tu primer cliente para empezar",
+      "filter_mismatch": "No hay clientes que coincidan con los filtros",
       "filter_help": "Intenta ajustar tu búsqueda o filtros"
     },
     "kpi": {
-      "total_clients": "Total de Clientes",
+      "total_clients": "Clientes Totales",
       "active_count": "{{count}} activos",
-      "total_orders": "Total de Pedidos",
-      "all_time": "histórico",
+      "total_orders": "Pedidos Totales",
+      "all_time": "todo el tiempo",
       "corporate_b2b": "Corporativo B2B",
       "business_accounts": "cuentas empresariales",
-      "ecommerce": "Comercio Electrónico",
+      "ecommerce": "E-Commerce",
       "online_stores": "tiendas en línea",
       "total": "Total de Clientes",
       "total_sub": "activos",
@@ -732,7 +732,7 @@
     "drawer": {
       "recent_orders": "Pedidos Recientes",
       "profile_information": "Información del Perfil",
-      "total_orders": "Total de Pedidos",
+      "total_orders": "Pedidos Totales",
       "delivered": "Entregados",
       "credit_limit": "Límite de Crédito",
       "no_limit": "Sin Límite"
@@ -754,13 +754,13 @@
       "longitude": "Longitud",
       "longitude_placeholder": "ej. 55.2708",
       "street_address": "Dirección",
-      "street_address_placeholder": "Edificio, Calle, Piso, Apartamento",
+      "street_address_placeholder": "Edificio, Calle, Piso, Apto",
       "company_placeholder": "ej. Acme LLC",
       "area": "Área / Comunidad",
       "area_placeholder": "Downtown, JVC, Business Bay…",
-      "auto_populated": "Autocompletado desde la zona",
+      "auto_populated": "Autocompletado desde zona",
       "city": "Ciudad",
-      "city_placeholder": "Dubái",
+      "city_placeholder": "Dubai",
       "credit_limit": "Límite de Crédito (AED)",
       "credit_limit_placeholder": "0 = Sin límite",
       "zone_radius": "Radio: {{radius}} km",
@@ -770,7 +770,8 @@
       "my_gps": "📍 Mi GPS",
       "update_submit": "Actualizar Cliente",
       "create_submit": "Crear Cliente",
-      "search_location": "Buscar Ubicación"
+      "search_location": "Buscar Ubicación",
+      "selected_address": "Dirección Seleccionada"
     },
     "button": {
       "export_csv": "Exportar CSV",
@@ -810,7 +811,8 @@
       "emirate": "Emirato",
       "orders": "Pedidos",
       "credit_limit": "Límite de Crédito",
-      "status": "Estado"
+      "status": "Estado",
+      "location": "Ubicación"
     },
     "status": {
       "active": "Activo",
@@ -823,17 +825,18 @@
       "step_of": "Paso {{step}} de {{total}}",
       "step_info": "Paso {{step}} de {{total}} — {{desc}}",
       "deactivate_title": "¿Desactivar Cliente?",
-      "deactivate_message": "{{name}} será marcado como inactivo. No se eliminarán datos."
+      "deactivate_message": "{{name}} será marcado como inactivo. No se eliminará ningún dato."
     },
     "profile": {
       "phone": "Teléfono",
-      "alt_phone": "Teléfono Alternativo",
+      "alt_phone": "Teléfono Alt.",
       "email": "Correo",
       "emirate": "Emirato",
       "zone": "Zona",
       "address": "Dirección",
       "notes": "Notas",
-      "joined": "Registrado"
+      "joined": "Fecha de Registro",
+      "location": "Ubicación"
     },
     "zone": {
       "radius": "Radio",
@@ -848,7 +851,7 @@
     },
     "confirm": {
       "title": "¿Desactivar Cliente?",
-      "body": "Será marcado como inactivo. No se eliminarán datos.",
+      "body": "será marcado como inactivo. No se eliminará ningún dato.",
       "deactivate": "Desactivar"
     }
   },

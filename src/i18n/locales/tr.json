@@ -255,9 +255,9 @@
     },
     "company_name": "Şirket Adı",
     "confirm": {
-      "body": "etkin değil olarak işaretlenecek. Hiçbir veri silinmeyecek.",
-      "deactivate": "Devre Dışı Bırak",
-      "title": "Müşteriler"
+      "body": "pasif olarak işaretlenecek. Hiçbir veri silinmeyecek.",
+      "deactivate": "Pasifleştir",
+      "title": "Müşteri Pasifleştirilsin mi?"
     },
     "contact_person": "İlgili Kişi",
     "credit_limit": "Kredi Limiti",
@@ -314,7 +314,8 @@
       "street_address_placeholder": "Bina, Sokak, Kat, Daire",
       "update_submit": "Müşteriyi Güncelle",
       "use_zone_center": "Bölge Merkezini Kullan",
-      "zone_radius": "Yarıçap: {{radius}} km"
+      "zone_radius": "Yarıçap: {{radius}} km",
+      "selected_address": "Seçilen Adres"
     },
     "full_name": "Ad Soyad",
     "internal_notes": "İç Notlar",
@@ -326,14 +327,14 @@
       "business_accounts": "iş hesapları",
       "corporate": "Kurumsal B2B",
       "corporate_b2b": "Kurumsal B2B",
-      "corporate_sub": "iş hesapları",
+      "corporate_sub": "kurumsal hesaplar",
       "credit_limit_label": "Kredi Limiti",
       "delivered_label": "Teslim Edildi",
       "ecommerce": "E-Ticaret",
-      "ecommerce_sub": "çevrimiçi mağazalar",
+      "ecommerce_sub": "online mağazalar",
       "emirate_label": "Emirlik",
       "online_stores": "çevrimiçi mağazalar",
-      "orders": "Siparişler",
+      "orders": "Toplam Siparişler",
       "orders_sub": "tüm zamanlar",
       "total": "Toplam Müşteriler",
       "total_clients": "Toplam Müşteriler",
@@ -351,12 +352,12 @@
       "edit_title": "Müşteriyi Düzenle",
       "new_title": "Yeni Müşteri",
       "step_info": "Adım {{step}}/{{total}} — {{desc}}",
-      "step_of": "Adım {{step}}/{{total}}"
+      "step_of": "Adım {{step}} / {{total}}"
     },
     "new_client": "Yeni Müşteri",
     "no_clients": "Müşteri bulunamadı",
     "no_limit": "0 Sınırsız",
-    "no_results": "Eşleşen müşteri yok",
+    "no_results": "Filtrelere uyan müşteri bulunamadı",
     "notes_placeholder": "İç notlar veya özel talimatlar…",
     "orders_done": "tamamlandı",
     "outstanding_amount": "Bekleyen Tutar",
@@ -365,9 +366,9 @@
       "title": "Müşteriler"
     },
     "pagination": {
-      "next": "İleri",
+      "next": "Sonraki",
       "prev": "Önceki",
-      "showing": "{{from}}-{{to}} / {{total}} gösteriliyor"
+      "showing": "{{start}}–{{end}} / {{total}} müşteri gösteriliyor"
     },
     "payment_terms": "Ödeme Koşulları",
     "profile": {
@@ -378,7 +379,8 @@
       "joined": "Katılma",
       "notes": "Notlar",
       "phone": "Telefon",
-      "zone": "Bölge"
+      "zone": "Bölge",
+      "location": "Konum"
     },
     "search_address_placeholder": "Adres, yer işareti, bölge ara…",
     "search_location": "Konum Ara",
@@ -388,14 +390,14 @@
     "status": {
       "active": "Aktif",
       "inactive": "Pasif",
-      "no_limit": "Sınırsız"
+      "no_limit": "Limit yok"
     },
     "step": {
       "address_limit": "Adres ve Limit",
       "address_limit_desc": "Konum, kredi ve notlar",
-      "basic_info": "Temel Bilgiler",
-      "basic_info_desc": "İsim ve iletişim bilgileri",
-      "business_info": "İşletme Bilgileri",
+      "basic_info": "Temel Bilgi",
+      "basic_info_desc": "Ad ve iletişim bilgileri",
+      "business_info": "İş Bilgisi",
       "business_info_desc": "Tür, kategori ve emirlik"
     },
     "steps": {
@@ -414,7 +416,8 @@
       "emirate": "Emirlik",
       "orders": "Siparişler",
       "status": "Durum",
-      "type": "Tür"
+      "type": "Tür",
+      "location": "Konum"
     },
     "title": "Müşteriler",
     "toast": {
@@ -430,14 +433,14 @@
     "total_label": "toplam",
     "total_orders": "Toplam Siparişler",
     "validation": {
-      "full_name": "Ad soyad gereklidir",
+      "full_name": "Ad soyad zorunludur",
       "full_name_required": "Ad soyad gereklidir",
-      "phone": "Telefon",
+      "phone": "Telefon numarası zorunludur",
       "phone_required": "Telefon numarası gereklidir"
     },
     "zone": {
-      "base_fee": "Temel Ücret",
-      "est_time": "Tah.",
+      "base_fee": "Temel ücret",
+      "est_time": "Tkr.",
       "radius": "Yarıçap"
     }
   },

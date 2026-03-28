@@ -770,7 +770,8 @@
       "my_gps": "📍 मेरा GPS",
       "update_submit": "क्लाइंट अपडेट करें",
       "create_submit": "क्लाइंट बनाएँ",
-      "search_location": "लोकेशन खोजें"
+      "search_location": "लोकेशन खोजें",
+      "selected_address": "चयनित पता"
     },
     "button": {
       "export_csv": "CSV एक्सपोर्ट",
@@ -810,7 +811,8 @@
       "emirate": "अमीरात",
       "orders": "ऑर्डर",
       "credit_limit": "क्रेडिट सीमा",
-      "status": "स्थिति"
+      "status": "स्थिति",
+      "location": "स्थान"
     },
     "status": {
       "active": "सक्रिय",
@@ -833,7 +835,8 @@
       "zone": "ज़ोन",
       "address": "पता",
       "notes": "नोट्स",
-      "joined": "जॉइन किया"
+      "joined": "जॉइन किया",
+      "location": "स्थान"
     },
     "zone": {
       "radius": "रेडियस",

@@ -314,7 +314,8 @@
       "street_address_placeholder": "楼栋、街道、楼层、单元",
       "update_submit": "更新客户",
       "use_zone_center": "使用区域中心",
-      "zone_radius": "半径：{{radius}} 公里"
+      "zone_radius": "半径：{{radius}} 公里",
+      "selected_address": "已选地址"
     },
     "full_name": "全名",
     "internal_notes": "内部备注",
@@ -378,7 +379,8 @@
       "joined": "加入时间",
       "notes": "备注",
       "phone": "电话",
-      "zone": "区域"
+      "zone": "区域",
+      "location": "位置"
     },
     "search_address_placeholder": "搜索地址、地标、区域…",
     "search_location": "搜索位置",
@@ -414,7 +416,8 @@
       "emirate": "酋长国",
       "orders": "订单",
       "status": "状态",
-      "type": "类型"
+      "type": "类型",
+      "location": "位置"
     },
     "title": "客户",
     "toast": {

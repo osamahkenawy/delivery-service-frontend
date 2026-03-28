@@ -314,7 +314,8 @@
       "street_address_placeholder": "建物、通り、階、部屋",
       "update_submit": "クライアント更新",
       "use_zone_center": "ゾーン中心を使用",
-      "zone_radius": "半径：{{radius}} km"
+      "zone_radius": "半径：{{radius}} km",
+      "selected_address": "選択された住所"
     },
     "full_name": "氏名",
     "internal_notes": "内部メモ",
@@ -378,7 +379,8 @@
       "joined": "加入日",
       "notes": "メモ",
       "phone": "電話番号",
-      "zone": "ゾーン"
+      "zone": "ゾーン",
+      "location": "場所"
     },
     "search_address_placeholder": "住所、ランドマーク、エリアで検索…",
     "search_location": "場所を検索",
@@ -414,7 +416,8 @@
       "emirate": "首長国",
       "orders": "注文",
       "status": "ステータス",
-      "type": "種類"
+      "type": "種類",
+      "location": "場所"
     },
     "title": "顧客",
     "toast": {

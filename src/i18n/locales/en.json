@@ -771,7 +771,8 @@
       "my_gps": "📍 My GPS",
       "update_submit": "Update Client",
       "create_submit": "Create Client",
-      "search_location": "Search Location"
+      "search_location": "Search Location",
+      "selected_address": "Selected Address"
     },
     "button": {
       "export_csv": "Export CSV",
@@ -811,7 +812,8 @@
       "emirate": "Emirate",
       "orders": "Orders",
       "credit_limit": "Credit Limit",
-      "status": "Status"
+      "status": "Status",
+      "location": "Location"
     },
     "status": {
       "active": "Active",
@@ -834,7 +836,8 @@
       "zone": "Zone",
       "address": "Address",
       "notes": "Notes",
-      "joined": "Joined"
+      "joined": "Joined",
+      "location": "Location"
     },
     "zone": {
       "radius": "Radius",

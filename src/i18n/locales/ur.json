@@ -314,7 +314,8 @@
       "street_address_placeholder": "بلڈنگ، اسٹریٹ، فلور، فلیٹ",
       "update_submit": "کلائنٹ اپ ڈیٹ کریں",
       "use_zone_center": "زون سینٹر استعمال کریں",
-      "zone_radius": "ریڈیئس: {{radius}} کلومیٹر"
+      "zone_radius": "ریڈیئس: {{radius}} کلومیٹر",
+      "selected_address": "منتخب پتہ"
     },
     "full_name": "پورا نام",
     "internal_notes": "اندرونی نوٹس",
@@ -378,7 +379,8 @@
       "joined": "شمولیت",
       "notes": "نوٹس",
       "phone": "فون",
-      "zone": "زون"
+      "zone": "زون",
+      "location": "مقام"
     },
     "search_address_placeholder": "پتہ، لینڈ مارک، علاقہ تلاش…",
     "search_location": "مقام تلاش کریں",
@@ -414,7 +416,8 @@
       "emirate": "امارت",
       "orders": "آرڈرز",
       "status": "حالت",
-      "type": "قسم"
+      "type": "قسم",
+      "location": "مقام"
     },
     "title": "کلائنٹس",
     "toast": {

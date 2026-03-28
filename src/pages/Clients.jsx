@@ -931,10 +931,10 @@ export default function Clients() {
             <StepBar current={step} steps={STEPS} />
 
             {/* Divider */}
-            <div style={{ margin:'20px 0 0', height:1, background:'#f1f5f9' }} />
+            <div style={{ margin:'18px 0 0', height:1, background:'#f1f5f9' }} />
 
             <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', flex:1, overflow:'hidden' }}>
-              <div style={{ overflowY:'auto', flex:1, padding:'22px 28px 0' }}>
+              <div style={{ overflowY:'auto', flex:1, padding:'24px 28px 24px' }}>
                 {formError && (
                   <div style={{ background:'#fee2e2', color:'#dc2626', padding:'10px 14px',
                     borderRadius:8, marginBottom:16, fontSize:14,
@@ -1134,7 +1134,7 @@ export default function Clients() {
               </div>
 
               {/* Footer nav — sticky */}
-              <div style={{ padding:'16px 28px 20px', display:'flex', justifyContent:'space-between', alignItems:'center', borderTop:'1px solid #f1f5f9', background:'#fff', flexShrink:0 }}>
+              <div style={{ padding:'18px 28px 22px', display:'flex', justifyContent:'space-between', alignItems:'center', borderTop:'1px solid #f1f5f9', background:'#fff', flexShrink:0 }}>
                 <button type="button"
                   onClick={step > 1 ? (e) => prevStep(e) : () => setShowForm(false)}
                   style={{ padding:'10px 22px', borderRadius:10, border:'1px solid #e2e8f0',

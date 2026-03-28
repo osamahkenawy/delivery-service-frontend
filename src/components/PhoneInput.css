@@ -124,6 +124,9 @@
 }
 
 /* RTL support */
+[dir="rtl"] .phone-input-wrap {
+  direction: ltr;
+}
 [dir="rtl"] .phone-code-btn {
   border-right: none;
   border-left: 1px solid #e2e8f0;
@@ -131,11 +134,17 @@
 }
 [dir="rtl"] .phone-number-input {
   border-radius: 10px 0 0 10px;
+  text-align: left;
 }
 [dir="rtl"] .phone-dropdown {
-  left: auto;
-  right: 0;
+  left: 0;
+  right: auto;
+  text-align: left;
 }
 [dir="rtl"] .phone-option {
-  text-align: right;
+  text-align: left;
+}
+[dir="rtl"] .phone-search {
+  text-align: left;
+  direction: ltr;
 }

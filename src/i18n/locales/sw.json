@@ -255,9 +255,9 @@
     },
     "company_name": "Jina la Kampuni",
     "confirm": {
-      "body": "itawekwa kama isiyofanya kazi. Hakuna data itakayofutwa.",
-      "deactivate": "Lemaza",
-      "title": "Wateja"
+      "body": "atawekwa kama asiyefanya kazi. Hakuna data itakayofutwa.",
+      "deactivate": "Zima",
+      "title": "Zima Mteja?"
     },
     "contact_person": "Mtu wa Kuwasiliana",
     "credit_limit": "Kikomo cha Mkopo",
@@ -280,7 +280,7 @@
       "no_clients": "Hakuna wateja"
     },
     "empty_sub": "Ongeza mteja wako wa kwanza kuanza",
-    "empty_title": "Hakuna wateja bado",
+    "empty_title": "Bado hakuna wateja",
     "form": {
       "alternate_phone": "Simu Mbadala",
       "area": "Eneo / Jumuiya",
@@ -314,7 +314,8 @@
       "street_address_placeholder": "Jengo, Mtaa, Ghorofa, Nyumba",
       "update_submit": "Sasisha Mteja",
       "use_zone_center": "Tumia Katikati ya Eneo",
-      "zone_radius": "Eneo: {{radius}} km"
+      "zone_radius": "Eneo: {{radius}} km",
+      "selected_address": "Anwani Iliyochaguliwa"
     },
     "full_name": "Jina Kamili",
     "internal_notes": "Maelezo ya Ndani",
@@ -324,7 +325,7 @@
       "active_count": "{{count}} hai",
       "all_time": "wakati wote",
       "business_accounts": "akaunti za biashara",
-      "corporate": "Kampuni B2B",
+      "corporate": "Biashara B2B",
       "corporate_b2b": "Kampuni B2B",
       "corporate_sub": "akaunti za biashara",
       "credit_limit_label": "Kikomo cha Mkopo",
@@ -333,7 +334,7 @@
       "ecommerce_sub": "maduka ya mtandaoni",
       "emirate_label": "Emireti",
       "online_stores": "maduka ya mtandaoni",
-      "orders": "Oda",
+      "orders": "Jumla ya Oda",
       "orders_sub": "wakati wote",
       "total": "Jumla ya Wateja",
       "total_clients": "Jumla ya Wateja",
@@ -356,9 +357,9 @@
     "new_client": "Mteja Mpya",
     "no_clients": "Hakuna wateja",
     "no_limit": "0 Hakuna kikomo",
-    "no_results": "Hakuna mteja anayelingana",
+    "no_results": "Hakuna wateja wanaolingana na vichujio",
     "notes_placeholder": "Maelezo ya ndani au maagizo maalum…",
-    "orders_done": "imekamilika",
+    "orders_done": "limekamilika",
     "outstanding_amount": "Kiasi Kinachosubiri",
     "page": {
       "subtitle": "{{total}} waliosajiliwa · {{activeCount}} hai",
@@ -366,8 +367,8 @@
     },
     "pagination": {
       "next": "Ifuatayo",
-      "prev": "Iliyotangulia",
-      "showing": "Inaonyesha {{from}}-{{to}} ya {{total}}"
+      "prev": "Iliyopita",
+      "showing": "Inaonyesha {{start}}–{{end}} ya {{total}} wateja"
     },
     "payment_terms": "Masharti ya Malipo",
     "profile": {
@@ -378,7 +379,8 @@
       "joined": "Alijiunga",
       "notes": "Maelezo",
       "phone": "Simu",
-      "zone": "Eneo"
+      "zone": "Eneo",
+      "location": "Mahali"
     },
     "search_address_placeholder": "Tafuta anwani, alama, eneo…",
     "search_location": "Tafuta Mahali",
@@ -387,16 +389,16 @@
     "shown": "inavyoonyeshwa",
     "status": {
       "active": "Hai",
-      "inactive": "Si Hai",
+      "inactive": "Haifanyi Kazi",
       "no_limit": "Hakuna kikomo"
     },
     "step": {
       "address_limit": "Anwani na Kikomo",
-      "address_limit_desc": "Mahali, mkopo na maelezo",
+      "address_limit_desc": "Mahali, mikopo na maelezo",
       "basic_info": "Taarifa za Msingi",
       "basic_info_desc": "Jina na maelezo ya mawasiliano",
       "business_info": "Taarifa za Biashara",
-      "business_info_desc": "Aina, jamii na emireti"
+      "business_info_desc": "Aina, kategoria na emirat"
     },
     "steps": {
       "step_1_desc": "Jina na maelezo ya mawasiliano",
@@ -410,11 +412,12 @@
       "client": "Mteja",
       "contact": "Mawasiliano",
       "credit_limit": "Kikomo cha Mkopo",
-      "done": "imekamilika",
+      "done": "limekamilika",
       "emirate": "Emireti",
       "orders": "Oda",
       "status": "Hali",
-      "type": "Aina"
+      "type": "Aina",
+      "location": "Mahali"
     },
     "title": "Wateja",
     "toast": {
@@ -432,12 +435,12 @@
     "validation": {
       "full_name": "Jina kamili linahitajika",
       "full_name_required": "Jina kamili linahitajika",
-      "phone": "Simu",
+      "phone": "Nambari ya simu inahitajika",
       "phone_required": "Nambari ya simu inahitajika"
     },
     "zone": {
-      "base_fee": "Ada ya Msingi",
-      "est_time": "Takriban",
+      "base_fee": "Ada ya msingi",
+      "est_time": "Tkr.",
       "radius": "Eneo"
     }
   },
