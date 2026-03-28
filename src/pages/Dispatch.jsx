@@ -976,23 +976,34 @@ export default function Dispatch() {
                     )}
                   </span>
                 ) : pkgs.length > 1 ? (
-                  <span style={{ display:'flex', alignItems:'center', gap:4, flexWrap:'wrap' }}>
-                    {pkgs.slice(0, 2).map((p, i) => (
-                      <span key={i} style={{ display:'inline-flex', alignItems:'center', gap:3 }}>
-                        <span style={{ width:16, height:16, borderRadius:'50%', background:sc.border || '#f97316', color:'#fff',
-                          display:'inline-flex', alignItems:'center', justifyContent:'center',
-                          fontSize:8, fontWeight:800, flexShrink:0 }}>{p.sequence}</span>
-                        <span style={{ maxWidth:100, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
-                          {p.recipient_name || 'Recipient'}
-                        </span>
-                        {i < Math.min(pkgs.length, 2) - 1 && <span style={{ color:'#cbd5e1' }}>·</span>}
+                  (() => {
+                    // Group packages by unique recipient
+                    const rMap = {};
+                    pkgs.forEach(p => {
+                      const k = `${(p.recipient_name||'').trim().toLowerCase()}|${(p.recipient_phone||'').trim()}`;
+                      if (!rMap[k]) rMap[k] = { ...p, cnt: 1 }; else rMap[k].cnt++;
+                    });
+                    const uniqs = Object.values(rMap);
+                    return (
+                      <span style={{ display:'flex', alignItems:'center', gap:4, flexWrap:'wrap' }}>
+                        {uniqs.slice(0, 2).map((p, i) => (
+                          <span key={i} style={{ display:'inline-flex', alignItems:'center', gap:3 }}>
+                            <span style={{ width:16, height:16, borderRadius:'50%', background:sc.border || '#f97316', color:'#fff',
+                              display:'inline-flex', alignItems:'center', justifyContent:'center',
+                              fontSize:8, fontWeight:800, flexShrink:0 }}>{p.sequence}</span>
+                            <span style={{ maxWidth:100, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                              {p.recipient_name || 'Recipient'}{p.cnt > 1 ? ` (${p.cnt})` : ''}
+                            </span>
+                            {i < Math.min(uniqs.length, 2) - 1 && <span style={{ color:'#cbd5e1' }}>·</span>}
+                          </span>
+                        ))}
+                        {uniqs.length > 2 && (
+                          <span style={{ fontSize:10, color:'#94a3b8', fontWeight:600, background:'#f1f5f9',
+                            padding:'1px 6px', borderRadius:8 }}>+{uniqs.length - 2}</span>
+                        )}
                       </span>
-                    ))}
-                    {pkgs.length > 2 && (
-                      <span style={{ fontSize:10, color:'#94a3b8', fontWeight:600, background:'#f1f5f9',
-                        padding:'1px 6px', borderRadius:8 }}>+{pkgs.length - 2}</span>
-                    )}
-                  </span>
+                    );
+                  })()
                 ) : order.recipient_name}
               </div>
             </div>

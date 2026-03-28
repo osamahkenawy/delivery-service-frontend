@@ -1582,27 +1582,36 @@ export default function Orders() {
                 ))}
               </div>
 
-              {/* WhatsApp share button(s) for recipient(s) */}
+              {/* WhatsApp share button(s) for recipient(s) — grouped by unique recipient */}
               {(() => {
                 const o = drawerFull || drawer;
                 if (!o) return null;
                 const pkgs = drawerPackages || [];
-                const isMulti = pkgs.length > 1;
                 const url = o.tracking_token ? `${window.location.origin}/track/${o.tracking_token}` : '';
 
+                // Group packages by unique recipient (name+phone+address)
+                const recipientMap = {};
+                pkgs.forEach(pkg => {
+                  const key = `${(pkg.recipient_name || '').trim().toLowerCase()}|${(pkg.recipient_phone || '').trim()}|${(pkg.address || '').trim().toLowerCase()}`;
+                  if (!recipientMap[key]) recipientMap[key] = { ...pkg, pkgCount: 1 };
+                  else recipientMap[key].pkgCount++;
+                });
+                const uniqueRecipients = Object.values(recipientMap);
+                const isMulti = uniqueRecipients.length > 1;
+
                 if (isMulti) {
-                  // Multi-stop: WhatsApp button per recipient
+                  // Multi-stop: WhatsApp button per unique recipient
                   return (
                     <div style={{ display:'flex', flexDirection:'column', gap:6, marginTop:8 }}>
                       <div style={{ fontSize:10, fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.04em', padding:'0 2px' }}>
                         Send WhatsApp to Recipients
                       </div>
-                      {pkgs.map((pkg, i) => {
+                      {uniqueRecipients.map((pkg, i) => {
                         const phone = pkg.recipient_phone;
                         if (!phone) return null;
                         const stopOrder = {
                           ...o,
-                          recipient_name: pkg.recipient_name || `Stop ${pkg.sequence || i + 1}`,
+                          recipient_name: pkg.recipient_name || `Stop ${i + 1}`,
                           recipient_phone: phone,
                           recipient_address: pkg.address || pkg.recipient_address,
                           recipient_area: pkg.area || pkg.recipient_area,
@@ -1610,7 +1619,7 @@ export default function Orders() {
                           cod_amount: pkg.cod_amount || 0,
                         };
                         return (
-                          <button key={pkg.id || i}
+                          <button key={`wa-${i}`}
                             onClick={() => openWhatsApp(phone, buildWADeliveryMessage(stopOrder, url))}
                             style={{
                               width:'100%', padding:'8px 12px', borderRadius:8, border:'none',
@@ -1623,7 +1632,8 @@ export default function Orders() {
                           >
                             <WhatsAppIcon size={14} color="#fff" />
                             <span style={{ flex:1, textAlign:'left' }}>
-                              {pkg.recipient_name || `Stop ${pkg.sequence || i + 1}`}
+                              {pkg.recipient_name || `Stop ${i + 1}`}
+                              {pkg.pkgCount > 1 ? ` (${pkg.pkgCount} pkg)` : ''}
                             </span>
                             <span style={{ fontSize:10, opacity:0.8 }}>{phone}</span>
                           </button>
@@ -1752,19 +1762,26 @@ export default function Orders() {
 
                   {/* ── Sender + Recipient(s) ── */}
                   {(() => {
-                    const isMultiRecipient = drawerPackages.length > 1;
-                    /* Collect unique recipients from packages for multi-stop */
-                    const recipients = isMultiRecipient
-                      ? drawerPackages.map((pkg, i) => ({
+                    /* Group packages by unique recipient (name+phone+address) → each group = 1 stop */
+                    const stopMap = {};
+                    drawerPackages.forEach((pkg, i) => {
+                      const key = `${(pkg.recipient_name || '').trim().toLowerCase()}|${(pkg.recipient_phone || '').trim()}|${(pkg.address || '').trim().toLowerCase()}`;
+                      if (!stopMap[key]) {
+                        stopMap[key] = {
                           seq: pkg.sequence || i + 1,
                           name: pkg.recipient_name || `Package ${pkg.sequence || i + 1}`,
                           phone: pkg.recipient_phone,
                           address: pkg.address,
                           area: pkg.area,
                           emirate: pkg.emirate,
-                          status: pkg.status,
-                        }))
-                      : [];
+                          packages: [pkg],
+                        };
+                      } else {
+                        stopMap[key].packages.push(pkg);
+                      }
+                    });
+                    const recipients = Object.values(stopMap);
+                    const isMultiRecipient = recipients.length > 1;
                     return (
                       <div style={{ display:'grid', gridTemplateColumns: isMultiRecipient ? '1fr' : '1fr 1fr', gap:10, marginBottom:14 }}>
                         {/* Client / Sender */}
@@ -1804,7 +1821,6 @@ export default function Orders() {
                                 <a href={`tel:${drawerFull.recipient_phone}`} style={{ fontSize:11, color:'#3b82f6', textDecoration:'none', fontWeight:600 }}>
                                   {drawerFull.recipient_phone}
                                 </a>
-                                <WhatsAppButton phone={drawerFull.recipient_phone} order={drawerFull} size="small" />
                               </div>
                             )}
                             {drawerFull.recipient_address && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2, lineHeight:'1.3' }}>{drawerFull.recipient_address}</div>}
@@ -1827,12 +1843,14 @@ export default function Orders() {
                               </span>
                               <span style={{ fontSize:10, fontWeight:700, color:'#f97316',
                                 background:'#fff7ed', padding:'2px 8px', borderRadius:10 }}>
-                                {recipients.length} stops
+                                {recipients.length} {recipients.length === 1 ? 'stop' : 'stops'}{drawerPackages.length > recipients.length ? ` · ${drawerPackages.length} pkg` : ''}
                               </span>
                             </div>
                             <div style={{ padding:'6px 10px' }}>
                               {recipients.map((r, i) => {
-                                const ps = PKG_STATUS_MAP[r.status] || PKG_STATUS_MAP.created;
+                                const deliveredCount = r.packages.filter(p => p.status === 'delivered').length;
+                                const allDelivered = deliveredCount === r.packages.length;
+                                const someDelivered = deliveredCount > 0;
                                 return (
                                   <div key={i} style={{
                                     display:'flex', gap:10, padding:'8px 4px',
@@ -1848,14 +1866,16 @@ export default function Orders() {
                                       <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:1 }}>
                                         <span style={{ fontWeight:700, fontSize:12, color:'#0f172a' }}>{r.name}</span>
                                         <span style={{ fontSize:8, fontWeight:700, padding:'1px 5px', borderRadius:6,
-                                          background:ps.bg, color:ps.color }}>{ps.label}</span>
+                                          background: allDelivered ? '#dcfce7' : someDelivered ? '#fef3c7' : '#f1f5f9',
+                                          color: allDelivered ? '#16a34a' : someDelivered ? '#d97706' : '#64748b' }}>
+                                          {deliveredCount}/{r.packages.length} delivered
+                                        </span>
                                       </div>
                                       {r.phone && (
                                         <div style={{ display:'flex', alignItems:'center', gap:5 }}>
                                           <a href={`tel:${r.phone}`} style={{ fontSize:10, color:'#3b82f6', textDecoration:'none', fontWeight:600 }}>
                                             {r.phone}
                                           </a>
-                                          <WhatsAppButton phone={r.phone} order={{ ...drawerFull, recipient_name: r.name, recipient_address: r.address, recipient_area: r.area, recipient_emirate: r.emirate }} size="small" />
                                         </div>
                                       )}
                                       {r.address && (

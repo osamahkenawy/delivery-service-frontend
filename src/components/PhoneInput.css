@@ -45,17 +45,13 @@
 }
 
 .phone-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
   width: 260px;
   max-height: 250px;
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  z-index: 999;
-  margin-top: 4px;
+  z-index: 10000;
   overflow: hidden;
   display: flex;
   flex-direction: column;

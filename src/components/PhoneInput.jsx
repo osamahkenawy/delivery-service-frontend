@@ -2,7 +2,8 @@
  * PhoneInput — Reusable phone input with country code dropdown
  * Countries are loaded from the API (/api/countries) and cached.
  */
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import './PhoneInput.css';
 
 // Fallback so the UI works even before the API responds
@@ -61,15 +62,34 @@ export default function PhoneInput({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [codes, setCodes] = useState(PHONE_CODES);
+  const [dropStyle, setDropStyle] = useState({});
   const ref = useRef(null);
+  const btnRef = useRef(null);
+  const dropRef = useRef(null);
 
   // Refresh when API data arrives
   useEffect(() => { loadCountries().then(() => setCodes([...PHONE_CODES])); }, []);
 
   const selected = codes.find(c => c.code === phoneCode) || codes[0];
 
+  // Position the dropdown using fixed positioning relative to the button
+  const updatePosition = useCallback(() => {
+    if (!btnRef.current) return;
+    const rect = btnRef.current.getBoundingClientRect();
+    setDropStyle({ position: 'fixed', top: rect.bottom + 4, left: rect.left, width: 260, zIndex: 10000 });
+  }, []);
+
   useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    if (open) updatePosition();
+  }, [open, updatePosition]);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target) &&
+          dropRef.current && !dropRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
@@ -80,15 +100,15 @@ export default function PhoneInput({
 
   return (
     <div className={`phone-input-wrap ${className}`} ref={ref}>
-      <button type="button" className="phone-code-btn" onClick={() => setOpen(o => !o)}>
+      <button ref={btnRef} type="button" className="phone-code-btn" onClick={() => setOpen(o => !o)}>
         <span className="phone-flag">{selected.flag}</span>
         <span className="phone-code-text">{selected.code}</span>
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
           <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
-      {open && (
-        <div className="phone-dropdown">
+      {open && createPortal(
+        <div className="phone-dropdown" ref={dropRef} style={dropStyle}>
           <input
             type="text"
             className="phone-search"
@@ -111,7 +131,8 @@ export default function PhoneInput({
               </button>
             ))}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
       <input
         id={id}

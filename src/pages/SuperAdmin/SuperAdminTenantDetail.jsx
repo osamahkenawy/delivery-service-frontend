@@ -351,6 +351,7 @@ const SuperAdminTenantDetail = () => {
                   <label style={{ fontSize: '13px', minWidth: '80px', color: '#374151' }}>Activate</label>
                   <select value={activatePlan} onChange={e => setActivatePlan(e.target.value)} style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}>
                     <option value="starter">Starter</option>
+                    <option value="growth">Growth</option>
                     <option value="professional">Professional</option>
                     <option value="enterprise">Enterprise</option>
                     <option value="self_hosted">Self-Hosted</option>

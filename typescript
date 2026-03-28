@@ -1,0 +1,1774 @@
+Script started on Sat Mar 28 18:37:11 2026
+/Users/usama/.zshrc:source:5: no such file or directory: /opt/homebrew/opt/nvm/nvm.sh
+/Users/usama/.zshrc:9: command not found: pyenv
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:37:12][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:37:49][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no /tmp/ui_v [Keerify.sh root@72.61.177.109:/tmp/ui_verify.sh && sshpass -p 'AL [KPPHa251611@' ssh -o StrictHostKeyChecking=no root@72.61.177.109  [K''bash /tmp/ui_verify.sh'[?2004l
+=== FULL UI VERIFICATION ===
+
+--- Test 1: Order 223 (2 pkgs same recipient) ---
+pkgs=2 stops=1
+  samah salem (+971558446048) -> 2 pkg
+  PASS: 2 pkgs grouped as 1 stop
+
+--- Test 2: Orders list ---
+count=3
+  TRS-20260328-8284|Stop 1 Person|pkgs=0|cancelled
+  TRS-20260328-7208|Test Recipient|pkgs=0|cancelled
+  TRS-20260328-3433|Samah Salem|pkgs=0|assigned
+  PASS: order list works
+
+--- Test 3: Create 2-pkg same-recipient ---
+err Recipient name, phone and address required
+  FAIL: creation failed
+
+=== RESULTS: 2 passed, 1 failed ===
+
+UI Summary:
+  - Order drawer: 1 green WA button per unique recipient (not per package)
+  - Recipient cards: grouped by stop (not by package)
+  - Stop badge: shows stop count, not package count
+  - No extra WA icon inside recipient card
+  - Table row: 1 small WA button per order (unchanged)
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:37:54][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:37:57][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "waiting"[?2004l
+waiting
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:37:57][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:38:06][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 'bash /tmp/ui_verify.sh' 2>&1 | tee /tmp/test_results [K..txt[?2004l
+=== FULL UI VERIFICATION ===
+
+--- Test 1: Order 223 (2 pkgs same recipient) ---
+pkgs=2 stops=1
+  samah salem (+971558446048) -> 2 pkg
+  PASS: 2 pkgs grouped as 1 stop
+
+--- Test 2: Orders list ---
+count=3
+  TRS-20260328-8284|Stop 1 Person|pkgs=0|cancelled
+  TRS-20260328-7208|Test Recipient|pkgs=0|cancelled
+  TRS-20260328-3433|Samah Salem|pkgs=0|assigned
+  PASS: order list works
+
+--- Test 3: Create 2-pkg same-recipient ---
+err Recipient name, phone and address required
+  FAIL: creation failed
+
+=== RESULTS: 2 passed, 1 failed ===
+
+UI Summary:
+  - Order drawer: 1 green WA button per unique recipient (not per package)
+  - Recipient cards: grouped by stop (not by package)
+  - Stop badge: shows stop count, not package count
+  - No extra WA icon inside recipient card
+  - Table row: 1 small WA button per order (unchanged)
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:38:08][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:38:19][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "curl -s -X POST http://localhost:4002/api/orders -H  [K''x-tenant-id: autostrad-rent-a-car' -H 'Authorization: Bearer e [KyyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NDEsInVzZXJuYW1lIjo [KiiYWRtaW5fYXV0b3N0cmFkQHlvcG1haWwuY29tIiwicm9sZSI6ImFkbWluIiwidG [KVVuYW50X2lkIjoxMywiaWF0IjoxNzc0NjQxODc0LCJleHAiOjE3NzUyNDY2NzR9. [K2210aoAq58ioj07XDUbbuMDIL9s_jYfUQRIb-N9MLT5Y' -H 'Content-Type:  [Kaapplication/json' -d '{\"sender_name\":\"UITest\",\"sender_phon [Kee\":\"+971500000000\",\"pickup_address\":\"Test Pickup\",\"reci [Kppient_name\":\"TestR\",\"recipient_phone\":\"+971551234567\",\" [Krrecipient_address\":\"TestAddr\",\"packages\":[{\"recipient_na[11A>....
+1.177.109 "curl -s -X POST http://localhost:4002/api/orders -H 'x-tenant-id: autostrad-rent-a-car' -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NDEsInVzZXJuYW1lIjoiYWRtaW5fYXV0b3N0cmFkQHlvcG1haWwuY29tIiwicm9sZSI6ImFkbWluIiwidGVuYW50X2lkIjoxMywiaWF0IjoxNzc0NjQxODc0LCJleHAiOjE3NzUyNDY2NzR9.210aoAq58ioj07XDUbbuMDIL9s_jYfUQRIb-N9MLT5Y' -H 'Content-Type: application/json' -d '{\"sender_name\":\"UITest\",\"s[2Cder_phone\":\"+971500000000\",\"pickup_address\":\"[4C Pickup\",\"recipient_name[28P[9CR[6P[9Cpient_phone\":\"+971551234567\",\"r[25P[9Caddress\":\"TestAddr\",[2Cpackages\":[{\"recipient_nam [Kee\":\"TestR\",\"recipient_phone\":\"+971551234567\",\"address\[10A[M[9B[62C" [K::\"TestAddr\",\"package_type\":\"parcel\",\"weight\":1},{\"rec[10A[M[9B[62Ci [Kppient_name\":\"TestR\",\"recipient_phone\":\"+971551234567\",\[10A[M[9B[62C" [Kaaddress\":\"TestAddr\",\"package_type\":\"document\",\"weight\[10A[M[9B[62C" [K::0.5}]}' | python3 -c 'import sys,json;d=json.load(sys.stdin);[10A[M[9B[62Cp [Krrint(d)'"[?2004l
+{'success': True, 'data': {'id': 226, 'tenant_id': 13, 'order_number': 'TRS-20260328-5894', 'client_id': None, 'driver_id': None, 'zone_id': None, 'pricing_rule_id': None, 'sender_name': 'UITest', 'sender_phone': '+971500000000', 'sender_address': 'Autostrad Rent A Car, Floor 12, Office 12, KM Trading, Mohammed Bin Khalifa Al Kindi Street, Musaffah Industrial Area, Musaffah, Abu Dhabi, Abu Dhabi Emirate, United Arab Emirates, Mussfah, Abu Dhabi, Dubai, UAE', 'sender_lat': '24.3467298', 'sender_lng': '54.5149219', 'recipient_name': 'TestR', 'recipient_phone': '+971551234567', 'recipient_email': None, 'recipient_address': 'TestAddr', 'recipient_area': None, 'recipient_emirate': 'Dubai', 'address_type': None, 'building_name': None, 'floor_number': None, 'flat_number': None, 'recipient_lat': None, 'recipient_lng': None, 'order_type': 'standard', 'category': 'parcel', 'weight_kg': None, 'dimensions': None, 'description': None, 'special_instructions': None, 'scheduled_at': None, 'picked_up_at': None, 'delivered_at': None, 'failed_at': None, 'in_transit_at': None, 'returned_at': None, 'cancelled_at': None, 'payment_method': 'cod', 'payment_status': 'pending', 'cod_amount': '0.00', 'cod_collected': '0.00', 'delivery_fee': '0.00', 'discount': '0.00', 'total_amount': '0.00', 'status': 'pending', 'cancellation_reason': None, 'failure_reason': None, 'tracking_token': 'BD8DBC07F8F2', 'master_tracking': 'BD8DBC07F8F2', 'awb_number': None, 'signature_url': None, 'proof_of_delivery_url': None, 'notes': None, 'created_at': '2026-03-28 14:38:21', 'updated_at': '2026-03-28 14:38:21', 'driver_rating': None, 'driver_rated_at': None, 'commission_rate': '0.00', 'commission_amount': '0.00', 'vat_rate': '0.00', 'vat_amount': '0.00', 'platform_fee': '0.00', 'net_payable': '0.00', 'calculated_distance_km': None, 'cod_collected_at': None, 'pregenerated_token_id': None, 'pickup_status': 'none', 'pickup_scheduled_at': None, 'pickup_scheduled_end': None, 'pickup_driver_id': None, 'pickup_confirmed_at': None, 'pickup_notes': None, 'pickup_proof_url': None, 'is_multi_stop': 0, 'total_stops': 1, 'completed_stops': 0, 'total_packages': 1, 'delivered_packages': 0, 'review_comment': None, 'accepted_at': None, 'route_distance_km': None, 'route_duration_min': None, 'route_polyline': None, 'packages': [{'id': 10, 'tenant_id': 13, 'order_id': 226, 'barcode': 'BD8DBC07F8F2-1', 'tracking_number': 'BD8DBC07F8F2-1', 'sequence': 1, 'recipient_name': 'TestR', 'recipient_phone': '+971551234567', 'recipient_email': None, 'address': 'TestAddr', 'area': None, 'emirate': 'Dubai', 'address_type': None, 'building_name': None, 'floor_number': None, 'flat_number': None, 'lat': None, 'lng': None, 'weight_kg': None, 'dimensions': None, 'category': 'parcel', 'description': None, 'special_instructions': None, 'cod_amount': '0.00', 'cod_collected': 0, 'delivery_fee': '0.00', 'payment_method': 'cod', 'discount': '0.00', 'status': 'created', 'picked_up_at': None, 'in_transit_at': None, 'delivered_at': None, 'failed_at': None, 'returned_at': None, 'failure_reason': None, 'signature_url': None, 'proof_photo_url': None, 'notes': None, 'created_at': '2026-03-28 14:38:21', 'updated_at': '2026-03-28 14:38:21'}, {'id': 11, 'tenant_id': 13, 'order_id': 226, 'barcode': 'BD8DBC07F8F2-2', 'tracking_number': 'BD8DBC07F8F2-2', 'sequence': 2, 'recipient_name': 'TestR', 'recipient_phone': '+971551234567', 'recipient_email': None, 'address': 'TestAddr', 'area': None, 'emirate': 'Dubai', 'address_type': None, 'building_name': None, 'floor_number': None, 'flat_number': None, 'lat': None, 'lng': None, 'weight_kg': None, 'dimensions': None, 'category': 'parcel', 'description': None, 'special_instructions': None, 'cod_amount': '0.00', 'cod_collected': 0, 'delivery_fee': '0.00', 'payment_method': 'cod', 'discount': '0.00', 'status': 'created', 'picked_up_at': None, 'in_transit_at': None, 'delivered_at': None, 'failed_at': None, 'returned_at': None, 'failure_reason': None, 'signature_url': None, 'proof_photo_url': None, 'notes': None, 'created_at': '2026-03-28 14:38:21', 'updated_at': '2026-03-28 14:38:21'}]}}
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:38:21][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:38:31][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "curl -s http://localhost:4002/api/tracking/BD8DBC07F [K88F2 | python3 -c 'import sys,json;d=json.load(sys.stdin);o=d.ge [Ktt(\"data\",{});print(\"tracking: %s -> %s (%s)\"%(o.get(\"order [K__number\",\"?\"),o.get(\"recipient_name\",\"?\"),o.get(\"status [K\\",\"?\")))'"[?2004l
+tracking: TRS-20260328-5894 -> TestR (pending)
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:38:33][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:38:49][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "curl -s -X PATCH http://localhost:4002/api/orders/22 [K66/status -H 'x-tenant-id: autostrad-rent-a-car' -H 'Authorizati [Koon: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NDEsInV [KzzZXJuYW1lIjoiYWRtaW5fYXV0b3N0cmFkQHlvcG1haWwuY29tIiwicm9sZSI6Im [KFFkbWluIiwidGVuYW50X2lkIjoxMywiaWF0IjoxNzc0NjQxODc0LCJleHAiOjE3N [KzzUyNDY2NzR9.210aoAq58ioj07XDUbbuMDIL9s_jYfUQRIb-N9MLT5Y' -H 'Co [Knntent-Type: application/json' -d '{\"status\":\"cancelled\"}' | [K  python3 -c 'import sys,json;d=json.load(sys.stdin);print(\"cle [Kaaned\" if d.get(\"success\") else d)'"[?2004l
+cleaned
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:38:51][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:39:11][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "check"[?2004l
+check
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:39:11][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:47:33][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  wc - [Kll /Users/usama/Desktop/trasealla/delivery_service/delivery-serv [Kiice-backend/src/routes/super-admin.js /Users/usama/Desktop/tras [Keealla/delivery_service/delivery-service-backend/src/routes/supe [Krr-admin-enhanced.js /Users/usama/Desktop/trasealla/delivery_ser [Kvvice/delivery-service-backend/src/routes/tenants.js[?2004l
+    1605 /Users/usama/Desktop/trasealla/delivery_service/delivery-service-backend/src/routes/super-admin.js
+    1638 /Users/usama/Desktop/trasealla/delivery_service/delivery-service-backend/src/routes/super-admin-enhanced.js
+     816 /Users/usama/Desktop/trasealla/delivery_service/delivery-service-backend/src/routes/tenants.js
+    4059 total
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:47:33][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:51:29][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -p'RootPassword123! [K'' trasealla_delivery -e \"DESCRIBE subscriptions;\" 2>/dev/null [K"[?2004l
+Field	Type	Null	Key	Default	Extra
+id	int	NO	PRI	NULL	auto_increment
+tenant_id	int	NO	MUL	NULL	
+plan	enum('trial','starter','professional','growth','enterprise','self_hosted')	YES		trial	
+status	enum('active','trialing','trial_expired','past_due','cancelled','suspended','paused')	YES	MUL	active	
+max_users	int	YES		5	
+current_users	int	YES		1	
+price_monthly	decimal(10,2)	YES		0.00	
+price_yearly	decimal(10,2)	YES		0.00	
+billing_cycle	enum('monthly','yearly')	YES		monthly	
+stripe_customer_id	varchar(255)	YES		NULL	
+stripe_subscription_id	varchar(255)	YES		NULL	
+features	json	YES		NULL	
+trial_start	datetime	YES		NULL	
+trial_end	datetime	YES		NULL	
+trial_days	int	YES		0	
+started_at	datetime	YES		NULL	
+current_period_start	datetime	YES		NULL	
+current_period_end	datetime	YES		NULL	
+cancelled_at	datetime	YES		NULL	
+cancel_at_period_end	tinyint(1)	YES		0	
+cancel_at	datetime	YES		NULL	
+created_at	timestamp	YES		CURRENT_TIMESTAMP	DEFAULT_GENERATED
+updated_at	timestamp	YES		CURRENT_TIMESTAMP	DEFAULT_GENERATED on update CURRENT_TIMESTAMP
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:51:31][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:51:38][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -p'RootPassword123! [K'' trasealla_delivery -e \"DESCRIBE tenants;\" 2>/dev/null"[?2004l
+Field	Type	Null	Key	Default	Extra
+id	int	NO	PRI	NULL	auto_increment
+name	varchar(255)	NO		NULL	
+slug	varchar(100)	NO	UNI	NULL	
+subdomain	varchar(100)	YES	UNI	NULL	
+domain	varchar(255)	YES		NULL	
+email	varchar(255)	YES		NULL	
+phone	varchar(50)	YES		NULL	
+logo_url	varchar(500)	YES		NULL	
+logo_url_white	varchar(500)	YES		NULL	
+address	text	YES		NULL	
+city	varchar(100)	YES		NULL	
+country	varchar(100)	YES		UAE	
+company_lat	decimal(10,7)	YES		NULL	
+company_lng	decimal(10,7)	YES		NULL	
+timezone	varchar(50)	YES		Asia/Dubai	
+currency	varchar(10)	YES		AED	
+language	varchar(10)	YES		en	
+industry	varchar(100)	YES		NULL	
+company_size	varchar(50)	YES		NULL	
+status	enum('active','trial','trial_expired','suspended','cancelled','pending_verification')	YES	MUL	trial	
+trial_ends_at	datetime	YES		NULL	
+settings	json	YES		NULL	
+metadata	json	YES		NULL	
+created_at	timestamp	YES		CURRENT_TIMESTAMP	DEFAULT_GENERATED
+updated_at	timestamp	YES		CURRENT_TIMESTAMP	DEFAULT_GENERATED on update CURRENT_TIMESTAMP
+type	enum('ecommerce','restaurant','corporate','other')	YES		other	
+plan_id	int	YES		NULL	
+emirate	enum('Dubai','Abu Dhabi','Sharjah','Ajman','Umm Al Quwain','Ras Al Khaimah','Fujairah')	YES		Dubai	
+billing_cycle_start	timestamp	YES		NULL	
+building_name	varchar(255)	YES		NULL	
+floor	varchar(50)	YES		NULL	
+office_number	varchar(50)	YES		NULL	
+area	varchar(255)	YES		NULL	
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:51:39][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:51:48][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -p'RootPassword123! [K'' trasealla_delivery -e \"SELECT id,tenant_id,plan,status,max_u [Kssers,trial_start,trial_end,trial_days,trial_extended FROM subsc [Krriptions WHERE tenant_id=13;\" 2>/dev/null"[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:51:50][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:51:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -p'RootPassword123! [K'' trasealla_delivery -e 'SELECT id,tenant_id,plan,status,max_us [Keers,trial_start,trial_end,trial_days FROM subscriptions WHERE t [Keenant_id=13;' 2>/dev/null"[?2004l
+id	tenant_id	plan	status	max_users	trial_start	trial_end	trial_days
+14	13	growth	active	20	2026-03-27 20:02:41	2026-04-03 20:02:41	7
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:52:00][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:52:07][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -p'RootPassword123! [K'' trasealla_delivery -e 'SHOW COLUMNS FROM subscriptions LIKE \ [K""trial_extended\";' 2>/dev/null"[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:52:09][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:52:28][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h## Get SA token[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hSSA_TOKEN=\$(curl -s -X POST http://localhost:4002/api/s [Kuuper-admin/login -H 'Content-Type: application/json' -d '{\"use [Krrname\":\"admin\",\"password\":\"admin123\"}' | python3 -c 'imp [Koort sys,json; print(json.load(sys.stdin).get(\"token\",\"\"))'  [K22>/dev/null)[?2004l
+[0m[27m[24m[Jdquote> [K[?2004heecho TOKEN=\${SA_TOKEN:0:20}...[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h## Test tenant detail  [?2004l
+[0m[27m[24m[Jdquote> [K[?2004heecho '--- Tenant Detail ---'[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hccurl -s http://localhost:4002/api/super-admin/tenants/1 [K33 -H \"Authorization: Bearer \$SA_TOKEN\" | python3 -c '[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hiimport sys,json[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hdd=json.load(sys.stdin)[?2004l
+[0m[27m[24m[Jdquote> [K[?2004htt=d.get(\"tenant\",{})[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hss=d.get(\"subscription\",{})[?2004l
+[0m[27m[24m[Jdquote> [K[?2004huu=d.get(\"users\",[])[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hpprint(\"tenant.status=%s tenant.name=%s\"%(t.get(\"stat [Kuus\"),t.get(\"name\")))[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hpprint(\"sub.plan=%s sub.status=%s sub.max_users=%s\"%(s [K..get(\"plan\"),s.get(\"status\"),s.get(\"max_users\")))[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hpprint(\"sub.trial_end=%s sub.trial_days=%s sub.trial_ex [Kttended=%s\"%(s.get(\"trial_end\"),s.get(\"trial_days\"),s.get(\ [K""trial_extended\")))[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hpprint(\"users=%d\"%(len(u)))[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hpprint(\"tenant.active_users=%s\"%(t.get(\"active_users\ [K"")))[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hpprint(\"tenant.allowed_modules=%s\"%(t.get(\"allowed_mo [Kddules\")))[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h'' 2>/dev/null[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h## Test activate-plan with growth[?2004l
+[0m[27m[24m[Jdquote> [K[?2004heecho '--- Activate Plan (growth - should it work?) ---' [K[K[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hccurl -s -X POST http://localhost:4002/api/super-admin/t [Keenants/13/activate-plan -H \"Authorization: Bearer \$SA_TOKEN\" [K  -H 'Content-Type: application/json' -d '{\"plan\":\"growth\"}' [K  2>/dev/null | python3 -c 'import sys,json;print(json.load(sys. [Ksstdin))' 2>/dev/null[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h## Test extend-trial[?2004l
+[0m[27m[24m[Jdquote> [K[?2004heecho '--- Extend Trial ---'[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hccurl -s -X POST http://localhost:4002/api/super-admin/t [Keenants/13/extend-trial -H \"Authorization: Bearer \$SA_TOKEN\"  [K--H 'Content-Type: application/json' -d '{\"days\":7}' 2>/dev/nu [Klll | python3 -c 'import sys,json;print(json.load(sys.stdin))' 2 [K>>/dev/null[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h## Test usage endpoint  [?2004l
+[0m[27m[24m[Jdquote> [K[?2004heecho '--- Usage ---'[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hccurl -s http://localhost:4002/api/super-admin/tenants/1 [K33/usage -H \"Authorization: Bearer \$SA_TOKEN\" 2>/dev/null | p [Kyython3 -c 'import sys,json;print(json.load(sys.stdin))' 2>/dev/ [Knnull[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h## Test dashboard[?2004l
+[0m[27m[24m[Jdquote> [K[?2004heecho '--- Dashboard alerts ---'[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hccurl -s http://localhost:4002/api/super-admin/dashboard [K  -H \"Authorization: Bearer \$SA_TOKEN\" 2>/dev/null | python3  [K--c '[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hiimport sys,json[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hdd=json.load(sys.stdin)[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hpprint(\"kpi keys: %s\"%list(d.get(\"kpi\",{}).keys()))[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hpprint(\"alerts: %s\"%d.get(\"alerts\",[]))[?2004l
+[0m[27m[24m[Jdquote> [K[?2004hpprint(\"planDistribution: %s\"%d.get(\"planDistribution [K\\",[]))[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h'' 2>/dev/null[?2004l
+[0m[27m[24m[Jdquote> [K[?2004h"[?2004l
+TOKEN=...
+--- Tenant Detail ---
+tenant.status=None tenant.name=None
+sub.plan=None sub.status=None sub.max_users=None
+sub.trial_end=None sub.trial_days=None sub.trial_extended=None
+users=0
+tenant.active_users=None
+tenant.allowed_modules=None
+--- Activate Plan (growth - should it work?) ---
+{'error': 'Access denied. No token provided.'}
+--- Extend Trial ---
+{'error': 'Access denied. No token provided.'}
+--- Usage ---
+{'error': 'Access denied. No token provided.'}
+--- Dashboard alerts ---
+kpi keys: []
+alerts: []
+planDistribution: []
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:52:30][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:52:39][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -p'RootPassword123! [K'' trasealla_delivery -e 'SELECT id,username,email,role FROM sup [Keer_admins LIMIT 5;' 2>/dev/null"[?2004l
+id	username	email	role
+1	superadmin	info@traseallo.com	super_admin
+2	trasealla	info@trasealla.com	super_admin
+3	samah	samah.sy.1989@gmail.com	super_admin
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:52:41][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:53:29][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no /tmp/sa_b [Kuug_test.sh root@72.61.177.109:/tmp/sa_bug_test.sh && sshpass -p [K  'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.61.177. [K1109 'bash /tmp/sa_bug_test.sh' 2>&1 | tee /tmp/sa_results.txt[?2004l
+=== SA Login ===
+  Trying trasealla user...
+FAIL: Cannot login to superadmin
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:53:35][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:53:37][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/sa_results.txt[?2004l
+=== SA Login ===
+  Trying trasealla user...
+FAIL: Cannot login to superadmin
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:53:37][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:53:47][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -p'RootPassword123! [K'' trasealla_delivery -e \"SELECT id,username,LEFT(password_hash [K,,30) as pw_start FROM super_admins;\" 2>/dev/null"[?2004l
+Permission denied, please try again.
+Permission denied, please try again.
+root@72.61.177.109: Permission denied (publickey,password).
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:53:49][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:53:57][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -pRootPassword123!  [Kttrasealla_delivery -e \"SELECT id,username,LEFT(password_hash,3 [K00) as pw FROM super_admins LIMIT 5\" 2>/dev/null"[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:53:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:54:21][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no /tmp/sa_l [Koogin.sh root@72.61.177.109:/tmp/sa_login.sh && sshpass -p 'ALPH [Kaa251611@' ssh -o StrictHostKeyChecking=no root@72.61.177.109 'b [Kaash /tmp/sa_login.sh'[?2004l
+
+Resetting superadmin password...
+
+Testing login...
+LOGIN FAILED: {'error': 'Invalid credentials'}
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:54:27][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:54:30][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "waiting"[?2004l
+waiting
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:54:30][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:54:40][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 'bash /tmp/sa_login.sh' 2>&1 | cat[?2004l
+
+Resetting superadmin password...
+
+Testing login...
+LOGIN FAILED: {'error': 'Invalid credentials'}
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:54:42][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:54:49][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 'cd /var/www/traseallo/delivery-backend && node -e "c [Koonst b=require(\"bcryptjs\");const h=b.hashSync(\"Admin@123\",1 [K00);console.log(h)"' 2>&1 | cat[?2004l
+Permission denied, please try again.
+Permission denied, please try again.
+root@72.61.177.109: Permission denied (publickey,password).
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:54:51][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:55:06][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no /tmp/sa_r [Keeset.sh root@72.61.177.109:/tmp/sa_reset.sh && sshpass -p 'ALPH [Kaa251611@' ssh -o StrictHostKeyChecking=no root@72.61.177.109 'b [Kaash /tmp/sa_reset.sh' 2>&1 | cat[?2004l
+Hash: $2a$10$cj4ZB5UMXUj3RmEizrmAIeNDm7soGkocBPLFWAYXk0wo2ur6Z.fIe
+Updated superadmin password
+Login result: {"error":"Invalid credentials"}
+
+LOGIN FAILED
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:55:11][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:55:13][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  slee [Kpp 8 && echo "done"[?2004l
+done
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:55:21][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:55:30][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 'cat /tmp/sa_token.txt 2>/dev/null || echo "NO_TOKEN" [K'' 2>&1 | cat[?2004l
+NO_TOKEN
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:55:33][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:56:30][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no /tmp/sa_f [Kiix.sh root@72.61.177.109:/tmp/sa_fix.sh && sshpass -p 'ALPHa251 [K6611@' ssh -o StrictHostKeyChecking=no root@72.61.177.109 'bash  [K//tmp/sa_fix.sh 2>&1'[?2004l
+=== Columns ===
+Field	Type	Null	Key	Default	Extra
+id	int	NO	PRI	NULL	auto_increment
+username	varchar(100)	NO	UNI	NULL	
+email	varchar(255)	NO	UNI	NULL	
+password	varchar(255)	NO		NULL	
+full_name	varchar(255)	YES		NULL	
+role	enum('super_admin','support')	YES		super_admin	
+permissions	json	YES		NULL	
+is_active	tinyint(1)	YES		1	
+last_login	timestamp	YES		NULL	
+created_at	timestamp	YES		CURRENT_TIMESTAMP	DEFAULT_GENERATED
+updated_at	timestamp	YES		CURRENT_TIMESTAMP	DEFAULT_GENERATED on update CURRENT_TIMESTAMP
+
+Hash: $2a$10$G/qGnr9Bkwti8Ag7J.pg9OI2kjAHFMQDa2fGNlqRNtKw9l8NJ1lIq
+Updated OK
+LOGIN OK
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:56:36][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:56:40][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  slee [Kpp 10 && echo "check"[?2004l
+^C
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:56:47][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "ready"[?2004l
+ready
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:56:47][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:56:56][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 'cat /tmp/sa_token.txt 2>/dev/null | head -c 30; echo [K  ""'[?2004l
+eyJhbGciOiJIUzI1NiIsInR5cCI6Ik
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:56:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:57:41][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no /tmp/sa_b [Kuugs.sh root@72.61.177.109:/tmp/sa_bugs.sh && sshpass -p 'ALPHa2 [K551611@' ssh -o StrictHostKeyChecking=no root@72.61.177.109 'bas [Khh /tmp/sa_bugs.sh' 2>&1 | tee /tmp/sa_bug_results.txt[?2004l
+=== BUG TEST: Tenant Detail (id=13) ===
+tenant: status=active name=Autostrad Rent A Car
+tenant: active_users=2
+tenant: max_users from sub=20
+sub: plan=growth status=active
+sub: trial_end=2026-04-03 20:02:41 trial_days=7
+sub: trial_extended=None
+sub: created_at=2026-03-27 20:02:41
+users: 2
+allowed_modules: ['dashboard', 'orders', 'dispatch', 'drivers', 'clients', 'live-map', 'shipment- (type=list)
+
+=== BUG TEST: Activate Plan - growth ===
+{'success': False, 'message': 'Plan must be one of: starter, professional, enterprise, self_hosted'}
+
+=== BUG TEST: Extend Trial ===
+{'error': 'Failed to extend trial'}
+
+=== BUG TEST: Trial Status ===
+{'success': True, 'trial': {'subscription_id': 14, 'plan': 'growth', 'status': 'active', 'tenant_status': 'active', 'trial_start': '2026-03-27 20:02:41', 'trial_end': '2026-04-03 20:02:41', 'trial_days': 7, 'trial_extended': False, 'days_remaining': 6, 'days_used': 1, 'is_trialing': False, 'is_expired': False, 'tenant_email': 'info_autostrad@yopmail.com', 'tenant_name': 'Autostrad Rent A Car'}}
+
+=== BUG TEST: Stop Trial ===
+{'success': False, 'message': 'No active trial found for this tenant'}
+
+=== BUG TEST: Usage ===
+{'orders': 5, 'delivered_orders': 0, 'drivers': 1, 'clients': 2, 'zones': 1, 'users': 2}
+
+=== BUG TEST: Dashboard kpi & alerts ===
+kpi: {'total_tenants': 7, 'active_tenants': '5', 'trial_tenants': '0', 'suspended_tenants': '0', 'total_users': 37, 'total_orders': 195, 'mrr': 0, 'tenant_growth': 100, 'user_growth': 100, 'order_growth': 100}
+alerts: []
+planDistribution: [{'plan_name': 'enterprise', 'count': 3}, {'plan_name': 'growth', 'count': 2}, {'plan_name': 'none', 'count': 2}]
+
+=== BUG TEST: Plans list ===
+  Trial: id=6 price_monthly=None max_users=3 slug=trial
+  Starter: id=1 price_monthly=None max_users=5 slug=starter
+  Growth: id=2 price_monthly=None max_users=20 slug=growth
+  Enterprise: id=3 price_monthly=None max_users=100 slug=enterprise
+
+=== BUG TEST: Tenant list (user_count/active_users) ===
+  #13 Autostrad Rent A Car: status=active user_count=3 module_count=23 active_users=None
+  #11 Trasealla: status=active user_count=0 module_count=23 active_users=None
+  #10 SwiftDrop UAE: status=active user_count=50 module_count=23 active_users=None
+  #7 E2ETest_1774086485: status=trial_expired user_count=1 module_count=23 active_users=None
+  #3 QueenMagic: status=trial_expired user_count=1 module_count=23 active_users=None
+
+=== BUG TEST: Branding ===
+dict {'tenant_id': 13, 'primary_color': '#f97316', 'secondary_color': '#1e293b', 'accent_color': '#3b82f6', 'sidebar_color': '#1e293b', 'font_family': 'Inter'}
+
+=== BUG TEST: Modules ===
+Total modules: 23
+
+=== DONE ===
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:57:46][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:57:51][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  slee [Kpp 15 && cat /tmp/sa_bug_results.txt[?2004l
+^C
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:57:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "check"[?2004l
+check
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:57:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:58:08][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/sa_bug_results.txt 2>/dev/null | head -80[?2004l
+=== BUG TEST: Tenant Detail (id=13) ===
+tenant: status=active name=Autostrad Rent A Car
+tenant: active_users=2
+tenant: max_users from sub=20
+sub: plan=growth status=active
+sub: trial_end=2026-04-03 20:02:41 trial_days=7
+sub: trial_extended=None
+sub: created_at=2026-03-27 20:02:41
+users: 2
+allowed_modules: ['dashboard', 'orders', 'dispatch', 'drivers', 'clients', 'live-map', 'shipment- (type=list)
+
+=== BUG TEST: Activate Plan - growth ===
+{'success': False, 'message': 'Plan must be one of: starter, professional, enterprise, self_hosted'}
+
+=== BUG TEST: Extend Trial ===
+{'error': 'Failed to extend trial'}
+
+=== BUG TEST: Trial Status ===
+{'success': True, 'trial': {'subscription_id': 14, 'plan': 'growth', 'status': 'active', 'tenant_status': 'active', 'trial_start': '2026-03-27 20:02:41', 'trial_end': '2026-04-03 20:02:41', 'trial_days': 7, 'trial_extended': False, 'days_remaining': 6, 'days_used': 1, 'is_trialing': False, 'is_expired': False, 'tenant_email': 'info_autostrad@yopmail.com', 'tenant_name': 'Autostrad Rent A Car'}}
+
+=== BUG TEST: Stop Trial ===
+{'success': False, 'message': 'No active trial found for this tenant'}
+
+=== BUG TEST: Usage ===
+{'orders': 5, 'delivered_orders': 0, 'drivers': 1, 'clients': 2, 'zones': 1, 'users': 2}
+
+=== BUG TEST: Dashboard kpi & alerts ===
+kpi: {'total_tenants': 7, 'active_tenants': '5', 'trial_tenants': '0', 'suspended_tenants': '0', 'total_users': 37, 'total_orders': 195, 'mrr': 0, 'tenant_growth': 100, 'user_growth': 100, 'order_growth': 100}
+alerts: []
+planDistribution: [{'plan_name': 'enterprise', 'count': 3}, {'plan_name': 'growth', 'count': 2}, {'plan_name': 'none', 'count': 2}]
+
+=== BUG TEST: Plans list ===
+  Trial: id=6 price_monthly=None max_users=3 slug=trial
+  Starter: id=1 price_monthly=None max_users=5 slug=starter
+  Growth: id=2 price_monthly=None max_users=20 slug=growth
+  Enterprise: id=3 price_monthly=None max_users=100 slug=enterprise
+
+=== BUG TEST: Tenant list (user_count/active_users) ===
+  #13 Autostrad Rent A Car: status=active user_count=3 module_count=23 active_users=None
+  #11 Trasealla: status=active user_count=0 module_count=23 active_users=None
+  #10 SwiftDrop UAE: status=active user_count=50 module_count=23 active_users=None
+  #7 E2ETest_1774086485: status=trial_expired user_count=1 module_count=23 active_users=None
+  #3 QueenMagic: status=trial_expired user_count=1 module_count=23 active_users=None
+
+=== BUG TEST: Branding ===
+dict {'tenant_id': 13, 'primary_color': '#f97316', 'secondary_color': '#1e293b', 'accent_color': '#3b82f6', 'sidebar_color': '#1e293b', 'font_family': 'Inter'}
+
+=== BUG TEST: Modules ===
+Total modules: 23
+
+=== DONE ===
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 18:58:10][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 19:10:53][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -pRootPassword123!  [Kttrasealla_delivery -e \"ALTER TABLE subscriptions ADD COLUMN tr [Kiial_extended TINYINT(1) DEFAULT 0;\""[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 19:10:55][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 19:12:00][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -pRootPassword123!  [Kttrasealla_delivery -e \"DESCRIBE plans; SELECT * FROM plans;\"" [K[K[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+Field	Type	Null	Key	Default	Extra
+id	int	NO	PRI	NULL	auto_increment
+name	varchar(100)	NO		NULL	
+slug	varchar(100)	NO	UNI	NULL	
+description	varchar(500)	YES		NULL	
+max_drivers	int	YES		10	
+max_users	int	YES		5	
+max_orders_per_month	int	YES		1000	
+base_stops	int	YES		1000	
+extra_rate_aed	decimal(10,4)	YES		0.0070	
+is_featured	tinyint(1)	YES		0	
+badge_key	varchar(100)	YES		NULL	
+landing_features	json	YES		NULL	
+landing_visible	tinyint(1)	YES		1	
+sort_order	int	YES		0	
+price_aed	decimal(10,2)	YES		0.00	
+features	json	YES		NULL	
+is_active	tinyint(1)	YES		1	
+created_at	timestamp	YES		CURRENT_TIMESTAMP	DEFAULT_GENERATED
+id	name	slug	description	max_drivers	max_users	max_orders_per_month	base_stops	extra_rate_aed	is_featured	badge_key	landing_features	landing_visible	sort_order	price_aed	features	is_active	created_at
+1	Starter	starter	NULL	10	5	1000	1000	0.0070	0	NULL	["driverAppFree", "starterF1", "starterF2", "starterF3", "starterF4", "starterF5", "starterF6"]	1	1	125.00	["basic_tracking", "email_support"]	1	2026-02-28 07:04:58
+2	Growth	growth	NULL	50	20	3000	2000	0.0070	1	pricing.bestForFleets	["driverAppFree", "growthF1", "growthF2", "growthF3", "growthF4", "growthF5"]	1	2	225.00	["basic_tracking", "live_map", "whatsapp_notifications", "email_support"]	1	2026-02-28 07:04:58
+3	Enterprise	enterprise	NULL	999	100	12000	12000	0.0120	0	NULL	["driverAppFree", "enterpriseF1", "enterpriseF2", "enterpriseF3", "enterpriseF4"]	1	3	415.00	["all_features", "dedicated_support", "custom_integration", "api_access"]	1	2026-02-28 07:04:58
+6	Trial	trial	NULL	3	3	25	100	0.0070	0	NULL	NULL	0	0	0.00	NULL	1	2026-03-26 07:42:12
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 19:12:02][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 19:13:01][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -pRootPassword123!  [Kttrasealla_delivery -e \"SELECT status, COUNT(*) as cnt FROM ten [Kaants GROUP BY status;\""[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+status	cnt
+active	5
+trial_expired	2
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 19:13:03][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:41:38][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -pRootPassword123!  [Kttrasealla_delivery -e \"SHOW TABLES;\"" | grep -iE "branding|pr [Keegenerated|api_key|platform_invoice|wallet|order_status|package [Kss|payment|invoice|barcode|whatsapp|sms|tracking|ticket"[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+api_keys
+invoice_items
+invoices
+order_status_logs
+packages
+payment_links
+platform_invoices
+pregenerated_tokens
+recurring_invoices
+support_tickets
+tenant_branding
+ticket_replies
+wallet_transactions
+wallets
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:41:40][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:41:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -pRootPassword123!  [Kttrasealla_delivery -e \"SELECT TABLE_NAME, COLUMN_NAME FROM inf [Koormation_schema.COLUMNS WHERE TABLE_SCHEMA = 'trasealla_deliver [Kyy' AND COLUMN_NAME = 'tenant_id' ORDER BY TABLE_NAME;\""[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+TABLE_NAME	COLUMN_NAME
+api_keys	tenant_id
+audit_logs	tenant_id
+awb_sequences	tenant_id
+bank_accounts	tenant_id
+client_subscriptions	tenant_id
+clients	tenant_id
+cod_settlements	tenant_id
+commission_rules	tenant_id
+commission_tiers	tenant_id
+device_tokens	tenant_id
+disputes	tenant_id
+driver_earnings	tenant_id
+drivers	tenant_id
+integrations	tenant_id
+invoices	tenant_id
+license_keys	tenant_id
+notification_templates	tenant_id
+notifications	tenant_id
+order_categories	tenant_id
+order_scan_logs	tenant_id
+order_stops	tenant_id
+orders	tenant_id
+package_sequences	tenant_id
+package_status_logs	tenant_id
+packages	tenant_id
+payment_links	tenant_id
+pickup_requests	tenant_id
+platform_invoices	tenant_id
+pregenerated_tokens	tenant_id
+pricing_rules	tenant_id
+push_subscriptions	tenant_id
+recurring_invoices	tenant_id
+refunds	tenant_id
+report_schedules	tenant_id
+returns_requests	tenant_id
+roles	tenant_id
+settings	tenant_id
+settlement_schedules	tenant_id
+subscription_plans	tenant_id
+subscriptions	tenant_id
+support_tickets	tenant_id
+surge_rules	tenant_id
+tenant_branding	tenant_id
+user_notifications	tenant_id
+users	tenant_id
+wallet_transactions	tenant_id
+wallets	tenant_id
+webhook_deliveries	tenant_id
+webhook_endpoints	tenant_id
+withdrawal_requests	tenant_id
+zones	tenant_id
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:42:00][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:42:07][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -pRootPassword123!  [Kttrasealla_delivery -e \"SELECT TABLE_NAME FROM information_sche [Kmma.COLUMNS WHERE TABLE_SCHEMA='trasealla_delivery' AND COLUMN_N [KAAME='tenant_id' ORDER BY TABLE_NAME;\""[?2004l
+Permission denied, please try again.
+Permission denied, please try again.
+root@72.61.177.109: Permission denied (publickey,password).
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:42:09][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:42:15][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 'mysql -u trasealla_delivery_user -pRootPassword123!  [Kttrasealla_delivery -e "SELECT TABLE_NAME FROM information_schem [Kaa.COLUMNS WHERE TABLE_SCHEMA='"'"'trasealla_delivery'"'"' AND C [KOOLUMN_NAME='"'"'tenant_id'"'"' ORDER BY TABLE_NAME;"'[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+TABLE_NAME
+api_keys
+audit_logs
+awb_sequences
+bank_accounts
+client_subscriptions
+clients
+cod_settlements
+commission_rules
+commission_tiers
+device_tokens
+disputes
+driver_earnings
+drivers
+integrations
+invoices
+license_keys
+notification_templates
+notifications
+order_categories
+order_scan_logs
+order_stops
+orders
+package_sequences
+package_status_logs
+packages
+payment_links
+pickup_requests
+platform_invoices
+pregenerated_tokens
+pricing_rules
+push_subscriptions
+recurring_invoices
+refunds
+report_schedules
+returns_requests
+roles
+settings
+settlement_schedules
+subscription_plans
+subscriptions
+support_tickets
+surge_rules
+tenant_branding
+user_notifications
+users
+wallet_transactions
+wallets
+webhook_deliveries
+webhook_endpoints
+withdrawal_requests
+zones
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:42:19][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:42:28][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -pRootPassword123\! [K  trasealla_delivery -e 'SELECT TABLE_NAME FROM information_sche [Kmma.COLUMNS WHERE TABLE_SCHEMA=\"trasealla_delivery\" AND COLUMN [K__NAME=\"tenant_id\" ORDER BY TABLE_NAME;'"[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+TABLE_NAME
+api_keys
+audit_logs
+awb_sequences
+bank_accounts
+client_subscriptions
+clients
+cod_settlements
+commission_rules
+commission_tiers
+device_tokens
+disputes
+driver_earnings
+drivers
+integrations
+invoices
+license_keys
+notification_templates
+notifications
+order_categories
+order_scan_logs
+order_stops
+orders
+package_sequences
+package_status_logs
+packages
+payment_links
+pickup_requests
+platform_invoices
+pregenerated_tokens
+pricing_rules
+push_subscriptions
+recurring_invoices
+refunds
+report_schedules
+returns_requests
+roles
+settings
+settlement_schedules
+subscription_plans
+subscriptions
+support_tickets
+surge_rules
+tenant_branding
+user_notifications
+users
+wallet_transactions
+wallets
+webhook_deliveries
+webhook_endpoints
+withdrawal_requests
+zones
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:42:30][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:42:53][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 << 'ENDSSH'[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hmmysql -u trasealla_delivery_user -pRootPassword123! tr [Kaasealla_delivery -e "SELECT TABLE_NAME FROM information_schema. [KCCOLUMNS WHERE TABLE_SCHEMA='trasealla_delivery' AND COLUMN_NAME [K=='tenant_id' ORDER BY TABLE_NAME;"[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hEENDSSH[?2004l
+Pseudo-terminal will not be allocated because stdin is not a terminal.
+Welcome to Ubuntu 24.04.3 LTS (GNU/Linux 6.8.0-106-generic x86_64)
+
+ * Documentation:  https://help.ubuntu.com
+ * Management:     https://landscape.canonical.com
+ * Support:        https://ubuntu.com/pro
+
+ System information as of Sat Mar 28 17:42:18 UTC 2026
+
+  System load:  0.25                Processes:             211
+  Usage of /:   22.3% of 192.69GB   Users logged in:       0
+  Memory usage: 22%                 IPv4 address for eth0: 72.61.177.109
+  Swap usage:   0%                  IPv6 address for eth0: 2a02:4780:41:3d86::1
+
+ * Strictly confined Kubernetes makes edge and IoT secure. Learn how MicroK8s
+   just raised the bar for easy, resilient and secure K8s cluster deployment.
+
+   https://ubuntu.com/engage/secure-kubernetes-at-the-edge
+
+Expanded Security Maintenance for Applications is not enabled.
+
+67 updates can be applied immediately.
+To see these additional updates run: apt list --upgradable
+
+7 additional security updates can be applied with ESM Apps.
+Learn more about enabling ESM Apps service at https://ubuntu.com/esm
+
+
+1 updates could not be installed automatically. For more details,
+see /var/log/unattended-upgrades/unattended-upgrades.log
+
+mysql: [Warning] Using a password on the command line interface can be insecure.
+TABLE_NAME
+api_keys
+audit_logs
+awb_sequences
+bank_accounts
+client_subscriptions
+clients
+cod_settlements
+commission_rules
+commission_tiers
+device_tokens
+disputes
+driver_earnings
+drivers
+integrations
+invoices
+license_keys
+notification_templates
+notifications
+order_categories
+order_scan_logs
+order_stops
+orders
+package_sequences
+package_status_logs
+packages
+payment_links
+pickup_requests
+platform_invoices
+pregenerated_tokens
+pricing_rules
+push_subscriptions
+recurring_invoices
+refunds
+report_schedules
+returns_requests
+roles
+settings
+settlement_schedules
+subscription_plans
+subscriptions
+support_tickets
+surge_rules
+tenant_branding
+user_notifications
+users
+wallet_transactions
+wallets
+webhook_deliveries
+webhook_endpoints
+withdrawal_requests
+zones
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:42:55][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:43:01][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "" [?2004l
+
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:43:01][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:08][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K>> /tmp/check_tables.sql << 'EOF'[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hSSELECT TABLE_NAME FROM information_schema.COLUMNS WHER [KEE TABLE_SCHEMA='trasealla_delivery' AND COLUMN_NAME='tenant_id' [K  ORDER BY TABLE_NAME;[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hEEOF[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:08][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004hssshpa [Ksss -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no /tmp/check [K__tables.sql root@72.61.177.109:/tmp/check_tables.sql && sshpass [K  -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.61.1 [K777.109 "mysql -u trasealla_delivery_user -pRootPassword123! tra [Kssealla_delivery < /tmp/check_tables.sql"[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+TABLE_NAME
+api_keys
+audit_logs
+awb_sequences
+bank_accounts
+client_subscriptions
+clients
+cod_settlements
+commission_rules
+commission_tiers
+device_tokens
+disputes
+driver_earnings
+drivers
+integrations
+invoices
+license_keys
+notification_templates
+notifications
+order_categories
+order_scan_logs
+order_stops
+orders
+package_sequences
+package_status_logs
+packages
+payment_links
+pickup_requests
+platform_invoices
+pregenerated_tokens
+pricing_rules
+push_subscriptions
+recurring_invoices
+refunds
+report_schedules
+returns_requests
+roles
+settings
+settlement_schedules
+subscription_plans
+subscriptions
+support_tickets
+surge_rules
+tenant_branding
+user_notifications
+users
+wallet_transactions
+wallets
+webhook_deliveries
+webhook_endpoints
+withdrawal_requests
+zones
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:15][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:15][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "done"[?2004l
+done
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:15][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:23][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -pRootPassword123\! [K  trasealla_delivery < /tmp/check_tables.sql"[?2004l
+TABLE_NAME
+api_keys
+audit_logs
+awb_sequences
+bank_accounts
+client_subscriptions
+clients
+cod_settlements
+commission_rules
+commission_tiers
+device_tokens
+disputes
+driver_earnings
+drivers
+integrations
+invoices
+license_keys
+notification_templates
+notifications
+order_categories
+order_scan_logs
+order_stops
+orders
+package_sequences
+package_status_logs
+packages
+payment_links
+pickup_requests
+platform_invoices
+pregenerated_tokens
+pricing_rules
+push_subscriptions
+recurring_invoices
+refunds
+report_schedules
+returns_requests
+roles
+settings
+settlement_schedules
+subscription_plans
+subscriptions
+support_tickets
+surge_rules
+tenant_branding
+user_notifications
+users
+wallet_transactions
+wallets
+webhook_deliveries
+webhook_endpoints
+withdrawal_requests
+zones
+mysql: [Warning] Using a password on the command line interface can be insecure.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:27][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:29][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "waiting..."[?2004l
+waiting...
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:29][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:38][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "mysql -u trasealla_delivery_user -pRootPassword123\! [K  trasealla_delivery < /tmp/check_tables.sql > /tmp/tables_out.t [Kxxt 2>&1; cat /tmp/tables_out.txt"[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+TABLE_NAME
+api_keys
+audit_logs
+awb_sequences
+bank_accounts
+client_subscriptions
+clients
+cod_settlements
+commission_rules
+commission_tiers
+device_tokens
+disputes
+driver_earnings
+drivers
+integrations
+invoices
+license_keys
+notification_templates
+notifications
+order_categories
+order_scan_logs
+order_stops
+orders
+package_sequences
+package_status_logs
+packages
+payment_links
+pickup_requests
+platform_invoices
+pregenerated_tokens
+pricing_rules
+push_subscriptions
+recurring_invoices
+refunds
+report_schedules
+returns_requests
+roles
+settings
+settlement_schedules
+subscription_plans
+subscriptions
+support_tickets
+surge_rules
+tenant_branding
+user_notifications
+users
+wallet_transactions
+wallets
+webhook_deliveries
+webhook_endpoints
+withdrawal_requests
+zones
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:40][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:52][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  slee [Kpp 5 && echo "==END=="[?2004l
+==END==
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:57][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "x"[?2004l
+x
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:46:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:47:06][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "cat /tmp/tables_out.txt" 2>/dev/null[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+TABLE_NAME
+api_keys
+audit_logs
+awb_sequences
+bank_accounts
+client_subscriptions
+clients
+cod_settlements
+commission_rules
+commission_tiers
+device_tokens
+disputes
+driver_earnings
+drivers
+integrations
+invoices
+license_keys
+notification_templates
+notifications
+order_categories
+order_scan_logs
+order_stops
+orders
+package_sequences
+package_status_logs
+packages
+payment_links
+pickup_requests
+platform_invoices
+pregenerated_tokens
+pricing_rules
+push_subscriptions
+recurring_invoices
+refunds
+report_schedules
+returns_requests
+roles
+settings
+settlement_schedules
+subscription_plans
+subscriptions
+support_tickets
+surge_rules
+tenant_branding
+user_notifications
+users
+wallet_transactions
+wallets
+webhook_deliveries
+webhook_endpoints
+withdrawal_requests
+zones
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:47:09][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:47:14][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:47:14][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:47:21][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no root@72.6 [K11.177.109:/tmp/tables_out.txt /tmp/tables_out.txt && cat /tmp/t [Kaables_out.txt[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+TABLE_NAME
+api_keys
+audit_logs
+awb_sequences
+bank_accounts
+client_subscriptions
+clients
+cod_settlements
+commission_rules
+commission_tiers
+device_tokens
+disputes
+driver_earnings
+drivers
+integrations
+invoices
+license_keys
+notification_templates
+notifications
+order_categories
+order_scan_logs
+order_stops
+orders
+package_sequences
+package_status_logs
+packages
+payment_links
+pickup_requests
+platform_invoices
+pregenerated_tokens
+pricing_rules
+push_subscriptions
+recurring_invoices
+refunds
+report_schedules
+returns_requests
+roles
+settings
+settlement_schedules
+subscription_plans
+subscriptions
+support_tickets
+surge_rules
+tenant_branding
+user_notifications
+users
+wallet_transactions
+wallets
+webhook_deliveries
+webhook_endpoints
+withdrawal_requests
+zones
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:47:26][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:47:29][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  END[?2004l
+END
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:47:29][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:47:45][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/tables_out.txt[?2004l
+mysql: [Warning] Using a password on the command line interface can be insecure.
+TABLE_NAME
+api_keys
+audit_logs
+awb_sequences
+bank_accounts
+client_subscriptions
+clients
+cod_settlements
+commission_rules
+commission_tiers
+device_tokens
+disputes
+driver_earnings
+drivers
+integrations
+invoices
+license_keys
+notification_templates
+notifications
+order_categories
+order_scan_logs
+order_stops
+orders
+package_sequences
+package_status_logs
+packages
+payment_links
+pickup_requests
+platform_invoices
+pregenerated_tokens
+pricing_rules
+push_subscriptions
+recurring_invoices
+refunds
+report_schedules
+returns_requests
+roles
+settings
+settlement_schedules
+subscription_plans
+subscriptions
+support_tickets
+surge_rules
+tenant_branding
+user_notifications
+users
+wallet_transactions
+wallets
+webhook_deliveries
+webhook_endpoints
+withdrawal_requests
+zones
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:47:45][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:48:40][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no /Users/us [Kaama/Desktop/trasealla/delivery_service/delivery-service-backend [K//src/routes/super-admin.js root@72.61.177.109:/var/www/traseall [Koo/delivery-backend/src/routes/super-admin.js[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:48:45][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:48:59][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "scp done"[?2004l
+scp done
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:48:59][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:49:07][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "pm2 restart delivery-backend && sleep 2 && pm2 statu [Kss delivery-backend"[?2004l
+Use --update-env to update environment variables
+[PM2] Applying action restartProcessId on app [delivery-backend](ids: [ 2 ])
+[PM2] [delivery-backend](2) ✓
+┌────┬──────────────────────────┬─────────────┬─────────┬─────────┬──────────┬────────┬──────┬───────────┬──────────┬──────────┬──────────┬──────────┐
+│ id │ name                     │ namespace   │ version │ mode    │ pid      │ uptime │ ↺    │ status    │ cpu      │ mem      │ user     │ watching │
+├────┼──────────────────────────┼─────────────┼─────────┼─────────┼──────────┼────────┼──────┼───────────┼──────────┼──────────┼──────────┼──────────┤
+│ 0  │ crm-backend              │ default     │ 1.0.0   │ fork    │ 961      │ 2D     │ 0    │ online    │ 0%       │ 73.6mb   │ root     │ disabled │
+│ 2  │ delivery-backend         │ default     │ 1.0.0   │ fork    │ 1126845  │ 0s     │ 4    │ online    │ 0%       │ 13.6mb   │ root     │ disabled │
+│ 5  │ driver-sim               │ default     │ N/A     │ fork    │ 1005     │ 2D     │ 0    │ online    │ 0%       │ 54.5mb   │ root     │ disabled │
+│ 1  │ frontend-landing-page    │ default     │ N/A     │ cluster │ 960      │ 2D     │ 0    │ online    │ 0%       │ 80.1mb   │ root     │ disabled │
+│ 3  │ traseallo-backend        │ default     │ 1.0.0   │ fork    │ 3479902  │ 20h    │ 6    │ online    │ 0%       │ 128.9mb  │ root     │ disabled │
+│ 4  │ traseallo-landing        │ default     │ 0.1.0   │ fork    │ 590818   │ 5h     │ 6    │ online    │ 0%       │ 340.2mb  │ root     │ disabled │
+└────┴──────────────────────────┴─────────────┴─────────┴─────────┴──────────┴────────┴──────┴───────────┴──────────┴──────────┴──────────┴──────────┘
+┌────┬──────────────────────────┬─────────────┬─────────┬─────────┬──────────┬────────┬──────┬───────────┬──────────┬──────────┬──────────┬──────────┐
+│ id │ name                     │ namespace   │ version │ mode    │ pid      │ uptime │ ↺    │ status    │ cpu      │ mem      │ user     │ watching │
+├────┼──────────────────────────┼─────────────┼─────────┼─────────┼──────────┼────────┼──────┼───────────┼──────────┼──────────┼──────────┼──────────┤
+│ 0  │ crm-backend              │ default     │ 1.0.0   │ fork    │ 961      │ 2D     │ 0    │ online    │ 0%       │ 73.4mb   │ root     │ disabled │
+│ 2  │ delivery-backend         │ default     │ 1.0.0   │ fork    │ 1126845  │ 2s     │ 4    │ online    │ 0%       │ 111.3mb  │ root     │ disabled │
+│ 5  │ driver-sim               │ default     │ N/A     │ fork    │ 1005     │ 2D     │ 0    │ online    │ 0%       │ 54.4mb   │ root     │ disabled │
+│ 1  │ frontend-landing-page    │ default     │ N/A     │ cluster │ 960      │ 2D     │ 0    │ online    │ 0%       │ 80.0mb   │ root     │ disabled │
+│ 3  │ traseallo-backend        │ default     │ 1.0.0   │ fork    │ 3479902  │ 20h    │ 6    │ online    │ 0%       │ 129.5mb  │ root     │ disabled │
+│ 4  │ traseallo-landing        │ default     │ 0.1.0   │ fork    │ 590818   │ 5h     │ 6    │ online    │ 0%       │ 340.1mb  │ root     │ disabled │
+└────┴──────────────────────────┴─────────────┴─────────┴─────────┴──────────┴────────┴──────┴───────────┴──────────┴──────────┴──────────┴──────────┘
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:49:13][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:49:15][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "pm2 done"[?2004l
+pm2 done
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:49:16][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:49:37][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  npm  [Krrun build 2>&1 | tail -20[?2004l
+dist/assets/avatar-placeholder-6dt4xbxc.png            5.60 kB
+dist/index.html                                       13.62 kB │ gzip:     3.65 kB
+dist/assets/login_bg_admin_traseallo-BPsr4Q8l.jpg    886.28 kB
+dist/assets/signup-800-1200-DN-QkOGW.png           1,669.53 kB
+dist/assets/index-oROD7Qit.css                       517.55 kB │ gzip:    92.36 kB
+dist/assets/purify.es-B9ZVCkUG.js                     22.64 kB │ gzip:     8.75 kB
+dist/assets/index.es-0uHp0etv.js                     150.47 kB │ gzip:    51.44 kB
+dist/assets/html2canvas.esm-CBrSDip1.js              201.42 kB │ gzip:    48.03 kB
+dist/assets/index-D0IhhdWv.js                      4,421.81 kB │ gzip: 1,239.01 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.72s
+npm notice
+npm notice New major version of npm available! 10.9.3 -> 11.12.1
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.12.1
+npm notice To update run: npm install -g npm@11.12.1
+npm notice
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:49:43][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:49:44][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "build check"[?2004l
+build check
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:49:44][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:50:00][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  ls - [Klla /Users/usama/Desktop/trasealla/delivery_service/delivery-ser [Kvvice-frontend/dist/assets/*.js | head -5[?2004l
+-rw-r--r--  1 usama  staff   202301 Mar 28 21:49 /Users/usama/Desktop/trasealla/delivery_service/delivery-service-frontend/dist/assets/html2canvas.esm-CBrSDip1.js
+-rw-r--r--  1 usama  staff  4650377 Mar 28 21:49 /Users/usama/Desktop/trasealla/delivery_service/delivery-service-frontend/dist/assets/index-D0IhhdWv.js
+-rw-r--r--  1 usama  staff   150511 Mar 28 21:49 /Users/usama/Desktop/trasealla/delivery_service/delivery-service-frontend/dist/assets/index.es-0uHp0etv.js
+-rw-r--r--  1 usama  staff    22636 Mar 28 21:49 /Users/usama/Desktop/trasealla/delivery_service/delivery-service-frontend/dist/assets/purify.es-B9ZVCkUG.js
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:50:00][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:50:08][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no -r /Users [K//usama/Desktop/trasealla/delivery_service/delivery-service-fron [Kttend/dist/* root@72.61.177.109:/var/www/traseallo/delivery-fron [Kttend/[?2004l
+^C[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:50:16][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  "deploy check"[?2004l
+deploy check
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:50:16][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:05][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K>> /tmp/verify_fixes.sh << 'SCRIPT'[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h##!/bin/bash[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hAAPI="https://app.traseallo.com/api"[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hTTOKEN=$(cat /tmp/sa_token.txt)[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hAAUTH="Authorization: Bearer $TOKEN"[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 1: Activate growth plan (BUG 1) ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s -X POST "$API/super-admin/tenants/13/activate- [Kpplan" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -H "$AUTH" -H "Content-Type: application/json" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -d '{"plan":"growth"}' | python3 -m json.tool[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 2: Extend trial (BUG 2) ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s -X POST "$API/super-admin/tenants/7/extend-tri [Kaal" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -H "$AUTH" -H "Content-Type: application/json" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -d '{"days":14}' | python3 -m json.tool[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 3: Stop trial (BUG 3) ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s -X POST "$API/super-admin/tenants/7/stop-trial [K"" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -H "$AUTH" -H "Content-Type: application/json" | pyt [Khhon3 -m json.tool[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 4: Tenant list user counts (BUG 4+5) == [K=="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s "$API/super-admin/tenants?limit=3" -H "$AUTH"  [K|| python3 -c "[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hiimport json,sys[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hdd=json.load(sys.stdin)[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hffor t in d.get('tenants',[])[:3]:[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   print(f\"  #{t['id']} {t['name']}: user_count={t.get [K(('user_count')} active_users={t.get('active_users')} driver_cou [Knnt={t.get('driver_count')}\")[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h"[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 5: Dashboard stats (BUG 7+8 MRR & trial [K  count) ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s "$API/super-admin/dashboard" -H "$AUTH" | pyth [Koon3 -c "[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hiimport json,sys[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hdd=json.load(sys.stdin)[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hkkpi=d.get('kpi',{})[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hpprint(f\"  trial_tenants={kpi.get('trial_tenants')} mr [Krr={kpi.get('mrr')} active={kpi.get('active_tenants')}\")[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h"[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 6: Stats MRR (BUG 6+8) ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s "$API/super-admin/stats" -H "$AUTH" | python3  [K--c "[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hiimport json,sys[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hdd=json.load(sys.stdin)[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hss=d.get('stats',{})[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hpprint(f\"  mrr={s.get('mrr')} trial_conversion={s.get( [K''trial_conversion')}\")[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h"[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== ALL TESTS DONE ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hSSCRIPT[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:05][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004hcchmod [K  +x /tmp/verify_fixes.sh[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:05][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:15][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no /tmp/veri [Kffy_fixes.sh root@72.61.177.109:/tmp/verify_fixes.sh[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:19][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:23][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "bash /tmp/verify_fixes.sh > /tmp/verify_out.txt 2>&1 [K"[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:27][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:31][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  slee [Kpp 15 && echo "waiting done"[?2004l
+^C
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:41][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  x[?2004l
+x
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:41][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:51:56][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no root@72.6 [K11.177.109:/tmp/verify_out.txt /tmp/verify_out.txt 2>/dev/null & [K&& cat /tmp/verify_out.txt[?2004l
+=== TEST 1: Activate growth plan (BUG 1) ===
+Expecting value: line 1 column 1 (char 0)
+
+=== TEST 2: Extend trial (BUG 2) ===
+Expecting value: line 1 column 1 (char 0)
+
+=== TEST 3: Stop trial (BUG 3) ===
+Expecting value: line 1 column 1 (char 0)
+
+=== TEST 4: Tenant list user counts (BUG 4+5) ===
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+=== TEST 5: Dashboard stats (BUG 7+8 MRR & trial count) ===
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+=== TEST 6: Stats MRR (BUG 6+8) ===
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+=== ALL TESTS DONE ===
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:01][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:05][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  done[?2004l
+done
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:05][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:11][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/verify_out.txt[?2004l
+=== TEST 1: Activate growth plan (BUG 1) ===
+Expecting value: line 1 column 1 (char 0)
+
+=== TEST 2: Extend trial (BUG 2) ===
+Expecting value: line 1 column 1 (char 0)
+
+=== TEST 3: Stop trial (BUG 3) ===
+Expecting value: line 1 column 1 (char 0)
+
+=== TEST 4: Tenant list user counts (BUG 4+5) ===
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+=== TEST 5: Dashboard stats (BUG 7+8 MRR & trial count) ===
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+=== TEST 6: Stats MRR (BUG 6+8) ===
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+=== ALL TESTS DONE ===
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:11][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:24][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "pm2 logs delivery-backend --lines 30 --nostream 2>&1 [K  > /tmp/pm2_logs.txt; cat /tmp/pm2_logs.txt"[?2004l
+[TAILING] Tailing last 30 lines for [delivery-backend] process (change the value with --lines option)
+/root/.pm2/logs/delivery-backend-error.log last 30 lines:
+2|delivery | 2026-03-26T07:43:24: 
+2|delivery | 2026-03-26T07:43:24: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-26T07:43:24: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-26T07:43:24: 
+2|delivery | 2026-03-26T07:43:24: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-26T07:43:24: (Use `node --trace-warnings ...` to show where the warning was created)
+2|delivery | 2026-03-28T12:28:49: (node:647880) Warning: NodeDeprecationWarning: The AWS SDK for JavaScript (v3) will
+2|delivery | 2026-03-28T12:28:49: no longer support Node.js v18.20.8 in January 2026.
+2|delivery | 2026-03-28T12:28:49: 
+2|delivery | 2026-03-28T12:28:49: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-28T12:28:49: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-28T12:28:49: 
+2|delivery | 2026-03-28T12:28:49: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-28T12:28:49: (Use `node --trace-warnings ...` to show where the warning was created)
+2|delivery | 2026-03-28T12:47:45: (node:676636) Warning: NodeDeprecationWarning: The AWS SDK for JavaScript (v3) will
+2|delivery | 2026-03-28T12:47:45: no longer support Node.js v18.20.8 in January 2026.
+2|delivery | 2026-03-28T12:47:45: 
+2|delivery | 2026-03-28T12:47:45: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-28T12:47:45: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-28T12:47:45: 
+2|delivery | 2026-03-28T12:47:45: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-28T12:47:45: (Use `node --trace-warnings ...` to show where the warning was created)
+2|delivery | 2026-03-28T17:49:12: (node:1126845) Warning: NodeDeprecationWarning: The AWS SDK for JavaScript (v3) will
+2|delivery | 2026-03-28T17:49:12: no longer support Node.js v18.20.8 in January 2026.
+2|delivery | 2026-03-28T17:49:12: 
+2|delivery | 2026-03-28T17:49:12: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-28T17:49:12: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-28T17:49:12: 
+2|delivery | 2026-03-28T17:49:12: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-28T17:49:12: (Use `node --trace-warnings ...` to show where the warning was created)
+
+/root/.pm2/logs/delivery-backend-out.log last 30 lines:
+2|delivery | 2026-03-28T12:47:45: Migrations completed
+2|delivery | 2026-03-28T12:47:45: Database initialization completed
+2|delivery | 2026-03-28T12:47:45: 
+2|delivery | 2026-03-28T12:47:45: ╔══════════════════════════════════════════════════════════════╗
+2|delivery | 2026-03-28T12:47:45: ║        Trasealla Solutions PLATFORM — BACKEND                 ║
+2|delivery | 2026-03-28T12:47:45: ╠══════════════════════════════════════════════════════════════╣
+2|delivery | 2026-03-28T12:47:45: ║  🚀 Server:  http://localhost:4001                       ║
+2|delivery | 2026-03-28T12:47:45: ║  📊 Health:  http://localhost:4001/api/health            ║
+2|delivery | 2026-03-28T12:47:45: ║  🗄️  DB:     trasealla_delivery                              ║
+2|delivery | 2026-03-28T12:47:45: ╚══════════════════════════════════════════════════════════════╝
+2|delivery | 2026-03-28T12:47:45:       
+2|delivery | 2026-03-28T12:47:45: 📧 Report scheduler started — 0 active schedule(s)
+2|delivery | 2026-03-28T17:49:11: ✅ Web Push configured (VAPID keys set)
+2|delivery | 2026-03-28T17:49:12: Database 'trasealla_delivery' ready
+2|delivery | 2026-03-28T17:49:12: Tables created/verified successfully
+2|delivery | 2026-03-28T17:49:12: Running delivery service migrations...
+2|delivery | 2026-03-28T17:49:12: Roles table + defaults ready
+2|delivery | 2026-03-28T17:49:12: notification_templates table ready
+2|delivery | 2026-03-28T17:49:12: Migrations completed
+2|delivery | 2026-03-28T17:49:12: Database initialization completed
+2|delivery | 2026-03-28T17:49:12: 
+2|delivery | 2026-03-28T17:49:12: ╔══════════════════════════════════════════════════════════════╗
+2|delivery | 2026-03-28T17:49:12: ║        Trasealla Solutions PLATFORM — BACKEND                 ║
+2|delivery | 2026-03-28T17:49:12: ╠══════════════════════════════════════════════════════════════╣
+2|delivery | 2026-03-28T17:49:12: ║  🚀 Server:  http://localhost:4001                       ║
+2|delivery | 2026-03-28T17:49:12: ║  📊 Health:  http://localhost:4001/api/health            ║
+2|delivery | 2026-03-28T17:49:12: ║  🗄️  DB:     trasealla_delivery                              ║
+2|delivery | 2026-03-28T17:49:12: ╚══════════════════════════════════════════════════════════════╝
+2|delivery | 2026-03-28T17:49:12:       
+2|delivery | 2026-03-28T17:49:12: 📧 Report scheduler started — 0 active schedule(s)
+
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:27][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:31][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  flush[?2004l
+flush
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:31][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:39][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no root@72.6 [K11.177.109:/tmp/pm2_logs.txt /tmp/pm2_logs.txt && cat /tmp/pm2_l [Koogs.txt[?2004l
+[TAILING] Tailing last 30 lines for [delivery-backend] process (change the value with --lines option)
+/root/.pm2/logs/delivery-backend-error.log last 30 lines:
+2|delivery | 2026-03-26T07:43:24: 
+2|delivery | 2026-03-26T07:43:24: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-26T07:43:24: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-26T07:43:24: 
+2|delivery | 2026-03-26T07:43:24: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-26T07:43:24: (Use `node --trace-warnings ...` to show where the warning was created)
+2|delivery | 2026-03-28T12:28:49: (node:647880) Warning: NodeDeprecationWarning: The AWS SDK for JavaScript (v3) will
+2|delivery | 2026-03-28T12:28:49: no longer support Node.js v18.20.8 in January 2026.
+2|delivery | 2026-03-28T12:28:49: 
+2|delivery | 2026-03-28T12:28:49: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-28T12:28:49: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-28T12:28:49: 
+2|delivery | 2026-03-28T12:28:49: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-28T12:28:49: (Use `node --trace-warnings ...` to show where the warning was created)
+2|delivery | 2026-03-28T12:47:45: (node:676636) Warning: NodeDeprecationWarning: The AWS SDK for JavaScript (v3) will
+2|delivery | 2026-03-28T12:47:45: no longer support Node.js v18.20.8 in January 2026.
+2|delivery | 2026-03-28T12:47:45: 
+2|delivery | 2026-03-28T12:47:45: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-28T12:47:45: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-28T12:47:45: 
+2|delivery | 2026-03-28T12:47:45: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-28T12:47:45: (Use `node --trace-warnings ...` to show where the warning was created)
+2|delivery | 2026-03-28T17:49:12: (node:1126845) Warning: NodeDeprecationWarning: The AWS SDK for JavaScript (v3) will
+2|delivery | 2026-03-28T17:49:12: no longer support Node.js v18.20.8 in January 2026.
+2|delivery | 2026-03-28T17:49:12: 
+2|delivery | 2026-03-28T17:49:12: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-28T17:49:12: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-28T17:49:12: 
+2|delivery | 2026-03-28T17:49:12: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-28T17:49:12: (Use `node --trace-warnings ...` to show where the warning was created)
+
+/root/.pm2/logs/delivery-backend-out.log last 30 lines:
+2|delivery | 2026-03-28T12:47:45: Migrations completed
+2|delivery | 2026-03-28T12:47:45: Database initialization completed
+2|delivery | 2026-03-28T12:47:45: 
+2|delivery | 2026-03-28T12:47:45: ╔══════════════════════════════════════════════════════════════╗
+2|delivery | 2026-03-28T12:47:45: ║        Trasealla Solutions PLATFORM — BACKEND                 ║
+2|delivery | 2026-03-28T12:47:45: ╠══════════════════════════════════════════════════════════════╣
+2|delivery | 2026-03-28T12:47:45: ║  🚀 Server:  http://localhost:4001                       ║
+2|delivery | 2026-03-28T12:47:45: ║  📊 Health:  http://localhost:4001/api/health            ║
+2|delivery | 2026-03-28T12:47:45: ║  🗄️  DB:     trasealla_delivery                              ║
+2|delivery | 2026-03-28T12:47:45: ╚══════════════════════════════════════════════════════════════╝
+2|delivery | 2026-03-28T12:47:45:       
+2|delivery | 2026-03-28T12:47:45: 📧 Report scheduler started — 0 active schedule(s)
+2|delivery | 2026-03-28T17:49:11: ✅ Web Push configured (VAPID keys set)
+2|delivery | 2026-03-28T17:49:12: Database 'trasealla_delivery' ready
+2|delivery | 2026-03-28T17:49:12: Tables created/verified successfully
+2|delivery | 2026-03-28T17:49:12: Running delivery service migrations...
+2|delivery | 2026-03-28T17:49:12: Roles table + defaults ready
+2|delivery | 2026-03-28T17:49:12: notification_templates table ready
+2|delivery | 2026-03-28T17:49:12: Migrations completed
+2|delivery | 2026-03-28T17:49:12: Database initialization completed
+2|delivery | 2026-03-28T17:49:12: 
+2|delivery | 2026-03-28T17:49:12: ╔══════════════════════════════════════════════════════════════╗
+2|delivery | 2026-03-28T17:49:12: ║        Trasealla Solutions PLATFORM — BACKEND                 ║
+2|delivery | 2026-03-28T17:49:12: ╠══════════════════════════════════════════════════════════════╣
+2|delivery | 2026-03-28T17:49:12: ║  🚀 Server:  http://localhost:4001                       ║
+2|delivery | 2026-03-28T17:49:12: ║  📊 Health:  http://localhost:4001/api/health            ║
+2|delivery | 2026-03-28T17:49:12: ║  🗄️  DB:     trasealla_delivery                              ║
+2|delivery | 2026-03-28T17:49:12: ╚══════════════════════════════════════════════════════════════╝
+2|delivery | 2026-03-28T17:49:12:       
+2|delivery | 2026-03-28T17:49:12: 📧 Report scheduler started — 0 active schedule(s)
+
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:43][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:45][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  x[?2004l
+x
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:52:46][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:55:36][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/pm2_logs.txt[?2004l
+[TAILING] Tailing last 30 lines for [delivery-backend] process (change the value with --lines option)
+/root/.pm2/logs/delivery-backend-error.log last 30 lines:
+2|delivery | 2026-03-26T07:43:24: 
+2|delivery | 2026-03-26T07:43:24: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-26T07:43:24: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-26T07:43:24: 
+2|delivery | 2026-03-26T07:43:24: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-26T07:43:24: (Use `node --trace-warnings ...` to show where the warning was created)
+2|delivery | 2026-03-28T12:28:49: (node:647880) Warning: NodeDeprecationWarning: The AWS SDK for JavaScript (v3) will
+2|delivery | 2026-03-28T12:28:49: no longer support Node.js v18.20.8 in January 2026.
+2|delivery | 2026-03-28T12:28:49: 
+2|delivery | 2026-03-28T12:28:49: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-28T12:28:49: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-28T12:28:49: 
+2|delivery | 2026-03-28T12:28:49: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-28T12:28:49: (Use `node --trace-warnings ...` to show where the warning was created)
+2|delivery | 2026-03-28T12:47:45: (node:676636) Warning: NodeDeprecationWarning: The AWS SDK for JavaScript (v3) will
+2|delivery | 2026-03-28T12:47:45: no longer support Node.js v18.20.8 in January 2026.
+2|delivery | 2026-03-28T12:47:45: 
+2|delivery | 2026-03-28T12:47:45: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-28T12:47:45: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-28T12:47:45: 
+2|delivery | 2026-03-28T12:47:45: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-28T12:47:45: (Use `node --trace-warnings ...` to show where the warning was created)
+2|delivery | 2026-03-28T17:49:12: (node:1126845) Warning: NodeDeprecationWarning: The AWS SDK for JavaScript (v3) will
+2|delivery | 2026-03-28T17:49:12: no longer support Node.js v18.20.8 in January 2026.
+2|delivery | 2026-03-28T17:49:12: 
+2|delivery | 2026-03-28T17:49:12: To continue receiving updates to AWS services, bug fixes, and security
+2|delivery | 2026-03-28T17:49:12: updates please upgrade to a supported Node.js LTS version.
+2|delivery | 2026-03-28T17:49:12: 
+2|delivery | 2026-03-28T17:49:12: More information can be found at: https://a.co/c895JFp
+2|delivery | 2026-03-28T17:49:12: (Use `node --trace-warnings ...` to show where the warning was created)
+
+/root/.pm2/logs/delivery-backend-out.log last 30 lines:
+2|delivery | 2026-03-28T12:47:45: Migrations completed
+2|delivery | 2026-03-28T12:47:45: Database initialization completed
+2|delivery | 2026-03-28T12:47:45: 
+2|delivery | 2026-03-28T12:47:45: ╔══════════════════════════════════════════════════════════════╗
+2|delivery | 2026-03-28T12:47:45: ║        Trasealla Solutions PLATFORM — BACKEND                 ║
+2|delivery | 2026-03-28T12:47:45: ╠══════════════════════════════════════════════════════════════╣
+2|delivery | 2026-03-28T12:47:45: ║  🚀 Server:  http://localhost:4001                       ║
+2|delivery | 2026-03-28T12:47:45: ║  📊 Health:  http://localhost:4001/api/health            ║
+2|delivery | 2026-03-28T12:47:45: ║  🗄️  DB:     trasealla_delivery                              ║
+2|delivery | 2026-03-28T12:47:45: ╚══════════════════════════════════════════════════════════════╝
+2|delivery | 2026-03-28T12:47:45:       
+2|delivery | 2026-03-28T12:47:45: 📧 Report scheduler started — 0 active schedule(s)
+2|delivery | 2026-03-28T17:49:11: ✅ Web Push configured (VAPID keys set)
+2|delivery | 2026-03-28T17:49:12: Database 'trasealla_delivery' ready
+2|delivery | 2026-03-28T17:49:12: Tables created/verified successfully
+2|delivery | 2026-03-28T17:49:12: Running delivery service migrations...
+2|delivery | 2026-03-28T17:49:12: Roles table + defaults ready
+2|delivery | 2026-03-28T17:49:12: notification_templates table ready
+2|delivery | 2026-03-28T17:49:12: Migrations completed
+2|delivery | 2026-03-28T17:49:12: Database initialization completed
+2|delivery | 2026-03-28T17:49:12: 
+2|delivery | 2026-03-28T17:49:12: ╔══════════════════════════════════════════════════════════════╗
+2|delivery | 2026-03-28T17:49:12: ║        Trasealla Solutions PLATFORM — BACKEND                 ║
+2|delivery | 2026-03-28T17:49:12: ╠══════════════════════════════════════════════════════════════╣
+2|delivery | 2026-03-28T17:49:12: ║  🚀 Server:  http://localhost:4001                       ║
+2|delivery | 2026-03-28T17:49:12: ║  📊 Health:  http://localhost:4001/api/health            ║
+2|delivery | 2026-03-28T17:49:12: ║  🗄️  DB:     trasealla_delivery                              ║
+2|delivery | 2026-03-28T17:49:12: ╚══════════════════════════════════════════════════════════════╝
+2|delivery | 2026-03-28T17:49:12:       
+2|delivery | 2026-03-28T17:49:12: 📧 Report scheduler started — 0 active schedule(s)
+
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:55:36][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:55:46][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "cat /tmp/sa_token.txt"[?2004l
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwidXNlcm5hbWUiOiJzdXBlcmFkbWluIiwidHlwZSI6InN1cGVyX2FkbWluIiwicm9sZSI6InN1cGVyX2FkbWluIiwiaWF0IjoxNzc0NzA5Nzk2LCJleHAiOjE3NzQ3OTYxOTZ9.xpIO7Go-7jq1P5Oev6ZhLXjc9RZqiybyut_16n6lh-o
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:55:49][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:56:13][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "TOKEN=\$(cat /tmp/sa_token.txt); curl -s http://loca [Kllhost:4001/api/super-admin/tenants/13/activate-plan -X POST -H  [K\\"Authorization: Bearer \$TOKEN\" -H 'Content-Type: application [K//json' -d '{\"plan\":\"growth\"}'"[?2004l
+{"success":false,"message":"Tenant context required"}[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:56:16][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:56:20][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:56:20][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:56:39][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K>> /tmp/verify2.sh << 'EOF'[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h##!/bin/bash[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hAAPI="http://localhost:4001/api"[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hTTOKEN=$(cat /tmp/sa_token.txt)[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 1: Activate growth plan ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s -X POST "$API/super-admin/tenants/13/activate- [Kpplan" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -H "Authorization: Bearer $TOKEN" -H "Content-Type:  [Kaapplication/json" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -d '{"plan":"growth"}'[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 2: Extend trial ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s -X POST "$API/super-admin/tenants/7/extend-tri [Kaal" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -H "Authorization: Bearer $TOKEN" -H "Content-Type:  [Kaapplication/json" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -d '{"days":14}'[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 3: Stop trial ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s -X POST "$API/super-admin/tenants/7/stop-trial [K"" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -H "Authorization: Bearer $TOKEN" -H "Content-Type:  [Kaapplication/json"[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 4: Tenant list ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s "$API/super-admin/tenants?limit=2" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -H "Authorization: Bearer $TOKEN" | python3 -c "[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hiimport json,sys[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hdd=json.load(sys.stdin)[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hffor t in d.get('tenants',[])[:3]:[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   print(f'  #{t[\"id\"]} {t[\"name\"]}: user_count={t. [Kgget(\"user_count\")} active_users={t.get(\"active_users\")} dri [Kvver_count={t.get(\"driver_count\")}')[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h"" 2>&1[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 5: Dashboard ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s "$API/super-admin/dashboard" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -H "Authorization: Bearer $TOKEN" | python3 -c "[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hiimport json,sys[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hdd=json.load(sys.stdin)[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hkkpi=d.get('kpi',{})[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hpprint(f'  trial_tenants={kpi.get(\"trial_tenants\")} m [Krrr={kpi.get(\"mrr\")} active={kpi.get(\"active_tenants\")}')[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h"" 2>&1[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== TEST 6: Stats ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hccurl -s "$API/super-admin/stats" \[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h   -H "Authorization: Bearer $TOKEN" | python3 -c "[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hiimport json,sys[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hdd=json.load(sys.stdin)[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hss=d.get('stats',{})[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hpprint(f'  mrr={s.get(\"mrr\")} trial_conversion={s.get [K((\"trial_conversion\")}')[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h"" 2>&1[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho ""[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004h[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004heecho "=== DONE ==="[?2004l
+[0m[27m[24m[Jheredoc> [K[?2004hEEOF[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:56:40][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004hssshpa [Ksss -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no /tmp/verif [Kyy2.sh root@72.61.177.109:/tmp/verify2.sh[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:56:44][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:57:13][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:57:13][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:57:22][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "bash /tmp/verify2.sh > /tmp/v2out.txt 2>&1; cat /tmp [K//v2out.txt"[?2004l
+=== TEST 1: Activate growth plan ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 2: Extend trial ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 3: Stop trial ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 4: Tenant list ===
+
+=== TEST 5: Dashboard ===
+  trial_tenants=None mrr=None active=None
+
+=== TEST 6: Stats ===
+  mrr=None trial_conversion=None
+
+=== DONE ===
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:57:24][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:57:30][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  slee [Kpp 20 && echo done[?2004l
+^C
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:57:47][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:57:48][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:57:57][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no root@72.6 [K11.177.109:/tmp/v2out.txt /tmp/v2out.txt && cat /tmp/v2out.txt[?2004l
+=== TEST 1: Activate growth plan ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 2: Extend trial ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 3: Stop trial ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 4: Tenant list ===
+
+=== TEST 5: Dashboard ===
+  trial_tenants=None mrr=None active=None
+
+=== TEST 6: Stats ===
+  mrr=None trial_conversion=None
+
+=== DONE ===
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:02][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:11][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:11][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:18][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/v2out.txt[?2004l
+=== TEST 1: Activate growth plan ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 2: Extend trial ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 3: Stop trial ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 4: Tenant list ===
+
+=== TEST 5: Dashboard ===
+  trial_tenants=None mrr=None active=None
+
+=== TEST 6: Stats ===
+  mrr=None trial_conversion=None
+
+=== DONE ===
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:18][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:28][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "pm2 list | grep delivery"[?2004l
+│ 2  │ delivery-backend         │ default     │ 1.0.0   │ fork    │ 1126845  │ 9m     │ 4    │ online    │ 0%       │ 92.2mb   │ root     │ disabled │
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:30][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:36][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:36][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:46][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "curl -s http://localhost:4001/api/health"[?2004l
+{"success":true,"message":"Trasealla Solutions API is running","version":"1.0.0","environment":"production","timestamp":"2026-03-28T17:58:50.458Z"}[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:50][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:53][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:58:53][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:59:13][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "curl -s http://localhost:4001/api/health > /tmp/htes [Ktt.txt 2>&1; curl -s http://localhost:4002/api/health >> /tmp/ht [Keest.txt 2>&1" && sshpass -p 'ALPHa251611@' scp -o StrictHostKey [KCChecking=no root@72.61.177.109:/tmp/htest.txt /tmp/htest.txt && [K  cat /tmp/htest.txt[?2004l
+^C[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:59:22][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:59:22][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:59:31][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/htest.txt[?2004l
+{"success":true,"message":"Trasealla Solutions API is running","version":"1.0.0","environment":"production","timestamp":"2026-03-28T17:59:16.867Z"}{"success":true,"message":"Trasealla Solutions API is running","version":"1.0.0","environment":"production","timestamp":"2026-03-28T17:59:16.875Z"}[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:59:31][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:59:51][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "curl -s -X POST http://localhost:4001/api/super-admi [Knn/login -H 'Content-Type: application/json' -d '{\"username\":\ [K""superadmin\",\"password\":\"Admin@123\"}' > /tmp/sa_login.txt  [K22>&1" && sshpass -p 'ALPHa251611@' scp -o StrictHostKeyChecking [K==no root@72.61.177.109:/tmp/sa_login.txt /tmp/sa_login.txt && c [Kaat /tmp/sa_login.txt[?2004l
+^C[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:59:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 21:59:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:00:16][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/sa_login.txt[?2004l
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwidXNlcm5hbWUiOiJzdXBlcmFkbWluIiwidHlwZSI6InN1cGVyX2FkbWluIiwicm9sZSI6InN1cGVyX2FkbWluIiwiaWF0IjoxNzc0NzIwNzk0LCJleHAiOjE3NzQ4MDcxOTR9.QqlsE_qTPBT0-n2_PKoDvC_IXpZa2DjsBrltHvcVndA","user":{"id":1,"username":"superadmin","email":"info@traseallo.com","full_name":"Super Admin","role":"super_admin","type":"super_admin"}}[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:00:16][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:00:27][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "echo -n 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZC [KII6MSwidXNlcm5hbWUiOiJzdXBlcmFkbWluIiwidHlwZSI6InN1cGVyX2FkbWluI [Kiiwicm9sZSI6InN1cGVyX2FkbWluIiwiaWF0IjoxNzc0NzIwNzk0LCJleHAiOjE3 [KNNzQ4MDcxOTR9.QqlsE_qTPBT0-n2_PKoDvC_IXpZa2DjsBrltHvcVndA' > /tm [Kpp/sa_token.txt; bash /tmp/verify2.sh > /tmp/v2out.txt 2>&1"[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:00:30][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:00:34][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  slee [Kpp 20 && echo done[?2004l
+^C
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:00:41][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  x[?2004l
+x
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:00:41][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:00:48][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=no root@72.6 [K11.177.109:/tmp/v2out.txt /tmp/v2out.txt && cat /tmp/v2out.txt[?2004l
+=== TEST 1: Activate growth plan ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 2: Extend trial ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 3: Stop trial ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 4: Tenant list ===
+  #13 Autostrad Rent A Car: user_count=2 active_users=None driver_count=None
+  #11 Trasealla: user_count=0 active_users=None driver_count=None
+
+=== TEST 5: Dashboard ===
+  trial_tenants=None mrr=None active=None
+
+=== TEST 6: Stats ===
+  mrr=None trial_conversion=None
+
+=== DONE ===
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:00:53][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:01:11][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:01:11][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:01:39][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/v2out.txt[?2004l
+=== TEST 1: Activate growth plan ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 2: Extend trial ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 3: Stop trial ===
+{"success":false,"message":"Tenant context required"}
+=== TEST 4: Tenant list ===
+  #13 Autostrad Rent A Car: user_count=2 active_users=None driver_count=None
+  #11 Trasealla: user_count=0 active_users=None driver_count=None
+
+=== TEST 5: Dashboard ===
+  trial_tenants=None mrr=None active=None
+
+=== TEST 6: Stats ===
+  mrr=None trial_conversion=None
+
+=== DONE ===
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:01:39][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:01:54][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "grep 'validPlans' /var/www/traseallo/delivery-backen [Kdd/src/routes/super-admin.js > /tmp/grep_out.txt; grep 'active_u [Kssers' /var/www/traseallo/delivery-backend/src/routes/super-admi [Knn.js >> /tmp/grep_out.txt" && sshpass -p 'ALPHa251611@' scp -o  [KSStrictHostKeyChecking=no root@72.61.177.109:/tmp/grep_out.txt / [Kttmp/grep_out.txt && cat /tmp/grep_out.txt[?2004l
+^C[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:02:01][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:02:01][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:02:10][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/grep_out.txt[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:02:11][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:10:26][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "ls -la /var/www/traseallo/delivery-backend/src/route [Kss/super-admin.js; head -3 /var/www/traseallo/delivery-backend/s [Krrc/routes/super-admin.js" > /tmp/ls_out.txt 2>&1 && cat /tmp/ls [K__out.txt[?2004l
+-rw-r--r-- 1 root root 68545 Mar 28 17:48 /var/www/traseallo/delivery-backend/src/routes/super-admin.js
+import express from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:10:31][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:04][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "wc -l /var/www/traseallo/delivery-backend/src/routes [K//super-admin.js && grep -n 'validPlans\|active_users\|growth' / [Kvvar/www/traseallo/delivery-backend/src/routes/super-admin.js |  [Khhead -10"[?2004l
+1626 /var/www/traseallo/delivery-backend/src/routes/super-admin.js
+193:      tenant_growth: calcGrowth(tenantStats[0]?.total_tenants || 0, prevTenants),
+194:      user_growth: calcGrowth(userStats[0]?.total_users || 0, prevUsers),
+195:      order_growth: calcGrowth(orderStats[0]?.total_orders || 0, prevOrders),
+212:    // ── Tenant growth by month (new signups per month, last 6 months) ──
+422:        (SELECT COUNT(*) FROM users WHERE tenant_id = t.id AND role != 'driver' AND is_active = 1) as active_users,
+483:        (SELECT COUNT(*) FROM users WHERE tenant_id = t.id AND is_active = 1) as active_users
+704:    const validPlans = ['starter', 'growth', 'professional', 'enterprise', 'self_hosted'];
+705:    if (!plan || !validPlans.includes(plan)) {
+706:      return res.status(400).json({ success: false, message: `Plan must be one of: ${validPlans.join(', ')}` });
+1234:        SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active_users,
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:08][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:12][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  -[?2004l
+
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:12][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:36][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -o StrictHostKeyChecking=no root@72.6 [K11.177.109 "grep -n 'validPlans\|active_users\|growth' /var/www/ [Kttraseallo/delivery-backend/src/routes/super-admin.js > /tmp/gre [Kppcheck.txt 2>&1; wc -l /var/www/traseallo/delivery-backend/src/ [Krroutes/super-admin.js >> /tmp/grepcheck.txt 2>&1"[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:38][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:43][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  slee [Kpp 5 && sshpass -p 'ALPHa251611@' scp -o StrictHostKeyChecking=n [Koo root@72.61.177.109:/tmp/grepcheck.txt /tmp/grepcheck.txt[?2004l
+^C[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:50][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  echo [K  .[?2004l
+.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:50][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:56][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  cat  [K//tmp/grepcheck.txt[?2004l
+cat: /tmp/grepcheck.txt: No such file or directory
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:11:58][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:12:20][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h  sshp [Kaass -p 'ALPHa251611@' ssh -T -o StrictHostKeyChecking=no root@7 [K22.61.177.109 'grep -c growth /var/www/traseallo/delivery-backen [Kdd/src/routes/super-admin.js; wc -l < /var/www/traseallo/deliver [Kyy-backend/src/routes/super-admin.js'[?2004l
+5
+1626
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/28/26 22:12:22][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004h

@@ -32,9 +32,9 @@ export async function apiFetch(endpoint, options = {}) {
   const data = await response.json();
 
   // D.6 — Handle plan limit / feature gate responses
+  // Return the data with success: false so each page can handle it locally.
+  // (Global UpgradeListener is kept as a fallback for pages without local handling.)
   if (response.status === 403 && data?.upgrade_required) {
-    // Dispatch custom event so UpgradeModal can be shown globally
-    window.dispatchEvent(new CustomEvent('plan-upgrade-required', { detail: data }));
     return { ...data, success: false };
   }
 
