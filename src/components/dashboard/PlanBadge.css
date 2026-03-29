@@ -351,7 +351,7 @@
 .upgrade-modal {
   background: #fff;
   border-radius: 20px;
-  max-width: 920px;
+  max-width: 1100px;
   width: 100%;
   max-height: 90vh;
   display: flex;
@@ -479,9 +479,15 @@
 
 .upgrade-plans-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  padding: 20px 28px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  padding: 20px 24px;
+}
+
+@media (max-width: 1024px) and (min-width: 769px) {
+  .upgrade-plans-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 16px 20px; }
+  .upgrade-plan-card { padding: 18px 14px 16px; }
+  .upgrade-plan-price { font-size: 24px; }
 }
 
 @media (max-width: 768px) {
@@ -517,7 +523,7 @@
 .upgrade-plan-card {
   border: 2px solid #e2e8f0;
   border-radius: 16px;
-  padding: 24px 20px 20px;
+  padding: 22px 16px 18px;
   text-align: center;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
@@ -599,7 +605,7 @@
 }
 
 .upgrade-plan-price {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 800;
   color: #0f172a;
   line-height: 1.1;
