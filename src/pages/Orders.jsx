@@ -198,15 +198,15 @@ function Avatar({ name, size = 44 }) {
 
 function KPICard({ icon: Icon, label, value, sub, color }) {
   return (
-    <div style={{ background:'#fff', borderRadius:16, padding:'20px 22px', flex:1, minWidth:155,
+    <div style={{ background:'#fff', borderRadius:16, padding:'16px 18px', flex:1, minWidth:0,
       boxShadow:'0 1px 4px rgba(0,0,0,0.08)', borderTop:`3px solid ${color}` }}>
-      <div style={{ width:38, height:38, borderRadius:10, background:color+'18',
-        display:'flex', alignItems:'center', justifyContent:'center', marginBottom:12 }}>
-        <Icon width={21} height={21} color={color} strokeWidth={1.8} />
+      <div style={{ width:34, height:34, borderRadius:10, background:color+'18',
+        display:'flex', alignItems:'center', justifyContent:'center', marginBottom:10 }}>
+        <Icon width={18} height={18} color={color} strokeWidth={1.8} />
       </div>
-      <div style={{ fontSize:30, fontWeight:900, color:'#1e293b', lineHeight:1 }}>{value}</div>
-      <div style={{ fontSize:13, color:'#64748b', marginTop:5, fontWeight:500 }}>{label}</div>
-      {sub && <div style={{ fontSize:11, color:'#94a3b8', marginTop:2 }}>{sub}</div>}
+      <div style={{ fontSize:24, fontWeight:900, color:'#1e293b', lineHeight:1 }}>{value}</div>
+      <div style={{ fontSize:12, color:'#64748b', marginTop:4, fontWeight:500 }}>{label}</div>
+      {sub && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2 }}>{sub}</div>}
     </div>
   );
 }
@@ -1162,22 +1162,22 @@ export default function Orders() {
      RENDER
      ═══════════════════════════════════════════════════════════ */
   return (
-    <div style={{ padding:'28px 32px', maxWidth:1400, margin:'0 auto' }}>
+    <div style={{ padding: _mob ? '16px 12px' : '28px 32px', maxWidth:1400, margin:'0 auto' }}>
 
       {/* Header */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:24 }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems: _mob ? 'stretch' : 'flex-start', marginBottom: _mob ? 16 : 24, flexDirection: _mob ? 'column' : 'row', gap: _mob ? 12 : 0 }}>
         <div>
-          <h2 style={{ margin:0, fontSize:26, fontWeight:900, color:'#1e293b' }}>{t('orders.title')}</h2>
+          <h2 style={{ margin:0, fontSize: _mob ? 20 : 26, fontWeight:900, color:'#1e293b' }}>{t('orders.title')}</h2>
           <p style={{ margin:'4px 0 0', color:'#94a3b8', fontSize:14 }}>
             {total > 0 ? t('orders.subtitle_count', { count: total }) : t('orders.subtitle_empty')}
           </p>
         </div>
-        <div style={{ display:'flex', gap:10 }}>
+        <div style={{ display:'flex', gap: _mob ? 8 : 10, flexWrap:'wrap' }}>
           <button onClick={() => navigate('/shipment-tracking')} title="Track shipments"
-            style={{ padding:'10px 16px', borderRadius:10, border:'1px solid #bfdbfe',
-              background:'#eff6ff', cursor:'pointer', fontWeight:600, fontSize:14,
-              color:'#2563eb', display:'flex', alignItems:'center', gap:7 }}>
-            <MapPin width={15} height={15} /> {t('orders.actions.track')}
+            style={{ padding: _mob ? '8px 12px' : '10px 16px', borderRadius:10, border:'1px solid #bfdbfe',
+              background:'#eff6ff', cursor:'pointer', fontWeight:600, fontSize: _mob ? 12 : 14,
+              color:'#2563eb', display:'flex', alignItems:'center', gap: _mob ? 5 : 7 }}>
+            <MapPin width={15} height={15} /> {!_mob && t('orders.actions.track')}
           </button>
           <button onClick={() => navigate('/dispatch')} title="Dispatch board"
             style={{ padding:'10px 16px', borderRadius:10, border:'1px solid #d9f99d',
@@ -1232,7 +1232,7 @@ export default function Orders() {
       )}
 
       {/* KPI Cards */}
-      <div style={{ display:'flex', gap:16, marginBottom:24, flexWrap:'wrap' }}>
+      <div style={{ display: _mob ? 'grid' : 'flex', gridTemplateColumns: _mob ? '1fr 1fr' : undefined, gap: _mob ? 10 : 16, marginBottom: _mob ? 16 : 24, flexWrap:'wrap' }}>
         <KPICard icon={Package}       label={t('orders.stats.total_orders')}  value={stats.total || 0}      sub={t('orders.stats.today_count', { count: stats.today||0 })}       color="#244066" />
         <KPICard icon={Clock}         label={t('orders.stats.pending')}       value={stats.pending || 0}     sub={t('orders.stats.awaiting_confirmation')}            color="#d97706" />
         <KPICard icon={DeliveryTruck} label={t('orders.stats.in_transit')}    value={stats.in_transit || 0}  sub={t('orders.stats.picked_up_count', { count: stats.picked_up||0 })} color="#0369a1" />
@@ -1240,7 +1240,7 @@ export default function Orders() {
       </div>
 
       {/* Status filter chips */}
-      <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:16 }}>
+      <div style={{ display:'flex', gap:8, flexWrap: _mob ? 'nowrap' : 'wrap', marginBottom:16, overflowX: _mob ? 'auto' : 'visible', paddingBottom: _mob ? 4 : 0, WebkitOverflowScrolling: 'touch' }}>
         <button onClick={() => setFilters(f=>({...f, status:''}))}
           style={{ padding:'6px 16px', borderRadius:20, border: !filters.status ? '2px solid #244066' : '1px solid #e2e8f0',
             background: !filters.status ? '#eff6ff' : '#fff', color: !filters.status ? '#244066' :'#64748b',
@@ -1314,6 +1314,70 @@ export default function Orders() {
           </div>
         ) : (
           <>
+            {_mob ? (
+              /* ── Mobile card view ── */
+              <div style={{ padding:'8px' }}>
+                {orders.map(o => {
+                  const sm = STATUS_META[o.status] || {};
+                  const StIcon = sm.icon || Package;
+                  return (
+                    <div key={o.id} onClick={() => openDrawer(o)}
+                      style={{ padding:'14px', marginBottom:8, borderRadius:12, border:'1px solid #f1f5f9',
+                        background: labelSelected.has(o.id) ? '#fff7ed' : '#fff', cursor:'pointer', transition:'background 0.15s' }}>
+                      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:8 }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                          <input type="checkbox" checked={labelSelected.has(o.id)} readOnly
+                            onClick={e => toggleLabelSelect(o.id, e)}
+                            style={{ cursor:'pointer', width:15, height:15, accentColor:'#f97316' }} />
+                          <div>
+                            <div style={{ fontWeight:700, color:'#1e293b', fontSize:13 }}>{o.order_number}</div>
+                            <div style={{ fontSize:11, color:'#94a3b8' }}>{fmtDate(o.created_at)} · {fmtTime(o.created_at)}</div>
+                          </div>
+                        </div>
+                        <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding:'3px 10px',
+                          borderRadius:20, fontSize:11, fontWeight:700, background:sm.bg, color:sm.color }}>
+                          <StIcon width={12} height={12} /> {t(`orders.status.${o.status}`)}
+                        </span>
+                      </div>
+                      <div style={{ display:'flex', gap:12, fontSize:12, color:'#475569', marginBottom:6 }}>
+                        <div style={{ flex:1 }}>
+                          <div style={{ fontSize:10, color:'#94a3b8', fontWeight:600, textTransform:'uppercase', marginBottom:2 }}>{t('orders.table.recipient')}</div>
+                          <div style={{ fontWeight:600 }}>{o.recipient_name}</div>
+                          <div style={{ display:'flex', alignItems:'center', gap:3, fontSize:11, color:'#94a3b8' }}>
+                            <Phone width={10} height={10} /> {o.recipient_phone}
+                          </div>
+                        </div>
+                        <div style={{ flex:1 }}>
+                          <div style={{ fontSize:10, color:'#94a3b8', fontWeight:600, textTransform:'uppercase', marginBottom:2 }}>{t('orders.table.client_sender')}</div>
+                          <div style={{ fontWeight:600 }}>{o.client_name || o.sender_name || t('orders.walk_in')}</div>
+                        </div>
+                      </div>
+                      <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
+                        {o.zone_name && (
+                          <span style={{ display:'flex', alignItems:'center', gap:3, fontSize:11, color:'#475569' }}>
+                            <MapPin width={11} height={11} color="#94a3b8" /> {o.zone_name}
+                          </span>
+                        )}
+                        <span style={{ padding:'2px 8px', borderRadius:12, fontSize:10, fontWeight:600,
+                          background:'#f1f5f9', color:'#475569' }}>
+                          {fmtType(o.order_type)}
+                        </span>
+                        {o.total_packages > 0 && (
+                          <span style={{ display:'inline-flex', alignItems:'center', gap:3,
+                            padding:'2px 8px', borderRadius:12, fontSize:10, fontWeight:700,
+                            background: o.delivered_packages >= o.total_packages ? '#dcfce7' : '#f1f5f9',
+                            color: o.delivered_packages >= o.total_packages ? '#16a34a' : '#64748b' }}>
+                            <Package width={10} height={10} />
+                            {o.delivered_packages || 0}/{o.total_packages}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+            /* ── Desktop table view ── */
             <div style={{ overflowX:'auto' }}>
               <table style={{ width:'100%', borderCollapse:'collapse', fontSize:14 }}>
                 <thead>
@@ -1449,6 +1513,7 @@ export default function Orders() {
                 </tbody>
               </table>
             </div>
+            )}
 
             {/* Pagination */}
             {totalPages > 1 && (() => {

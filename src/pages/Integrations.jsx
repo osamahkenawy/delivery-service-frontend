@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import {
   Key, Network, DataTransferBoth, Plus, Trash, RefreshDouble,
   Copy, Check, ArrowUpRight, Lock, CheckCircle, Clock, Book, Xmark,
@@ -7,6 +7,7 @@ import {
 import api from '../lib/api';
 import './Integrations.css';
 import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../App';
 
 const fmtDate = d => d ? new Date(d).toLocaleDateString('en-AE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 const fmtTime = d => d ? new Date(d).toLocaleString('en-AE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -46,6 +47,8 @@ const STATUS_BADGE = {
 
 function APIKeysTab() {
   const { t } = useTranslation();
+  const { user } = useContext(AuthContext);
+  const isAdmin = ['admin', 'superadmin'].includes(user?.role);
   const [keys,         setKeys]         = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [showCreate,   setShowCreate]   = useState(false);
@@ -58,11 +61,17 @@ function APIKeysTab() {
   const [editForm,     setEditForm]     = useState({ name: '', description: '' });
   const [expandedId,   setExpandedId]   = useState(null);
   const [regenConfirm, setRegenConfirm] = useState(null);
+  const [error,        setError]        = useState(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    const res = await api.get('/integrations');
-    if (res.success) setKeys(res.data || []);
+    setLoading(true); setError(null);
+    try {
+      const res = await api.get('/integrations');
+      if (res.success) setKeys(res.data || []);
+      else setError(res.message || 'Failed to load API keys');
+    } catch (err) {
+      setError('Network error loading API keys');
+    }
     setLoading(false);
   }, []);
 
@@ -79,30 +88,50 @@ function APIKeysTab() {
   }, [keys, search]);
 
   const handleCreate = async e => {
-    e.preventDefault(); setSaving(true);
-    const res = await api.post('/integrations', form);
-    if (res.success) {
-      setNewKey(res.data?.api_key);
-      setForm({ name: '', description: '', permissions: 'read', expires_at: '' });
-      setShowCreate(false);
-      load();
+    e.preventDefault(); setSaving(true); setError(null);
+    try {
+      const res = await api.post('/integrations', form);
+      if (res.success) {
+        setNewKey(res.data?.api_key);
+        setForm({ name: '', description: '', permissions: 'read', expires_at: '' });
+        setShowCreate(false);
+        load();
+      } else {
+        setError(res.message || 'Failed to create API key');
+      }
+    } catch (err) {
+      setError('Network error creating API key');
     }
     setSaving(false);
   };
 
   const handleEdit = async e => {
-    e.preventDefault(); setSaving(true);
-    const res = await api.put(`/integrations/${editKey.id}`, editForm);
-    if (res.success) { setEditKey(null); load(); }
+    e.preventDefault(); setSaving(true); setError(null);
+    try {
+      const res = await api.put(`/integrations/${editKey.id}`, editForm);
+      if (res.success) { setEditKey(null); load(); }
+      else setError(res.message || 'Failed to update API key');
+    } catch (err) {
+      setError('Network error updating API key');
+    }
     setSaving(false);
   };
 
   const handleRegenerate = async (id) => {
-    const res = await api.post(`/integrations/${id}/regenerate`);
-    if (res.success) {
-      setNewKey(res.data?.api_key);
+    setError(null);
+    try {
+      const res = await api.post(`/integrations/${id}/regenerate`);
+      if (res.success) {
+        setNewKey(res.data?.api_key);
+        setRegenConfirm(null);
+        load();
+      } else {
+        setError(res.message || 'Failed to regenerate API key');
+        setRegenConfirm(null);
+      }
+    } catch (err) {
+      setError('Network error regenerating API key');
       setRegenConfirm(null);
-      load();
     }
   };
 
@@ -111,8 +140,8 @@ function APIKeysTab() {
   const permLevel = (perms) => {
     if (!perms) return 'read';
     const raw = typeof perms === 'string' ? perms.replace(/[\[\]"]/g, '') : perms;
-    if (raw === 'full' || raw === '"full"') return 'full';
-    if (raw === 'write' || raw === '"write"') return 'write';
+    if (raw === 'full') return 'full';
+    if (raw === 'write') return 'write';
     if (typeof raw === 'string' && raw.includes('write')) return 'write';
     return 'read';
   };
@@ -123,6 +152,15 @@ function APIKeysTab() {
 
   return (
     <div>
+      {/* ── Error banner ─────────────────────────────────────── */}
+      {error && (
+        <div className="intg-error-banner" style={{background:'#fee2e2',color:'#dc2626',padding:'10px 16px',borderRadius:8,marginBottom:14,fontSize:13,display:'flex',alignItems:'center',gap:8}}>
+          <WarningTriangle width={15} height={15} />
+          {error}
+          <button style={{marginLeft:'auto',background:'none',border:'none',color:'#dc2626',cursor:'pointer',fontWeight:600}} onClick={() => setError(null)}>×</button>
+        </div>
+      )}
+
       {/* ── Stats bar ────────────────────────────────────────── */}
       {keys.length > 0 && (
         <div className="intg-stats-bar">
@@ -271,19 +309,22 @@ function APIKeysTab() {
                       <button className="btn-ghost-sm" onClick={(e) => { e.stopPropagation(); setEditKey(k); setEditForm({ name: k.name, description: k.description || '' }); }}>
                         <EditPencil width={13} height={13} /> {t('common.edit', 'Edit')}
                       </button>
-                      <button className="btn-ghost-sm" onClick={(e) => { e.stopPropagation(); api.patch(`/integrations/${k.id}/toggle`).then(load); }}>
+                      {isAdmin && <button className="btn-ghost-sm" onClick={(e) => { e.stopPropagation(); api.patch(`/integrations/${k.id}/toggle`).then(load); }}>
                         {k.is_active ? t('integrations.revoke') : t('integrations.enable')}
-                      </button>
-                      <button className="btn-ghost-sm intg-btn-regen" onClick={(e) => { e.stopPropagation(); setRegenConfirm(k.id); }}>
+                      </button>}
+                      {isAdmin && <button className="btn-ghost-sm intg-btn-regen" onClick={(e) => { e.stopPropagation(); setRegenConfirm(k.id); }}>
                         <RefreshDouble width={13} height={13} /> {t('integrations.regenerate', 'Regenerate')}
-                      </button>
-                      <button className="btn-danger-sm" onClick={async (e) => {
+                      </button>}
+                      {isAdmin && <button className="btn-danger-sm" onClick={async (e) => {
                         e.stopPropagation();
                         if (!confirm(t('integrations.delete_key_confirm'))) return;
-                        await api.delete(`/integrations/${k.id}`); load();
+                        setError(null);
+                        const res = await api.delete(`/integrations/${k.id}`);
+                        if (res.success) load();
+                        else setError(res.message || 'Failed to delete API key');
                       }}>
                         <Trash width={13} height={13} /> {t('common.delete', 'Delete')}
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 )}
@@ -671,7 +712,7 @@ function APIDocsTab() {
     });
   }, []);
 
-  const baseUrl = window.location.origin.replace(/:\d+$/, ':4001') + '/api/v1';
+  const baseUrl = window.location.origin + '/api/v1';
 
   const copySnippet = (text, idx) => {
     navigator.clipboard.writeText(text);
