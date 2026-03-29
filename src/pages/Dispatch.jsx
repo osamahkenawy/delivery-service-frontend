@@ -55,9 +55,11 @@ const STATUS_STYLE = {
   pending:    { background: '#fef3c7', color: '#d97706', border: '#f59e0b' },
   confirmed:  { background: '#dbeafe', color: '#1d4ed8', border: '#3b82f6' },
   assigned:   { background: '#ede9fe', color: '#7c3aed', border: '#8b5cf6' },
+  accepted:   { background: '#e0e7ff', color: '#1565C0', border: '#3b82f6' },
   picked_up:  { background: '#fce7f3', color: '#be185d', border: '#ec4899' },
   in_transit: { background: '#e0f2fe', color: '#0369a1', border: '#0ea5e9' },
   delivered:  { background: '#dcfce7', color: '#16a34a', border: '#22c55e' },
+  failed:     { background: '#fee2e2', color: '#dc2626', border: '#ef4444' },
   cancelled:  { background: '#f1f5f9', color: '#64748b', border: '#94a3b8' },
   returned:   { background: '#fff7ed', color: '#ea580c', border: '#f97316' },
 };

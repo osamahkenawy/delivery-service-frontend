@@ -11,6 +11,7 @@ const STATUS_STEPS = ['pending', 'confirmed', 'picked_up', 'in_transit', 'out_fo
 const STATUS_LABELS = {
   pending:          'Pending',
   confirmed:        'Confirmed',
+  accepted:         'Accepted',
   picked_up:        'Picked Up',
   in_transit:       'In Transit',
   out_for_delivery: 'Out for Delivery',

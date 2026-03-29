@@ -899,6 +899,7 @@
     "stats_unassigned": "Haijagawiwa",
     "status": {
       "assigned": "Imeteuliwa",
+      "accepted": "Imekubaliwa",
       "available": "Inapatikana",
       "confirmed": "Imethibitishwa",
       "delivered": "Imewasilishwa",
@@ -1796,6 +1797,7 @@
     "select_driver": "— Chagua dereva —",
     "status": {
       "assigned": "Imegawiwa",
+      "accepted": "Imekubaliwa",
       "cancelled": "Imeghairiwa",
       "confirmed": "Imethibitishwa",
       "delivered": "Imewasilishwa",
@@ -2084,6 +2086,7 @@
     },
     "status": {
       "assigned": "Imegawiwa",
+      "accepted": "Imekubaliwa",
       "cancelled": "Imeghairiwa",
       "confirmed": "Imethibitishwa",
       "delivered": "Imewasilishwa",
@@ -3074,6 +3077,7 @@
   },
   "statuses": {
     "assigned": "Imegawiwa",
+    "accepted": "Imekubaliwa",
     "cancelled": "Imeghairiwa",
     "confirmed": "Imethibitishwa",
     "delivered": "Imewasilishwa",

@@ -899,6 +899,7 @@
     "stats_unassigned": "غیر تفویض شدہ",
     "status": {
       "assigned": "تفویض شدہ",
+      "accepted": "قبول شدہ",
       "available": "دستیاب",
       "confirmed": "تصدیق شدہ",
       "delivered": "ڈیلیور شدہ",
@@ -1796,6 +1797,7 @@
     "select_driver": "— ڈرائیور منتخب کریں —",
     "status": {
       "assigned": "تفویض شدہ",
+      "accepted": "قبول شدہ",
       "cancelled": "منسوخ",
       "confirmed": "تصدیق شدہ",
       "delivered": "ڈیلیور شدہ",
@@ -2084,6 +2086,7 @@
     },
     "status": {
       "assigned": "تفویض شدہ",
+      "accepted": "قبول شدہ",
       "cancelled": "منسوخ",
       "confirmed": "تصدیق شدہ",
       "delivered": "ڈلیور ہو گیا",
@@ -3074,6 +3077,7 @@
   },
   "statuses": {
     "assigned": "تفویض شدہ",
+    "accepted": "قبول شدہ",
     "cancelled": "منسوخ",
     "confirmed": "تصدیق شدہ",
     "delivered": "ڈیلیور ہو گیا",

@@ -899,6 +899,7 @@
     "stats_unassigned": "Atanmamış",
     "status": {
       "assigned": "Atanmış",
+      "accepted": "Kabul Edildi",
       "available": "Müsait",
       "confirmed": "Onaylandı",
       "delivered": "Teslim Edildi",
@@ -1796,6 +1797,7 @@
     "select_driver": "— Sürücü seçin —",
     "status": {
       "assigned": "Atandı",
+      "accepted": "Kabul Edildi",
       "cancelled": "Iptal",
       "confirmed": "Onaylandı",
       "delivered": "Teslim Edildi",
@@ -2084,6 +2086,7 @@
     },
     "status": {
       "assigned": "Atandı",
+      "accepted": "Kabul Edildi",
       "cancelled": "İptal Edildi",
       "confirmed": "Onaylandı",
       "delivered": "Teslim Edildi",
@@ -3074,6 +3077,7 @@
   },
   "statuses": {
     "assigned": "Atandı",
+    "accepted": "Kabul Edildi",
     "cancelled": "İptal Edildi",
     "confirmed": "Onaylandı",
     "delivered": "Teslim Edildi",

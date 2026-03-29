@@ -899,6 +899,7 @@
     "stats_unassigned": "未分配",
     "status": {
       "assigned": "已分配",
+      "accepted": "已接受",
       "available": "可用",
       "confirmed": "已确认",
       "delivered": "已送达",
@@ -1796,6 +1797,7 @@
     "select_driver": "— 选择司机 —",
     "status": {
       "assigned": "已分配",
+      "accepted": "已接受",
       "cancelled": "已取消",
       "confirmed": "已确认",
       "delivered": "已送达",
@@ -2084,6 +2086,7 @@
     },
     "status": {
       "assigned": "已分配",
+      "accepted": "已接受",
       "cancelled": "订单已取消",
       "confirmed": "已确认",
       "delivered": "已送达",
@@ -3074,6 +3077,7 @@
   },
   "statuses": {
     "assigned": "已分配",
+    "accepted": "已接受",
     "cancelled": "已取消",
     "confirmed": "已确认",
     "delivered": "已送达",

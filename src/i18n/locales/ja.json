@@ -899,6 +899,7 @@
     "stats_unassigned": "未割り当て",
     "status": {
       "assigned": "割り当て済み",
+      "accepted": "承認済み",
       "available": "利用可能",
       "confirmed": "確認済み",
       "delivered": "配達済み",
@@ -1796,6 +1797,7 @@
     "select_driver": "— ドライバーを選択 —",
     "status": {
       "assigned": "割り当て済み",
+      "accepted": "承認済み",
       "cancelled": "キャンセル済み",
       "confirmed": "確認済み",
       "delivered": "配達済み",
@@ -2084,6 +2086,7 @@
     },
     "status": {
       "assigned": "割り当て済み",
+      "accepted": "承認済み",
       "cancelled": "注文がキャンセルされました",
       "confirmed": "確認済み",
       "delivered": "配達済み",
@@ -3074,6 +3077,7 @@
   },
   "statuses": {
     "assigned": "割り当て済み",
+    "accepted": "承認済み",
     "cancelled": "キャンセル済み",
     "confirmed": "確認済み",
     "delivered": "配達済み",

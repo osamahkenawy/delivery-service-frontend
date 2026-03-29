@@ -12,17 +12,17 @@ import { useTranslation } from 'react-i18next';
 
 const STATUS_FLOW = ['pending','confirmed','assigned','picked_up','in_transit','delivered'];
 const STATUS_LABELS = {
-  pending: 'Pending', confirmed: 'Confirmed', assigned: 'Assigned',
+  pending: 'Pending', confirmed: 'Confirmed', assigned: 'Assigned', accepted: 'Accepted',
   picked_up: 'Picked Up', in_transit: 'In Transit', delivered: 'Delivered',
   failed: 'Failed', returned: 'Returned', cancelled: 'Cancelled'
 };
 const STATUS_ICONS = {
-  pending: Clock, confirmed: Check, assigned: User, picked_up: Cube,
+  pending: Clock, confirmed: Check, assigned: User, accepted: Check, picked_up: Cube,
   in_transit: DeliveryTruck, delivered: Check, failed: Xmark,
   returned: ArrowDown, cancelled: Xmark
 };
 const STATUS_COLORS = {
-  pending: '#94a3b8', confirmed: '#2563eb', assigned: '#7c3aed',
+  pending: '#94a3b8', confirmed: '#2563eb', assigned: '#7c3aed', accepted: '#1565C0',
   picked_up: '#be185d', in_transit: '#0369a1', delivered: '#16a34a',
   failed: '#dc2626', returned: '#ea580c', cancelled: '#64748b'
 };

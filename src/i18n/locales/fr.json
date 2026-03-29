@@ -899,6 +899,7 @@
     "stats_unassigned": "Non assigné",
     "status": {
       "assigned": "Assigné",
+      "accepted": "Accepté",
       "available": "Disponible",
       "confirmed": "Confirmé",
       "delivered": "Livré",
@@ -1796,6 +1797,7 @@
     "select_driver": "— Sélectionner un chauffeur —",
     "status": {
       "assigned": "Assigné",
+      "accepted": "Accepté",
       "cancelled": "Annulé",
       "confirmed": "Confirmé",
       "delivered": "Livré",
@@ -2084,6 +2086,7 @@
     },
     "status": {
       "assigned": "Assigné",
+      "accepted": "Accepté",
       "cancelled": "Commande annulée",
       "confirmed": "Confirmé",
       "delivered": "Livré",
@@ -3074,6 +3077,7 @@
   },
   "statuses": {
     "assigned": "Assigné",
+    "accepted": "Accepté",
     "cancelled": "Annulé",
     "confirmed": "Confirmé",
     "delivered": "Livré",
