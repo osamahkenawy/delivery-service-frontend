@@ -1805,4 +1805,382 @@ Total 10 (delta 8), reused 0 (delta 0), pack-reused 0 (from 0)
 remote: Resolving deltas:   0% (0/8)[Kremote: Resolving deltas:  12% (1/8)[Kremote: Resolving deltas:  25% (2/8)[Kremote: Resolving deltas:  37% (3/8)[Kremote: Resolving deltas:  50% (4/8)[Kremote: Resolving deltas:  62% (5/8)[Kremote: Resolving deltas:  75% (6/8)[Kremote: Resolving deltas:  87% (7/8)[Kremote: Resolving deltas: 100% (8/8)[Kremote: Resolving deltas: 100% (8/8), completed with 8 local objects.[K
 To https://github.com/osamahkenawy/deliver-service-backend.git
    775c47d..275ec19  main -> main
-[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 0:25:52][39m [36musama@Mac[39m delivery-service-backend % [K[?2004h
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 0:25:52][39m [36musama@Mac[39m delivery-service-backend % [K[?2004hggit  g  ccd ..[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 9:34:26][39m [36musama@Mac[39m delivery_service % [K[?2004hccd delivery-service-[Kfrontend[1m/[0m[0m [?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 9:34:32][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004hggit ad [Kdd .[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 9:34:34][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004hggit co [Kmmmit -m :te   "Accepts ed Status"[?2004l
+[main 20da481] AcceptedStatus
+ 17 files changed, 90 insertions(+), 4 deletions(-)
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 9:45:48][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004hggit pu [Kssh[?2004l
+Enumerating objects: 47, done.
+Counting objects:   2% (1/47)Counting objects:   4% (2/47)Counting objects:   6% (3/47)Counting objects:   8% (4/47)Counting objects:  10% (5/47)Counting objects:  12% (6/47)Counting objects:  14% (7/47)Counting objects:  17% (8/47)Counting objects:  19% (9/47)Counting objects:  21% (10/47)Counting objects:  23% (11/47)Counting objects:  25% (12/47)Counting objects:  27% (13/47)Counting objects:  29% (14/47)Counting objects:  31% (15/47)Counting objects:  34% (16/47)Counting objects:  36% (17/47)Counting objects:  38% (18/47)Counting objects:  40% (19/47)Counting objects:  42% (20/47)Counting objects:  44% (21/47)Counting objects:  46% (22/47)Counting objects:  48% (23/47)Counting objects:  51% (24/47)Counting objects:  53% (25/47)Counting objects:  55% (26/47)Counting objects:  57% (27/47)Counting objects:  59% (28/47)Counting objects:  61% (29/47)Counting objects:  63% (30/47)Counting objects:  65% (31/47)Counting objects:  68% (32/47)Counting objects:  70% (33/47)Counting objects:  72% (34/47)Counting objects:  74% (35/47)Counting objects:  76% (36/47)Counting objects:  78% (37/47)Counting objects:  80% (38/47)Counting objects:  82% (39/47)Counting objects:  85% (40/47)Counting objects:  87% (41/47)Counting objects:  89% (42/47)Counting objects:  91% (43/47)Counting objects:  93% (44/47)Counting objects:  95% (45/47)Counting objects:  97% (46/47)Counting objects: 100% (47/47)Counting objects: 100% (47/47), done.
+Delta compression using up to 10 threads
+Compressing objects:   4% (1/24)Compressing objects:   8% (2/24)Compressing objects:  12% (3/24)Compressing objects:  16% (4/24)Compressing objects:  20% (5/24)Compressing objects:  25% (6/24)Compressing objects:  29% (7/24)Compressing objects:  33% (8/24)Compressing objects:  37% (9/24)Compressing objects:  41% (10/24)Compressing objects:  45% (11/24)Compressing objects:  50% (12/24)Compressing objects:  54% (13/24)Compressing objects:  58% (14/24)Compressing objects:  62% (15/24)Compressing objects:  66% (16/24)Compressing objects:  70% (17/24)Compressing objects:  75% (18/24)Compressing objects:  79% (19/24)Compressing objects:  83% (20/24)Compressing objects:  87% (21/24)Compressing objects:  91% (22/24)Compressing objects:  95% (23/24)Compressing objects: 100% (24/24)Compressing objects: 100% (24/24), done.
+Writing objects:   4% (1/24)Writing objects:   8% (2/24)Writing objects:  12% (3/24)Writing objects:  16% (4/24)Writing objects:  20% (5/24)Writing objects:  25% (6/24)Writing objects:  29% (7/24)Writing objects:  33% (8/24)Writing objects:  37% (9/24)Writing objects:  41% (10/24)Writing objects:  45% (11/24)Writing objects:  50% (12/24)Writing objects:  54% (13/24)Writing objects:  58% (14/24)Writing objects:  62% (15/24)Writing objects:  66% (16/24)Writing objects:  70% (17/24)Writing objects:  75% (18/24)Writing objects:  79% (19/24)Writing objects:  83% (20/24)Writing objects:  87% (21/24)Writing objects:  91% (22/24)Writing objects:  95% (23/24)Writing objects: 100% (24/24)Writing objects: 100% (24/24), 4.25 KiB | 4.25 MiB/s, done.
+Total 24 (delta 21), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas:   0% (0/21)[Kremote: Resolving deltas:   4% (1/21)[Kremote: Resolving deltas:   9% (2/21)[Kremote: Resolving deltas:  14% (3/21)[Kremote: Resolving deltas:  19% (4/21)[Kremote: Resolving deltas:  23% (5/21)[Kremote: Resolving deltas:  28% (6/21)[Kremote: Resolving deltas:  33% (7/21)[Kremote: Resolving deltas:  38% (8/21)[Kremote: Resolving deltas:  42% (9/21)[Kremote: Resolving deltas:  47% (10/21)[Kremote: Resolving deltas:  52% (11/21)[Kremote: Resolving deltas:  57% (12/21)[Kremote: Resolving deltas:  61% (13/21)[Kremote: Resolving deltas:  66% (14/21)[Kremote: Resolving deltas:  71% (15/21)[Kremote: Resolving deltas:  76% (16/21)[Kremote: Resolving deltas:  80% (17/21)[Kremote: Resolving deltas:  85% (18/21)[Kremote: Resolving deltas:  90% (19/21)[Kremote: Resolving deltas:  95% (20/21)[Kremote: Resolving deltas: 100% (21/21)[Kremote: Resolving deltas: 100% (21/21), completed with 21 local objects.[K
+To https://github.com/osamahkenawy/delivery-service-frontend.git
+   24434af..20da481  main -> main
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 9:45:51][39m [36musama@Mac[39m delivery-service-frontend % [K[?2004hbbab  ccd ..[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 9:45:55][39m [36musama@Mac[39m delivery_service % [K[?2004hccdd  deploy[1m/[0m[0m [?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 9:46:09][39m [36musama@Mac[39m deploy % [K[?2004hcd deploy..    git push[8Dcd ..   deploy[9D         [9Dbbash deploy.sh[?2004l
+
+[1;33m⚠️  Running on Mac — syncing scripts & deploying via SSH...[0m
+
+[0;34m▶[0m Syncing deploy scripts to server...
+root@72.61.177.109's password: 
+Transfer starting: 14 files
+
+sent 651 bytes  received 20 bytes  2370 bytes/sec
+total size is 61783  speedup is 92.08
+[0;32m  ✅ Deploy scripts synced[0m
+root@72.61.177.109's password: 
+
+═══════════════════════════════════════════════════════
+  🚀 Traseallo — Deploying ALL Projects
+═══════════════════════════════════════════════════════
+
+[0;36m━━━ 1/3 — Landing Page (traseallo.com) ━━━[0m
+
+
+━━━ Deploying: traseallo.com (Landing Page) ━━━
+
+[0;34m▶[0m Pulling latest code...
+From https://github.com/osamahkenawy/trasealio-landing-page
+ * branch            main       -> FETCH_HEAD
+Already up to date.
+[0;32m  ✅ Code updated[0m
+[0;34m▶[0m Setting up environment...
+[0;32m  ✅ .env.local exists[0m
+[0;34m▶[0m Installing dependencies...
+  npm audit fix --force
+
+Run `npm audit` for details.
+[0;32m  ✅ Dependencies installed[0m
+[0;34m▶[0m Building Next.js...
+
+> floaks-next@0.1.0 build
+> next build
+
+[1G[0K   [1m[38;2;173;127;168m▲ Next.js 15.4.6[39m[22m
+   - Environments: .env.local
+
+ [37m[1m [22m[39m Creating an optimized production build ...
+ [32m[1m✓[22m[39m Compiled successfully in 7.0s
+[?25l [37m[1m [22m[39m Linting and checking validity of types  [36m.[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m..[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m...[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m.[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m..[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m...[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m.[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m..[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m...[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m.[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m..[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m...[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m.[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m..[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m...[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m.[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m..[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m...[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m.[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m..[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m...[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m.[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m..[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m...[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m.[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m..[39m[2K[1G [37m[1m [22m[39m Linting and checking validity of types  [36m...[39m[2K[1G[?25h [37m[1m [22m[39m Linting and checking validity of types     [32m[1m✓[22m[39m Linting and checking validity of types 
+[?25l [37m[1m [22m[39m Collecting page data  [36m.[39m[2K[1G [37m[1m [22m[39m Collecting page data  [36m..[39m[2K[1G [37m[1m [22m[39m Collecting page data  [36m...[39m[2K[1G[?25h [33m[1m⚠[22m[39m Using edge runtime on a page currently disables static generation for that page
+[?25l [36m.[39m [2K[1G[?25h    [32m[1m✓[22m[39m Collecting page data 
+[?25l [37m[1m [22m[39m Generating static pages (0/303)  [36m[    ][39m[2K[1G [37m[1m [22m[39m Generating static pages (0/303)  [36m[=   ][39m[2K[1G [37m[1m [22m[39m Generating static pages (0/303)  [36m[==  ][39m[2K[1G[?25h ⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3000". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+ ⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3000". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+ ⚠ metadataBase property in metadata export is not set for resolving social open graph or twitter images, using "http://localhost:3000". See https://nextjs.org/docs/app/api-reference/functions/generate-metadata#metadatabase
+[?25h [32m[1m✓[22m[39m Generating static pages (303/303)
+[?25l [37m[1m [22m[39m Finalizing page optimization  [36m.[39m[?25l [37m[1m [22m[39m Collecting build traces  [36m.[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m..[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m..[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m...[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m...[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m.[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m.[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m..[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m..[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m...[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m...[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m.[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m.[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m..[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m..[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m...[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m...[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m.[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m.[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m..[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m..[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m...[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m...[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m.[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m.[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m..[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m..[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m...[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m...[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m.[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m.[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m..[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m..[39m[2K[1G [37m[1m [22m[39m Finalizing page optimization  [36m...[39m[2K[1G [37m[1m [22m[39m Collecting build traces  [36m...[39m[2K[1G[?25h [37m[1m [22m[39m Collecting build traces     [32m[1m✓[22m[39m Collecting build traces 
+[2K[1G[?25h [37m[1m [22m[39m Finalizing page optimization     [32m[1m✓[22m[39m Finalizing page optimization 
+
+[4mRoute (app)[24m                                    [4mSize[24m  [4mFirst Load JS[24m  [4m[24m  [4m[24m
+┌ ○ /_not-found                               994 B         [37m[1m101 kB[22m[39m
+├ ● /[locale]                               5.53 kB         [37m[1m175 kB[22m[39m
+├   ├ /en
+├   ├ /ar
+├   ├ /es
+├   └ [+8 more paths]
+├ ● /[locale]/about                         3.74 kB         [37m[1m143 kB[22m[39m
+├   ├ /en/about
+├   ├ /ar/about
+├   ├ /es/about
+├   └ [+8 more paths]
+├ ● /[locale]/api-docs                      9.65 kB         [37m[1m149 kB[22m[39m
+├   ├ /en/api-docs
+├   ├ /ar/api-docs
+├   ├ /es/api-docs
+├   └ [+8 more paths]
+├ ● /[locale]/careers                       3.12 kB         [37m[1m143 kB[22m[39m
+├   ├ /en/careers
+├   ├ /ar/careers
+├   ├ /es/careers
+├   └ [+8 more paths]
+├ ƒ /[locale]/careers/apply/[id]            4.07 kB         [37m[1m144 kB[22m[39m
+├ ● /[locale]/contact                       4.39 kB         [37m[1m144 kB[22m[39m
+├   ├ /en/contact
+├   ├ /ar/contact
+├   ├ /es/contact
+├   └ [+8 more paths]
+├ ● /[locale]/demo-2                        3.25 kB         [37m[1m140 kB[22m[39m
+├   ├ /en/demo-2
+├   ├ /ar/demo-2
+├   ├ /es/demo-2
+├   └ [+8 more paths]
+├ ● /[locale]/demo-3                        3.01 kB         [37m[1m140 kB[22m[39m
+├   ├ /en/demo-3
+├   ├ /ar/demo-3
+├   ├ /es/demo-3
+├   └ [+8 more paths]
+├ ● /[locale]/demo-4                        5.92 kB         [37m[1m143 kB[22m[39m
+├   ├ /en/demo-4
+├   ├ /ar/demo-4
+├   ├ /es/demo-4
+├   └ [+8 more paths]
+├ ● /[locale]/demo-5                        7.28 kB         [37m[1m147 kB[22m[39m
+├   ├ /en/demo-5
+├   ├ /ar/demo-5
+├   ├ /es/demo-5
+├   └ [+8 more paths]
+├ ● /[locale]/demo-6                         2.6 kB         [37m[1m143 kB[22m[39m
+├   ├ /en/demo-6
+├   ├ /ar/demo-6
+├   ├ /es/demo-6
+├   └ [+8 more paths]
+├ ● /[locale]/demo-7                        41.4 kB         [37m[1m181 kB[22m[39m
+├   ├ /en/demo-7
+├   ├ /ar/demo-7
+├   ├ /es/demo-7
+├   └ [+8 more paths]
+├ ● /[locale]/demo-8                          743 B         [37m[1m165 kB[22m[39m
+├   ├ /en/demo-8
+├   ├ /ar/demo-8
+├   ├ /es/demo-8
+├   └ [+8 more paths]
+├ ● /[locale]/demo-9                          900 B         [37m[1m141 kB[22m[39m
+├   ├ /en/demo-9
+├   ├ /ar/demo-9
+├   ├ /es/demo-9
+├   └ [+8 more paths]
+├ ● /[locale]/driver-app                    6.09 kB         [37m[1m175 kB[22m[39m
+├   ├ /en/driver-app
+├   ├ /ar/driver-app
+├   ├ /es/driver-app
+├   └ [+8 more paths]
+├ ● /[locale]/features                      2.57 kB         [37m[1m142 kB[22m[39m
+├   ├ /en/features
+├   ├ /ar/features
+├   ├ /es/features
+├   └ [+8 more paths]
+├ ● /[locale]/features/[slug]               5.53 kB         [37m[1m145 kB[22m[39m
+├   ├ /en/features/merchant-portal
+├   ├ /en/features/dispatch-command-center
+├   ├ /en/features/route-optimization
+├   └ [+30 more paths]
+├ ● /[locale]/integrations                  2.47 kB         [37m[1m142 kB[22m[39m
+├   ├ /en/integrations
+├   ├ /ar/integrations
+├   ├ /es/integrations
+├   └ [+8 more paths]
+├ ● /[locale]/login                         1.95 kB         [37m[1m121 kB[22m[39m
+├   ├ /en/login
+├   ├ /ar/login
+├   ├ /es/login
+├   └ [+8 more paths]
+├ ● /[locale]/partners                      2.57 kB         [37m[1m142 kB[22m[39m
+├   ├ /en/partners
+├   ├ /ar/partners
+├   ├ /es/partners
+├   └ [+8 more paths]
+├ ● /[locale]/pricing                       1.94 kB         [37m[1m149 kB[22m[39m
+├   ├ /en/pricing
+├   ├ /ar/pricing
+├   ├ /es/pricing
+├   └ [+8 more paths]
+├ ● /[locale]/privacy-policy                2.27 kB         [37m[1m142 kB[22m[39m
+├   ├ /en/privacy-policy
+├   ├ /ar/privacy-policy
+├   ├ /es/privacy-policy
+├   └ [+8 more paths]
+├ ● /[locale]/reset                         1.82 kB         [37m[1m121 kB[22m[39m
+├   ├ /en/reset
+├   ├ /ar/reset
+├   ├ /es/reset
+├   └ [+8 more paths]
+├ ● /[locale]/security                       2.5 kB         [37m[1m142 kB[22m[39m
+├   ├ /en/security
+├   ├ /ar/security
+├   ├ /es/security
+├   └ [+8 more paths]
+├ ● /[locale]/signup                        1.97 kB         [37m[1m121 kB[22m[39m
+├   ├ /en/signup
+├   ├ /ar/signup
+├   ├ /es/signup
+├   └ [+8 more paths]
+├ ● /[locale]/terms                          2.3 kB         [37m[1m142 kB[22m[39m
+├   ├ /en/terms
+├   ├ /ar/terms
+├   ├ /es/terms
+├   └ [+8 more paths]
+├ ƒ /opengraph-image                          140 B        [37m[1m99.8 kB[22m[39m
+├ ○ /robots.txt                               140 B        [37m[1m99.8 kB[22m[39m
+├ ○ /sitemap.xml                              140 B        [37m[1m99.8 kB[22m[39m
+└ ƒ /twitter-image                            140 B        [37m[1m99.8 kB[22m[39m
++ First Load JS shared by all               [37m[1m99.7 kB[22m[39m
+  ├ chunks/4bd1b696-602635ee57868870.js     54.1 kB
+  ├ chunks/5964-2a1ddd40921d073b.js         43.5 kB
+  └ other shared chunks (total)             2.02 kB
+
+
+ƒ Middleware                                [37m[1m45.4 kB[22m[39m
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses [36mgenerateStaticParams[39m)
+ƒ  (Dynamic)  server-rendered on demand
+
+[?25h[1G[0K⠙[1G[0K[0;32m  ✅ Build complete[0m
+[0;34m▶[0m Restarting PM2 process...
+[32m[PM2] [39mApplying action restartProcessId on app [traseallo-landing](ids: [ 4 ])
+[32m[PM2] [39m[traseallo-landing](4) ✓
+[90m┌────┬────────────────────┬──────────┬──────┬───────────┬──────────┬──────────┐[39m
+[90m│[39m[1m[36m id [39m[22m[90m│[39m[1m[36m name               [39m[22m[90m│[39m[1m[36m mode     [39m[22m[90m│[39m[1m[36m ↺    [39m[22m[90m│[39m[1m[36m status    [39m[22m[90m│[39m[1m[36m cpu      [39m[22m[90m│[39m[1m[36m memory   [39m[22m[90m│[39m
+[90m├────┼────────────────────┼──────────┼──────┼───────────┼──────────┼──────────┤[39m
+[90m│[39m[1m[36m [1m[36m0[39m[36m[22m[1m  [39m[22m[90m│[39m crm-backend        [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 0    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 73.5mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m2[39m[36m[22m[1m  [39m[22m[90m│[39m delivery-backend   [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 5    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 95.6mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m5[39m[36m[22m[1m  [39m[22m[90m│[39m driver-sim         [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 0    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 56.6mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m1[39m[36m[22m[1m  [39m[22m[90m│[39m frontend-landing-… [90m│[39m [34m[1mcluster[22m[39m  [90m│[39m 0    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 80.4mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m3[39m[36m[22m[1m  [39m[22m[90m│[39m traseallo-backend  [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 10   [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 120.7mb  [90m│[39m
+[90m│[39m[1m[36m [1m[36m4[39m[36m[22m[1m  [39m[22m[90m│[39m traseallo-landing  [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 7    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 10.9mb   [90m│[39m
+[90m└────┴────────────────────┴──────────┴──────┴───────────┴──────────┴──────────┘[39m
+[32m[PM2] [39mSaving current process list...
+[32m[PM2] [39mSuccessfully saved in /root/.pm2/dump.pm2
+[0;32m  ✅ PM2 process restarted[0m
+[0;34m▶[0m Verifying...
+[0;32m  ✅ Landing page responding on port 3002[0m
+[1;33m  ⚠️  https://traseallo.com → HTTP 307 (check DNS/SSL)[0m
+
+[0;32m✅ Landing page deployed successfully![0m
+
+
+[0;36m━━━ 2/3 — Backend API (api.traseallo.com) ━━━[0m
+
+
+━━━ Deploying: api.traseallo.com (Backend API) ━━━
+
+[0;34m▶[0m Pulling latest code...
+From https://github.com/osamahkenawy/deliver-service-backend
+ * branch            main       -> FETCH_HEAD
+Already up to date.
+[0;32m  ✅ Code updated[0m
+[0;34m▶[0m Installing dependencies...
+  npm audit fix --force
+
+Run `npm audit` for details.
+[0;32m  ✅ Dependencies installed[0m
+[0;34m▶[0m Restarting PM2 process...
+[32m[PM2] [39mApplying action restartProcessId on app [traseallo-backend](ids: [ 3 ])
+[32m[PM2] [39m[traseallo-backend](3) ✓
+[90m┌────┬────────────────────┬──────────┬──────┬───────────┬──────────┬──────────┐[39m
+[90m│[39m[1m[36m id [39m[22m[90m│[39m[1m[36m name               [39m[22m[90m│[39m[1m[36m mode     [39m[22m[90m│[39m[1m[36m ↺    [39m[22m[90m│[39m[1m[36m status    [39m[22m[90m│[39m[1m[36m cpu      [39m[22m[90m│[39m[1m[36m memory   [39m[22m[90m│[39m
+[90m├────┼────────────────────┼──────────┼──────┼───────────┼──────────┼──────────┤[39m
+[90m│[39m[1m[36m [1m[36m0[39m[36m[22m[1m  [39m[22m[90m│[39m crm-backend        [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 0    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 73.4mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m2[39m[36m[22m[1m  [39m[22m[90m│[39m delivery-backend   [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 5    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 95.4mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m5[39m[36m[22m[1m  [39m[22m[90m│[39m driver-sim         [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 0    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 56.7mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m1[39m[36m[22m[1m  [39m[22m[90m│[39m frontend-landing-… [90m│[39m [34m[1mcluster[22m[39m  [90m│[39m 0    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 80.5mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m3[39m[36m[22m[1m  [39m[22m[90m│[39m traseallo-backend  [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 11   [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 15.8mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m4[39m[36m[22m[1m  [39m[22m[90m│[39m traseallo-landing  [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 7    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 236.0mb  [90m│[39m
+[90m└────┴────────────────────┴──────────┴──────┴───────────┴──────────┴──────────┘[39m
+[32m[PM2] [39mSaving current process list...
+[32m[PM2] [39mSuccessfully saved in /root/.pm2/dump.pm2
+[0;32m  ✅ PM2 process restarted[0m
+[0;34m▶[0m Verifying health...
+[0;32m  ✅ Backend health check passed![0m
+[0;32m  ✅ https://api.traseallo.com/api/health → OK[0m
+
+[0;32m✅ Delivery backend deployed successfully![0m
+
+
+[0;36m━━━ 3/3 — Dispatch Frontend (dispatch.traseallo.com) ━━━[0m
+
+
+━━━ Deploying: dispatch.traseallo.com (Frontend) ━━━
+
+[0;34m▶[0m Pulling latest code...
+remote: Enumerating objects: 67, done.[K
+remote: Counting objects:   1% (1/67)[Kremote: Counting objects:   2% (2/67)[Kremote: Counting objects:   4% (3/67)[Kremote: Counting objects:   5% (4/67)[Kremote: Counting objects:   7% (5/67)[Kremote: Counting objects:   8% (6/67)[Kremote: Counting objects:  10% (7/67)[Kremote: Counting objects:  11% (8/67)[Kremote: Counting objects:  13% (9/67)[Kremote: Counting objects:  14% (10/67)[Kremote: Counting objects:  16% (11/67)[Kremote: Counting objects:  17% (12/67)[Kremote: Counting objects:  19% (13/67)[Kremote: Counting objects:  20% (14/67)[Kremote: Counting objects:  22% (15/67)[Kremote: Counting objects:  23% (16/67)[Kremote: Counting objects:  25% (17/67)[Kremote: Counting objects:  26% (18/67)[Kremote: Counting objects:  28% (19/67)[Kremote: Counting objects:  29% (20/67)[Kremote: Counting objects:  31% (21/67)[Kremote: Counting objects:  32% (22/67)[Kremote: Counting objects:  34% (23/67)[Kremote: Counting objects:  35% (24/67)[Kremote: Counting objects:  37% (25/67)[Kremote: Counting objects:  38% (26/67)[Kremote: Counting objects:  40% (27/67)[Kremote: Counting objects:  41% (28/67)[Kremote: Counting objects:  43% (29/67)[Kremote: Counting objects:  44% (30/67)[Kremote: Counting objects:  46% (31/67)[Kremote: Counting objects:  47% (32/67)[Kremote: Counting objects:  49% (33/67)[Kremote: Counting objects:  50% (34/67)[Kremote: Counting objects:  52% (35/67)[Kremote: Counting objects:  53% (36/67)[Kremote: Counting objects:  55% (37/67)[Kremote: Counting objects:  56% (38/67)[Kremote: Counting objects:  58% (39/67)[Kremote: Counting objects:  59% (40/67)[Kremote: Counting objects:  61% (41/67)[Kremote: Counting objects:  62% (42/67)[Kremote: Counting objects:  64% (43/67)[Kremote: Counting objects:  65% (44/67)[Kremote: Counting objects:  67% (45/67)[Kremote: Counting objects:  68% (46/67)[Kremote: Counting objects:  70% (47/67)[Kremote: Counting objects:  71% (48/67)[Kremote: Counting objects:  73% (49/67)[Kremote: Counting objects:  74% (50/67)[Kremote: Counting objects:  76% (51/67)[Kremote: Counting objects:  77% (52/67)[Kremote: Counting objects:  79% (53/67)[Kremote: Counting objects:  80% (54/67)[Kremote: Counting objects:  82% (55/67)[Kremote: Counting objects:  83% (56/67)[Kremote: Counting objects:  85% (57/67)[Kremote: Counting objects:  86% (58/67)[Kremote: Counting objects:  88% (59/67)[Kremote: Counting objects:  89% (60/67)[Kremote: Counting objects:  91% (61/67)[Kremote: Counting objects:  92% (62/67)[Kremote: Counting objects:  94% (63/67)[Kremote: Counting objects:  95% (64/67)[Kremote: Counting objects:  97% (65/67)[Kremote: Counting objects:  98% (66/67)[Kremote: Counting objects: 100% (67/67)[Kremote: Counting objects: 100% (67/67), done.[K
+remote: Compressing objects:   9% (1/11)[Kremote: Compressing objects:  18% (2/11)[Kremote: Compressing objects:  27% (3/11)[Kremote: Compressing objects:  36% (4/11)[Kremote: Compressing objects:  45% (5/11)[Kremote: Compressing objects:  54% (6/11)[Kremote: Compressing objects:  63% (7/11)[Kremote: Compressing objects:  72% (8/11)[Kremote: Compressing objects:  81% (9/11)[Kremote: Compressing objects:  90% (10/11)[Kremote: Compressing objects: 100% (11/11)[Kremote: Compressing objects: 100% (11/11), done.[K
+remote: Total 38 (delta 32), reused 33 (delta 27), pack-reused 0 (from 0)[K
+Unpacking objects:   2% (1/38)Unpacking objects:   5% (2/38)Unpacking objects:   7% (3/38)Unpacking objects:  10% (4/38)Unpacking objects:  13% (5/38)Unpacking objects:  15% (6/38)Unpacking objects:  18% (7/38)Unpacking objects:  21% (8/38)Unpacking objects:  23% (9/38)Unpacking objects:  26% (10/38)Unpacking objects:  28% (11/38)Unpacking objects:  31% (12/38)Unpacking objects:  34% (13/38)Unpacking objects:  36% (14/38)Unpacking objects:  39% (15/38)Unpacking objects:  42% (16/38)Unpacking objects:  44% (17/38)Unpacking objects:  47% (18/38)Unpacking objects:  50% (19/38)Unpacking objects:  52% (20/38)Unpacking objects:  55% (21/38)Unpacking objects:  57% (22/38)Unpacking objects:  60% (23/38)Unpacking objects:  63% (24/38)Unpacking objects:  65% (25/38)Unpacking objects:  68% (26/38)Unpacking objects:  71% (27/38)Unpacking objects:  73% (28/38)Unpacking objects:  76% (29/38)Unpacking objects:  78% (30/38)Unpacking objects:  81% (31/38)Unpacking objects:  84% (32/38)Unpacking objects:  86% (33/38)Unpacking objects:  89% (34/38)Unpacking objects:  92% (35/38)Unpacking objects:  94% (36/38)Unpacking objects:  97% (37/38)Unpacking objects: 100% (38/38)Unpacking objects: 100% (38/38), 26.65 KiB | 278.00 KiB/s, done.
+From https://github.com/osamahkenawy/delivery-service-frontend
+ * branch              main       -> FETCH_HEAD
+   51fbf433..20da481c  main       -> origin/main
+Updating 51fbf433..20da481c
+Fast-forward
+ src/components/PhoneInput.css            |    6 [32m+[m[31m-[m
+ src/components/PhoneInput.jsx            |   33 [32m+[m[31m-[m
+ src/i18n/locales/ar.json                 |    4 [32m+[m
+ src/i18n/locales/en.json                 |    4 [32m+[m
+ src/i18n/locales/es.json                 |    4 [32m+[m
+ src/i18n/locales/fr.json                 |    4 [32m+[m
+ src/i18n/locales/hi.json                 |    4 [32m+[m
+ src/i18n/locales/ja.json                 |    4 [32m+[m
+ src/i18n/locales/pt.json                 |    4 [32m+[m
+ src/i18n/locales/sw.json                 |    4 [32m+[m
+ src/i18n/locales/tl.json                 |    4 [32m+[m
+ src/i18n/locales/tr.json                 |    4 [32m+[m
+ src/i18n/locales/ur.json                 |    4 [32m+[m
+ src/i18n/locales/zh.json                 |    4 [32m+[m
+ src/lib/api.js                           |    4 [32m+[m[31m-[m
+ .../ClientPortal/ClientTracking.jsx      |    1 [32m+[m
+ src/pages/Dispatch.jsx                   |   45 [32m+[m[31m-[m
+ src/pages/Orders.jsx                     |   59 [32m+[m[31m-[m
+ src/pages/ShipmentTracking.jsx           |    6 [32m+[m[31m-[m
+ .../SuperAdminTenantDetail.jsx           |    1 [32m+[m
+ typescript                               | 1808 [32m+++++++++++++[m
+ 21 files changed, 1960 insertions(+), 51 deletions(-)
+ create mode 100644 typescript
+[0;32m  ✅ Code updated[0m
+[0;34m▶[0m Setting up environment...
+[0;32m  ✅ Written .env.production (API via Nginx proxy)[0m
+[0;34m▶[0m Installing dependencies...
+  npm audit fix --force
+
+Run `npm audit` for details.
+[0;32m  ✅ Dependencies installed[0m
+[0;34m▶[0m Building frontend (Vite)...
+
+> trasealla-crm-frontend@1.0.0 build
+> vite build
+
+[1G[0K[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+[2K[1Gtransforming (1) [2mindex.html[22m[2K[1Gtransforming (5) [2massets/index-oROD7Qit.css[22m[2K[1Gtransforming (6) [2m vite/preload-helper.js[22m[2K[1G[32m✓[39m 9 modules transformed.
+[2K[1Grendering chunks (1)...[2K[1Grendering chunks (2)...[2K[1Grendering chunks (3)...[2K[1Grendering chunks (4)...[2K[1G[2K[1Gcomputing gzip size (0)...[2K[1Gcomputing gzip size (1)...[2K[1Gcomputing gzip size (2)...[2K[1Gcomputing gzip size (3)...[2K[1Gcomputing gzip size (4)...[2K[1Gcomputing gzip size (5)...[2K[1Gcomputing gzip size (6)...[2K[1G[2mdist/[22m[32mindex.html                                             [39m[1m[2m   13.62 kB[22m[1m[22m[2m │ gzip:     3.65 kB[22m
+[2mdist/[22m[2massets/[22m[32mlogin_bg_admin_traseallo-BPsr4Q8l-BPsr4Q8l.jpg  [39m[1m[2m  886.28 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msignup-800-1200-DN-QkOGW-DN-QkOGW.png           [39m[1m[2m1,669.53 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[35mindex-Fb7SiUNT.css                              [39m[1m[2m  517.56 kB[22m[1m[22m[2m │ gzip:    92.36 kB[22m
+[2mdist/[22m[2massets/[22m[36mpurify.es-B9ZVCkUG-CB_Hmffk.js                  [39m[1m[2m   22.60 kB[22m[1m[22m[2m │ gzip:     8.73 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex.es-B7ayaMZm-BWuG2PGg.js                   [39m[1m[2m  150.31 kB[22m[1m[22m[2m │ gzip:    51.32 kB[22m
+[2mdist/[22m[2massets/[22m[36mhtml2canvas.esm-CBrSDip1-tnAx6l3B.js            [39m[1m[2m  201.42 kB[22m[1m[22m[2m │ gzip:    48.02 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-BgoiygWn.js                               [39m[1m[33m4,424.13 kB[39m[22m[2m │ gzip: 1,239.63 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 9.40s[39m
+[1G[0K⠙[1G[0K[0;32m  ✅ Build complete → dist/[0m
+[0;32m  ✅ dist/ directory: 24M[0m
+[0;34m▶[0m Verifying...
+[0;32m  ✅ https://dispatch.traseallo.com → 200 OK[0m
+
+[0;32m✅ Delivery frontend deployed successfully![0m
+   No PM2 restart needed — Nginx serves dist/ directly.
+
+
+═══════════════════════════════════════════════════════
+  [0;32m✅ ALL PROJECTS DEPLOYED SUCCESSFULLY![0m
+
+  🌐 https://traseallo.com
+  🌐 https://dispatch.traseallo.com
+  🔗 https://api.traseallo.com/api/health
+═══════════════════════════════════════════════════════
+
+[90m┌────┬────────────────────┬──────────┬──────┬───────────┬──────────┬──────────┐[39m
+[90m│[39m[1m[36m id [39m[22m[90m│[39m[1m[36m name               [39m[22m[90m│[39m[1m[36m mode     [39m[22m[90m│[39m[1m[36m ↺    [39m[22m[90m│[39m[1m[36m status    [39m[22m[90m│[39m[1m[36m cpu      [39m[22m[90m│[39m[1m[36m memory   [39m[22m[90m│[39m
+[90m├────┼────────────────────┼──────────┼──────┼───────────┼──────────┼──────────┤[39m
+[90m│[39m[1m[36m [1m[36m0[39m[36m[22m[1m  [39m[22m[90m│[39m crm-backend        [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 0    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 73.4mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m2[39m[36m[22m[1m  [39m[22m[90m│[39m delivery-backend   [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 5    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 95.6mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m5[39m[36m[22m[1m  [39m[22m[90m│[39m driver-sim         [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 0    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 56.6mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m1[39m[36m[22m[1m  [39m[22m[90m│[39m frontend-landing-… [90m│[39m [34m[1mcluster[22m[39m  [90m│[39m 0    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 80.5mb   [90m│[39m
+[90m│[39m[1m[36m [1m[36m3[39m[36m[22m[1m  [39m[22m[90m│[39m traseallo-backend  [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 11   [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 113.4mb  [90m│[39m
+[90m│[39m[1m[36m [1m[36m4[39m[36m[22m[1m  [39m[22m[90m│[39m traseallo-landing  [90m│[39m [7m[1mfork[22m[27m     [90m│[39m 7    [90m│[39m [32m[1monline[22m[39m    [90m│[39m 0%       [90m│[39m 207.4mb  [90m│[39m
+[90m└────┴────────────────────┴──────────┴──────┴───────────┴──────────┴──────────┘[39m
+Connection to 72.61.177.109 closed.
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 9:47:57][39m [36musama@Mac[39m deploy % [K[?2004hccd ..[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 10:16:57][39m [36musama@Mac[39m delivery_service % [K[?2004hccd delivery-service-[Kbackend[1m/[0m[0m [?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 10:17:03][39m [36musama@Mac[39m delivery-service-backend % [K[?2004hcclear[?2004l
+[3J[H[2J[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 10:17:04][39m [36musama@Mac[39m delivery-service-backend % [K[?2004hggit ad [Kdd .[?2004l
+[1m[7m%[27m[1m[0m                                                               [0m[27m[24m[J[33m[03/29/26 10:17:06][39m [36musama@Mac[39m delivery-service-backend % [K[?2004hggit co [K
