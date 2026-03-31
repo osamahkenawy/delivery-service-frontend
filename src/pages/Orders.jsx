@@ -739,6 +739,7 @@ export default function Orders() {
         if (!s.recipient_name) return `${t('orders.stops.stop_label')} ${i+1}: ${t('orders.validation.recipient_name_required')}`;
         if (!s.recipient_phone) return `${t('orders.stops.stop_label')} ${i+1}: ${t('orders.validation.recipient_phone_required')}`;
         if (!s.recipient_address) return `${t('orders.stops.stop_label')} ${i+1}: ${t('orders.validation.delivery_address_required')}`;
+        if (!s.recipient_lat || !s.recipient_lng) return `${t('orders.stops.stop_label')} ${i+1}: Please select a location on the map or search for an address`;
       }
     }
     if (step === 3) {
@@ -2542,12 +2543,55 @@ export default function Orders() {
                         </div>
 
                         {/* Address row */}
+                        <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr' : '1fr', gap:10, marginBottom:10 }}>
+                          <AddressSearch onSelect={({ lat, lng, display }) => {
+                            updateStop(sIdx, 'recipient_lat', lat);
+                            updateStop(sIdx, 'recipient_lng', lng);
+                            if (display) updateStop(sIdx, 'recipient_address', display);
+                          }} />
+                        </div>
+
+                        {/* Map — always visible */}
+                        <div style={{ marginBottom:10 }}>
+                          <LocationPickerMap lat={stop.recipient_lat} lng={stop.recipient_lng}
+                            height={_mob ? 160 : 220}
+                            onPick={async (lat, lng) => {
+                              updateStop(sIdx, 'recipient_lat', lat);
+                              updateStop(sIdx, 'recipient_lng', lng);
+                              try {
+                                const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+                                const data = await r.json();
+                                if (data.display_name) updateStop(sIdx, 'recipient_address', data.display_name);
+                                if (data.address?.suburb || data.address?.neighbourhood) updateStop(sIdx, 'recipient_area', data.address.suburb || data.address.neighbourhood);
+                                if (data.address?.state) {
+                                  const match = EMIRATES.find(em => data.address.state?.includes(em));
+                                  if (match) updateStop(sIdx, 'recipient_emirate', match);
+                                }
+                              } catch {}
+                            }} />
+                        </div>
+
+                        {/* Location badge */}
+                        {(stop.recipient_lat && stop.recipient_lng) && (
+                          <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8, flexWrap:'wrap' }}>
+                            <span style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:11, fontWeight:700,
+                              padding:'4px 12px', borderRadius:20, background:'#f0fdf4', color:'#16a34a', border:'1px solid #bbf7d0' }}>
+                              <MapPin width={12} height={12} />
+                              {parseFloat(stop.recipient_lat).toFixed(5)}, {parseFloat(stop.recipient_lng).toFixed(5)}
+                            </span>
+                            {stop.zone_id && (
+                              <span style={{ fontSize:11, color:'#16a34a', fontWeight:600 }}>{t('orders.packages.location_auto')}</span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Address summary (read-only, populated from map/search) */}
                         <div style={{ display:'grid', gridTemplateColumns: _mob ? '1fr' : '2fr 1fr 1fr', gap:10, marginBottom:10 }}>
                           <div>
                             <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.delivery_address')} *</label>
-                            <input value={stop.recipient_address} placeholder={t('orders.placeholders.building_street')}
-                              onChange={e => updateStop(sIdx, 'recipient_address', e.target.value)}
-                              style={{ ...INPUT, padding:'8px 12px', fontSize:13 }} />
+                            <input value={stop.recipient_address} readOnly
+                              placeholder={t('orders.placeholders.building_street')}
+                              style={{ ...INPUT, padding:'8px 12px', fontSize:13, background:'#f8fafc', color:'#475569', cursor:'default' }} />
                           </div>
                           <div>
                             <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.area')}</label>
@@ -2612,59 +2656,6 @@ export default function Orders() {
                               style={{ ...INPUT, padding:'8px 12px', fontSize:13 }} />
                           </div>
                         </div>
-
-                        {/* Location badge */}
-                        {(stop.recipient_lat && stop.recipient_lng) && (
-                          <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8, flexWrap:'wrap' }}>
-                            <span style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:11, fontWeight:700,
-                              padding:'4px 12px', borderRadius:20, background:'#f0fdf4', color:'#16a34a', border:'1px solid #bbf7d0' }}>
-                              <MapPin width={12} height={12} />
-                              {parseFloat(stop.recipient_lat).toFixed(5)}, {parseFloat(stop.recipient_lng).toFixed(5)}
-                            </span>
-                            {stop.zone_id && (
-                              <span style={{ fontSize:11, color:'#16a34a', fontWeight:600 }}>{t('orders.packages.location_auto')}</span>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Map toggle */}
-                        <button type="button" onClick={() => updateStop(sIdx, '_mapOpen', !stop._mapOpen)}
-                          style={{ padding:'6px 14px', borderRadius:8, border:'1px solid #e2e8f0',
-                            background: stop._mapOpen ? '#eff6ff' : '#f8fafc', cursor:'pointer',
-                            fontSize:11, fontWeight:600, color: stop._mapOpen ? '#2563eb' : '#64748b',
-                            display:'flex', alignItems:'center', gap:5, marginBottom:4 }}>
-                          <MapPin width={12} height={12} />
-                          {stop._mapOpen ? t('orders.stops.hide_map') : t('orders.stops.pin_on_map')}
-                        </button>
-
-                        {/* Map (collapsible) */}
-                        {stop._mapOpen && (
-                          <div style={{ marginTop:8, padding:12, background:'#f8fafc', borderRadius:10, border:'1px solid #e2e8f0' }}>
-                            <AddressSearch onSelect={({ lat, lng, display }) => {
-                              updateStop(sIdx, 'recipient_lat', lat);
-                              updateStop(sIdx, 'recipient_lng', lng);
-                              if (display) updateStop(sIdx, 'recipient_address', display);
-                            }} />
-                            <div style={{ marginTop:8 }}>
-                              <LocationPickerMap lat={stop.recipient_lat} lng={stop.recipient_lng}
-                                height={_mob ? 140 : 200}
-                                onPick={async (lat, lng) => {
-                                  updateStop(sIdx, 'recipient_lat', lat);
-                                  updateStop(sIdx, 'recipient_lng', lng);
-                                  try {
-                                    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
-                                    const data = await r.json();
-                                    if (data.display_name) updateStop(sIdx, 'recipient_address', data.display_name);
-                                    if (data.address?.suburb || data.address?.neighbourhood) updateStop(sIdx, 'recipient_area', data.address.suburb || data.address.neighbourhood);
-                                    if (data.address?.state) {
-                                      const match = EMIRATES.find(em => data.address.state?.includes(em));
-                                      if (match) updateStop(sIdx, 'recipient_emirate', match);
-                                    }
-                                  } catch {}
-                                }} />
-                            </div>
-                          </div>
-                        )}
                       </div>
                     ))}
 
