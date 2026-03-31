@@ -1063,3 +1063,101 @@
   .sa-hero-actions { flex-direction: column; }
   .sa-hero-actions .sa-btn { width: 100%; justify-content: center; }
 }
+
+/* ---------- Platform Users — Row Cards ---------- */
+.sa-user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.sa-user-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px 20px;
+  transition: all 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+.sa-user-row:hover {
+  box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+  border-color: #c7d2e0;
+}
+
+.sa-user-row-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 260px;
+  flex: 1.4;
+}
+
+.sa-user-row-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.sa-user-row-info { display: flex; flex-direction: column; min-width: 0; }
+.sa-user-row-name { font-size: 14.5px; font-weight: 700; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sa-user-row-email { font-size: 12.5px; color: #94a3b8; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sa-user-row-tenant {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #475569;
+  font-weight: 500;
+  min-width: 150px;
+  flex: 1;
+}
+.sa-user-row-tenant span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sa-user-row-role { min-width: 100px; flex-shrink: 0; }
+
+.sa-user-row-contact {
+  min-width: 140px;
+  flex-shrink: 0;
+}
+.sa-user-row-phone {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.sa-user-row-status { flex-shrink: 0; }
+
+.sa-user-row-login {
+  font-size: 12.5px;
+  color: #94a3b8;
+  min-width: 80px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.sa-user-row-actions { flex-shrink: 0; }
+
+@media (max-width: 900px) {
+  .sa-user-row {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .sa-user-row-left { min-width: 200px; flex: 1 1 100%; }
+  .sa-user-row-tenant { min-width: auto; }
+  .sa-user-row-contact { min-width: auto; }
+}
