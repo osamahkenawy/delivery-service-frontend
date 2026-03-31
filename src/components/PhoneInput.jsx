@@ -99,7 +99,7 @@ export default function PhoneInput({
     : codes;
 
   return (
-    <div className={`phone-input-wrap ${className}`} ref={ref} dir="ltr">
+    <div className={`phone-input-wrap ${className}`} ref={ref} dir="ltr" style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>
       <button ref={btnRef} type="button" className="phone-code-btn" onClick={() => setOpen(o => !o)}>
         <span className="phone-flag">{selected.flag}</span>
         <span className="phone-code-text">{selected.code}</span>

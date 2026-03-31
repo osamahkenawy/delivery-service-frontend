@@ -31,7 +31,7 @@ function PhoneInput({ value, onChange, phoneCode, onPhoneCodeChange, placeholder
     : codes;
 
   return (
-    <div className="sp-phone-wrap" ref={ref} dir="ltr">
+    <div className="sp-phone-wrap" ref={ref} dir="ltr" style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>
       <button type="button" className="sp-phone-code-btn" onClick={() => setOpen(o => !o)}>
         <span className="sp-phone-flag">{selected.flag}</span>
         <span className="sp-phone-code-text">{selected.code}</span>

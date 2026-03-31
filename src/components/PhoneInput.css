@@ -8,7 +8,8 @@
   position: relative;
   background: #fff;
   transition: border-color 0.2s;
-  direction: ltr;
+  direction: ltr !important;
+  unicode-bidi: isolate;
 }
 .phone-input-wrap:focus-within {
   border-color: #f97316;
@@ -122,7 +123,8 @@
 
 /* RTL support */
 [dir="rtl"] .phone-input-wrap {
-  direction: ltr;
+  direction: ltr !important;
+  unicode-bidi: isolate;
 }
 [dir="rtl"] .phone-code-btn {
   border-right: none;
