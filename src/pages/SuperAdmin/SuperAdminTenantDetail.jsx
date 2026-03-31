@@ -39,6 +39,7 @@ const SuperAdminTenantDetail = () => {
   const [addUserForm, setAddUserForm] = useState({ full_name: '', username: '', email: '', phone: '', role: 'dispatcher', password: '' });
   const [addingUser, setAddingUser] = useState(false);
   const [userLimitError, setUserLimitError] = useState(null);
+  const [sendingWelcome, setSendingWelcome] = useState(false);
 
   const token = localStorage.getItem('superAdminToken');
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
@@ -184,6 +185,17 @@ const SuperAdminTenantDetail = () => {
     setTrialAction(null);
   };
 
+  const handleSendWelcomeEmail = async () => {
+    setSendingWelcome(true);
+    try {
+      const res = await fetch(`${API}/super-admin/tenants/${id}/send-welcome-email`, { method: 'POST', headers });
+      const data = await res.json();
+      if (data.success) showToast(data.message || 'Welcome email sent!', 'success');
+      else showToast(data.message || 'Failed to send email', 'error');
+    } catch (e) { showToast('Error sending welcome email', 'error'); }
+    setSendingWelcome(false);
+  };
+
   // ── Module Toggle Handlers ──
   const toggleModule = async (moduleId) => {
     const current = [...allowedModules];
@@ -254,6 +266,9 @@ const SuperAdminTenantDetail = () => {
         </div>
         <div className="sa-hero-actions">
           <button className="sa-btn sa-btn-outline" onClick={impersonate}><OpenNewWindow size={16} /> Impersonate</button>
+          <button className="sa-btn sa-btn-outline" onClick={handleSendWelcomeEmail} disabled={sendingWelcome}>
+            <Mail size={16} /> {sendingWelcome ? 'Sending…' : 'Send Welcome Email'}
+          </button>
           <button className="sa-btn sa-btn-outline" onClick={toggleStatus}>
             {tenant.status === 'active' ? <><Pause size={16} /> Pause</> : <><Play size={16} /> Activate</>}
           </button>
