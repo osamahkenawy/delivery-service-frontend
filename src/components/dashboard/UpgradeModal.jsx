@@ -14,7 +14,8 @@ import { api } from '../../lib/api';
 import './PlanBadge.css';
 import './UpgradeCalc.css';
 
-const STRIPE_PK = import.meta.env.VITE_STRIPE_PK || 'pk_test_51T1VuKFGyYX2R22L4J7ZBjuZ0xjR1z93LNF1I1fbDIavs2U0q9H2lklkMmP2DNwbBRTX9j5RSpHu6hkfHueOeGSm00649E7Puf';
+const STRIPE_PK = import.meta.env.VITE_STRIPE_PK;
+if (!STRIPE_PK) console.error('[Stripe] VITE_STRIPE_PK not set — payments will not work');
 const stripePromise = loadStripe(STRIPE_PK);
 
 const API_BASE = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : '';
@@ -759,17 +760,14 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                     Contact Support to Downgrade
                   </button>
                 ) : (
-                  <button
+                  <a
                     className={`upgrade-plan-btn ${isRecommended ? 'primary' : 'secondary'}`}
-                    onClick={() => handleUpgrade(p.slug)}
-                    disabled={loadingPlan === p.slug || previewLoading}
+                    href="mailto:support@traseallo.com?subject=Plan%20Upgrade%20Request%20-%20${encodeURIComponent(p.name)}&body=Hi%2C%20I%20would%20like%20to%20upgrade%20to%20the%20${encodeURIComponent(p.name)}%20plan.%20Please%20assist%20me%20with%20the%20payment."
+                    style={{ textDecoration: 'none', textAlign: 'center', justifyContent: 'center' }}
                   >
-                    {loadingPlan === p.slug || (previewLoading && loadingPlan === null) ? (
-                      <><span className="upgrade-btn-spinner" /> Processing...</>
-                    ) : (
-                      <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>{isRecommended ? 'Upgrade Now' : 'Select Plan'}</>
-                    )}
-                  </button>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    Contact Support to Upgrade
+                  </a>
                 )}
               </div>
             );
