@@ -8,6 +8,7 @@ import {
 } from 'iconoir-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { convertArabic } from 'arabic-reshaper';
 import api from '../lib/api';
 import './CRMPages.css';
 import './Reports.css';
@@ -177,6 +178,10 @@ export default function Reports() {
     // Enable RTL if Arabic UI
     if (isRTL) doc.setR2L(true);
 
+    // Arabic text reshaping helper — converts to presentation forms so glyphs connect
+    const _hasAr = s => /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s || '');
+    const ar = s => { if (!s || typeof s !== 'string') return s || ''; return _hasAr(s) ? convertArabic(s) : s; };
+
     const pageW = doc.internal.pageSize.getWidth();
     const margin = 14;
     // For RTL: text anchors on the right; for LTR: on the left
@@ -186,10 +191,10 @@ export default function Reports() {
     // Header
     doc.setFontSize(20);
     doc.setTextColor(36, 64, 102);
-    doc.text(t('reports.pdf.title'), textX, 20, { align: textAlign });
+    doc.text(ar(t('reports.pdf.title')), textX, 20, { align: textAlign });
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text(t('reports.pdf.generated_period', { date: now, days: period }), textX, 28, { align: textAlign });
+    doc.text(ar(t('reports.pdf.generated_period', { date: now, days: period })), textX, 28, { align: textAlign });
 
     // Common autoTable styles for Arabic font
     const tableFont = { font: 'Amiri' };
@@ -199,17 +204,17 @@ export default function Reports() {
     // KPIs table
     doc.setFontSize(13);
     doc.setTextColor(36, 64, 102);
-    doc.text(t('reports.pdf.overview'), textX, 40, { align: textAlign });
+    doc.text(ar(t('reports.pdf.overview')), textX, 40, { align: textAlign });
     autoTable(doc, {
       startY: 44,
-      head: [[t('reports.pdf.metric'), t('reports.pdf.value')]],
+      head: [[ar(t('reports.pdf.metric')), ar(t('reports.pdf.value'))]],
       body: [
-        [t('reports.pdf.total_orders'), String(ov.total_orders || 0)],
-        [t('reports.pdf.delivered'), String(ov.delivered || 0)],
-        [t('reports.pdf.failed'), String(ov.failed || 0)],
-        [t('reports.pdf.success_rate'), (ov.success_rate || 0) + '%'],
-        [t('reports.pdf.total_revenue'), fmtAED(ov.total_revenue)],
-        [t('reports.pdf.cod_collected'), fmtAED(ov.cod_collected)],
+        [ar(t('reports.pdf.total_orders')), String(ov.total_orders || 0)],
+        [ar(t('reports.pdf.delivered')), String(ov.delivered || 0)],
+        [ar(t('reports.pdf.failed')), String(ov.failed || 0)],
+        [ar(t('reports.pdf.success_rate')), (ov.success_rate || 0) + '%'],
+        [ar(t('reports.pdf.total_revenue')), fmtAED(ov.total_revenue)],
+        [ar(t('reports.pdf.cod_collected')), fmtAED(ov.cod_collected)],
       ],
       theme: 'grid',
       headStyles,
@@ -221,11 +226,11 @@ export default function Reports() {
       doc.setFontSize(13);
       doc.setTextColor(36, 64, 102);
       const zy = doc.lastAutoTable.finalY + 12;
-      doc.text(t('reports.pdf.orders_by_zone'), textX, zy, { align: textAlign });
+      doc.text(ar(t('reports.pdf.orders_by_zone')), textX, zy, { align: textAlign });
       autoTable(doc, {
         startY: zy + 4,
-        head: [[t('reports.pdf.zone'), t('reports.pdf.orders'), t('reports.pdf.delivered'), t('reports.pdf.success_pct'), t('reports.pdf.revenue')]],
-        body: data.by_zone.map(r => [r.zone, r.orders, r.delivered, pct(r.delivered, r.orders), fmtAED(r.revenue)]),
+        head: [[ar(t('reports.pdf.zone')), ar(t('reports.pdf.orders')), ar(t('reports.pdf.delivered')), ar(t('reports.pdf.success_pct')), ar(t('reports.pdf.revenue'))]],
+        body: data.by_zone.map(r => [ar(r.zone), r.orders, r.delivered, pct(r.delivered, r.orders), fmtAED(r.revenue)]),
         theme: 'grid',
         headStyles,
         styles: { ...tableStyles, fontSize: 8 },
@@ -239,12 +244,12 @@ export default function Reports() {
       const startY = dy > 240 ? 20 : dy;
       doc.setFontSize(13);
       doc.setTextColor(36, 64, 102);
-      doc.text(t('reports.pdf.driver_performance'), textX, startY, { align: textAlign });
+      doc.text(ar(t('reports.pdf.driver_performance')), textX, startY, { align: textAlign });
       autoTable(doc, {
         startY: startY + 4,
-        head: [[t('reports.pdf.driver'), t('reports.pdf.vehicle'), t('reports.pdf.total'), t('reports.pdf.delivered'), t('reports.pdf.failed'), t('reports.pdf.success_pct'), t('reports.pdf.revenue')]],
+        head: [[ar(t('reports.pdf.driver')), ar(t('reports.pdf.vehicle')), ar(t('reports.pdf.total')), ar(t('reports.pdf.delivered')), ar(t('reports.pdf.failed')), ar(t('reports.pdf.success_pct')), ar(t('reports.pdf.revenue'))]],
         body: data.driver_performance.map(r => [
-          r.full_name, r.vehicle_type?.replace('_',' '), r.total_assigned, r.delivered, r.failed,
+          ar(r.full_name), ar(r.vehicle_type?.replace('_',' ')), r.total_assigned, r.delivered, r.failed,
           pct(r.delivered, r.total_assigned), fmtAED(r.revenue)
         ]),
         theme: 'grid',
@@ -260,11 +265,11 @@ export default function Reports() {
       const startY = cy > 240 ? 20 : cy;
       doc.setFontSize(13);
       doc.setTextColor(36, 64, 102);
-      doc.text(t('reports.pdf.top_clients'), textX, startY, { align: textAlign });
+      doc.text(ar(t('reports.pdf.top_clients')), textX, startY, { align: textAlign });
       autoTable(doc, {
         startY: startY + 4,
-        head: [[t('reports.pdf.client'), t('reports.pdf.orders'), t('reports.pdf.delivered'), t('reports.pdf.revenue'), t('reports.pdf.avg_value')]],
-        body: data.top_clients.map(r => [r.name, r.orders, r.delivered, fmtAED(r.revenue), fmtAED(r.avg_order_value)]),
+        head: [[ar(t('reports.pdf.client')), ar(t('reports.pdf.orders')), ar(t('reports.pdf.delivered')), ar(t('reports.pdf.revenue')), ar(t('reports.pdf.avg_value'))]],
+        body: data.top_clients.map(r => [ar(r.name), r.orders, r.delivered, fmtAED(r.revenue), fmtAED(r.avg_order_value)]),
         theme: 'grid',
         headStyles,
         styles: { ...tableStyles, fontSize: 8 },
