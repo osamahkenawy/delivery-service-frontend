@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { StatsUpSquare, Rocket, Globe, Lock, Check } from 'iconoir-react';
 import SEO from '../components/SEO';
+import PhoneInput from '../components/PhoneInput';
 import './RegisterPage.css';
 
 export default function RegisterPage() {
@@ -16,6 +17,7 @@ export default function RegisterPage() {
     industry: '',
     message: ''
   });
+  const [phoneCode, setPhoneCode] = useState('+971');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
@@ -52,7 +54,7 @@ Free Trial Inquiry
 Company Name: ${formData.company_name}
 Contact Name: ${formData.full_name}
 Email: ${formData.email}
-Phone: ${formData.phone || 'Not provided'}
+Phone: ${formData.phone ? phoneCode + formData.phone : 'Not provided'}
 Industry: ${formData.industry || 'Not specified'}
 
 Additional Message:
@@ -286,12 +288,12 @@ This inquiry was submitted through the Free Trial registration form.
                   <label htmlFor="phone">
                     {t('auth.phoneNumber', { defaultValue: 'Phone Number' })}
                   </label>
-                  <input
-                    type="tel"
+                  <PhoneInput
                     id="phone"
-                    name="phone"
                     value={formData.phone}
-                    onChange={handleChange}
+                    onChange={v => setFormData(prev => ({ ...prev, phone: v }))}
+                    phoneCode={phoneCode}
+                    onPhoneCodeChange={setPhoneCode}
                     placeholder={t('auth.enterPhoneNumber', { defaultValue: 'Enter phone number' })}
                   />
                 </div>
