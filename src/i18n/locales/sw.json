@@ -3108,7 +3108,10 @@
     "upgrade": "Boresha",
     "upgrade_to_keep": "Boresha sasa ili kuhifadhi data na vipengele vyako vyote.",
     "users": "Watumiaji",
-    "view_plans": "Tazama Mipango"
+    "view_plans": "Tazama Mipango",
+    "contact_support_title": "Wasiliana na Huduma kwa Wateja",
+    "contact_support_message": "Tafadhali wasiliana na timu yetu ya huduma kwa wateja ili kukamilisha uboresha wa mpango wako.",
+    "contact_support_btn": "Wasiliana na Msaada ili Kuboresha"
   },
   "superAdmin": {
     "col": {

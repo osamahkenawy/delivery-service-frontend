@@ -3108,7 +3108,10 @@
     "upgrade": "升级",
     "upgrade_to_keep": "立即升级以保留所有数据和功能。",
     "users": "用户",
-    "view_plans": "查看计划"
+    "view_plans": "查看计划",
+    "contact_support_title": "联系客户支持",
+    "contact_support_message": "请联系我们的客户支持团队以完成您的计划升级。",
+    "contact_support_btn": "联系支持以升级"
   },
   "superAdmin": {
     "col": {

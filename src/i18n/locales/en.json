@@ -3467,7 +3467,10 @@
     "manage": "Manage",
     "upgrade": "Upgrade",
     "orders": "Orders",
-    "users": "Users"
+    "users": "Users",
+    "contact_support_title": "Contact Customer Support",
+    "contact_support_message": "Please contact our customer support team to complete your plan upgrade.",
+    "contact_support_btn": "Contact Support to Upgrade"
   },
   "statuses": {
     "pending": "Pending",

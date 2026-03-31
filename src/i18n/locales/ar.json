@@ -3480,7 +3480,10 @@
     "manage": "إدارة",
     "upgrade": "ترقية",
     "orders": "الطلبات",
-    "users": "المستخدمون"
+    "users": "المستخدمون",
+    "contact_support_title": "تواصل مع دعم العملاء",
+    "contact_support_message": "يرجى التواصل مع فريق دعم العملاء لإتمام ترقية خطتك.",
+    "contact_support_btn": "تواصل مع الدعم للترقية"
   },
   "statuses": {
     "pending": "قيد الانتظار",

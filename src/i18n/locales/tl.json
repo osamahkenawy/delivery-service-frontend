@@ -3398,7 +3398,10 @@
     "manage": "Pamahalaan",
     "upgrade": "I-upgrade",
     "orders": "Mga Order",
-    "users": "Mga User"
+    "users": "Mga User",
+    "contact_support_title": "Makipag-ugnayan sa Customer Support",
+    "contact_support_message": "Mangyaring makipag-ugnayan sa aming customer support team para makumpleto ang pag-upgrade ng iyong plan.",
+    "contact_support_btn": "Makipag-ugnayan sa Support para Mag-upgrade"
   },
   "statuses": {
     "pending": "Nakabinbin",

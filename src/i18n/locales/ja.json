@@ -3108,7 +3108,10 @@
     "upgrade": "アップグレード",
     "upgrade_to_keep": "すべてのデータと機能を維持するために今すぐアップグレードしてください。",
     "users": "ユーザー",
-    "view_plans": "プランを見る"
+    "view_plans": "プランを見る",
+    "contact_support_title": "カスタマーサポートに連絡",
+    "contact_support_message": "プランのアップグレードを完了するには、カスタマーサポートチームにお問い合わせください。",
+    "contact_support_btn": "サポートに連絡してアップグレード"
   },
   "superAdmin": {
     "col": {

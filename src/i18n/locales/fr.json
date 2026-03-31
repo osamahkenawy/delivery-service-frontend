@@ -3108,7 +3108,10 @@
     "upgrade": "Mettre à niveau",
     "upgrade_to_keep": "Mettez à niveau maintenant pour conserver toutes vos données et fonctionnalités.",
     "users": "Utilisateurs",
-    "view_plans": "Voir les plans"
+    "view_plans": "Voir les plans",
+    "contact_support_title": "Contacter le Support Client",
+    "contact_support_message": "Veuillez contacter notre équipe de support client pour finaliser la mise à niveau de votre plan.",
+    "contact_support_btn": "Contacter le Support pour Mettre à Niveau"
   },
   "superAdmin": {
     "col": {

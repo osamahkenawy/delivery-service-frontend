@@ -3108,7 +3108,10 @@
     "upgrade": "Yükselt",
     "upgrade_to_keep": "Tüm verilerinizi ve özelliklerinizi korumak için şimdi yüks eltin.",
     "users": "Kullanıcılar",
-    "view_plans": "Planları Gör"
+    "view_plans": "Planları Gör",
+    "contact_support_title": "Müşteri Desteğine Başvurun",
+    "contact_support_message": "Plan yükseltmenizi tamamlamak için lütfen müşteri destek ekibimizle iletişime geçin.",
+    "contact_support_btn": "Yükseltme İçin Desteğe Başvurun"
   },
   "superAdmin": {
     "col": {

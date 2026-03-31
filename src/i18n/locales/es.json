@@ -3396,7 +3396,10 @@
     "manage": "Administrar",
     "upgrade": "Mejorar",
     "orders": "Pedidos",
-    "users": "Usuarios"
+    "users": "Usuarios",
+    "contact_support_title": "Contactar Soporte al Cliente",
+    "contact_support_message": "Por favor, contacte a nuestro equipo de soporte al cliente para completar la actualización de su plan.",
+    "contact_support_btn": "Contactar Soporte para Actualizar"
   },
   "statuses": {
     "pending": "Pendiente",
