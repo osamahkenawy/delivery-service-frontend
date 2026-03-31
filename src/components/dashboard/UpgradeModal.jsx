@@ -758,7 +758,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                     className="upgrade-plan-btn secondary"
                     disabled
                     style={{ opacity: 0.5, fontSize: 11, lineHeight: 1.3 }}
-                    title="Contact support@traseallo.com to downgrade your plan"
+                    title="Contact info@trasealla.com to downgrade your plan"
                   >
                     Contact Support to Downgrade
                   </button>
@@ -780,10 +780,6 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
         <div className="upgrade-support-section">
           <div className="upgrade-support-title">Need help or want a custom plan?</div>
           <div className="upgrade-support-contacts">
-            <a href="mailto:support@traseallo.com" className="upgrade-support-link">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-              support@traseallo.com
-            </a>
             <a href="mailto:info@trasealla.com" className="upgrade-support-link">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
               info@trasealla.com
@@ -816,13 +812,13 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                 {t('subscription.contact_support_message')}
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <a href="mailto:support@traseallo.com" style={{
+                <a href="mailto:info@trasealla.com" style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                   padding: '12px 20px', borderRadius: 10, background: '#6366f1', color: '#fff',
                   textDecoration: 'none', fontWeight: 600, fontSize: 14
                 }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-                  support@traseallo.com
+                  info@trasealla.com
                 </a>
                 <a href="https://wa.me/971503920037" target="_blank" rel="noopener noreferrer" style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
