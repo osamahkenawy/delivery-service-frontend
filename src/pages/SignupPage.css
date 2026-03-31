@@ -219,6 +219,7 @@
   overflow: visible;
   position: relative;
   transition: border-color 0.2s, box-shadow 0.2s;
+  direction: ltr;
 }
 .sp-phone-wrap:focus-within {
   border-color: #1B3A5C;
