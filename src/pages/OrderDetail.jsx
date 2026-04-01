@@ -209,7 +209,7 @@ export default function OrderDetail() {
 
   const fetchZones = async () => { try { const r = await api.get('/zones'); if (r.success) setZones(r.data || []); } catch {} };
   const fetchOrder = async () => { setLoading(true); const r = await api.get(`/orders/${id}`); if (r.success) setOrder(r.data); setLoading(false); };
-  const fetchDrivers = async () => { const r = await api.get('/drivers?status=available&limit=100'); if (r.success) setDrivers(r.data || []); };
+  const fetchDrivers = async () => { const r = await api.get('/drivers?limit=500'); if (r.success) setDrivers((r.data || []).filter(d => d.is_active)); };
 
   const fetchPackages = async () => {
     setPkgLoading(true);
@@ -271,7 +271,12 @@ export default function OrderDetail() {
   const updateStopField = (field, value) => { if (editingStop) setEditingStop(prev => ({ ...prev, [field]: value })); else setNewStop(prev => ({ ...prev, [field]: value })); };
 
   const handleStatusUpdate = async () => { if (!newStatus) return; setSavingStatus(true); const r = await api.patch(`/orders/${id}/status`, { status: newStatus, note: statusNote }); if (r.success) { setNewStatus(''); setStatusNote(''); fetchOrder(); } setSavingStatus(false); };
-  const handleReassign = async () => { if (!reassignDriver) return; setReassigning(true); const r = await api.post('/dispatch/assign', { order_id: Number(id), driver_id: Number(reassignDriver) }); if (r.success) { setShowReassign(false); setReassignDriver(''); fetchOrder(); fetchDrivers(); } setReassigning(false); };
+  const handleReassign = async () => {
+    if (!reassignDriver) return;
+    const driver = drivers.find(d => String(d.id) === String(reassignDriver));
+    if (driver && driver.status === 'busy' && !window.confirm(t('orderDetail.busy_driver_warning'))) return;
+    setReassigning(true); const r = await api.post('/dispatch/assign', { order_id: Number(id), driver_id: Number(reassignDriver) }); if (r.success) { setShowReassign(false); setReassignDriver(''); fetchOrder(); fetchDrivers(); } setReassigning(false);
+  };
   const copyToken = () => { navigator.clipboard.writeText(order.tracking_token); setCopied(true); setTimeout(() => setCopied(false), 1500); };
 
   const mapMarkers = useMemo(() => {
@@ -379,7 +384,7 @@ export default function OrderDetail() {
           <QuickStat icon={DollarCircle} label={t('orderDetail.delivery_fee')} value={fmtAED(order.delivery_fee)} color="#16a34a" bg="#dcfce7" />
           <QuickStat icon={Weight} label={t('orderDetail.weight')} value={order.weight_kg ? `${order.weight_kg} kg` : '—'} color="#0369a1" bg="#e0f2fe" />
           <QuickStat icon={Package} label={t('orderDetail.tab_packages', 'Packages')} value={`${pkgSummary.delivered}/${pkgSummary.total}`} color="#7c3aed" bg="#ede9fe" />
-          <QuickStat icon={MapPin} label="Stops" value={stops.length > 0 ? `${stops.filter(s=>s.status==='completed').length}/${stops.length}` : '—'} color="#ea580c" bg="#fff7ed" />
+          <QuickStat icon={MapPin} label={t('orderDetail.tab_stops', 'Stops')} value={stops.length > 0 ? `${stops.filter(s=>s.status==='completed').length}/${stops.length}` : '—'} color="#ea580c" bg="#fff7ed" />
           <QuickStat icon={CreditCard} label={t('orderDetail.payment')} value={t(`orderDetail.payment_labels.${order.payment_method}`, { defaultValue: fmtType(order.payment_method) })} color="#6366f1" bg="#eef2ff" />
         </div>
       </div>
@@ -402,7 +407,7 @@ export default function OrderDetail() {
           { key:'packages', label:t('orderDetail.tab_packages', 'Packages'), icon:Package, badge:pkgSummary.total||null, badgeColor:pkgSummary.delivered>=pkgSummary.total&&pkgSummary.total>0?'#16a34a':pkgSummary.delivered>0?'#d97706':undefined },
           { key:'timeline', label:t('orderDetail.tab_timeline'), icon:Clock, badge:order.status_logs?.length||null },
           { key:'items', label:t('orderDetail.tab_items'), icon:Box3dPoint, badge:order.items?.length||null },
-          { key:'stops', label:'Stops', icon:MapPin, badge:stops.length||null },
+          { key:'stops', label:t('orderDetail.tab_stops', 'Stops'), icon:MapPin, badge:stops.length||null },
         ].map(tab => (
           <button key={tab.key} className={`od-tab ${activeTab===tab.key?'active':''}`} onClick={() => setActiveTab(tab.key)}>
             <tab.icon width={14} height={14} />
@@ -420,7 +425,7 @@ export default function OrderDetail() {
             {/* Sender + Recipient */}
             <div className="od-overview-grid">
               <div className="od-card od-card-sender">
-                <div className="od-card-header"><div className="od-card-icon sender"><MapPin width={16} height={16} /></div><h4>{t('orderDetail.section.sender', 'Sender / Pickup')}</h4></div>
+                <div className="od-card-header"><div className="od-card-icon sender"><MapPin width={16} height={16} /></div><h4>{t('orderDetail.section.sender')}</h4></div>
                 <div className="od-card-body">
                   <InfoRow icon={User} label={t('orderDetail.name')} value={order.sender_name} />
                   <InfoRow icon={Phone} label={t('orderDetail.phone')} value={<span className="od-phone-row"><span className="mono">{order.sender_phone}</span>{order.sender_phone && <button className="wa-share-inline sm" onClick={() => shareViaWhatsApp(order.sender_phone, buildOrderMessage(order, t, window.location.origin))}><WhatsAppIcon width={14} height={14} color="#fff" /></button>}</span>} />
@@ -494,7 +499,7 @@ export default function OrderDetail() {
                     <div className="od-reassign-row">
                       <select className="od-select" value={reassignDriver} onChange={e => setReassignDriver(e.target.value)}>
                         <option value="">{t('orderDetail.select_driver')}</option>
-                        {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name} ({fmtType(d.vehicle_type)})</option>)}
+                        {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name} ({fmtType(d.vehicle_type)}){d.status === 'busy' ? ` ⚠ ${t('orderDetail.status.busy', 'Busy')}` : ''}</option>)}
                       </select>
                       <button className="module-btn module-btn-primary sm" onClick={handleReassign} disabled={!reassignDriver || reassigning}>{reassigning ? t('orderDetail.assigning') : t('orderDetail.confirm')}</button>
                       <button className="module-btn module-btn-outline sm" onClick={() => setShowReassign(false)}>{t("common.cancel")}</button>
@@ -617,10 +622,10 @@ export default function OrderDetail() {
                 <h3><Package width={18} height={18} /> {t('orders.packages.add_packages', 'Packages')}</h3>
                 {pkgSummary.total > 0 && (
                   <div className="od-pkg-stats-row">
-                    <span className="od-pkg-stat delivered">{pkgSummary.delivered} delivered</span>
-                    {pkgSummary.failed > 0 && <span className="od-pkg-stat failed">{pkgSummary.failed} failed</span>}
-                    <span className="od-pkg-stat total">{pkgSummary.total} total</span>
-                    {totalCOD > 0 && <span className="od-pkg-stat cod">COD {fmtAED(totalCOD)}</span>}
+                    <span className="od-pkg-stat delivered">{pkgSummary.delivered} {t('orderDetail.status.delivered')}</span>
+                    {pkgSummary.failed > 0 && <span className="od-pkg-stat failed">{pkgSummary.failed} {t('orderDetail.status.failed')}</span>}
+                    <span className="od-pkg-stat total">{pkgSummary.total} {t('orderDetail.total_count', { count: pkgSummary.total }).replace(String(pkgSummary.total), '').trim()}</span>
+                    {totalCOD > 0 && <span className="od-pkg-stat cod">{t('orderDetail.cod_label')} {fmtAED(totalCOD)}</span>}
                     {totalWeight > 0 && <span className="od-pkg-stat weight">{totalWeight.toFixed(1)} kg</span>}
                   </div>
                 )}
@@ -637,14 +642,14 @@ export default function OrderDetail() {
                   <div className="od-pkg-progress-fill delivered" style={{ width: `${(pkgSummary.delivered/pkgSummary.total)*100}%` }} />
                   <div className="od-pkg-progress-fill failed" style={{ width: `${(pkgSummary.failed/pkgSummary.total)*100}%` }} />
                 </div>
-                <span className="od-pkg-progress-text">{pkgSummary.delivered+pkgSummary.failed}/{pkgSummary.total} completed</span>
+                <span className="od-pkg-progress-text">{pkgSummary.delivered+pkgSummary.failed}/{pkgSummary.total} {t('orderDetail.complete', 'completed')}</span>
               </div>
             )}
 
             {/* Add packages form */}
             {showAddPkg && (
               <div className="od-pkg-add-form">
-                <div className="od-pkg-add-header"><h5><Package width={15} height={15} /> {t('orders.packages.new_packages')}</h5><span className="od-pkg-add-count">{newPkgRows.filter(r => r.recipient_name).length} packages</span></div>
+                <div className="od-pkg-add-header"><h5><Package width={15} height={15} /> {t('orders.packages.new_packages')}</h5><span className="od-pkg-add-count">{newPkgRows.filter(r => r.recipient_name).length} {t('orderDetail.tab_packages', 'packages')}</span></div>
                 {pkgError && <div className="od-pkg-error"><WarningTriangle width={14} height={14} /> {pkgError}</div>}
                 <div className="od-pkg-hint"><Package width={13} height={13} /> {t('orders.packages.section_hint')}</div>
                 {newPkgRows.map((row, idx) => {
@@ -790,30 +795,30 @@ export default function OrderDetail() {
           <div className="od-grid" style={{ gridTemplateColumns:'1fr' }}>
             <div className="od-card ms-panel">
               <div className="ms-header">
-                <div className="ms-header-left"><h4>Multi-Stop Deliveries</h4>{stops.length > 0 && <span className="ms-stop-count">{stops.length}</span>}</div>
+                <div className="ms-header-left"><h4>{t('orderDetail.multi_stop_deliveries')}</h4>{stops.length > 0 && <span className="ms-stop-count">{stops.length}</span>}</div>
                 <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-                  {stops.length > 0 && <div className="ms-progress-mini"><div className="ms-progress-bar"><div className="ms-progress-fill" style={{ width:`${(stops.filter(s=>s.status==='completed').length/stops.length)*100}%` }} /></div><span>{stops.filter(s=>s.status==='completed').length}/{stops.length} done</span></div>}
-                  <button className="ms-add-btn" onClick={() => { setShowAddForm(v=>!v); setEditingStop(null); }}><Plus width={14} height={14} /> Add Stop</button>
+                  {stops.length > 0 && <div className="ms-progress-mini"><div className="ms-progress-bar"><div className="ms-progress-fill" style={{ width:`${(stops.filter(s=>s.status==='completed').length/stops.length)*100}%` }} /></div><span>{stops.filter(s=>s.status==='completed').length}/{stops.length} {t('orderDetail.done_count', { done: stops.filter(s=>s.status==='completed').length, total: stops.length }).replace(`${stops.filter(s=>s.status==='completed').length}/${stops.length}`, '').trim()}</span></div>}
+                  <button className="ms-add-btn" onClick={() => { setShowAddForm(v=>!v); setEditingStop(null); }}><Plus width={14} height={14} /> {t('orderDetail.add_stop')}</button>
                 </div>
               </div>
               {(showAddForm||editingStop) && (
                 <div className="ms-add-form">
-                  <h5>{editingStop?'Edit Stop':'New Stop'}</h5>
+                  <h5>{editingStop ? t('orderDetail.edit_stop') : t('orderDetail.new_stop')}</h5>
                   <div className="ms-form-grid">
-                    <div className="ms-form-group full"><label className="ms-form-label">Address *</label><LocationPicker lat={editingStop?editingStop.lat:newStop.lat} lng={editingStop?editingStop.lng:newStop.lng} address={editingStop?editingStop.address:newStop.address} onChange={({lat,lng,address})=>{if(editingStop)setEditingStop(p=>({...p,lat,lng,address}));else setNewStop(p=>({...p,lat,lng,address}));}} height={220} markerType="delivery" /></div>
-                    <div className="ms-form-group"><label className="ms-form-label">Contact Name</label><input className="ms-form-input" placeholder="Recipient name" value={editingStop?editingStop.contact_name||'':newStop.contact_name} onChange={e=>updateStopField('contact_name',e.target.value)} /></div>
-                    <div className="ms-form-group"><label className="ms-form-label">Phone</label><input className="ms-form-input" placeholder="+971..." value={editingStop?editingStop.contact_phone||'':newStop.contact_phone} onChange={e=>updateStopField('contact_phone',e.target.value)} /></div>
-                    <div className="ms-form-group"><label className="ms-form-label">Stop Type</label><select className="ms-form-select" value={editingStop?editingStop.stop_type:newStop.stop_type} onChange={e=>updateStopField('stop_type',e.target.value)}><option value="delivery">Delivery</option><option value="pickup">Pickup</option><option value="return">Return</option></select></div>
-                    <div className="ms-form-group"><label className="ms-form-label">COD Amount</label><input className="ms-form-input" type="number" step="0.01" placeholder="0.00" value={editingStop?editingStop.cod_amount||'':newStop.cod_amount} onChange={e=>updateStopField('cod_amount',e.target.value)} /></div>
-                    <div className="ms-form-group full"><label className="ms-form-label">Special Instructions</label><input className="ms-form-input" placeholder="e.g., Ring doorbell twice" value={editingStop?editingStop.special_instructions||'':newStop.special_instructions} onChange={e=>updateStopField('special_instructions',e.target.value)} /></div>
+                    <div className="ms-form-group full"><label className="ms-form-label">{t('orderDetail.address_required')} *</label><LocationPicker lat={editingStop?editingStop.lat:newStop.lat} lng={editingStop?editingStop.lng:newStop.lng} address={editingStop?editingStop.address:newStop.address} onChange={({lat,lng,address})=>{if(editingStop)setEditingStop(p=>({...p,lat,lng,address}));else setNewStop(p=>({...p,lat,lng,address}));}} height={220} markerType="delivery" /></div>
+                    <div className="ms-form-group"><label className="ms-form-label">{t('orderDetail.contact_name')}</label><input className="ms-form-input" placeholder={t('orderDetail.recipient_name_placeholder')} value={editingStop?editingStop.contact_name||'':newStop.contact_name} onChange={e=>updateStopField('contact_name',e.target.value)} /></div>
+                    <div className="ms-form-group"><label className="ms-form-label">{t('orderDetail.phone')}</label><input className="ms-form-input" placeholder={t('orderDetail.phone_placeholder')} value={editingStop?editingStop.contact_phone||'':newStop.contact_phone} onChange={e=>updateStopField('contact_phone',e.target.value)} /></div>
+                    <div className="ms-form-group"><label className="ms-form-label">{t('orderDetail.stop_type')}</label><select className="ms-form-select" value={editingStop?editingStop.stop_type:newStop.stop_type} onChange={e=>updateStopField('stop_type',e.target.value)}><option value="delivery">{t('orderDetail.stop_type_delivery')}</option><option value="pickup">{t('orderDetail.stop_type_pickup')}</option><option value="return">{t('orderDetail.stop_type_return')}</option></select></div>
+                    <div className="ms-form-group"><label className="ms-form-label">{t('orderDetail.cod_amount_label')}</label><input className="ms-form-input" type="number" step="0.01" placeholder="0.00" value={editingStop?editingStop.cod_amount||'':newStop.cod_amount} onChange={e=>updateStopField('cod_amount',e.target.value)} /></div>
+                    <div className="ms-form-group full"><label className="ms-form-label">{t('orderDetail.special_instructions')}</label><input className="ms-form-input" placeholder={t('orderDetail.special_instructions_placeholder')} value={editingStop?editingStop.special_instructions||'':newStop.special_instructions} onChange={e=>updateStopField('special_instructions',e.target.value)} /></div>
                     <div className="ms-form-actions">
-                      {editingStop ? (<><button className="module-btn module-btn-primary" onClick={()=>handleEditStop(editingStop.id)} disabled={stopSaving}>{stopSaving?'Saving...':'Save Changes'}</button><button className="module-btn module-btn-outline" onClick={()=>setEditingStop(null)}>Cancel</button></>) : (<><button className="module-btn module-btn-primary" onClick={handleAddStop} disabled={stopSaving||!newStop.address}>{stopSaving?'Adding...':'Add Stop'}</button><button className="module-btn module-btn-outline" onClick={()=>setShowAddForm(false)}>Cancel</button></>)}
+                      {editingStop ? (<><button className="module-btn module-btn-primary" onClick={()=>handleEditStop(editingStop.id)} disabled={stopSaving}>{stopSaving ? t('orderDetail.saving_ellipsis') : t('orderDetail.save_changes')}</button><button className="module-btn module-btn-outline" onClick={()=>setEditingStop(null)}>{t('common.cancel', 'Cancel')}</button></>) : (<><button className="module-btn module-btn-primary" onClick={handleAddStop} disabled={stopSaving||!newStop.address}>{stopSaving ? t('orderDetail.adding_ellipsis') : t('orderDetail.add_stop')}</button><button className="module-btn module-btn-outline" onClick={()=>setShowAddForm(false)}>{t('common.cancel', 'Cancel')}</button></>)}
                     </div>
                   </div>
                 </div>
               )}
               {stopsLoading ? (<div className="od-loading"><div className="skeleton-pulse" style={{height:80,borderRadius:12}} /><div className="skeleton-pulse" style={{height:80,borderRadius:12,marginTop:8}} /></div>
-              ) : stops.length === 0 ? (<div className="od-empty-tab" style={{padding:'40px 0'}}><MapPin width={32} height={32} style={{color:'var(--gray-300)',marginBottom:8}} /><div>No stops added yet</div><div style={{fontSize:12,color:'var(--gray-400)',marginTop:4}}>Click "Add Stop" to create multi-stop deliveries</div></div>
+              ) : stops.length === 0 ? (<div className="od-empty-tab" style={{padding:'40px 0'}}><MapPin width={32} height={32} style={{color:'var(--gray-300)',marginBottom:8}} /><div>{t('orderDetail.no_stops')}</div><div style={{fontSize:12,color:'var(--gray-400)',marginTop:4}}>{t('orderDetail.no_stops_hint')}</div></div>
               ) : (
                 <div className="ms-stops-list">
                   {stops.map((stop, i) => {
@@ -828,17 +833,17 @@ export default function OrderDetail() {
                           <div className="ms-stop-top"><div style={{display:'flex',gap:6,alignItems:'center'}}><span className={`ms-stop-type ${stop.stop_type}`} style={{background:typeBg[stop.stop_type],color:typeColor[stop.stop_type]}}>{stop.stop_type}</span><span className={`ms-stop-status ${stop.status}`} style={{background:statusBg[stop.status],color:statusColors[stop.status]}}>{stop.status}</span></div><div style={{display:'flex',gap:4}}><button className="ms-action" onClick={()=>handleReorderStop(stop.id,'up')} title="Move up"><NavArrowUp width={13} height={13} /></button><button className="ms-action" onClick={()=>handleReorderStop(stop.id,'down')} title="Move down"><NavArrowDown width={13} height={13} /></button></div></div>
                           {stop.contact_name && <div className="ms-stop-contact">{stop.contact_name}</div>}
                           {stop.contact_phone && <div className="ms-stop-phone">{stop.contact_phone}</div>}
-                          <div className="ms-stop-address"><MapPin width={13} height={13} /><span>{stop.address||'No address'}</span></div>
+                          <div className="ms-stop-address"><MapPin width={13} height={13} /><span>{stop.address || t('orderDetail.no_address')}</span></div>
                           {stop.lat&&stop.lng&&<div style={{fontSize:11,color:'var(--gray-400)',marginTop:4,display:'flex',alignItems:'center',gap:4}}><MapPin width={11} height={11} /> {parseFloat(stop.lat).toFixed(5)}, {parseFloat(stop.lng).toFixed(5)}</div>}
-                          {parseFloat(stop.cod_amount)>0&&<div className={`ms-stop-cod ${stop.cod_collected?'collected':''}`}><DollarCircle width={12} height={12} /> AED {parseFloat(stop.cod_amount).toFixed(2)}{stop.cod_collected&&<><Check width={11} height={11} /> Collected</>}</div>}
+                          {parseFloat(stop.cod_amount)>0&&<div className={`ms-stop-cod ${stop.cod_collected?'collected':''}`}><DollarCircle width={12} height={12} /> AED {parseFloat(stop.cod_amount).toFixed(2)}{stop.cod_collected&&<><Check width={11} height={11} /> {t('orderDetail.collected')}</>}</div>}
                           {stop.failure_reason&&<div className="ms-stop-failure"><WarningTriangle width={12} height={12} /> {stop.failure_reason}</div>}
                           {stop.special_instructions&&<div className="ms-stop-instructions">{stop.special_instructions}</div>}
                           <div className="ms-stop-actions">
-                            {stop.status==='pending'&&<button className="ms-action primary" onClick={()=>handleStopStatus(stop.id,'arrived')}><MapPin width={12} height={12} /> Arrived</button>}
-                            {stop.status==='arrived'&&<button className="ms-action success" onClick={()=>handleStopStatus(stop.id,'completed')}><Check width={12} height={12} /> Complete</button>}
-                            {['pending','arrived'].includes(stop.status)&&<button className="ms-action warning" onClick={()=>{setFailModal({open:true,title:'Stop Failed',subtitle:stop.contact_name||`Stop #${stop.sequence}`,onConfirm:(reason)=>{if(reason)handleStopStatus(stop.id,'failed',{failure_reason:reason});}});}}><Xmark width={12} height={12} /> Fail</button>}
-                            <button className="ms-action" onClick={()=>{setEditingStop({...stop});setShowAddForm(false);}}><EditPencil width={12} height={12} /> Edit</button>
-                            <button className="ms-action danger" onClick={()=>handleDeleteStop(stop.id)}><Trash width={12} height={12} /> Delete</button>
+                            {stop.status==='pending'&&<button className="ms-action primary" onClick={()=>handleStopStatus(stop.id,'arrived')}><MapPin width={12} height={12} /> {t('orderDetail.arrived')}</button>}
+                            {stop.status==='arrived'&&<button className="ms-action success" onClick={()=>handleStopStatus(stop.id,'completed')}><Check width={12} height={12} /> {t('orderDetail.complete')}</button>}
+                            {['pending','arrived'].includes(stop.status)&&<button className="ms-action warning" onClick={()=>{setFailModal({open:true,title:t('orderDetail.stop_failed_title'),subtitle:stop.contact_name||`Stop #${stop.sequence}`,onConfirm:(reason)=>{if(reason)handleStopStatus(stop.id,'failed',{failure_reason:reason});}});}}><Xmark width={12} height={12} /> {t('orderDetail.fail')}</button>}
+                            <button className="ms-action" onClick={()=>{setEditingStop({...stop});setShowAddForm(false);}}><EditPencil width={12} height={12} /> {t('orderDetail.edit')}</button>
+                            <button className="ms-action danger" onClick={()=>handleDeleteStop(stop.id)}><Trash width={12} height={12} /> {t('orderDetail.delete')}</button>
                           </div>
                         </div>
                       </div>

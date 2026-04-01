@@ -1031,6 +1031,8 @@ export default function Orders() {
 
   const handleAssignDriver = async (driverId) => {
     if (!driverPicker) return;
+    const driver = drivers.find(d => d.id === driverId);
+    if (driver && driver.status === 'busy' && !window.confirm(t('orderDetail.busy_driver_warning', 'This driver is currently busy. Are you sure you want to assign them?'))) return;
     setAssigningDriver(driverId);
     try {
       const res = await api.patch(`/orders/${driverPicker.orderId}/assign-driver`, { driver_id: driverId });
@@ -1609,7 +1611,7 @@ export default function Orders() {
                       padding:'2px 6px', cursor:'pointer', color:'#94a3b8', fontSize:10, fontWeight:600,
                       display:'flex', alignItems:'center', gap:3,
                     }}>
-                      <Copy width={10} height={10} /> {copied === drawer.tracking_token ? 'Copied!' : 'Copy'}
+                      <Copy width={10} height={10} /> {copied === drawer.tracking_token ? t('orders.drawer.copied') : t('orders.drawer.copy')}
                     </button>
                   </div>
                 </div>
@@ -1630,9 +1632,9 @@ export default function Orders() {
               <div style={{ display:'flex', gap:6 }}>
                 {[
                   ...(!['delivered','failed','returned','cancelled'].includes(drawer.status) ? [{ label: t('orders.actions.edit'), icon: EditPencil, bg:'#3b82f6', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); openEdit(drawerFull || drawer); }}] : []),
-                  { label: drawerPackages.length > 1 ? `Labels (${drawerPackages.length})` : 'Label', icon: Printer, bg:'#8b5cf6', onClick:() => printSingleLabel(drawer.id) },
-                  ...(drawer.tracking_token && !['delivered','failed','returned','cancelled'].includes(drawer.status) ? [{ label: 'Track', icon: OpenNewWindow, bg:'#0369a1', onClick:() => window.open(`/track/${drawer.tracking_token}`, '_blank') }] : []),
-                  ...(drawerFull ? [{ label: 'Details', icon: ArrowRight, bg:'#0f172a', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); navigate(`/orders/${drawerFull.id}`); }}] : []),
+                  { label: drawerPackages.length > 1 ? t('orders.drawer.labels_count', { count: drawerPackages.length }) : t('orders.drawer.label'), icon: Printer, bg:'#8b5cf6', onClick:() => printSingleLabel(drawer.id) },
+                  ...(drawer.tracking_token && !['delivered','failed','returned','cancelled'].includes(drawer.status) ? [{ label: t('orders.drawer.track'), icon: OpenNewWindow, bg:'#0369a1', onClick:() => window.open(`/track/${drawer.tracking_token}`, '_blank') }] : []),
+                  ...(drawerFull ? [{ label: t('orders.drawer.details'), icon: ArrowRight, bg:'#0f172a', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); navigate(`/orders/${drawerFull.id}`); }}] : []),
                   ...(!['delivered','cancelled','returned'].includes(drawer.status) ? [{ label: t('orders.actions.cancel_order'), icon: Prohibition, bg:'transparent', border:true, onClick:() => { setDrawer(null); setCancelConfirm(drawer); }}] : []),
                 ].map((btn, i) => (
                   <button key={i} onClick={btn.onClick} style={{
@@ -1671,7 +1673,7 @@ export default function Orders() {
                   return (
                     <div style={{ display:'flex', flexDirection:'column', gap:6, marginTop:8 }}>
                       <div style={{ fontSize:10, fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.04em', padding:'0 2px' }}>
-                        Send WhatsApp to Recipients
+                        {t('orders.drawer.send_whatsapp_recipients')}
                       </div>
                       {uniqueRecipients.map((pkg, i) => {
                         const phone = pkg.recipient_phone;
@@ -1770,11 +1772,11 @@ export default function Orders() {
                         display:'flex', alignItems:'center', justifyContent:'space-between' }}>
                         <span style={{ fontWeight:700, fontSize:12, color:'#0f172a',
                           display:'flex', alignItems:'center', gap:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>
-                          <Package width={14} height={14} color="#6366f1" /> Packages
+                          <Package width={14} height={14} color="#6366f1" /> {t('orders.drawer.packages')}
                         </span>
                         <span style={{ fontSize:10, fontWeight:700, color:'#6366f1',
                           background:'#eef2ff', padding:'2px 8px', borderRadius:10 }}>
-                          {drawerPackages.filter(p => p.status === 'delivered').length}/{drawerPackages.length} delivered
+                          {t('orders.drawer.delivered_count', { delivered: drawerPackages.filter(p => p.status === 'delivered').length, total: drawerPackages.length })}
                         </span>
                       </div>
                       <div style={{ padding:'8px 12px' }}>
@@ -1793,7 +1795,7 @@ export default function Orders() {
                               <div style={{ flex:1, minWidth:0 }}>
                                 <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:2 }}>
                                   <span style={{ fontWeight:600, fontSize:12, color:'#1e293b' }}>
-                                    {pkg.recipient_name || `Package ${pkg.sequence}`}
+                                    {pkg.recipient_name || t('orders.drawer.package_num', { num: pkg.sequence })}
                                   </span>
                                   <span style={{ fontSize:9, fontWeight:700, padding:'1px 6px', borderRadius:8,
                                     background:ps.bg, color:ps.color }}>{ps.label}</span>
@@ -1804,7 +1806,7 @@ export default function Orders() {
                                     <span style={{ fontWeight:700, padding:'1px 5px', borderRadius:4,
                                       background: pkg.payment_method === 'cod' ? '#fef3c7' : '#eff6ff',
                                       color: pkg.payment_method === 'cod' ? '#b45309' : '#2563eb' }}>
-                                      {pkg.payment_method.toUpperCase()}
+                                      {pkg.payment_method === 'cod' ? t('orders.drawer.cod_label') : pkg.payment_method.toUpperCase()}
                                     </span>
                                   )}
                                   {pkg.address && (
@@ -1813,10 +1815,10 @@ export default function Orders() {
                                     </span>
                                   )}
                                   {pkg.cod_amount > 0 && (
-                                    <span style={{ fontWeight:700, color:'#d97706' }}>COD: {parseFloat(pkg.cod_amount).toFixed(0)}</span>
+                                    <span style={{ fontWeight:700, color:'#d97706' }}>{t('orders.drawer.cod_label')}: {parseFloat(pkg.cod_amount).toFixed(0)}</span>
                                   )}
                                   {parseFloat(pkg.discount) > 0 && (
-                                    <span style={{ fontWeight:700, color:'#dc2626' }}>Disc: {parseFloat(pkg.discount).toFixed(0)}</span>
+                                    <span style={{ fontWeight:700, color:'#dc2626' }}>{t('orders.drawer.disc_label')}: {parseFloat(pkg.discount).toFixed(0)}</span>
                                   )}
                                 </div>
                               </div>
@@ -1906,11 +1908,11 @@ export default function Orders() {
                               display:'flex', alignItems:'center', justifyContent:'space-between' }}>
                               <span style={{ fontWeight:700, fontSize:10, color:'#64748b',
                                 display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
-                                <User width={12} height={12} color="#f97316" /> Recipients
+                                <User width={12} height={12} color="#f97316" /> {t('orders.drawer.recipients')}
                               </span>
                               <span style={{ fontSize:10, fontWeight:700, color:'#f97316',
                                 background:'#fff7ed', padding:'2px 8px', borderRadius:10 }}>
-                                {recipients.length} {recipients.length === 1 ? 'stop' : 'stops'}{drawerPackages.length > recipients.length ? ` · ${drawerPackages.length} pkg` : ''}
+                                {recipients.length === 1 ? t('orders.drawer.stops_count', { count: recipients.length }) : t('orders.drawer.stops_count_plural', { count: recipients.length })}{drawerPackages.length > recipients.length ? ` · ${t('orders.drawer.pkg_count', { count: drawerPackages.length })}` : ''}
                               </span>
                             </div>
                             <div style={{ padding:'6px 10px' }}>
@@ -1935,7 +1937,7 @@ export default function Orders() {
                                         <span style={{ fontSize:8, fontWeight:700, padding:'1px 5px', borderRadius:6,
                                           background: allDelivered ? '#dcfce7' : someDelivered ? '#fef3c7' : '#f1f5f9',
                                           color: allDelivered ? '#16a34a' : someDelivered ? '#d97706' : '#64748b' }}>
-                                          {deliveredCount}/{r.packages.length} delivered
+                                          {t('orders.drawer.delivered_count', { delivered: deliveredCount, total: r.packages.length })}
                                         </span>
                                       </div>
                                       {r.phone && (
@@ -1986,7 +1988,7 @@ export default function Orders() {
                               style={{ background:'#eef2ff', color:'#6366f1', border:'none', borderRadius:6,
                                 padding:'3px 8px', fontSize:11, fontWeight:700, cursor:'pointer',
                                 display:'flex', alignItems:'center', gap:3 }}>
-                              <Plus width={10} height={10} /> Assign
+                              <Plus width={10} height={10} /> {t('orders.drawer.assign')}
                             </button>
                           ) : (
                             <div style={{ fontSize:12, fontWeight:600, color:'#1e293b' }}>{row.value || '\u2014'}</div>
@@ -2023,7 +2025,7 @@ export default function Orders() {
                         display:'flex', alignItems:'center', justifyContent:'space-between' }}>
                         <span style={{ fontWeight:700, fontSize:12, color:'#0f172a',
                           display:'flex', alignItems:'center', gap:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>
-                          <MapPin width={14} height={14} color="#f97316" /> Delivery Stops
+                          <MapPin width={14} height={14} color="#f97316" /> {t('orders.drawer.delivery_stops')}
                         </span>
                         <span style={{ fontSize:10, fontWeight:700, color:'#fff',
                           background:'linear-gradient(135deg,#16a34a,#22c55e)', padding:'2px 8px', borderRadius:10 }}>
