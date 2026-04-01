@@ -225,7 +225,7 @@ const SuperAdminAuditLog = () => {
                       )}
                     </td>
                     <td style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {log.details ? JSON.stringify(JSON.parse(log.details || '{}')).substring(0, 50) : '—'}
+                      {log.details ? JSON.stringify(typeof log.details === 'string' ? JSON.parse(log.details) : log.details).substring(0, 50) : '—'}
                     </td>
                     <td><code style={{ fontSize: 12 }}>{log.ip_address || '—'}</code></td>
                     <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{formatDate(log.created_at)}</td>
@@ -271,7 +271,7 @@ const SuperAdminAuditLog = () => {
                   <div className="sa-detail-row" style={{ flexDirection: 'column' }}>
                     <label>Details</label>
                     <pre style={{ background: '#f8fafc', padding: 12, borderRadius: 8, fontSize: 12, overflow: 'auto', maxHeight: 200 }}>
-                      {JSON.stringify(JSON.parse(selectedLog.details || '{}'), null, 2)}
+                      {JSON.stringify(typeof selectedLog.details === 'string' ? JSON.parse(selectedLog.details) : selectedLog.details, null, 2)}
                     </pre>
                   </div>
                 )}
