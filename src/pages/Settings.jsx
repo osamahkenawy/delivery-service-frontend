@@ -587,6 +587,88 @@ function DeliveryTab({ data, setData, onSave, saving }) {
         </div>
       </div>
 
+      {/* ── Driver Earnings Configuration ── */}
+      <div className="stg-section">
+        <div className="stg-section-head">
+          <div className="stg-section-icon" style={{background:'#FFF7ED'}}><StatsUpSquare width={18} height={18} style={{color:'#EA580C'}}/></div>
+          <div>
+            <div className="stg-section-title">{t('settings.driverEarnings.title', 'Driver Earnings')}</div>
+            <div className="stg-section-sub">{t('settings.driverEarnings.subtitle', 'Configure how much drivers earn per delivery')}</div>
+          </div>
+        </div>
+
+        {/* Earning type selector — visual cards */}
+        <div style={{display:'flex',gap:12,marginBottom:20}}>
+          {[
+            {value:'fixed', icon:'💰', label:t('settings.driverEarnings.fixedLabel','Fixed Amount'), desc:t('settings.driverEarnings.fixedDesc','Same amount per delivery')},
+            {value:'percentage', icon:'📊', label:t('settings.driverEarnings.pctLabel','Percentage'), desc:t('settings.driverEarnings.pctDesc','% of delivery fee')},
+          ].map(opt => (
+            <div
+              key={opt.value}
+              onClick={()=>set('driver_earning_type',opt.value)}
+              style={{
+                flex:1, padding:'16px 18px', borderRadius:14, cursor:'pointer', transition:'all 0.2s',
+                border: (s.driver_earning_type||'fixed') === opt.value ? '2px solid #EA580C' : '2px solid #E2E8F0',
+                background: (s.driver_earning_type||'fixed') === opt.value ? '#FFF7ED' : '#FFF',
+              }}
+            >
+              <div style={{fontSize:22,marginBottom:6}}>{opt.icon}</div>
+              <div style={{fontWeight:700,fontSize:14,color:'#1E293B',marginBottom:2}}>{opt.label}</div>
+              <div style={{fontSize:12,color:'#64748B'}}>{opt.desc}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="stg-grid">
+          <div className="stg-field">
+            <label style={{fontWeight:600}}>
+              {(s.driver_earning_type||'fixed') === 'percentage'
+                ? t('settings.driverEarnings.ratePercent', 'Earning Rate (%)')
+                : t('settings.driverEarnings.rateFixed', 'Amount per Delivery')}
+            </label>
+            <div className="stg-input-wrap">
+              <span className="stg-prefix">{(s.driver_earning_type||'fixed') === 'percentage' ? '%' : 'AED'}</span>
+              <input
+                type="number" min="0" step="0.01"
+                value={s.driver_earning_rate||''}
+                onChange={e=>set('driver_earning_rate',e.target.value)}
+                placeholder={(s.driver_earning_type||'fixed') === 'percentage' ? '80' : '17'}
+                style={{[isRTL?'paddingRight':'paddingLeft']:(s.driver_earning_type||'fixed') === 'percentage' ? 36 : 52}}
+              />
+            </div>
+            <div style={{fontSize:11,color:'#94A3B8',marginTop:4}}>
+              {(s.driver_earning_type||'fixed') === 'percentage'
+                ? t('settings.driverEarnings.ratePercentHint', 'e.g. 80 means driver earns 80% of the delivery fee')
+                : t('settings.driverEarnings.rateFixedHint', 'e.g. 17 means driver earns AED 17 per delivered order')}
+            </div>
+          </div>
+          <div className="stg-field">
+            <label>{t('settings.driverEarnings.codBonus', 'COD Handling Bonus (%)')}</label>
+            <div className="stg-input-wrap"><span className="stg-prefix">%</span>
+              <input type="number" min="0" max="10" step="0.1" value={s.driver_earning_cod_pct||''} onChange={e=>set('driver_earning_cod_pct',e.target.value)} placeholder="0" style={{[isRTL?'paddingRight':'paddingLeft']:36}} />
+            </div>
+            <div style={{fontSize:11,color:'#94A3B8',marginTop:4}}>
+              {t('settings.driverEarnings.codBonusHint', 'Extra % of COD amount as bonus for cash handling. Usually 0–2%.')}
+            </div>
+          </div>
+        </div>
+
+        {/* Preview calculation */}
+        {Number(s.driver_earning_rate) > 0 && (
+          <div style={{background:'#F0FDF4',border:'1px solid #BBF7D0',borderRadius:12,padding:'14px 18px',marginTop:8}}>
+            <div style={{fontSize:12,fontWeight:700,color:'#15803D',marginBottom:6}}>
+              {t('settings.driverEarnings.preview', '💡 Example Calculation')}
+            </div>
+            <div style={{fontSize:13,color:'#166534'}}>
+              {(s.driver_earning_type||'fixed') === 'percentage'
+                ? t('settings.driverEarnings.previewPct', 'Delivery fee AED 25 → Driver earns AED {{amount}}', {amount: (25 * (Number(s.driver_earning_rate)||0) / 100).toFixed(2)})
+                : t('settings.driverEarnings.previewFixed', 'Each delivery → Driver earns AED {{amount}}', {amount: Number(s.driver_earning_rate||0).toFixed(2)})}
+              {Number(s.driver_earning_cod_pct) > 0 && ` + ${(500 * Number(s.driver_earning_cod_pct) / 100).toFixed(2)} COD bonus (on AED 500 COD)`}
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* ── Tax & VAT Configuration (#61 #73) ── */}
       <div className="stg-section">
         <div className="stg-section-head">
