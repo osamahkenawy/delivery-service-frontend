@@ -263,7 +263,13 @@ const SuperAdminSubscriptions = () => {
                   const features = safeFeatures(plan.features);
                   return (
                   <div key={plan.id} className={`sa-sub-plan-card ${plan.is_featured ? 'featured' : ''}`}>
-                    {plan.is_featured && <div className="sa-sub-plan-ribbon"><Star width={12} height={12} /> Featured</div>}
+                    {!!plan.is_featured && <div className="sa-sub-plan-ribbon"><Star width={12} height={12} /> Featured</div>}
+                    {plan.subscriber_count > 0 && (
+                      <div className="sa-sub-plan-sub-count">
+                        <Group width={12} height={12} />
+                        {plan.subscriber_count} active
+                      </div>
+                    )}
                     <div className="sa-sub-plan-top" style={{ background: theme.bg }}>
                       <div className="sa-sub-plan-name">{plan.name}</div>
                       <div className="sa-sub-plan-status-row">
