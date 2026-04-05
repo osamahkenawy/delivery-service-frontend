@@ -1,277 +1,698 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../lib/api';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, WarningTriangle } from 'iconoir-react';
 
-const fmtAED = (v) => `AED ${parseFloat(v || 0).toFixed(2)}`;
+/* ── Inline SVG icons (no extra dependencies) ── */
+const Icon = ({ d, size = 20, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+);
+const icons = {
+  wallet:     'M2 6a2 2 0 012-2h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6zm18 4h-4a2 2 0 100 4h4',
+  clock:      'M12 2a10 10 0 100 20 10 10 0 000-20zm0 4v6l4 2',
+  check:      'M20 6L9 17l-5-5',
+  dollar:     'M12 1v22m5-18H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H7',
+  truck:      'M5 18h-1a2 2 0 01-2-2V8a2 2 0 012-2h10l4 4v6a2 2 0 01-2 2h-1m-8 0a2 2 0 104 0m-4 0a2 2 0 004 0m6 0a2 2 0 104 0m-4 0a2 2 0 004 0',
+  search:     'M21 21l-5.2-5.2m2.7-6.3a8.5 8.5 0 11-17 0 8.5 8.5 0 0117 0z',
+  filter:     'M22 3H2l8 9.46V19l4 2v-8.54L22 3z',
+  x:          'M18 6L6 18M6 6l12 12',
+  chevDown:   'M6 9l6 6 6-6',
+  banknote:   'M2 7a2 2 0 012-2h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7zm10 2a3 3 0 100 6 3 3 0 000-6z',
+  refresh:    'M1 4v6h6M23 20v-6h-6M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15',
+  user:       'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m8-10a4 4 0 100-8 4 4 0 000 8',
+  calendar:   'M16 2v4M8 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z',
+  arrowUp:    'M12 19V5m-7 7l7-7 7 7',
+  arrowDown:  'M12 5v14m7-7l-7 7-7-7',
+};
+
+const fmtCurrency = (v, currency = 'AED') => `${currency} ${parseFloat(v || 0).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const fmtDateTime = (d) => d ? new Date(d).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 
 export default function DriverEarnings() {
   const { t } = useTranslation();
 
+  /* ── State ── */
   const [drivers, setDrivers] = useState([]);
   const [selectedDriver, setSelectedDriver] = useState('');
   const [earnings, setEarnings] = useState([]);
   const [summary, setSummary] = useState([]);
   const [loading, setLoading] = useState(true);
   const [payingId, setPayingId] = useState(null);
-  const [bulkPaying, setBulkPaying] = useState(false);
   const [flash, setFlash] = useState(null);
   const [tab, setTab] = useState('summary');
+  const [searchQ, setSearchQ] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [sortKey, setSortKey] = useState('total_pending');
+  const [sortDir, setSortDir] = useState('desc');
 
-  const showFlash = (type, msg) => { setFlash({ type, msg }); setTimeout(() => setFlash(null), 4000); };
+  /* ── Pay Modal State ── */
+  const [payModal, setPayModal] = useState(null); // { driverId, driverName, pending, earningId? }
+  const [payAmount, setPayAmount] = useState('');
+  const [payMethod, setPayMethod] = useState('cash');
+  const [payNotes, setPayNotes] = useState('');
+  const [payProcessing, setPayProcessing] = useState(false);
 
-  /* ── Fetch drivers ── */
-  useEffect(() => {
-    api.get('/drivers').then(r => {
-      if (r.success) setDrivers(r.data || []);
-    });
-  }, []);
+  const showFlash = (type, msg) => { setFlash({ type, msg }); setTimeout(() => setFlash(null), 5000); };
 
-  /* ── Fetch earnings data ── */
+  /* ── Fetch ── */
+  useEffect(() => { api.get('/drivers').then(r => { if (r.success) setDrivers(r.data || []); }); }, []);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
+      const params = { limit: 200 };
+      if (selectedDriver) params.driver_id = selectedDriver;
+      if (statusFilter) params.status = statusFilter;
       const [sumRes, earRes] = await Promise.all([
         api.get('/driver-earnings/summary'),
-        api.get('/driver-earnings', { params: { limit: 100, ...(selectedDriver ? { driver_id: selectedDriver } : {}) } }),
+        api.get('/driver-earnings', { params }),
       ]);
       if (sumRes.success) setSummary(sumRes.data || []);
       if (earRes.success) setEarnings(earRes.data || []);
     } catch (e) { /* ignore */ }
     setLoading(false);
-  }, [selectedDriver]);
+  }, [selectedDriver, statusFilter]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  /* ── Pay single earning ── */
-  const handlePay = async (id) => {
-    setPayingId(id);
+  /* ── Pay Modal Logic ── */
+  const openPayModal = (driverId, driverName, pending, earningId = null) => {
+    setPayModal({ driverId, driverName, pending, earningId });
+    setPayAmount(parseFloat(pending || 0).toFixed(2));
+    setPayMethod('cash');
+    setPayNotes('');
+  };
+  const closePayModal = () => { setPayModal(null); setPayProcessing(false); };
+
+  const submitPay = async () => {
+    if (!payModal) return;
+    setPayProcessing(true);
     try {
-      const res = await api.patch(`/driver-earnings/${id}`, { status: 'paid' });
+      let res;
+      if (payModal.earningId) {
+        // Single earning
+        res = await api.patch(`/driver-earnings/${payModal.earningId}`, {
+          status: 'paid', notes: payNotes || undefined, payment_method: payMethod,
+        });
+      } else {
+        // Bulk pay with optional amount
+        res = await api.post('/driver-earnings/bulk-pay', {
+          driver_id: payModal.driverId,
+          amount: parseFloat(payAmount),
+          notes: payNotes || undefined,
+          payment_method: payMethod,
+        });
+      }
       if (res.success) {
-        showFlash('success', 'Earning marked as paid');
+        showFlash('success', res.message || 'Payment recorded successfully');
+        closePayModal();
         fetchData();
       } else {
         showFlash('error', res.message || 'Failed');
+        setPayProcessing(false);
       }
     } catch (e) {
-      showFlash('error', 'Failed to mark as paid');
+      showFlash('error', 'Payment failed');
+      setPayProcessing(false);
     }
-    setPayingId(null);
   };
 
-  /* ── Bulk pay all pending for a driver ── */
-  const handleBulkPay = async (driverId) => {
-    if (!window.confirm(t('driverEarnings.confirmBulkPay', 'Mark all pending earnings as paid for this driver?'))) return;
-    setBulkPaying(true);
-    try {
-      const res = await api.post('/driver-earnings/bulk-pay', { driver_id: driverId });
-      if (res.success) {
-        showFlash('success', res.message || 'All earnings marked as paid');
-        fetchData();
-      } else {
-        showFlash('error', res.message || 'Failed');
-      }
-    } catch (e) {
-      showFlash('error', 'Failed to bulk pay');
-    }
-    setBulkPaying(false);
-  };
-
-  /* ── Summary table ── */
-  const renderSummary = () => (
-    <div className="de-table-wrap">
-      <table className="de-table">
-        <thead>
-          <tr>
-            <th>{t('driverEarnings.driver', 'Driver')}</th>
-            <th style={{ textAlign: 'right' }}>{t('driverEarnings.totalEarned', 'Total Earned')}</th>
-            <th style={{ textAlign: 'right' }}>{t('driverEarnings.paid', 'Paid')}</th>
-            <th style={{ textAlign: 'right' }}>{t('driverEarnings.pending', 'Pending')}</th>
-            <th style={{ textAlign: 'right' }}>{t('driverEarnings.deliveries', 'Deliveries')}</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {summary.length === 0 && (
-            <tr><td colSpan={6} style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>
-              {t('driverEarnings.noData', 'No driver earnings recorded yet. Earnings are created when drivers deliver orders.')}
-            </td></tr>
-          )}
-          {summary.map(s => (
-            <tr key={s.driver_id}>
-              <td>
-                <div style={{ fontWeight: 600 }}>{s.driver_name || `Driver #${s.driver_id}`}</div>
-              </td>
-              <td style={{ textAlign: 'right', fontWeight: 600 }}>{fmtAED(s.total_net)}</td>
-              <td style={{ textAlign: 'right', color: '#16a34a' }}>{fmtAED(s.total_paid)}</td>
-              <td style={{ textAlign: 'right', color: '#d97706', fontWeight: 600 }}>{fmtAED(s.total_pending)}</td>
-              <td style={{ textAlign: 'right' }}>{s.total_entries}</td>
-              <td style={{ textAlign: 'right' }}>
-                {Number(s.total_pending) > 0 && (
-                  <button
-                    className="de-btn de-btn-pay"
-                    disabled={bulkPaying}
-                    onClick={() => handleBulkPay(s.driver_id)}
-                  >
-                    {bulkPaying ? '...' : t('driverEarnings.payAll', 'Pay All')}
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-
-  /* ── Detailed transactions ── */
-  const renderTransactions = () => (
-    <div>
-      <div style={{ marginBottom: 12 }}>
-        <select
-          value={selectedDriver}
-          onChange={e => setSelectedDriver(e.target.value)}
-          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 14 }}
-        >
-          <option value="">{t('driverEarnings.allDrivers', 'All Drivers')}</option>
-          {drivers.map(d => (
-            <option key={d.id} value={d.id}>{d.full_name || d.name || `Driver #${d.id}`}</option>
-          ))}
-        </select>
-      </div>
-      <div className="de-table-wrap">
-        <table className="de-table">
-          <thead>
-            <tr>
-              <th>{t('driverEarnings.order', 'Order')}</th>
-              <th>{t('driverEarnings.driver', 'Driver')}</th>
-              <th style={{ textAlign: 'right' }}>{t('driverEarnings.amount', 'Amount')}</th>
-              <th style={{ textAlign: 'right' }}>{t('driverEarnings.bonus', 'Bonus')}</th>
-              <th style={{ textAlign: 'right' }}>{t('driverEarnings.net', 'Net')}</th>
-              <th>{t('driverEarnings.status', 'Status')}</th>
-              <th>{t('driverEarnings.date', 'Date')}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {earnings.length === 0 && (
-              <tr><td colSpan={8} style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>
-                {t('driverEarnings.noEarnings', 'No earnings found')}
-              </td></tr>
-            )}
-            {earnings.map(e => (
-              <tr key={e.id}>
-                <td style={{ fontWeight: 500 }}>{e.order_number || `#${e.order_id || '—'}`}</td>
-                <td>{e.driver_name || `Driver #${e.driver_id}`}</td>
-                <td style={{ textAlign: 'right' }}>{fmtAED(e.base_amount)}</td>
-                <td style={{ textAlign: 'right', color: '#16a34a' }}>{Number(e.bonus) > 0 ? `+${fmtAED(e.bonus)}` : '—'}</td>
-                <td style={{ textAlign: 'right', fontWeight: 600 }}>{fmtAED(e.net_amount)}</td>
-                <td>
-                  <span className={`de-badge de-badge-${e.status}`}>
-                    {e.status === 'paid' ? '✓ Paid' : e.status === 'cancelled' ? '✗ Cancelled' : '⏳ Pending'}
-                  </span>
-                </td>
-                <td style={{ fontSize: 13, color: '#64748b' }}>
-                  {e.created_at ? new Date(e.created_at).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
-                </td>
-                <td style={{ textAlign: 'right' }}>
-                  {e.status === 'pending' && (
-                    <button
-                      className="de-btn de-btn-sm"
-                      disabled={payingId === e.id}
-                      onClick={() => handlePay(e.id)}
-                    >
-                      {payingId === e.id ? '...' : t('driverEarnings.markPaid', 'Mark Paid')}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-
+  /* ── Derived Data ── */
   const totalPending = summary.reduce((s, d) => s + Number(d.total_pending || 0), 0);
   const totalPaid = summary.reduce((s, d) => s + Number(d.total_paid || 0), 0);
   const totalNet = summary.reduce((s, d) => s + Number(d.total_net || 0), 0);
+  const totalDrivers = summary.length;
+  const totalDeliveries = summary.reduce((s, d) => s + Number(d.total_entries || 0), 0);
+  const driversWithPending = summary.filter(d => Number(d.total_pending) > 0).length;
 
+  const filteredSummary = useMemo(() => {
+    let list = [...summary];
+    if (searchQ) {
+      const q = searchQ.toLowerCase();
+      list = list.filter(s => (s.driver_name || '').toLowerCase().includes(q));
+    }
+    list.sort((a, b) => {
+      const av = Number(a[sortKey] || 0), bv = Number(b[sortKey] || 0);
+      return sortDir === 'asc' ? av - bv : bv - av;
+    });
+    return list;
+  }, [summary, searchQ, sortKey, sortDir]);
+
+  const filteredEarnings = useMemo(() => {
+    let list = [...earnings];
+    if (searchQ) {
+      const q = searchQ.toLowerCase();
+      list = list.filter(e => (e.driver_name || '').toLowerCase().includes(q) || (e.order_number || '').toLowerCase().includes(q));
+    }
+    return list;
+  }, [earnings, searchQ]);
+
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortKey(key); setSortDir('desc'); }
+  };
+  const SortIcon = ({ col }) => sortKey === col
+    ? <Icon d={sortDir === 'asc' ? icons.arrowUp : icons.arrowDown} size={12} />
+    : null;
+
+  /* ── Render ── */
   return (
-    <div className="de-page">
+    <div className="de-root">
+      {/* Flash */}
       {flash && (
-        <div className={`de-flash de-flash-${flash.type}`}>
-          {flash.type === 'success' ? <CheckCircle width={16} /> : <WarningTriangle width={16} />}
+        <div className={`de-toast de-toast-${flash.type}`} onClick={() => setFlash(null)}>
+          <Icon d={flash.type === 'success' ? icons.check : icons.x} size={18} />
           <span>{flash.msg}</span>
         </div>
       )}
 
+      {/* Header */}
       <div className="de-header">
-        <h2>{t('driverEarnings.title', 'Driver Earnings')}</h2>
-      </div>
-
-      {/* Stat cards */}
-      <div className="de-stats">
-        <div className="de-stat-card">
-          <div className="de-stat-label">{t('driverEarnings.totalEarned', 'Total Earned')}</div>
-          <div className="de-stat-value">{fmtAED(totalNet)}</div>
+        <div>
+          <h1 className="de-title">
+            <Icon d={icons.banknote} size={28} color="#6366f1" />
+            Driver Earnings
+          </h1>
+          <p className="de-subtitle">{totalDrivers} drivers · {totalDeliveries} deliveries · {driversWithPending} pending payouts</p>
         </div>
-        <div className="de-stat-card">
-          <div className="de-stat-label" style={{ color: '#d97706' }}>{t('driverEarnings.pendingPayout', 'Pending Payout')}</div>
-          <div className="de-stat-value" style={{ color: '#d97706' }}>{fmtAED(totalPending)}</div>
-        </div>
-        <div className="de-stat-card">
-          <div className="de-stat-label" style={{ color: '#16a34a' }}>{t('driverEarnings.totalPaid', 'Total Paid')}</div>
-          <div className="de-stat-value" style={{ color: '#16a34a' }}>{fmtAED(totalPaid)}</div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="de-tabs">
-        <button className={`de-tab ${tab === 'summary' ? 'active' : ''}`} onClick={() => setTab('summary')}>
-          {t('driverEarnings.summaryTab', 'Per Driver')}
-        </button>
-        <button className={`de-tab ${tab === 'transactions' ? 'active' : ''}`} onClick={() => setTab('transactions')}>
-          {t('driverEarnings.transactionsTab', 'All Transactions')}
+        <button className="de-btn-outline" onClick={fetchData} title="Refresh">
+          <Icon d={icons.refresh} size={16} /> Refresh
         </button>
       </div>
 
+      {/* Stat Cards */}
+      <div className="de-cards">
+        <div className="de-card de-card-total">
+          <div className="de-card-icon"><Icon d={icons.dollar} size={24} color="#6366f1" /></div>
+          <div className="de-card-body">
+            <span className="de-card-label">Total Earned</span>
+            <span className="de-card-value">{fmtCurrency(totalNet)}</span>
+          </div>
+          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #6366f1, #818cf8)' }} />
+        </div>
+        <div className="de-card de-card-pending">
+          <div className="de-card-icon"><Icon d={icons.clock} size={24} color="#f59e0b" /></div>
+          <div className="de-card-body">
+            <span className="de-card-label">Pending Payout</span>
+            <span className="de-card-value" style={{ color: '#d97706' }}>{fmtCurrency(totalPending)}</span>
+          </div>
+          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #f59e0b, #fbbf24)' }} />
+        </div>
+        <div className="de-card de-card-paid">
+          <div className="de-card-icon"><Icon d={icons.check} size={24} color="#10b981" /></div>
+          <div className="de-card-body">
+            <span className="de-card-label">Total Paid</span>
+            <span className="de-card-value" style={{ color: '#059669' }}>{fmtCurrency(totalPaid)}</span>
+          </div>
+          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #10b981, #34d399)' }} />
+        </div>
+        <div className="de-card de-card-drivers">
+          <div className="de-card-icon"><Icon d={icons.truck} size={24} color="#8b5cf6" /></div>
+          <div className="de-card-body">
+            <span className="de-card-label">Active Drivers</span>
+            <span className="de-card-value">{totalDrivers}</span>
+          </div>
+          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #8b5cf6, #a78bfa)' }} />
+        </div>
+      </div>
+
+      {/* Progress bar showing paid vs pending */}
+      {totalNet > 0 && (
+        <div className="de-progress-wrap">
+          <div className="de-progress-bar">
+            <div className="de-progress-fill" style={{ width: `${(totalPaid / totalNet * 100).toFixed(1)}%` }} />
+          </div>
+          <div className="de-progress-labels">
+            <span><span className="de-dot de-dot-paid" /> Paid {((totalPaid / totalNet) * 100).toFixed(0)}%</span>
+            <span><span className="de-dot de-dot-pending" /> Pending {((totalPending / totalNet) * 100).toFixed(0)}%</span>
+          </div>
+        </div>
+      )}
+
+      {/* Tabs + Search/Filter Bar */}
+      <div className="de-toolbar">
+        <div className="de-tabs">
+          <button className={`de-tab ${tab === 'summary' ? 'active' : ''}`} onClick={() => setTab('summary')}>
+            <Icon d={icons.user} size={15} /> Per Driver
+          </button>
+          <button className={`de-tab ${tab === 'transactions' ? 'active' : ''}`} onClick={() => setTab('transactions')}>
+            <Icon d={icons.banknote} size={15} /> All Transactions
+          </button>
+        </div>
+        <div className="de-filters">
+          <div className="de-search-box">
+            <Icon d={icons.search} size={16} color="#94a3b8" />
+            <input
+              type="text"
+              placeholder="Search driver or order..."
+              value={searchQ}
+              onChange={e => setSearchQ(e.target.value)}
+            />
+            {searchQ && <button className="de-search-clear" onClick={() => setSearchQ('')}><Icon d={icons.x} size={14} /></button>}
+          </div>
+          {tab === 'transactions' && (
+            <>
+              <select className="de-select" value={selectedDriver} onChange={e => setSelectedDriver(e.target.value)}>
+                <option value="">All Drivers</option>
+                {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name || d.name}</option>)}
+              </select>
+              <select className="de-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+                <option value="">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="paid">Paid</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Content */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 60, color: '#94a3b8' }}>Loading...</div>
-      ) : tab === 'summary' ? renderSummary() : renderTransactions()}
+        <div className="de-loading">
+          <div className="de-spinner" />
+          <span>Loading earnings…</span>
+        </div>
+      ) : tab === 'summary' ? (
+        /* ════════ Per Driver Summary ════════ */
+        <div className="de-table-wrap">
+          <table className="de-table">
+            <thead>
+              <tr>
+                <th>Driver</th>
+                <th className="de-sort" onClick={() => toggleSort('total_net')}>Total Earned <SortIcon col="total_net" /></th>
+                <th className="de-sort" onClick={() => toggleSort('total_paid')}>Paid <SortIcon col="total_paid" /></th>
+                <th className="de-sort" onClick={() => toggleSort('total_pending')}>Pending <SortIcon col="total_pending" /></th>
+                <th className="de-sort" onClick={() => toggleSort('total_entries')}>Deliveries <SortIcon col="total_entries" /></th>
+                <th style={{ width: 140 }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredSummary.length === 0 && (
+                <tr><td colSpan={6} className="de-empty">
+                  <Icon d={icons.truck} size={40} color="#cbd5e1" />
+                  <p>No driver earnings recorded yet</p>
+                  <span>Earnings are automatically created when drivers complete deliveries.</span>
+                </td></tr>
+              )}
+              {filteredSummary.map((s, i) => {
+                const pct = Number(s.total_net) > 0 ? ((Number(s.total_paid) / Number(s.total_net)) * 100) : 0;
+                return (
+                  <tr key={s.driver_id} className={i % 2 === 0 ? 'de-row-alt' : ''}>
+                    <td>
+                      <div className="de-driver-cell">
+                        <div className="de-avatar">{(s.driver_name || 'D')[0].toUpperCase()}</div>
+                        <div>
+                          <div className="de-driver-name">{s.driver_name || `Driver #${s.driver_id}`}</div>
+                          <div className="de-driver-meta">{s.total_entries} deliveries</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="de-num"><strong>{fmtCurrency(s.total_net)}</strong></td>
+                    <td className="de-num de-paid">{fmtCurrency(s.total_paid)}</td>
+                    <td className="de-num">
+                      <span className={Number(s.total_pending) > 0 ? 'de-pending-val' : ''}>{fmtCurrency(s.total_pending)}</span>
+                    </td>
+                    <td className="de-num">
+                      <div className="de-delivery-bar">
+                        <div className="de-mini-bar"><div className="de-mini-fill" style={{ width: `${pct}%` }} /></div>
+                        <span>{pct.toFixed(0)}% paid</span>
+                      </div>
+                    </td>
+                    <td>
+                      {Number(s.total_pending) > 0 ? (
+                        <button className="de-pay-btn" onClick={() => openPayModal(s.driver_id, s.driver_name, s.total_pending)}>
+                          <Icon d={icons.banknote} size={15} /> Pay Driver
+                        </button>
+                      ) : (
+                        <span className="de-paid-badge"><Icon d={icons.check} size={14} /> All Paid</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        /* ════════ All Transactions ════════ */
+        <div className="de-table-wrap">
+          <table className="de-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Driver</th>
+                <th>Base</th>
+                <th>Bonus</th>
+                <th>Net Amount</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th style={{ width: 120 }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredEarnings.length === 0 && (
+                <tr><td colSpan={8} className="de-empty">
+                  <Icon d={icons.banknote} size={40} color="#cbd5e1" />
+                  <p>No transactions found</p>
+                </td></tr>
+              )}
+              {filteredEarnings.map((e, i) => (
+                <tr key={e.id} className={i % 2 === 0 ? 'de-row-alt' : ''}>
+                  <td><span className="de-order-num">{e.order_number || `#${e.order_id || '—'}`}</span></td>
+                  <td>
+                    <div className="de-driver-cell de-driver-cell-sm">
+                      <div className="de-avatar de-avatar-sm">{(e.driver_name || 'D')[0].toUpperCase()}</div>
+                      <span>{e.driver_name || `Driver #${e.driver_id}`}</span>
+                    </div>
+                  </td>
+                  <td className="de-num">{fmtCurrency(e.base_amount)}</td>
+                  <td className="de-num">{Number(e.bonus) > 0 ? <span className="de-bonus">+{fmtCurrency(e.bonus)}</span> : '—'}</td>
+                  <td className="de-num"><strong>{fmtCurrency(e.net_amount)}</strong></td>
+                  <td>
+                    <span className={`de-status de-status-${e.status}`}>
+                      {e.status === 'paid' ? '✓ Paid' : e.status === 'cancelled' ? '✗ Cancelled' : '⏳ Pending'}
+                    </span>
+                  </td>
+                  <td className="de-date">{fmtDateTime(e.created_at)}</td>
+                  <td>
+                    {e.status === 'pending' && (
+                      <button
+                        className="de-pay-btn de-pay-btn-sm"
+                        disabled={payingId === e.id}
+                        onClick={() => openPayModal(e.driver_id, e.driver_name, e.net_amount, e.id)}
+                      >
+                        {payingId === e.id ? '...' : <><Icon d={icons.check} size={14} /> Pay</>}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {filteredEarnings.length > 0 && (
+            <div className="de-table-footer">
+              Showing {filteredEarnings.length} transaction{filteredEarnings.length !== 1 ? 's' : ''}
+              {selectedDriver && ` for selected driver`}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ════════ Pay Modal ════════ */}
+      {payModal && (
+        <div className="de-modal-overlay" onClick={closePayModal}>
+          <div className="de-modal" onClick={e => e.stopPropagation()}>
+            <div className="de-modal-header">
+              <div className="de-modal-icon"><Icon d={icons.banknote} size={24} color="#fff" /></div>
+              <div>
+                <h3>Record Payment</h3>
+                <p>{payModal.driverName || 'Driver'}</p>
+              </div>
+              <button className="de-modal-close" onClick={closePayModal}><Icon d={icons.x} size={18} /></button>
+            </div>
+
+            <div className="de-modal-body">
+              {/* Amount */}
+              <label className="de-field">
+                <span className="de-field-label">Payment Amount (AED)</span>
+                <div className="de-amount-input">
+                  <span className="de-amount-prefix">AED</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max={parseFloat(payModal.pending || 0).toFixed(2)}
+                    value={payAmount}
+                    onChange={e => setPayAmount(e.target.value)}
+                    className="de-input de-input-amount"
+                    autoFocus
+                  />
+                </div>
+                <div className="de-amount-helpers">
+                  <span className="de-amount-hint">Pending: {fmtCurrency(payModal.pending)}</span>
+                  <div className="de-quick-amounts">
+                    {[0.25, 0.5, 0.75, 1].map(pct => {
+                      const val = (parseFloat(payModal.pending || 0) * pct).toFixed(2);
+                      return (
+                        <button
+                          key={pct}
+                          className={`de-quick-btn ${payAmount === val ? 'active' : ''}`}
+                          onClick={() => setPayAmount(val)}
+                        >
+                          {pct === 1 ? 'Full' : `${pct * 100}%`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </label>
+
+              {/* Payment Method */}
+              <label className="de-field">
+                <span className="de-field-label">Payment Method</span>
+                <div className="de-method-grid">
+                  {[
+                    { key: 'cash', label: 'Cash', icon: icons.banknote },
+                    { key: 'bank_transfer', label: 'Bank Transfer', icon: icons.wallet },
+                    { key: 'cheque', label: 'Cheque', icon: icons.dollar },
+                    { key: 'other', label: 'Other', icon: icons.filter },
+                  ].map(m => (
+                    <button
+                      key={m.key}
+                      className={`de-method-btn ${payMethod === m.key ? 'active' : ''}`}
+                      onClick={() => setPayMethod(m.key)}
+                    >
+                      <Icon d={m.icon} size={18} />
+                      <span>{m.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </label>
+
+              {/* Notes */}
+              <label className="de-field">
+                <span className="de-field-label">Notes <span style={{ color: '#94a3b8', fontWeight: 400 }}>(optional)</span></span>
+                <textarea
+                  className="de-textarea"
+                  rows={2}
+                  placeholder="Payment reference, receipt number, etc."
+                  value={payNotes}
+                  onChange={e => setPayNotes(e.target.value)}
+                />
+              </label>
+
+              {/* Summary */}
+              <div className="de-modal-summary">
+                <div className="de-summary-row">
+                  <span>Paying to</span>
+                  <strong>{payModal.driverName || 'Driver'}</strong>
+                </div>
+                <div className="de-summary-row">
+                  <span>Amount</span>
+                  <strong className="de-summary-amount">{fmtCurrency(payAmount)}</strong>
+                </div>
+                <div className="de-summary-row">
+                  <span>Method</span>
+                  <span style={{ textTransform: 'capitalize' }}>{payMethod.replace('_', ' ')}</span>
+                </div>
+                {parseFloat(payAmount) < parseFloat(payModal.pending) && (
+                  <div className="de-summary-row de-summary-remaining">
+                    <span>Remaining after</span>
+                    <span>{fmtCurrency(parseFloat(payModal.pending) - parseFloat(payAmount || 0))}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="de-modal-footer">
+              <button className="de-btn-cancel" onClick={closePayModal}>Cancel</button>
+              <button
+                className="de-btn-confirm"
+                disabled={payProcessing || !payAmount || parseFloat(payAmount) <= 0}
+                onClick={submitPay}
+              >
+                {payProcessing ? (
+                  <><div className="de-spinner-sm" /> Processing…</>
+                ) : (
+                  <><Icon d={icons.check} size={16} /> Confirm Payment</>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style>{`
-        .de-page { padding: 0; }
-        .de-header { margin-bottom: 20px; }
-        .de-header h2 { font-size: 22px; font-weight: 700; color: #1e293b; margin: 0; }
-        .de-flash { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; font-weight: 500; }
-        .de-flash-success { background: #dcfce7; color: #16a34a; }
-        .de-flash-error { background: #fee2e2; color: #dc2626; }
-        .de-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-        .de-stat-card { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
-        .de-stat-label { font-size: 13px; color: #64748b; margin-bottom: 4px; }
-        .de-stat-value { font-size: 22px; font-weight: 700; color: #1e293b; }
-        .de-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: #f1f5f9; border-radius: 10px; padding: 4px; }
-        .de-tab { flex: 1; padding: 8px 16px; border: none; background: transparent; border-radius: 8px; font-size: 14px; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.15s; }
-        .de-tab.active { background: #fff; color: #1e293b; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-        .de-table-wrap { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        /* ── Root ── */
+        .de-root { padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+        /* ── Header ── */
+        .de-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+        .de-title { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0; }
+        .de-subtitle { font-size: 13px; color: #94a3b8; margin: 0; font-weight: 500; }
+        .de-btn-outline { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; font-size: 13px; font-weight: 600; color: #475569; cursor: pointer; transition: all .2s; }
+        .de-btn-outline:hover { border-color: #6366f1; color: #6366f1; background: #eef2ff; }
+
+        /* ── Stat Cards ── */
+        .de-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+        .de-card { position: relative; background: #fff; border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.03); transition: transform .2s, box-shadow .2s; }
+        .de-card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+        .de-card-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .de-card-total .de-card-icon { background: #eef2ff; }
+        .de-card-pending .de-card-icon { background: #fffbeb; }
+        .de-card-paid .de-card-icon { background: #ecfdf5; }
+        .de-card-drivers .de-card-icon { background: #f5f3ff; }
+        .de-card-body { display: flex; flex-direction: column; gap: 2px; z-index: 1; }
+        .de-card-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8; }
+        .de-card-value { font-size: 24px; font-weight: 800; color: #0f172a; }
+        .de-card-accent { position: absolute; top: -30px; right: -30px; width: 80px; height: 80px; border-radius: 50%; opacity: .08; }
+
+        /* ── Progress ── */
+        .de-progress-wrap { margin-bottom: 24px; }
+        .de-progress-bar { height: 8px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }
+        .de-progress-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 99px; transition: width .5s ease; }
+        .de-progress-labels { display: flex; gap: 20px; margin-top: 8px; font-size: 12px; color: #64748b; font-weight: 500; }
+        .de-dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 6px; }
+        .de-dot-paid { background: #10b981; }
+        .de-dot-pending { background: #f59e0b; }
+
+        /* ── Toolbar ── */
+        .de-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+        .de-tabs { display: flex; gap: 4px; background: #f1f5f9; border-radius: 12px; padding: 4px; }
+        .de-tab { display: flex; align-items: center; gap: 6px; padding: 8px 18px; border: none; background: transparent; border-radius: 10px; font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer; transition: all .15s; }
+        .de-tab.active { background: #fff; color: #0f172a; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+        .de-tab:hover:not(.active) { color: #475569; }
+        .de-filters { display: flex; gap: 8px; align-items: center; }
+        .de-search-box { display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 10px; transition: border-color .15s; }
+        .de-search-box:focus-within { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+        .de-search-box input { border: none; outline: none; padding: 8px 0; font-size: 13px; width: 180px; background: none; }
+        .de-search-clear { border: none; background: none; cursor: pointer; padding: 0; color: #94a3b8; }
+        .de-select { padding: 8px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; background: #fff; color: #334155; cursor: pointer; }
+        .de-select:focus { border-color: #6366f1; outline: none; }
+
+        /* ── Loading ── */
+        .de-loading { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 60px; color: #94a3b8; font-size: 14px; }
+        .de-spinner { width: 32px; height: 32px; border: 3px solid #e2e8f0; border-top-color: #6366f1; border-radius: 50%; animation: de-spin 0.6s linear infinite; }
+        .de-spinner-sm { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: de-spin 0.6s linear infinite; }
+        @keyframes de-spin { to { transform: rotate(360deg); } }
+
+        /* ── Table ── */
+        .de-table-wrap { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.03); }
         .de-table { width: 100%; border-collapse: collapse; }
-        .de-table th { padding: 12px 16px; font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; background: #f8fafc; border-bottom: 1px solid #e2e8f0; text-align: left; }
-        .de-table td { padding: 12px 16px; font-size: 14px; color: #334155; border-bottom: 1px solid #f1f5f9; }
-        .de-table tbody tr:hover { background: #f8fafc; }
-        .de-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
-        .de-badge-pending { background: #fef3c7; color: #d97706; }
-        .de-badge-paid { background: #dcfce7; color: #16a34a; }
-        .de-badge-cancelled { background: #fee2e2; color: #dc2626; }
-        .de-btn { padding: 6px 14px; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
-        .de-btn-pay { background: #1B2A4A; color: #fff; }
-        .de-btn-pay:hover { background: #0f172a; }
-        .de-btn-pay:disabled { opacity: 0.5; cursor: not-allowed; }
-        .de-btn-sm { background: #16a34a; color: #fff; padding: 4px 10px; font-size: 12px; }
-        .de-btn-sm:hover { background: #15803d; }
-        .de-btn-sm:disabled { opacity: 0.5; cursor: not-allowed; }
-        @media (max-width: 768px) { .de-stats { grid-template-columns: 1fr; } }
+        .de-table th { padding: 14px 16px; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .06em; background: #f8fafc; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; user-select: none; }
+        .de-table th.de-sort { cursor: pointer; }
+        .de-table th.de-sort:hover { color: #6366f1; }
+        .de-table td { padding: 14px 16px; font-size: 14px; color: #334155; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .de-row-alt { background: #fafbfc; }
+        .de-table tbody tr { transition: background .15s; }
+        .de-table tbody tr:hover { background: #f0f2ff; }
+        .de-num { text-align: right; font-variant-numeric: tabular-nums; }
+        .de-paid { color: #059669; }
+        .de-date { font-size: 12px; color: #64748b; white-space: nowrap; }
+        .de-empty { text-align: center; padding: 60px 20px !important; color: #94a3b8; }
+        .de-empty p { font-size: 16px; font-weight: 600; color: #64748b; margin: 12px 0 4px; }
+        .de-empty span { font-size: 13px; }
+        .de-table-footer { padding: 10px 16px; font-size: 12px; color: #94a3b8; background: #fafbfc; border-top: 1px solid #f1f5f9; }
+
+        /* ── Driver cell ── */
+        .de-driver-cell { display: flex; align-items: center; gap: 12px; }
+        .de-driver-cell-sm { gap: 8px; }
+        .de-avatar { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #818cf8); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0; }
+        .de-avatar-sm { width: 28px; height: 28px; border-radius: 8px; font-size: 12px; }
+        .de-driver-name { font-weight: 600; color: #0f172a; }
+        .de-driver-meta { font-size: 12px; color: #94a3b8; }
+
+        /* ── Status badges ── */
+        .de-status { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+        .de-status-pending { background: #fffbeb; color: #d97706; }
+        .de-status-paid { background: #ecfdf5; color: #059669; }
+        .de-status-cancelled { background: #fef2f2; color: #dc2626; }
+        .de-pending-val { color: #d97706; font-weight: 700; background: #fffbeb; padding: 2px 8px; border-radius: 6px; }
+        .de-order-num { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 13px; font-weight: 600; color: #6366f1; background: #eef2ff; padding: 2px 8px; border-radius: 6px; }
+        .de-bonus { color: #059669; font-weight: 600; }
+        .de-paid-badge { display: inline-flex; align-items: center; gap: 4px; color: #059669; font-size: 12px; font-weight: 600; }
+
+        /* ── Mini progress ── */
+        .de-delivery-bar { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+        .de-mini-bar { width: 60px; height: 5px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }
+        .de-mini-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 99px; }
+        .de-delivery-bar span { font-size: 10px; color: #94a3b8; font-weight: 600; }
+
+        /* ── Pay Button ── */
+        .de-pay-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: none; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all .2s; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; box-shadow: 0 2px 8px rgba(99,102,241,.3); }
+        .de-pay-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(99,102,241,.4); }
+        .de-pay-btn:active { transform: translateY(0); }
+        .de-pay-btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        /* ── Toast ── */
+        .de-toast { position: fixed; top: 20px; right: 20px; display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-radius: 12px; font-size: 14px; font-weight: 600; z-index: 9999; cursor: pointer; animation: de-slideIn .3s ease; box-shadow: 0 8px 30px rgba(0,0,0,.12); }
+        .de-toast-success { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+        .de-toast-error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        @keyframes de-slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* ── Modal ── */
+        .de-modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.5); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 9998; animation: de-fadeIn .2s; }
+        .de-modal { background: #fff; border-radius: 20px; width: 480px; max-width: 95vw; max-height: 90vh; overflow-y: auto; animation: de-scaleIn .25s ease; box-shadow: 0 20px 60px rgba(0,0,0,.15); }
+        @keyframes de-fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes de-scaleIn { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .de-modal-header { display: flex; align-items: center; gap: 14px; padding: 24px 24px 16px; border-bottom: 1px solid #f1f5f9; }
+        .de-modal-icon { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #4f46e5); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .de-modal-header h3 { font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; }
+        .de-modal-header p { font-size: 13px; color: #64748b; margin: 2px 0 0; }
+        .de-modal-close { margin-left: auto; border: none; background: #f1f5f9; border-radius: 10px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #64748b; transition: all .15s; }
+        .de-modal-close:hover { background: #fee2e2; color: #dc2626; }
+        .de-modal-body { padding: 20px 24px; }
+        .de-modal-footer { padding: 16px 24px; border-top: 1px solid #f1f5f9; display: flex; justify-content: flex-end; gap: 10px; }
+
+        /* ── Form Fields ── */
+        .de-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+        .de-field-label { font-size: 13px; font-weight: 600; color: #334155; }
+        .de-amount-input { display: flex; align-items: center; border: 2px solid #e2e8f0; border-radius: 12px; overflow: hidden; transition: border-color .15s; }
+        .de-amount-input:focus-within { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+        .de-amount-prefix { padding: 12px 14px; font-size: 14px; font-weight: 700; color: #64748b; background: #f8fafc; border-right: 1px solid #e2e8f0; }
+        .de-input-amount { flex: 1; padding: 12px 14px; border: none; outline: none; font-size: 22px; font-weight: 700; color: #0f172a; background: none; }
+        .de-input-amount::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .de-amount-helpers { display: flex; justify-content: space-between; align-items: center; }
+        .de-amount-hint { font-size: 12px; color: #94a3b8; font-weight: 500; }
+        .de-quick-amounts { display: flex; gap: 6px; }
+        .de-quick-btn { padding: 4px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; background: #fff; font-size: 12px; font-weight: 600; color: #64748b; cursor: pointer; transition: all .15s; }
+        .de-quick-btn:hover { border-color: #6366f1; color: #6366f1; }
+        .de-quick-btn.active { background: #6366f1; border-color: #6366f1; color: #fff; }
+
+        /* ── Method Grid ── */
+        .de-method-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .de-method-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff; font-size: 11px; font-weight: 600; color: #64748b; cursor: pointer; transition: all .15s; }
+        .de-method-btn:hover { border-color: #c7d2fe; color: #6366f1; }
+        .de-method-btn.active { border-color: #6366f1; background: #eef2ff; color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.08); }
+
+        /* ── Textarea ── */
+        .de-textarea { padding: 10px 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; resize: vertical; font-size: 13px; font-family: inherit; color: #334155; transition: border-color .15s; }
+        .de-textarea:focus { border-color: #6366f1; outline: none; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+
+        /* ── Modal Summary ── */
+        .de-modal-summary { background: #f8fafc; border-radius: 12px; padding: 14px 16px; border: 1px solid #e2e8f0; }
+        .de-summary-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 13px; color: #64748b; }
+        .de-summary-row + .de-summary-row { border-top: 1px dashed #e2e8f0; }
+        .de-summary-amount { font-size: 18px; color: #6366f1; }
+        .de-summary-remaining { color: #d97706; }
+
+        /* ── Buttons ── */
+        .de-btn-cancel { padding: 10px 20px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; font-size: 14px; font-weight: 600; color: #64748b; cursor: pointer; transition: all .15s; }
+        .de-btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
+        .de-btn-confirm { display: flex; align-items: center; gap: 8px; padding: 10px 24px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all .2s; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; box-shadow: 0 2px 10px rgba(99,102,241,.3); }
+        .de-btn-confirm:hover:not(:disabled) { box-shadow: 0 4px 20px rgba(99,102,241,.4); transform: translateY(-1px); }
+        .de-btn-confirm:disabled { opacity: .5; cursor: not-allowed; }
+
+        /* ── Responsive ── */
+        @media (max-width: 1024px) { .de-cards { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 768px) {
+          .de-cards { grid-template-columns: 1fr; }
+          .de-toolbar { flex-direction: column; align-items: stretch; }
+          .de-filters { flex-wrap: wrap; }
+          .de-method-grid { grid-template-columns: repeat(2, 1fr); }
+          .de-header { flex-direction: column; gap: 12px; }
+        }
       `}</style>
     </div>
   );
