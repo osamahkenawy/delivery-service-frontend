@@ -6,6 +6,14 @@ import { useTranslation } from 'react-i18next';
 const Icon = ({ d, size = 20, color = 'currentColor' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
+const DriversIcon = ({ size = 24, color = '#1B2A4A' }) => (
+  <svg width={size} height={size} strokeWidth="1.5" viewBox="0 0 24 24" fill="none" color={color}>
+    <path d="M1 20V19C1 15.134 4.13401 12 8 12V12C11.866 12 15 15.134 15 19V20" stroke="currentColor" strokeLinecap="round" />
+    <path d="M13 14V14C13 11.2386 15.2386 9 18 9V9C20.7614 9 23 11.2386 23 14V14.5" stroke="currentColor" strokeLinecap="round" />
+    <path d="M8 12C10.2091 12 12 10.2091 12 8C12 5.79086 10.2091 4 8 4C5.79086 4 4 5.79086 4 8C4 10.2091 5.79086 12 8 12Z" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M18 9C19.6569 9 21 7.65685 21 6C21 4.34315 19.6569 3 18 3C16.3431 3 15 4.34315 15 6C15 7.65685 16.3431 9 18 9Z" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 const icons = {
   wallet:     'M2 6a2 2 0 012-2h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6zm18 4h-4a2 2 0 100 4h4',
   clock:      'M12 2a10 10 0 100 20 10 10 0 000-20zm0 4v6l4 2',
@@ -170,7 +178,7 @@ export default function DriverEarnings() {
       <div className="de-header">
         <div>
           <h1 className="de-title">
-            <Icon d={icons.banknote} size={28} color="#6366f1" />
+            <DriversIcon size={28} color="#1B2A4A" />
             Driver Earnings
           </h1>
           <p className="de-subtitle">{totalDrivers} drivers · {totalDeliveries} deliveries · {driversWithPending} pending payouts</p>
@@ -183,12 +191,12 @@ export default function DriverEarnings() {
       {/* Stat Cards */}
       <div className="de-cards">
         <div className="de-card de-card-total">
-          <div className="de-card-icon"><Icon d={icons.dollar} size={24} color="#6366f1" /></div>
+          <div className="de-card-icon"><Icon d={icons.dollar} size={24} color="#1B2A4A" /></div>
           <div className="de-card-body">
             <span className="de-card-label">Total Earned</span>
             <span className="de-card-value">{fmtCurrency(totalNet)}</span>
           </div>
-          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #6366f1, #818cf8)' }} />
+          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #1B2A4A, #2d4a7a)' }} />
         </div>
         <div className="de-card de-card-pending">
           <div className="de-card-icon"><Icon d={icons.clock} size={24} color="#f59e0b" /></div>
@@ -207,12 +215,12 @@ export default function DriverEarnings() {
           <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #10b981, #34d399)' }} />
         </div>
         <div className="de-card de-card-drivers">
-          <div className="de-card-icon"><Icon d={icons.truck} size={24} color="#8b5cf6" /></div>
+          <div className="de-card-icon"><DriversIcon size={24} color="#1B2A4A" /></div>
           <div className="de-card-body">
             <span className="de-card-label">Active Drivers</span>
             <span className="de-card-value">{totalDrivers}</span>
           </div>
-          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #8b5cf6, #a78bfa)' }} />
+          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #1B2A4A, #2d4a7a)' }} />
         </div>
       </div>
 
@@ -532,17 +540,17 @@ export default function DriverEarnings() {
         .de-title { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0; }
         .de-subtitle { font-size: 13px; color: #94a3b8; margin: 0; font-weight: 500; }
         .de-btn-outline { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; font-size: 13px; font-weight: 600; color: #475569; cursor: pointer; transition: all .2s; }
-        .de-btn-outline:hover { border-color: #6366f1; color: #6366f1; background: #eef2ff; }
+        .de-btn-outline:hover { border-color: #1B2A4A; color: #1B2A4A; background: #e8edf4; }
 
         /* ── Stat Cards ── */
         .de-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
         .de-card { position: relative; background: #fff; border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.03); transition: transform .2s, box-shadow .2s; }
         .de-card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,.08); }
         .de-card-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .de-card-total .de-card-icon { background: #eef2ff; }
+        .de-card-total .de-card-icon { background: #e8edf4; }
         .de-card-pending .de-card-icon { background: #fffbeb; }
         .de-card-paid .de-card-icon { background: #ecfdf5; }
-        .de-card-drivers .de-card-icon { background: #f5f3ff; }
+        .de-card-drivers .de-card-icon { background: #e8edf4; }
         .de-card-body { display: flex; flex-direction: column; gap: 2px; z-index: 1; }
         .de-card-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8; }
         .de-card-value { font-size: 24px; font-weight: 800; color: #0f172a; }
@@ -565,15 +573,15 @@ export default function DriverEarnings() {
         .de-tab:hover:not(.active) { color: #475569; }
         .de-filters { display: flex; gap: 8px; align-items: center; }
         .de-search-box { display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 10px; transition: border-color .15s; }
-        .de-search-box:focus-within { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+        .de-search-box:focus-within { border-color: #1B2A4A; box-shadow: 0 0 0 3px rgba(27,42,74,.1); }
         .de-search-box input { border: none; outline: none; padding: 8px 0; font-size: 13px; width: 180px; background: none; }
         .de-search-clear { border: none; background: none; cursor: pointer; padding: 0; color: #94a3b8; }
         .de-select { padding: 8px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; background: #fff; color: #334155; cursor: pointer; }
-        .de-select:focus { border-color: #6366f1; outline: none; }
+        .de-select:focus { border-color: #1B2A4A; outline: none; }
 
         /* ── Loading ── */
         .de-loading { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 60px; color: #94a3b8; font-size: 14px; }
-        .de-spinner { width: 32px; height: 32px; border: 3px solid #e2e8f0; border-top-color: #6366f1; border-radius: 50%; animation: de-spin 0.6s linear infinite; }
+        .de-spinner { width: 32px; height: 32px; border: 3px solid #e2e8f0; border-top-color: #1B2A4A; border-radius: 50%; animation: de-spin 0.6s linear infinite; }
         .de-spinner-sm { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: de-spin 0.6s linear infinite; }
         @keyframes de-spin { to { transform: rotate(360deg); } }
 
@@ -582,11 +590,11 @@ export default function DriverEarnings() {
         .de-table { width: 100%; border-collapse: collapse; }
         .de-table th { padding: 14px 16px; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .06em; background: #f8fafc; border-bottom: 1px solid #e2e8f0; text-align: left; white-space: nowrap; user-select: none; }
         .de-table th.de-sort { cursor: pointer; }
-        .de-table th.de-sort:hover { color: #6366f1; }
+        .de-table th.de-sort:hover { color: #1B2A4A; }
         .de-table td { padding: 14px 16px; font-size: 14px; color: #334155; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
         .de-row-alt { background: #fafbfc; }
         .de-table tbody tr { transition: background .15s; }
-        .de-table tbody tr:hover { background: #f0f2ff; }
+        .de-table tbody tr:hover { background: #edf1f7; }
         .de-num { text-align: right; font-variant-numeric: tabular-nums; }
         .de-paid { color: #059669; }
         .de-date { font-size: 12px; color: #64748b; white-space: nowrap; }
@@ -598,7 +606,7 @@ export default function DriverEarnings() {
         /* ── Driver cell ── */
         .de-driver-cell { display: flex; align-items: center; gap: 12px; }
         .de-driver-cell-sm { gap: 8px; }
-        .de-avatar { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #818cf8); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0; }
+        .de-avatar { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #1B2A4A, #2d4a7a); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0; }
         .de-avatar-sm { width: 28px; height: 28px; border-radius: 8px; font-size: 12px; }
         .de-driver-name { font-weight: 600; color: #0f172a; }
         .de-driver-meta { font-size: 12px; color: #94a3b8; }
@@ -609,7 +617,7 @@ export default function DriverEarnings() {
         .de-status-paid { background: #ecfdf5; color: #059669; }
         .de-status-cancelled { background: #fef2f2; color: #dc2626; }
         .de-pending-val { color: #d97706; font-weight: 700; background: #fffbeb; padding: 2px 8px; border-radius: 6px; }
-        .de-order-num { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 13px; font-weight: 600; color: #6366f1; background: #eef2ff; padding: 2px 8px; border-radius: 6px; }
+        .de-order-num { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 13px; font-weight: 600; color: #1B2A4A; background: #e8edf4; padding: 2px 8px; border-radius: 6px; }
         .de-bonus { color: #059669; font-weight: 600; }
         .de-paid-badge { display: inline-flex; align-items: center; gap: 4px; color: #059669; font-size: 12px; font-weight: 600; }
 
@@ -620,8 +628,8 @@ export default function DriverEarnings() {
         .de-delivery-bar span { font-size: 10px; color: #94a3b8; font-weight: 600; }
 
         /* ── Pay Button ── */
-        .de-pay-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: none; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all .2s; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; box-shadow: 0 2px 8px rgba(99,102,241,.3); }
-        .de-pay-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(99,102,241,.4); }
+        .de-pay-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: none; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all .2s; background: linear-gradient(135deg, #1B2A4A, #0f1d33); color: #fff; box-shadow: 0 2px 8px rgba(27,42,74,.3); }
+        .de-pay-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(27,42,74,.4); }
         .de-pay-btn:active { transform: translateY(0); }
         .de-pay-btn-sm { padding: 6px 12px; font-size: 12px; }
 
@@ -637,7 +645,7 @@ export default function DriverEarnings() {
         @keyframes de-fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes de-scaleIn { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         .de-modal-header { display: flex; align-items: center; gap: 14px; padding: 24px 24px 16px; border-bottom: 1px solid #f1f5f9; }
-        .de-modal-icon { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #4f46e5); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .de-modal-icon { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #1B2A4A, #0f1d33); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .de-modal-header h3 { font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; }
         .de-modal-header p { font-size: 13px; color: #64748b; margin: 2px 0 0; }
         .de-modal-close { margin-left: auto; border: none; background: #f1f5f9; border-radius: 10px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #64748b; transition: all .15s; }
@@ -649,7 +657,7 @@ export default function DriverEarnings() {
         .de-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
         .de-field-label { font-size: 13px; font-weight: 600; color: #334155; }
         .de-amount-input { display: flex; align-items: center; border: 2px solid #e2e8f0; border-radius: 12px; overflow: hidden; transition: border-color .15s; }
-        .de-amount-input:focus-within { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+        .de-amount-input:focus-within { border-color: #1B2A4A; box-shadow: 0 0 0 3px rgba(27,42,74,.1); }
         .de-amount-prefix { padding: 12px 14px; font-size: 14px; font-weight: 700; color: #64748b; background: #f8fafc; border-right: 1px solid #e2e8f0; }
         .de-input-amount { flex: 1; padding: 12px 14px; border: none; outline: none; font-size: 22px; font-weight: 700; color: #0f172a; background: none; }
         .de-input-amount::-webkit-inner-spin-button { -webkit-appearance: none; }
@@ -657,31 +665,31 @@ export default function DriverEarnings() {
         .de-amount-hint { font-size: 12px; color: #94a3b8; font-weight: 500; }
         .de-quick-amounts { display: flex; gap: 6px; }
         .de-quick-btn { padding: 4px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; background: #fff; font-size: 12px; font-weight: 600; color: #64748b; cursor: pointer; transition: all .15s; }
-        .de-quick-btn:hover { border-color: #6366f1; color: #6366f1; }
-        .de-quick-btn.active { background: #6366f1; border-color: #6366f1; color: #fff; }
+        .de-quick-btn:hover { border-color: #1B2A4A; color: #1B2A4A; }
+        .de-quick-btn.active { background: #1B2A4A; border-color: #1B2A4A; color: #fff; }
 
         /* ── Method Grid ── */
         .de-method-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
         .de-method-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff; font-size: 11px; font-weight: 600; color: #64748b; cursor: pointer; transition: all .15s; }
-        .de-method-btn:hover { border-color: #c7d2fe; color: #6366f1; }
-        .de-method-btn.active { border-color: #6366f1; background: #eef2ff; color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.08); }
+        .de-method-btn:hover { border-color: #b8c5d6; color: #1B2A4A; }
+        .de-method-btn.active { border-color: #1B2A4A; background: #e8edf4; color: #1B2A4A; box-shadow: 0 0 0 3px rgba(27,42,74,.08); }
 
         /* ── Textarea ── */
         .de-textarea { padding: 10px 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; resize: vertical; font-size: 13px; font-family: inherit; color: #334155; transition: border-color .15s; }
-        .de-textarea:focus { border-color: #6366f1; outline: none; box-shadow: 0 0 0 3px rgba(99,102,241,.1); }
+        .de-textarea:focus { border-color: #1B2A4A; outline: none; box-shadow: 0 0 0 3px rgba(27,42,74,.1); }
 
         /* ── Modal Summary ── */
         .de-modal-summary { background: #f8fafc; border-radius: 12px; padding: 14px 16px; border: 1px solid #e2e8f0; }
         .de-summary-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 13px; color: #64748b; }
         .de-summary-row + .de-summary-row { border-top: 1px dashed #e2e8f0; }
-        .de-summary-amount { font-size: 18px; color: #6366f1; }
+        .de-summary-amount { font-size: 18px; color: #1B2A4A; }
         .de-summary-remaining { color: #d97706; }
 
         /* ── Buttons ── */
         .de-btn-cancel { padding: 10px 20px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; font-size: 14px; font-weight: 600; color: #64748b; cursor: pointer; transition: all .15s; }
         .de-btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
-        .de-btn-confirm { display: flex; align-items: center; gap: 8px; padding: 10px 24px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all .2s; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; box-shadow: 0 2px 10px rgba(99,102,241,.3); }
-        .de-btn-confirm:hover:not(:disabled) { box-shadow: 0 4px 20px rgba(99,102,241,.4); transform: translateY(-1px); }
+        .de-btn-confirm { display: flex; align-items: center; gap: 8px; padding: 10px 24px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all .2s; background: linear-gradient(135deg, #1B2A4A, #0f1d33); color: #fff; box-shadow: 0 2px 10px rgba(27,42,74,.3); }
+        .de-btn-confirm:hover:not(:disabled) { box-shadow: 0 4px 20px rgba(27,42,74,.4); transform: translateY(-1px); }
         .de-btn-confirm:disabled { opacity: .5; cursor: not-allowed; }
 
         /* ── Responsive ── */
