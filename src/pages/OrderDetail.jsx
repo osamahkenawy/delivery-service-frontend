@@ -542,7 +542,7 @@ export default function OrderDetail() {
             </div>
 
             {/* Proof & Evidence */}
-            {(order.proof_of_delivery_url || order.signature_url || order.pickup_proof_url || (order.photos && order.photos.length > 0) || (stops && stops.some(s => s.proof_photo_url || s.signature_url)) || (packages && packages.some(p => p.proof_photo_url || p.signature_url))) && (
+            {(order.proof_of_delivery_url || order.signature_url || order.pickup_proof_url || order.pickup_signature_url || (order.photos && order.photos.length > 0) || (stops && stops.some(s => s.proof_photo_url || s.signature_url)) || (packages && packages.some(p => p.proof_photo_url || p.signature_url))) && (
               <div className="od-card">
                 <div className="od-card-header"><div className="od-card-icon notes"><Eye width={16} height={16} /></div><h4>{t('orderDetail.section.proof', { defaultValue: 'Proof & Evidence' })}</h4></div>
                 <div className="od-card-body">
@@ -572,6 +572,14 @@ export default function OrderDetail() {
                       <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>{t('orderDetail.pickup_proof', { defaultValue: 'Pickup Proof Photo' })}</div>
                       <a href={order.pickup_proof_url} target="_blank" rel="noopener noreferrer">
                         <img src={order.pickup_proof_url} alt="Pickup proof" style={{ width: 180, height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
+                      </a>
+                    </div>
+                  )}
+                  {order.pickup_signature_url && (
+                    <div style={{ marginBottom: 16 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>{t('orderDetail.pickup_signature', { defaultValue: 'Pickup Signature' })}</div>
+                      <a href={order.pickup_signature_url} target="_blank" rel="noopener noreferrer">
+                        <img src={order.pickup_signature_url} alt="Pickup signature" style={{ width: 180, height: 140, objectFit: 'contain', background: '#fff', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
                       </a>
                     </div>
                   )}
