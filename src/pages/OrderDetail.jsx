@@ -542,7 +542,7 @@ export default function OrderDetail() {
             </div>
 
             {/* Proof & Evidence */}
-            {(order.proof_of_delivery_url || order.signature_url || (order.photos && order.photos.length > 0) || (stops && stops.some(s => s.proof_photo_url))) && (
+            {(order.proof_of_delivery_url || order.signature_url || (order.photos && order.photos.length > 0) || (stops && stops.some(s => s.proof_photo_url || s.signature_url)) || (packages && packages.some(p => p.proof_photo_url || p.signature_url))) && (
               <div className="od-card">
                 <div className="od-card-header"><div className="od-card-icon notes"><Eye width={16} height={16} /></div><h4>{t('orderDetail.section.proof', { defaultValue: 'Proof & Evidence' })}</h4></div>
                 <div className="od-card-body">
@@ -566,36 +566,68 @@ export default function OrderDetail() {
                       </div>
                     </div>
                   )}
-                  {/* Legacy single photo (shown only if no multi-photos) */}
-                  {(!order.photos || order.photos.length === 0) && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-                      {order.proof_of_delivery_url && (
+                  {/* Additional proof media */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+                    {(!order.photos || order.photos.length === 0) && order.proof_of_delivery_url && (
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>{t('orderDetail.proof_of_delivery', { defaultValue: 'Proof of Delivery' })}</div>
+                        <a href={order.proof_of_delivery_url} target="_blank" rel="noopener noreferrer">
+                          <img src={order.proof_of_delivery_url} alt="Proof of delivery" style={{ width: 180, height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
+                        </a>
+                      </div>
+                    )}
+                    {stops && stops.filter(s => s.proof_photo_url).map((s, i) => (
+                      <div key={`stop-proof-${s.id || i}`}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>
+                          {t('orderDetail.stop_proof', { defaultValue: 'Stop {{num}} Proof', num: s.sequence_number || s.stop_order || (i + 1) })}
+                        </div>
+                        <a href={s.proof_photo_url} target="_blank" rel="noopener noreferrer">
+                          <img src={s.proof_photo_url} alt={`Stop ${s.sequence_number || s.stop_order || i+1} proof`} style={{ width: 180, height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
+                        </a>
+                      </div>
+                    ))}
+                    {packages && packages.filter(p => p.proof_photo_url).map((p, i) => (
+                      <div key={`pkg-proof-${p.id || i}`}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>
+                          {t('orderDetail.package_proof', { defaultValue: 'Package {{num}} Proof', num: p.sequence || (i + 1) })}
+                        </div>
+                        <a href={p.proof_photo_url} target="_blank" rel="noopener noreferrer">
+                          <img src={p.proof_photo_url} alt={`Package ${p.sequence || i+1} proof`} style={{ width: 180, height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                  {/* Signatures */}
+                  {(order.signature_url || (stops && stops.some(s => s.signature_url && s.signature_url !== order.signature_url)) || (packages && packages.some(p => p.signature_url && p.signature_url !== order.signature_url))) && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: (order.photos?.length > 0 || order.proof_of_delivery_url || (stops && stops.some(s => s.proof_photo_url)) || (packages && packages.some(p => p.proof_photo_url))) ? 16 : 0 }}>
+                      {order.signature_url && (
                         <div>
-                          <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>{t('orderDetail.proof_of_delivery', { defaultValue: 'Proof of Delivery' })}</div>
-                          <a href={order.proof_of_delivery_url} target="_blank" rel="noopener noreferrer">
-                            <img src={order.proof_of_delivery_url} alt="Proof of delivery" style={{ width: 180, height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
+                          <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>{t('orderDetail.signature', { defaultValue: 'Recipient Signature' })}</div>
+                          <a href={order.signature_url} target="_blank" rel="noopener noreferrer">
+                            <img src={order.signature_url} alt="Signature" style={{ width: 180, height: 140, objectFit: 'contain', background: '#fff', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
                           </a>
                         </div>
                       )}
-                      {stops && stops.filter(s => s.proof_photo_url).map((s, i) => (
-                        <div key={s.id || i}>
+                      {stops && stops.filter(s => s.signature_url && s.signature_url !== order.signature_url).map((s, i) => (
+                        <div key={`stop-signature-${s.id || i}`}>
                           <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>
-                            {t('orderDetail.stop_proof', { defaultValue: 'Stop {{num}} Proof', num: s.stop_order || (i + 1) })}
+                            {t('orderDetail.stop_signature', { defaultValue: 'Stop {{num}} Signature', num: s.sequence_number || s.stop_order || (i + 1) })}
                           </div>
-                          <a href={s.proof_photo_url} target="_blank" rel="noopener noreferrer">
-                            <img src={s.proof_photo_url} alt={`Stop ${s.stop_order || i+1} proof`} style={{ width: 180, height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
+                          <a href={s.signature_url} target="_blank" rel="noopener noreferrer">
+                            <img src={s.signature_url} alt={`Stop ${s.sequence_number || s.stop_order || i+1} signature`} style={{ width: 180, height: 140, objectFit: 'contain', background: '#fff', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
                           </a>
                         </div>
                       ))}
-                    </div>
-                  )}
-                  {/* Signature always shows separately */}
-                  {order.signature_url && (
-                    <div style={{ marginTop: (order.photos?.length > 0 || order.proof_of_delivery_url) ? 16 : 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>{t('orderDetail.signature', { defaultValue: 'Recipient Signature' })}</div>
-                      <a href={order.signature_url} target="_blank" rel="noopener noreferrer">
-                        <img src={order.signature_url} alt="Signature" style={{ width: 180, height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
-                      </a>
+                      {packages && packages.filter(p => p.signature_url && p.signature_url !== order.signature_url).map((p, i) => (
+                        <div key={`pkg-signature-${p.id || i}`}>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>
+                            {t('orderDetail.package_signature', { defaultValue: 'Package {{num}} Signature', num: p.sequence || (i + 1) })}
+                          </div>
+                          <a href={p.signature_url} target="_blank" rel="noopener noreferrer">
+                            <img src={p.signature_url} alt={`Package ${p.sequence || i+1} signature`} style={{ width: 180, height: 140, objectFit: 'contain', background: '#fff', borderRadius: 10, border: '1px solid #e2e8f0', cursor: 'pointer' }} />
+                          </a>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
