@@ -30,6 +30,8 @@ const icons = {
   calendar:   'M16 2v4M8 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z',
   arrowUp:    'M12 19V5m-7 7l7-7 7 7',
   arrowDown:  'M12 5v14m7-7l-7 7-7-7',
+  gift:       'M20 12v10H4V12m-2 0h20M12 22V7m0 0a4 4 0 00-4-4c-1.5 0-3 1.5-3 3s2.5 2 4 1m3 0a4 4 0 014-4c1.5 0 3 1.5 3 3s-2.5 2-4 1',
+  plus:       'M12 5v14m-7-7h14',
 };
 
 const fmtCurrency = (v, currency = 'AED') => `${currency} ${parseFloat(v || 0).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -59,6 +61,14 @@ export default function DriverEarnings() {
   const [payMethod, setPayMethod] = useState('cash');
   const [payNotes, setPayNotes] = useState('');
   const [payProcessing, setPayProcessing] = useState(false);
+
+  /* ── Bonus Modal State ── */
+  const [bonusModal, setBonusModal] = useState(null); // { driverId, driverName }
+  const [bonusAmount, setBonusAmount] = useState('');
+  const [bonusType, setBonusType] = useState('bonus');
+  const [bonusNotes, setBonusNotes] = useState('');
+  const [bonusPaidNow, setBonusPaidNow] = useState(false);
+  const [bonusProcessing, setBonusProcessing] = useState(false);
 
   const showFlash = (type, msg) => { setFlash({ type, msg }); setTimeout(() => setFlash(null), 5000); };
 
@@ -125,6 +135,47 @@ export default function DriverEarnings() {
     }
   };
 
+  /* ── Bonus Modal Logic ── */
+  const openBonusModal = (driverId = '', driverName = '') => {
+    setBonusModal({ driverId, driverName });
+    setBonusAmount('');
+    setBonusType('bonus');
+    setBonusNotes('');
+    setBonusPaidNow(false);
+  };
+  const closeBonusModal = () => { setBonusModal(null); setBonusProcessing(false); };
+
+  const submitBonus = async () => {
+    if (!bonusModal || !bonusAmount || parseFloat(bonusAmount) <= 0) return;
+    if (!bonusModal.driverId) { showFlash('error', 'Please select a driver'); return; }
+    setBonusProcessing(true);
+    try {
+      const res = await api.post('/driver-earnings', {
+        driver_id: bonusModal.driverId,
+        earning_type: bonusType,
+        base_amount: parseFloat(bonusAmount),
+        bonus: 0,
+        deductions: 0,
+        notes: bonusNotes || `${bonusType === 'bonus' ? 'Bonus' : bonusType === 'incentive' ? 'Incentive' : 'Extra'} payment`,
+      });
+      if (res.success) {
+        // If "Mark as paid now" is checked, immediately pay it
+        if (bonusPaidNow && res.data?.id) {
+          await api.patch(`/driver-earnings/${res.data.id}`, { status: 'paid' });
+        }
+        showFlash('success', `${bonusType === 'bonus' ? 'Bonus' : bonusType === 'incentive' ? 'Incentive' : 'Extra payment'} of AED ${parseFloat(bonusAmount).toFixed(2)} added${bonusPaidNow ? ' and marked as paid' : ''}`);
+        closeBonusModal();
+        fetchData();
+      } else {
+        showFlash('error', res.message || 'Failed to add bonus');
+        setBonusProcessing(false);
+      }
+    } catch (e) {
+      showFlash('error', 'Failed to add bonus');
+      setBonusProcessing(false);
+    }
+  };
+
   /* ── Derived Data ── */
   const totalPending = summary.reduce((s, d) => s + Number(d.total_pending || 0), 0);
   const totalPaid = summary.reduce((s, d) => s + Number(d.total_paid || 0), 0);
@@ -183,9 +234,14 @@ export default function DriverEarnings() {
           </h1>
           <p className="de-subtitle">{totalDrivers} drivers · {totalDeliveries} deliveries · {driversWithPending} pending payouts</p>
         </div>
-        <button className="de-btn-outline" onClick={fetchData} title="Refresh">
-          <Icon d={icons.refresh} size={16} /> Refresh
-        </button>
+        <div className="de-header-actions">
+          <button className="de-btn-bonus" onClick={() => openBonusModal()}>
+            <Icon d={icons.gift} size={16} /> Give Bonus
+          </button>
+          <button className="de-btn-outline" onClick={fetchData} title="Refresh">
+            <Icon d={icons.refresh} size={16} /> Refresh
+          </button>
+        </div>
       </div>
 
       {/* Stat Cards */}
@@ -328,13 +384,18 @@ export default function DriverEarnings() {
                       </div>
                     </td>
                     <td>
-                      {Number(s.total_pending) > 0 ? (
-                        <button className="de-pay-btn" onClick={() => openPayModal(s.driver_id, s.driver_name, s.total_pending)}>
-                          <Icon d={icons.banknote} size={15} /> Pay Driver
+                      <div className="de-action-btns">
+                        <button className="de-bonus-btn-sm" onClick={() => openBonusModal(s.driver_id, s.driver_name)} title="Give Bonus">
+                          <Icon d={icons.gift} size={14} />
                         </button>
-                      ) : (
-                        <span className="de-paid-badge"><Icon d={icons.check} size={14} /> All Paid</span>
-                      )}
+                        {Number(s.total_pending) > 0 ? (
+                          <button className="de-pay-btn" onClick={() => openPayModal(s.driver_id, s.driver_name, s.total_pending)}>
+                            <Icon d={icons.banknote} size={15} /> Pay Driver
+                          </button>
+                        ) : (
+                          <span className="de-paid-badge"><Icon d={icons.check} size={14} /> All Paid</span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -531,6 +592,154 @@ export default function DriverEarnings() {
         </div>
       )}
 
+      {/* ════════ Bonus Modal ════════ */}
+      {bonusModal && (
+        <div className="de-modal-overlay" onClick={closeBonusModal}>
+          <div className="de-modal" onClick={e => e.stopPropagation()}>
+            <div className="de-modal-header">
+              <div className="de-modal-icon de-modal-icon-bonus"><Icon d={icons.gift} size={24} color="#fff" /></div>
+              <div>
+                <h3>Give Bonus / Extra</h3>
+                <p>{bonusModal.driverName || 'Select a driver below'}</p>
+              </div>
+              <button className="de-modal-close" onClick={closeBonusModal}><Icon d={icons.x} size={18} /></button>
+            </div>
+
+            <div className="de-modal-body">
+              {/* Driver select (if opened from header without a specific driver) */}
+              {!bonusModal.driverId && (
+                <label className="de-field">
+                  <span className="de-field-label">Driver</span>
+                  <select
+                    className="de-select de-select-full"
+                    value={bonusModal.driverId}
+                    onChange={e => setBonusModal(prev => ({
+                      ...prev,
+                      driverId: e.target.value,
+                      driverName: drivers.find(d => String(d.id) === e.target.value)?.full_name || drivers.find(d => String(d.id) === e.target.value)?.name || '',
+                    }))}
+                  >
+                    <option value="">Select driver...</option>
+                    {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name || d.name}</option>)}
+                  </select>
+                </label>
+              )}
+
+              {/* Type */}
+              <label className="de-field">
+                <span className="de-field-label">Type</span>
+                <div className="de-bonus-type-grid">
+                  {[
+                    { key: 'bonus', label: 'Bonus', desc: 'Performance reward', icon: icons.gift },
+                    { key: 'incentive', label: 'Incentive', desc: 'Target completion', icon: icons.arrowUp },
+                    { key: 'extra', label: 'Extra Pay', desc: 'Additional payment', icon: icons.plus },
+                  ].map(bt => (
+                    <button
+                      key={bt.key}
+                      className={`de-bonus-type-btn ${bonusType === bt.key ? 'active' : ''}`}
+                      onClick={() => setBonusType(bt.key)}
+                    >
+                      <Icon d={bt.icon} size={20} />
+                      <strong>{bt.label}</strong>
+                      <span>{bt.desc}</span>
+                    </button>
+                  ))}
+                </div>
+              </label>
+
+              {/* Amount */}
+              <label className="de-field">
+                <span className="de-field-label">Amount (AED)</span>
+                <div className="de-amount-input">
+                  <span className="de-amount-prefix">AED</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={bonusAmount}
+                    onChange={e => setBonusAmount(e.target.value)}
+                    className="de-input de-input-amount"
+                    placeholder="0.00"
+                    autoFocus={!!bonusModal.driverId}
+                  />
+                </div>
+                <div className="de-quick-amounts" style={{ marginTop: 6 }}>
+                  {[10, 25, 50, 100, 200].map(v => (
+                    <button
+                      key={v}
+                      className={`de-quick-btn ${bonusAmount === String(v) ? 'active' : ''}`}
+                      onClick={() => setBonusAmount(String(v))}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
+              </label>
+
+              {/* Notes */}
+              <label className="de-field">
+                <span className="de-field-label">Reason / Notes <span style={{ color: '#94a3b8', fontWeight: 400 }}>(optional)</span></span>
+                <textarea
+                  className="de-textarea"
+                  rows={2}
+                  placeholder="e.g. Excellent performance this week, completed extra deliveries..."
+                  value={bonusNotes}
+                  onChange={e => setBonusNotes(e.target.value)}
+                />
+              </label>
+
+              {/* Mark as paid toggle */}
+              <label className="de-toggle-row">
+                <div>
+                  <strong>Mark as paid immediately</strong>
+                  <span>If off, it will be added as pending payout</span>
+                </div>
+                <div className={`de-toggle ${bonusPaidNow ? 'active' : ''}`} onClick={() => setBonusPaidNow(v => !v)}>
+                  <div className="de-toggle-knob" />
+                </div>
+              </label>
+
+              {/* Summary */}
+              {bonusAmount && parseFloat(bonusAmount) > 0 && (
+                <div className="de-modal-summary">
+                  <div className="de-summary-row">
+                    <span>Driver</span>
+                    <strong>{bonusModal.driverName || '—'}</strong>
+                  </div>
+                  <div className="de-summary-row">
+                    <span>Type</span>
+                    <span style={{ textTransform: 'capitalize' }}>{bonusType}</span>
+                  </div>
+                  <div className="de-summary-row">
+                    <span>Amount</span>
+                    <strong className="de-summary-amount">{fmtCurrency(bonusAmount)}</strong>
+                  </div>
+                  <div className="de-summary-row">
+                    <span>Status after</span>
+                    <span className={`de-status ${bonusPaidNow ? 'de-status-paid' : 'de-status-pending'}`}>{bonusPaidNow ? '✓ Paid' : '⏳ Pending'}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="de-modal-footer">
+              <button className="de-btn-cancel" onClick={closeBonusModal}>Cancel</button>
+              <button
+                className="de-btn-confirm de-btn-confirm-bonus"
+                disabled={bonusProcessing || !bonusAmount || parseFloat(bonusAmount) <= 0 || !bonusModal.driverId}
+                onClick={submitBonus}
+              >
+                {bonusProcessing ? (
+                  <><div className="de-spinner-sm" /> Processing…</>
+                ) : (
+                  <><Icon d={icons.gift} size={16} /> Add {bonusType === 'bonus' ? 'Bonus' : bonusType === 'incentive' ? 'Incentive' : 'Extra Pay'}</>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <style>{`
         /* ── Root ── */
         .de-root { padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -691,6 +900,43 @@ export default function DriverEarnings() {
         .de-btn-confirm { display: flex; align-items: center; gap: 8px; padding: 10px 24px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all .2s; background: linear-gradient(135deg, #1B2A4A, #0f1d33); color: #fff; box-shadow: 0 2px 10px rgba(27,42,74,.3); }
         .de-btn-confirm:hover:not(:disabled) { box-shadow: 0 4px 20px rgba(27,42,74,.4); transform: translateY(-1px); }
         .de-btn-confirm:disabled { opacity: .5; cursor: not-allowed; }
+        .de-btn-confirm-bonus { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 2px 10px rgba(245,158,11,.3); }
+        .de-btn-confirm-bonus:hover:not(:disabled) { box-shadow: 0 4px 20px rgba(245,158,11,.4); }
+
+        /* ── Header Actions ── */
+        .de-header-actions { display: flex; gap: 8px; align-items: center; }
+        .de-btn-bonus { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border: 2px solid #f59e0b; border-radius: 10px; background: #fffbeb; font-size: 13px; font-weight: 700; color: #d97706; cursor: pointer; transition: all .2s; }
+        .de-btn-bonus:hover { background: #f59e0b; color: #fff; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(245,158,11,.3); }
+
+        /* ── Bonus type grid ── */
+        .de-bonus-type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .de-bonus-type-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff; cursor: pointer; transition: all .15s; text-align: center; }
+        .de-bonus-type-btn strong { font-size: 13px; color: #334155; }
+        .de-bonus-type-btn span { font-size: 11px; color: #94a3b8; }
+        .de-bonus-type-btn:hover { border-color: #fbbf24; background: #fffbeb; }
+        .de-bonus-type-btn.active { border-color: #f59e0b; background: #fffbeb; box-shadow: 0 0 0 3px rgba(245,158,11,.1); }
+        .de-bonus-type-btn.active strong { color: #d97706; }
+
+        /* ── Inline bonus btn in table ── */
+        .de-action-btns { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+        .de-bonus-btn-sm { width: 32px; height: 32px; border-radius: 8px; border: 1.5px solid #fbbf24; background: #fffbeb; color: #d97706; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .15s; flex-shrink: 0; }
+        .de-bonus-btn-sm:hover { background: #f59e0b; color: #fff; border-color: #f59e0b; }
+
+        /* ── Modal icon bonus variant ── */
+        .de-modal-icon-bonus { background: linear-gradient(135deg, #f59e0b, #d97706) !important; }
+
+        /* ── Toggle ── */
+        .de-toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; margin-bottom: 14px; gap: 16px; cursor: pointer; }
+        .de-toggle-row div:first-child { display: flex; flex-direction: column; }
+        .de-toggle-row strong { font-size: 13px; color: #334155; }
+        .de-toggle-row span { font-size: 12px; color: #94a3b8; }
+        .de-toggle { width: 44px; height: 24px; border-radius: 99px; background: #e2e8f0; position: relative; transition: background .2s; flex-shrink: 0; cursor: pointer; }
+        .de-toggle.active { background: #10b981; }
+        .de-toggle-knob { width: 18px; height: 18px; border-radius: 50%; background: #fff; position: absolute; top: 3px; left: 3px; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+        .de-toggle.active .de-toggle-knob { transform: translateX(20px); }
+
+        /* ── Select full width ── */
+        .de-select-full { width: 100%; }
 
         /* ── Responsive ── */
         @media (max-width: 1024px) { .de-cards { grid-template-columns: repeat(2, 1fr); } }
@@ -699,7 +945,9 @@ export default function DriverEarnings() {
           .de-toolbar { flex-direction: column; align-items: stretch; }
           .de-filters { flex-wrap: wrap; }
           .de-method-grid { grid-template-columns: repeat(2, 1fr); }
+          .de-bonus-type-grid { grid-template-columns: 1fr; }
           .de-header { flex-direction: column; gap: 12px; }
+          .de-header-actions { width: 100%; }
         }
       `}</style>
     </div>
