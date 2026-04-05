@@ -533,6 +533,11 @@ function DeliveryTab({ data, setData, onSave, saving }) {
 
   return (
     <form onSubmit={onSave} className="stg-content">
+      <div className="stg-save-bar" style={{ marginBottom: 16 }}>
+        <button type="submit" className="stg-btn-primary" disabled={saving}>
+          {saving ? <><span className="stg-spin"/>{t('settings.saving')}</> : <><CheckCircle width={16} height={16}/>{t('settings.save_changes')}</>}
+        </button>
+      </div>
       <div className="stg-section">
         <div className="stg-section-head">
           <div className="stg-section-icon orange"><DeliveryTruck width={18} height={18}/></div>
