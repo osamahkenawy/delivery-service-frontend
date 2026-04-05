@@ -24,6 +24,7 @@ import TrackingPublic from './pages/TrackingPublic';
 import Notifications from './pages/Notifications';
 import Wallet from './pages/Wallet';
 import Invoices from './pages/Invoices';
+import DriverEarnings from './pages/DriverEarnings';
 import Reports from './pages/Reports';
 import LiveMap from './pages/LiveMap';
 import Barcode from './pages/Barcode';
@@ -274,6 +275,7 @@ function App() {
         <Route path="/shipment-tracking" element={<StaffRoute><ShipmentTracking /></StaffRoute>} />
         <Route path="/bulk-import"    element={<StaffRoute><BulkImport /></StaffRoute>} />
         <Route path="/returns"        element={<StaffRoute><Returns /></StaffRoute>} />
+        <Route path="/driver-earnings" element={<StaffRoute><DriverEarnings /></StaffRoute>} />
         <Route path="/wallet"         element={<StaffRoute><Wallet /></StaffRoute>} />
         <Route path="/invoices"       element={<StaffRoute><Invoices /></StaffRoute>} />
         <Route path="/reports"        element={<StaffRoute><Reports /></StaffRoute>} />

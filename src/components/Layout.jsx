@@ -97,6 +97,7 @@ const navSections = [
   {
     titleKey: 'finance',
     items: [
+      { path: '/driver-earnings',    labelKey: 'driver_earnings', iconKey: 'wallet',           moduleKey: 'wallet',            roles: ['admin'] },
       { path: '/wallet',             labelKey: 'wallet',          iconKey: 'wallet',           moduleKey: 'wallet',            roles: ['admin', 'dispatcher'] },
       { path: '/invoices',           labelKey: 'invoices',        iconKey: 'invoices',         moduleKey: 'invoices',          roles: ['admin', 'dispatcher'] },
       { path: '/cod',                labelKey: 'cod_reconciliation', iconKey: 'cod',            moduleKey: 'cod',               roles: ['admin', 'dispatcher'] },
