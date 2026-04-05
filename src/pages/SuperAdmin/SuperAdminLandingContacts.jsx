@@ -52,8 +52,9 @@ const SuperAdminLandingContacts = () => {
     if (search) {
       const q = search.toLowerCase();
       list = list.filter(c =>
-        `${c.first_name} ${c.last_name}`.toLowerCase().includes(q) ||
+        `${c.first_name || ''} ${c.last_name || ''}`.toLowerCase().includes(q) ||
         (c.email || '').toLowerCase().includes(q) ||
+        (c.phone || '').toLowerCase().includes(q) ||
         (c.subject || '').toLowerCase().includes(q) ||
         (c.message || '').toLowerCase().includes(q)
       );
@@ -132,7 +133,7 @@ const SuperAdminLandingContacts = () => {
       <div className="sa-toolbar">
         <div className="sa-search-box">
           <Search size={18} />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, email, subject…" />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name, email, phone, subject…" />
           {search && <button className="sa-search-clear" onClick={() => setSearch('')}><Xmark size={16} /></button>}
         </div>
         <div className="sa-toolbar-right">
@@ -140,6 +141,7 @@ const SuperAdminLandingContacts = () => {
             <option value="created_at">Date</option>
             <option value="first_name">Name</option>
             <option value="email">Email</option>
+            <option value="phone">Phone</option>
             <option value="status">Status</option>
           </select>
           <button className="sa-sort-toggle" onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')}>
@@ -163,7 +165,8 @@ const SuperAdminLandingContacts = () => {
                 <th style={{ width: 50 }}>#</th>
                 <th>Name</th>
                 <th>Email</th>
-                <th>Subject</th>
+                <th>Phone</th>
+                <th>Details</th>
                 <th>Status</th>
                 <th>Date</th>
                 <th style={{ width: 180 }}>Actions</th>
@@ -184,9 +187,19 @@ const SuperAdminLandingContacts = () => {
                         {c.first_name} {c.last_name || ''}
                       </button>
                     </td>
-                    <td style={{ fontSize: 13, color: '#475569' }}>{c.email}</td>
-                    <td style={{ fontSize: 13, color: '#475569', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {c.subject || '—'}
+                    <td style={{ fontSize: 13, color: '#475569' }}>{c.email || '—'}</td>
+                    <td style={{ fontSize: 13, color: '#475569' }}>
+                      {c.phone ? (
+                        <a href={`tel:${c.phone}`} style={{ color: '#244066', textDecoration: 'none', fontWeight: 600 }}>
+                          {c.phone}
+                        </a>
+                      ) : '—'}
+                    </td>
+                    <td style={{ fontSize: 13, color: '#475569', maxWidth: 260 }}>
+                      <div style={{ fontWeight: 600, color: '#334155', marginBottom: 2 }}>{c.subject || 'General inquiry'}</div>
+                      <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {c.message || '—'}
+                      </div>
                     </td>
                     <td>
                       <span style={{
@@ -236,13 +249,14 @@ const SuperAdminLandingContacts = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
             <div>
               <h3 style={{ margin: 0, color: '#1a2f4d', fontSize: 18 }}>{selected.first_name} {selected.last_name || ''}</h3>
-              <p style={{ margin: '4px 0 0', color: '#475569', fontSize: 14 }}>{selected.email}</p>
+              <p style={{ margin: '4px 0 0', color: '#475569', fontSize: 14 }}>{selected.email || 'No email provided'}</p>
+              {selected.phone && <p style={{ margin: '4px 0 0', color: '#475569', fontSize: 14 }}>📞 {selected.phone}</p>}
             </div>
             <button className="sa-btn-sm sa-btn-outline" onClick={() => setSelected(null)}><Xmark size={16} /></button>
           </div>
           {selected.subject && <p style={{ fontWeight: 600, color: '#334155', margin: '0 0 8px' }}>{selected.subject}</p>}
           <p style={{ color: '#475569', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{selected.message}</p>
-          {selected.phone && <p style={{ color: '#475569', fontSize: 14, margin: '0 0 8px' }}>📞 {selected.phone}</p>}
+          {selected.notes && <p style={{ color: '#64748b', fontSize: 14, margin: '12px 0 0' }}><strong>Internal notes:</strong> {selected.notes}</p>}
           <div style={{ display: 'flex', gap: 16, marginTop: 16, fontSize: 12, color: '#94a3b8' }}>
             <span>Source: {selected.source || 'landing_page'}</span>
             <span>IP: {selected.ip_address || '—'}</span>
