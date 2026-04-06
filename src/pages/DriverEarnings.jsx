@@ -122,15 +122,15 @@ export default function DriverEarnings() {
         });
       }
       if (res.success) {
-        showFlash('success', res.message || 'Payment recorded successfully');
+        showFlash('success', res.message || t('driverEarnings.paymentSuccess'));
         closePayModal();
         fetchData();
       } else {
-        showFlash('error', res.message || 'Failed');
+        showFlash('error', res.message || t('driverEarnings.paymentFailed'));
         setPayProcessing(false);
       }
     } catch (e) {
-      showFlash('error', 'Payment failed');
+      showFlash('error', t('driverEarnings.paymentFailed'));
       setPayProcessing(false);
     }
   };
@@ -147,7 +147,7 @@ export default function DriverEarnings() {
 
   const submitBonus = async () => {
     if (!bonusModal || !bonusAmount || parseFloat(bonusAmount) <= 0) return;
-    if (!bonusModal.driverId) { showFlash('error', 'Please select a driver'); return; }
+    if (!bonusModal.driverId) { showFlash('error', t('driverEarnings.selectDriver')); return; }
     setBonusProcessing(true);
     try {
       const res = await api.post('/driver-earnings', {
@@ -163,15 +163,15 @@ export default function DriverEarnings() {
         if (bonusPaidNow && res.data?.id) {
           await api.patch(`/driver-earnings/${res.data.id}`, { status: 'paid' });
         }
-        showFlash('success', `${bonusType === 'bonus' ? 'Bonus' : bonusType === 'incentive' ? 'Incentive' : 'Extra payment'} of AED ${parseFloat(bonusAmount).toFixed(2)} added${bonusPaidNow ? ' and marked as paid' : ''}`);
+        showFlash('success', bonusPaidNow ? t('driverEarnings.bonusAddedPaid') : t('driverEarnings.bonusAdded'));
         closeBonusModal();
         fetchData();
       } else {
-        showFlash('error', res.message || 'Failed to add bonus');
+        showFlash('error', res.message || t('driverEarnings.bonusFailed'));
         setBonusProcessing(false);
       }
     } catch (e) {
-      showFlash('error', 'Failed to add bonus');
+      showFlash('error', t('driverEarnings.bonusFailed'));
       setBonusProcessing(false);
     }
   };
@@ -230,16 +230,16 @@ export default function DriverEarnings() {
         <div>
           <h1 className="de-title">
             <DriversIcon size={28} color="#1B2A4A" />
-            Driver Earnings
+            {t('driverEarnings.pageTitle')}
           </h1>
           <p className="de-subtitle">{totalDrivers} drivers · {totalDeliveries} deliveries · {driversWithPending} pending payouts</p>
         </div>
         <div className="de-header-actions">
           <button className="de-btn-bonus" onClick={() => openBonusModal()}>
-            <Icon d={icons.gift} size={16} /> Give Bonus
+            <Icon d={icons.gift} size={16} /> {t('driverEarnings.giveBonus')}
           </button>
           <button className="de-btn-outline" onClick={fetchData} title="Refresh">
-            <Icon d={icons.refresh} size={16} /> Refresh
+            <Icon d={icons.refresh} size={16} /> {t('driverEarnings.refresh')}
           </button>
         </div>
       </div>
@@ -249,7 +249,7 @@ export default function DriverEarnings() {
         <div className="de-card de-card-total">
           <div className="de-card-icon"><Icon d={icons.dollar} size={24} color="#1B2A4A" /></div>
           <div className="de-card-body">
-            <span className="de-card-label">Total Earned</span>
+            <span className="de-card-label">{t('driverEarnings.totalEarned')}</span>
             <span className="de-card-value">{fmtCurrency(totalNet)}</span>
           </div>
           <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #1B2A4A, #2d4a7a)' }} />
@@ -257,7 +257,7 @@ export default function DriverEarnings() {
         <div className="de-card de-card-pending">
           <div className="de-card-icon"><Icon d={icons.clock} size={24} color="#f59e0b" /></div>
           <div className="de-card-body">
-            <span className="de-card-label">Pending Payout</span>
+            <span className="de-card-label">{t('driverEarnings.pendingPayout')}</span>
             <span className="de-card-value" style={{ color: '#d97706' }}>{fmtCurrency(totalPending)}</span>
           </div>
           <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #f59e0b, #fbbf24)' }} />
@@ -265,7 +265,7 @@ export default function DriverEarnings() {
         <div className="de-card de-card-paid">
           <div className="de-card-icon"><Icon d={icons.check} size={24} color="#10b981" /></div>
           <div className="de-card-body">
-            <span className="de-card-label">Total Paid</span>
+            <span className="de-card-label">{t('driverEarnings.totalPaid')}</span>
             <span className="de-card-value" style={{ color: '#059669' }}>{fmtCurrency(totalPaid)}</span>
           </div>
           <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #10b981, #34d399)' }} />
@@ -273,7 +273,7 @@ export default function DriverEarnings() {
         <div className="de-card de-card-drivers">
           <div className="de-card-icon"><DriversIcon size={24} color="#1B2A4A" /></div>
           <div className="de-card-body">
-            <span className="de-card-label">Active Drivers</span>
+            <span className="de-card-label">{t('driverEarnings.activeDrivers')}</span>
             <span className="de-card-value">{totalDrivers}</span>
           </div>
           <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #1B2A4A, #2d4a7a)' }} />
@@ -287,8 +287,8 @@ export default function DriverEarnings() {
             <div className="de-progress-fill" style={{ width: `${(totalPaid / totalNet * 100).toFixed(1)}%` }} />
           </div>
           <div className="de-progress-labels">
-            <span><span className="de-dot de-dot-paid" /> Paid {((totalPaid / totalNet) * 100).toFixed(0)}%</span>
-            <span><span className="de-dot de-dot-pending" /> Pending {((totalPending / totalNet) * 100).toFixed(0)}%</span>
+            <span><span className="de-dot de-dot-paid" /> {t('driverEarnings.paid')} {((totalPaid / totalNet) * 100).toFixed(0)}%</span>
+            <span><span className="de-dot de-dot-pending" /> {t('driverEarnings.pending')} {((totalPending / totalNet) * 100).toFixed(0)}%</span>
           </div>
         </div>
       )}
@@ -297,10 +297,10 @@ export default function DriverEarnings() {
       <div className="de-toolbar">
         <div className="de-tabs">
           <button className={`de-tab ${tab === 'summary' ? 'active' : ''}`} onClick={() => setTab('summary')}>
-            <Icon d={icons.user} size={15} /> Per Driver
+            <Icon d={icons.user} size={15} /> {t('driverEarnings.perDriver')}
           </button>
           <button className={`de-tab ${tab === 'transactions' ? 'active' : ''}`} onClick={() => setTab('transactions')}>
-            <Icon d={icons.banknote} size={15} /> All Transactions
+            <Icon d={icons.banknote} size={15} /> {t('driverEarnings.allTransactions')}
           </button>
         </div>
         <div className="de-filters">
@@ -308,7 +308,7 @@ export default function DriverEarnings() {
             <Icon d={icons.search} size={16} color="#94a3b8" />
             <input
               type="text"
-              placeholder="Search driver or order..."
+              placeholder={t('driverEarnings.searchPlaceholder')}
               value={searchQ}
               onChange={e => setSearchQ(e.target.value)}
             />
@@ -317,11 +317,11 @@ export default function DriverEarnings() {
           {tab === 'transactions' && (
             <>
               <select className="de-select" value={selectedDriver} onChange={e => setSelectedDriver(e.target.value)}>
-                <option value="">All Drivers</option>
+                <option value="">{t('driverEarnings.allDrivers')}</option>
                 {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name || d.name}</option>)}
               </select>
               <select className="de-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-                <option value="">All Status</option>
+                <option value="">{t('driverEarnings.allStatus')}</option>
                 <option value="pending">Pending</option>
                 <option value="paid">Paid</option>
                 <option value="cancelled">Cancelled</option>
@@ -335,7 +335,7 @@ export default function DriverEarnings() {
       {loading ? (
         <div className="de-loading">
           <div className="de-spinner" />
-          <span>Loading earnings…</span>
+          <span>{t('driverEarnings.loadingEarnings')}</span>
         </div>
       ) : tab === 'summary' ? (
         /* ════════ Per Driver Summary ════════ */
@@ -343,20 +343,20 @@ export default function DriverEarnings() {
           <table className="de-table">
             <thead>
               <tr>
-                <th>Driver</th>
-                <th className="de-sort" onClick={() => toggleSort('total_net')}>Total Earned <SortIcon col="total_net" /></th>
-                <th className="de-sort" onClick={() => toggleSort('total_paid')}>Paid <SortIcon col="total_paid" /></th>
-                <th className="de-sort" onClick={() => toggleSort('total_pending')}>Pending <SortIcon col="total_pending" /></th>
-                <th className="de-sort" onClick={() => toggleSort('total_entries')}>Deliveries <SortIcon col="total_entries" /></th>
-                <th style={{ width: 140 }}>Action</th>
+                <th>{t('driverEarnings.driver')}</th>
+                <th className="de-sort" onClick={() => toggleSort('total_net')}>{t('driverEarnings.totalEarnedCol')} <SortIcon col="total_net" /></th>
+                <th className="de-sort" onClick={() => toggleSort('total_paid')}>{t('driverEarnings.paidCol')} <SortIcon col="total_paid" /></th>
+                <th className="de-sort" onClick={() => toggleSort('total_pending')}>{t('driverEarnings.pendingCol')} <SortIcon col="total_pending" /></th>
+                <th className="de-sort" onClick={() => toggleSort('total_entries')}>{t('driverEarnings.deliveries')} <SortIcon col="total_entries" /></th>
+                <th style={{ width: 140 }}>{t('driverEarnings.action')}</th>
               </tr>
             </thead>
             <tbody>
               {filteredSummary.length === 0 && (
                 <tr><td colSpan={6} className="de-empty">
                   <Icon d={icons.truck} size={40} color="#cbd5e1" />
-                  <p>No driver earnings recorded yet</p>
-                  <span>Earnings are automatically created when drivers complete deliveries.</span>
+                  <p>{t('driverEarnings.noEarningsYet')}</p>
+                  <span>{t('driverEarnings.earningsAutoCreated')}</span>
                 </td></tr>
               )}
               {filteredSummary.map((s, i) => {
@@ -390,10 +390,10 @@ export default function DriverEarnings() {
                         </button>
                         {Number(s.total_pending) > 0 ? (
                           <button className="de-pay-btn" onClick={() => openPayModal(s.driver_id, s.driver_name, s.total_pending)}>
-                            <Icon d={icons.banknote} size={15} /> Pay Driver
+                            <Icon d={icons.banknote} size={15} /> {t('driverEarnings.payDriver')}
                           </button>
                         ) : (
-                          <span className="de-paid-badge"><Icon d={icons.check} size={14} /> All Paid</span>
+                          <span className="de-paid-badge"><Icon d={icons.check} size={14} /> {t('driverEarnings.allPaid')}</span>
                         )}
                       </div>
                     </td>
@@ -409,21 +409,21 @@ export default function DriverEarnings() {
           <table className="de-table">
             <thead>
               <tr>
-                <th>Order</th>
-                <th>Driver</th>
-                <th>Base</th>
-                <th>Bonus</th>
-                <th>Net Amount</th>
-                <th>Status</th>
-                <th>Date</th>
-                <th style={{ width: 120 }}>Action</th>
+                <th>{t('driverEarnings.order')}</th>
+                <th>{t('driverEarnings.driver')}</th>
+                <th>{t('driverEarnings.base')}</th>
+                <th>{t('driverEarnings.bonus')}</th>
+                <th>{t('driverEarnings.netAmount')}</th>
+                <th>{t('driverEarnings.status')}</th>
+                <th>{t('driverEarnings.date')}</th>
+                <th style={{ width: 120 }}>{t('driverEarnings.action')}</th>
               </tr>
             </thead>
             <tbody>
               {filteredEarnings.length === 0 && (
                 <tr><td colSpan={8} className="de-empty">
                   <Icon d={icons.banknote} size={40} color="#cbd5e1" />
-                  <p>No transactions found</p>
+                  <p>{t('driverEarnings.noTransactions')}</p>
                 </td></tr>
               )}
               {filteredEarnings.map((e, i) => (
@@ -440,7 +440,7 @@ export default function DriverEarnings() {
                   <td className="de-num"><strong>{fmtCurrency(e.net_amount)}</strong></td>
                   <td>
                     <span className={`de-status de-status-${e.status}`}>
-                      {e.status === 'paid' ? '✓ Paid' : e.status === 'cancelled' ? '✗ Cancelled' : '⏳ Pending'}
+                      {e.status === 'paid' ? `✓ ${t('driverEarnings.paidStatus')}` : e.status === 'cancelled' ? `✗ ${t('driverEarnings.cancelledStatus')}` : `⏳ ${t('driverEarnings.pendingStatus')}`}
                     </span>
                   </td>
                   <td className="de-date">{fmtDateTime(e.created_at)}</td>
@@ -461,8 +461,8 @@ export default function DriverEarnings() {
           </table>
           {filteredEarnings.length > 0 && (
             <div className="de-table-footer">
-              Showing {filteredEarnings.length} transaction{filteredEarnings.length !== 1 ? 's' : ''}
-              {selectedDriver && ` for selected driver`}
+              {t('driverEarnings.showingTransactions', { count: filteredEarnings.length })}
+              {selectedDriver && ` ${t('driverEarnings.forSelectedDriver')}`}
             </div>
           )}
         </div>
@@ -475,7 +475,7 @@ export default function DriverEarnings() {
             <div className="de-modal-header">
               <div className="de-modal-icon"><Icon d={icons.banknote} size={24} color="#fff" /></div>
               <div>
-                <h3>Record Payment</h3>
+                <h3>{t('driverEarnings.recordPayment')}</h3>
                 <p>{payModal.driverName || 'Driver'}</p>
               </div>
               <button className="de-modal-close" onClick={closePayModal}><Icon d={icons.x} size={18} /></button>
@@ -484,7 +484,7 @@ export default function DriverEarnings() {
             <div className="de-modal-body">
               {/* Amount */}
               <label className="de-field">
-                <span className="de-field-label">Payment Amount (AED)</span>
+                <span className="de-field-label">{t('driverEarnings.paymentAmount')} (AED)</span>
                 <div className="de-amount-input">
                   <span className="de-amount-prefix">AED</span>
                   <input
@@ -499,7 +499,7 @@ export default function DriverEarnings() {
                   />
                 </div>
                 <div className="de-amount-helpers">
-                  <span className="de-amount-hint">Pending: {fmtCurrency(payModal.pending)}</span>
+                  <span className="de-amount-hint">{t('driverEarnings.pendingAmount')}: {fmtCurrency(payModal.pending)}</span>
                   <div className="de-quick-amounts">
                     {[0.25, 0.5, 0.75, 1].map(pct => {
                       const val = (parseFloat(payModal.pending || 0) * pct).toFixed(2);
@@ -509,7 +509,7 @@ export default function DriverEarnings() {
                           className={`de-quick-btn ${payAmount === val ? 'active' : ''}`}
                           onClick={() => setPayAmount(val)}
                         >
-                          {pct === 1 ? 'Full' : `${pct * 100}%`}
+                          {pct === 1 ? t('driverEarnings.full') : `${pct * 100}%`}
                         </button>
                       );
                     })}
@@ -519,13 +519,13 @@ export default function DriverEarnings() {
 
               {/* Payment Method */}
               <label className="de-field">
-                <span className="de-field-label">Payment Method</span>
+                <span className="de-field-label">{t('driverEarnings.paymentMethod')}</span>
                 <div className="de-method-grid">
                   {[
-                    { key: 'cash', label: 'Cash', icon: icons.banknote },
-                    { key: 'bank_transfer', label: 'Bank Transfer', icon: icons.wallet },
-                    { key: 'cheque', label: 'Cheque', icon: icons.dollar },
-                    { key: 'other', label: 'Other', icon: icons.filter },
+                    { key: 'cash', label: t('driverEarnings.cash'), icon: icons.banknote },
+                    { key: 'bank_transfer', label: t('driverEarnings.bankTransfer'), icon: icons.wallet },
+                    { key: 'cheque', label: t('driverEarnings.cheque'), icon: icons.dollar },
+                    { key: 'other', label: t('driverEarnings.other'), icon: icons.filter },
                   ].map(m => (
                     <button
                       key={m.key}
@@ -541,11 +541,11 @@ export default function DriverEarnings() {
 
               {/* Notes */}
               <label className="de-field">
-                <span className="de-field-label">Notes <span style={{ color: '#94a3b8', fontWeight: 400 }}>(optional)</span></span>
+                <span className="de-field-label">{t('driverEarnings.notes')} <span style={{ color: '#94a3b8', fontWeight: 400 }}>({t('driverEarnings.notesOptional')})</span></span>
                 <textarea
                   className="de-textarea"
                   rows={2}
-                  placeholder="Payment reference, receipt number, etc."
+                  placeholder={t('driverEarnings.notesPlaceholder')}
                   value={payNotes}
                   onChange={e => setPayNotes(e.target.value)}
                 />
@@ -554,20 +554,20 @@ export default function DriverEarnings() {
               {/* Summary */}
               <div className="de-modal-summary">
                 <div className="de-summary-row">
-                  <span>Paying to</span>
+                  <span>{t('driverEarnings.payingTo')}</span>
                   <strong>{payModal.driverName || 'Driver'}</strong>
                 </div>
                 <div className="de-summary-row">
-                  <span>Amount</span>
+                  <span>{t('driverEarnings.amount')}</span>
                   <strong className="de-summary-amount">{fmtCurrency(payAmount)}</strong>
                 </div>
                 <div className="de-summary-row">
-                  <span>Method</span>
+                  <span>{t('driverEarnings.method')}</span>
                   <span style={{ textTransform: 'capitalize' }}>{payMethod.replace('_', ' ')}</span>
                 </div>
                 {parseFloat(payAmount) < parseFloat(payModal.pending) && (
                   <div className="de-summary-row de-summary-remaining">
-                    <span>Remaining after</span>
+                    <span>{t('driverEarnings.remainingAfter')}</span>
                     <span>{fmtCurrency(parseFloat(payModal.pending) - parseFloat(payAmount || 0))}</span>
                   </div>
                 )}
@@ -575,16 +575,16 @@ export default function DriverEarnings() {
             </div>
 
             <div className="de-modal-footer">
-              <button className="de-btn-cancel" onClick={closePayModal}>Cancel</button>
+              <button className="de-btn-cancel" onClick={closePayModal}>{t('driverEarnings.cancel')}</button>
               <button
                 className="de-btn-confirm"
                 disabled={payProcessing || !payAmount || parseFloat(payAmount) <= 0}
                 onClick={submitPay}
               >
                 {payProcessing ? (
-                  <><div className="de-spinner-sm" /> Processing…</>
+                  <><div className="de-spinner-sm" /> {t('driverEarnings.processing')}</>
                 ) : (
-                  <><Icon d={icons.check} size={16} /> Confirm Payment</>
+                  <><Icon d={icons.check} size={16} /> {t('driverEarnings.confirmPayment')}</>
                 )}
               </button>
             </div>
@@ -599,7 +599,7 @@ export default function DriverEarnings() {
             <div className="de-modal-header">
               <div className="de-modal-icon de-modal-icon-bonus"><Icon d={icons.gift} size={24} color="#fff" /></div>
               <div>
-                <h3>Give Bonus / Extra</h3>
+                <h3>{t('driverEarnings.giveBonusExtra')}</h3>
                 <p>{bonusModal.driverName || 'Select a driver below'}</p>
               </div>
               <button className="de-modal-close" onClick={closeBonusModal}><Icon d={icons.x} size={18} /></button>
@@ -609,7 +609,7 @@ export default function DriverEarnings() {
               {/* Driver select (if opened from header without a specific driver) */}
               {!bonusModal.driverId && (
                 <label className="de-field">
-                  <span className="de-field-label">Driver</span>
+                  <span className="de-field-label">{t('driverEarnings.driver')}</span>
                   <select
                     className="de-select de-select-full"
                     value={bonusModal.driverId}
@@ -619,7 +619,7 @@ export default function DriverEarnings() {
                       driverName: drivers.find(d => String(d.id) === e.target.value)?.full_name || drivers.find(d => String(d.id) === e.target.value)?.name || '',
                     }))}
                   >
-                    <option value="">Select driver...</option>
+                    <option value="">{t('driverEarnings.selectDriver')}</option>
                     {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name || d.name}</option>)}
                   </select>
                 </label>
@@ -627,12 +627,12 @@ export default function DriverEarnings() {
 
               {/* Type */}
               <label className="de-field">
-                <span className="de-field-label">Type</span>
+                <span className="de-field-label">{t('driverEarnings.type')}</span>
                 <div className="de-bonus-type-grid">
                   {[
-                    { key: 'bonus', label: 'Bonus', desc: 'Performance reward', icon: icons.gift },
-                    { key: 'incentive', label: 'Incentive', desc: 'Target completion', icon: icons.arrowUp },
-                    { key: 'extra', label: 'Extra Pay', desc: 'Additional payment', icon: icons.plus },
+                    { key: 'bonus', label: t('driverEarnings.bonusLabel'), desc: t('driverEarnings.bonusDesc'), icon: icons.gift },
+                    { key: 'incentive', label: t('driverEarnings.incentiveLabel'), desc: t('driverEarnings.incentiveDesc'), icon: icons.arrowUp },
+                    { key: 'extra', label: t('driverEarnings.extraPayLabel'), desc: t('driverEarnings.extraPayDesc'), icon: icons.plus },
                   ].map(bt => (
                     <button
                       key={bt.key}
@@ -649,7 +649,7 @@ export default function DriverEarnings() {
 
               {/* Amount */}
               <label className="de-field">
-                <span className="de-field-label">Amount (AED)</span>
+                <span className="de-field-label">{t('driverEarnings.amount')} (AED)</span>
                 <div className="de-amount-input">
                   <span className="de-amount-prefix">AED</span>
                   <input
@@ -678,11 +678,11 @@ export default function DriverEarnings() {
 
               {/* Notes */}
               <label className="de-field">
-                <span className="de-field-label">Reason / Notes <span style={{ color: '#94a3b8', fontWeight: 400 }}>(optional)</span></span>
+                <span className="de-field-label">{t('driverEarnings.reasonNotes')} <span style={{ color: '#94a3b8', fontWeight: 400 }}>({t('driverEarnings.notesOptional')})</span></span>
                 <textarea
                   className="de-textarea"
                   rows={2}
-                  placeholder="e.g. Excellent performance this week, completed extra deliveries..."
+                  placeholder={t('driverEarnings.reasonPlaceholder')}
                   value={bonusNotes}
                   onChange={e => setBonusNotes(e.target.value)}
                 />
@@ -691,8 +691,8 @@ export default function DriverEarnings() {
               {/* Mark as paid toggle */}
               <label className="de-toggle-row">
                 <div>
-                  <strong>Mark as paid immediately</strong>
-                  <span>If off, it will be added as pending payout</span>
+                  <strong>{t('driverEarnings.markPaidImmediately')}</strong>
+                  <span>{t('driverEarnings.markPaidHint')}</span>
                 </div>
                 <div className={`de-toggle ${bonusPaidNow ? 'active' : ''}`} onClick={() => setBonusPaidNow(v => !v)}>
                   <div className="de-toggle-knob" />
@@ -703,36 +703,36 @@ export default function DriverEarnings() {
               {bonusAmount && parseFloat(bonusAmount) > 0 && (
                 <div className="de-modal-summary">
                   <div className="de-summary-row">
-                    <span>Driver</span>
+                    <span>{t('driverEarnings.driver')}</span>
                     <strong>{bonusModal.driverName || '—'}</strong>
                   </div>
                   <div className="de-summary-row">
-                    <span>Type</span>
+                    <span>{t('driverEarnings.type')}</span>
                     <span style={{ textTransform: 'capitalize' }}>{bonusType}</span>
                   </div>
                   <div className="de-summary-row">
-                    <span>Amount</span>
+                    <span>{t('driverEarnings.amount')}</span>
                     <strong className="de-summary-amount">{fmtCurrency(bonusAmount)}</strong>
                   </div>
                   <div className="de-summary-row">
-                    <span>Status after</span>
-                    <span className={`de-status ${bonusPaidNow ? 'de-status-paid' : 'de-status-pending'}`}>{bonusPaidNow ? '✓ Paid' : '⏳ Pending'}</span>
+                    <span>{t('driverEarnings.statusAfter')}</span>
+                    <span className={`de-status ${bonusPaidNow ? 'de-status-paid' : 'de-status-pending'}`}>{bonusPaidNow ? `✓ ${t('driverEarnings.paidStatus')}` : `⏳ ${t('driverEarnings.pendingStatus')}`}</span>
                   </div>
                 </div>
               )}
             </div>
 
             <div className="de-modal-footer">
-              <button className="de-btn-cancel" onClick={closeBonusModal}>Cancel</button>
+              <button className="de-btn-cancel" onClick={closeBonusModal}>{t('driverEarnings.cancel')}</button>
               <button
                 className="de-btn-confirm de-btn-confirm-bonus"
                 disabled={bonusProcessing || !bonusAmount || parseFloat(bonusAmount) <= 0 || !bonusModal.driverId}
                 onClick={submitBonus}
               >
                 {bonusProcessing ? (
-                  <><div className="de-spinner-sm" /> Processing…</>
+                  <><div className="de-spinner-sm" /> {t('driverEarnings.processing')}</>
                 ) : (
-                  <><Icon d={icons.gift} size={16} /> Add {bonusType === 'bonus' ? 'Bonus' : bonusType === 'incentive' ? 'Incentive' : 'Extra Pay'}</>
+                  <><Icon d={icons.gift} size={16} /> {bonusType === 'bonus' ? t('driverEarnings.addBonus') : bonusType === 'incentive' ? t('driverEarnings.addIncentive') : t('driverEarnings.addExtraPay')}</>
                 )}
               </button>
             </div>
