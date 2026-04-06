@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import {
   CreditCard, Search, Check, Xmark, Eye, Clock, Download,
   DeliveryTruck, User, Package, DollarCircle, Calendar,
@@ -8,6 +8,7 @@ import { api } from '../lib/api';
 import './CODReconciliation.css';
 import { useTranslation } from 'react-i18next';
 import Toast, { useToast } from '../components/Toast';
+import { AuthContext } from '../App';
 
 function formatCurrency(amount, currency = 'AED') {
   return `${currency} ${parseFloat(amount || 0).toFixed(2)}`;
@@ -158,7 +159,8 @@ export default function CODReconciliation() {
     URL.revokeObjectURL(url);
   };
 
-  const curr = t('cod.currency');
+  const { tenant } = useContext(AuthContext);
+  const curr = tenant?.currency || 'AED';
   const statCards = [
     { label: t('cod.stats.total'), value: formatCurrency(stats.total_cod, curr), color: 'primary', bg: '#fff7ed', iconColor: '#f97316', icon: CreditCard },
     { label: t('cod.stats.collected'), value: formatCurrency(stats.collected, curr), color: 'success', bg: '#dcfce7', iconColor: '#16a34a', icon: Check },

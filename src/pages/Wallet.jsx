@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useContext } from 'react';
 import api from '../lib/api';
+import { AuthContext } from '../App';
 import { StatCardSkeleton, TableSkeleton } from '../components/Loader';
 import './Wallet.css';
 import { useTranslation } from 'react-i18next';
@@ -28,8 +29,10 @@ const PER_PAGE = 20;
 export default function Wallet() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
 
-  const fmtAED = (v) => `${t('wallet.currency_prefix')} ${parseFloat(v || 0).toFixed(2)}`;
+  const fmtAED = (v) => `${cur} ${parseFloat(v || 0).toFixed(2)}`;
 
   /* ── State ─────────────────────────────────────────── */
   const [wallet,       setWallet]       = useState(null);

@@ -14,6 +14,7 @@ import UpgradeModal from '../components/dashboard/UpgradeModal';
 import MapView from '../components/MapView';
 import './CRMPages.css';
 import PhoneInput, { PHONE_CODES } from '../components/PhoneInput';
+import { fmtCurrency } from '../utils/currency';
 
 /* Helper to extract country code from a full phone number */
 function parsePhoneCode(fullPhone) {
@@ -55,7 +56,6 @@ const EMPTY_FORM = {
 
 /* ─── Helpers ────────────────────────────────────────────────── */
 const fmtDate  = d => d ? new Date(d).toLocaleDateString('en-AE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
-const fmtAED   = v => { const n = parseFloat(v); return !isNaN(n) && n > 0 ? `AED ${n.toFixed(2)}` : '—'; };
 const fmtPct   = (a, b) => b > 0 ? `${Math.round((a / b) * 100)}%` : '—';
 const fmtPing  = d => {
   if (!d) return 'Never';
@@ -123,7 +123,9 @@ const miniStatus = {
 export default function Drivers() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
-  const { user } = useContext(AuthContext);
+  const { user, tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
+  const fmtAED = v => fmtCurrency(v, cur);
   const { isAtUserLimit, usage, refresh: refreshPlan } = usePlanUsage();
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [drivers,    setDrivers]    = useState([]);

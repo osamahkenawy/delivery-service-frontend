@@ -1,9 +1,10 @@
 /* ══════════════════════════════════════════════════════════════
  * ClientOrders.jsx — Merchant Orders List
  * ══════════════════════════════════════════════════════════════ */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../../App';
 import { Search, Plus, Download, Eye, Xmark } from 'iconoir-react';
 import api from '../../lib/api';
 import { Skeleton } from '../../components/Loader';
@@ -16,6 +17,8 @@ const STATUS_COLORS = {
 
 export default function ClientOrders() {
   const { t } = useTranslation();
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({ total: 0, page: 1, pages: 1 });
@@ -140,8 +143,8 @@ export default function ClientOrders() {
                   </span>
                 </td>
                 <td>{o.order_type}</td>
-                <td>{o.payment_method === 'cod' ? `AED ${o.cod_amount}` : '—'}</td>
-                <td>AED {o.delivery_fee}</td>
+                <td>{o.payment_method === 'cod' ? `${cur} ${o.cod_amount}` : '—'}</td>
+                <td>{cur} {o.delivery_fee}</td>
                 <td className="cp-cell-sub">{new Date(o.created_at).toLocaleDateString()}</td>
                 <td>
                   <div className="cp-actions">

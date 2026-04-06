@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, useContext } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -20,6 +20,8 @@ import Toast, { useToast } from '../components/Toast';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { AuthContext } from '../App';
+import { fmtCurrency } from '../utils/currency';
 
 /* Fix leaflet marker icon paths (Vite) */
 delete L.Icon.Default.prototype._getIconUrl;
@@ -102,7 +104,6 @@ const EMPTY_FORM = {
    ══════════════════════════════════════════════════════════════ */
 const fmtDate = (d, language = 'en') => d ? new Date(d).toLocaleDateString(language === 'ar' ? 'ar-AE' : 'en-AE',{day:'2-digit',month:'short',year:'numeric'}) : '\u2014';
 const fmtTime = (d, language = 'en') => d ? new Date(d).toLocaleTimeString(language === 'ar' ? 'ar-AE' : 'en-AE',{hour:'2-digit',minute:'2-digit'}) : '';
-const fmtAED  = v => { const n = parseFloat(v); return !isNaN(n) && n > 0 ? `AED ${n.toFixed(2)}` : '\u2014'; };
 const fmtType = t => t ? t.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()) : '\u2014';
 
 /* ── WhatsApp helpers ── */
@@ -122,7 +123,7 @@ const formatPhoneForWA = (phone) => {
   return digits;
 };
 
-const buildWADeliveryMessage = (order, trackingUrl) => {
+const buildWADeliveryMessage = (order, trackingUrl, currency = 'AED') => {
   const lines = [
     `📦 *Delivery Update*`,
     ``,
@@ -130,8 +131,8 @@ const buildWADeliveryMessage = (order, trackingUrl) => {
     order.recipient_name ? `Recipient: ${order.recipient_name}` : null,
     order.recipient_address ? `📍 Address: ${order.recipient_address}` : null,
     (order.recipient_area || order.recipient_emirate) ? `🏙 ${[order.recipient_area, order.recipient_emirate].filter(Boolean).join(', ')}` : null,
-    order.cod_amount > 0 ? `💰 COD: AED ${parseFloat(order.cod_amount).toFixed(2)}` : null,
-    order.delivery_fee > 0 ? `🚚 Fee: AED ${parseFloat(order.delivery_fee).toFixed(2)}` : null,
+    order.cod_amount > 0 ? `💰 COD: ${currency} ${parseFloat(order.cod_amount).toFixed(2)}` : null,
+    order.delivery_fee > 0 ? `🚚 Fee: ${currency} ${parseFloat(order.delivery_fee).toFixed(2)}` : null,
     order.scheduled_at ? `📅 Scheduled: ${new Date(order.scheduled_at).toLocaleString('en-AE')}` : null,
     ``,
     trackingUrl ? `🔗 Track your delivery:\n${trackingUrl}` : null,
@@ -147,10 +148,10 @@ const openWhatsApp = (phone, message) => {
   window.open(url, '_blank');
 };
 
-const WhatsAppButton = ({ phone, order, style = {}, size = 'normal', trackingUrl }) => {
+const WhatsAppButton = ({ phone, order, style = {}, size = 'normal', trackingUrl, currency = 'AED' }) => {
   if (!phone) return null;
   const url = trackingUrl || (order?.tracking_token ? `${window.location.origin}/track/${order.tracking_token}` : '');
-  const msg = buildWADeliveryMessage(order || {}, url);
+  const msg = buildWADeliveryMessage(order || {}, url, currency);
   const isSmall = size === 'small';
   return (
     <button
@@ -478,6 +479,9 @@ const PKG_STATUS_MAP = {
 export default function Orders() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
+  const fmtAED = (v) => fmtCurrency(v, cur);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -1486,7 +1490,7 @@ export default function Orders() {
                             </button>
                           )}
                           {o.recipient_phone && (
-                            <WhatsAppButton phone={o.recipient_phone} order={o} size="small" />
+                            <WhatsAppButton phone={o.recipient_phone} order={o} size="small" currency={cur} />
                           )}
                           {o.tracking_token && !['delivered','failed','returned','cancelled'].includes(o.status) && (
                             <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/track/${o.tracking_token}`); showToast(t('orders.toast.tracking_copied')); }} title="Copy public tracking link"
@@ -1689,7 +1693,7 @@ export default function Orders() {
                         };
                         return (
                           <button key={`wa-${i}`}
-                            onClick={() => openWhatsApp(phone, buildWADeliveryMessage(stopOrder, url))}
+                            onClick={() => openWhatsApp(phone, buildWADeliveryMessage(stopOrder, url, cur))}
                             style={{
                               width:'100%', padding:'8px 12px', borderRadius:8, border:'none',
                               background:'#25D366', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:12,
@@ -1716,7 +1720,7 @@ export default function Orders() {
                 if (!o.recipient_phone) return null;
                 return (
                   <button
-                    onClick={() => openWhatsApp(o.recipient_phone, buildWADeliveryMessage(o, url))}
+                    onClick={() => openWhatsApp(o.recipient_phone, buildWADeliveryMessage(o, url, cur))}
                     style={{
                       width:'100%', padding:'8px 12px', borderRadius:8, border:'none', marginTop:8,
                       background:'#25D366', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:12,
@@ -2073,7 +2077,7 @@ export default function Orders() {
                                 {parseFloat(stop.cod_amount) > 0 && (
                                   <div style={{ fontSize:10, fontWeight:700, color:'#d97706', marginTop:3,
                                     background:'#fef3c7', display:'inline-flex', padding:'1px 6px', borderRadius:4 }}>
-                                    COD: AED {parseFloat(stop.cod_amount).toFixed(2)}
+                                    COD: {cur} {parseFloat(stop.cod_amount).toFixed(2)}
                                   </div>
                                 )}
                               </div>
@@ -2141,7 +2145,7 @@ export default function Orders() {
                             <div style={{ fontSize:10, color:'#94a3b8' }}>Qty {item.quantity}{item.weight_kg ? ` · ${item.weight_kg}kg` : ''}</div>
                           </div>
                           {item.unit_price > 0 && (
-                            <span style={{ fontWeight:700, color:'#16a34a', fontSize:11 }}>AED {parseFloat(item.unit_price).toFixed(2)}</span>
+                            <span style={{ fontWeight:700, color:'#16a34a', fontSize:11 }}>{cur} {parseFloat(item.unit_price).toFixed(2)}</span>
                           )}
                         </div>
                       ))}
@@ -2538,7 +2542,7 @@ export default function Orders() {
                               style={{ ...INPUT, padding:'8px 12px', fontSize:13 }}>
                               <option value="">{t('orders.form.select_zone')}</option>
                               {zones.filter(z => z.is_active).map(z =>
-                                <option key={z.id} value={z.id}>{z.name} \u2014 {z.emirate}{z.base_delivery_fee ? ` (AED ${z.base_delivery_fee})` : ''}</option>
+                                <option key={z.id} value={z.id}>{z.name} \u2014 {z.emirate}{z.base_delivery_fee ? ` (${cur} ${z.base_delivery_fee})` : ''}</option>
                               )}
                             </select>
                           </div>
@@ -2871,7 +2875,7 @@ export default function Orders() {
                             </span>
                             {stop.delivery_fee && (
                               <span style={{ padding:'2px 8px', borderRadius:6, background:'#fef3c7', color:'#b45309', fontWeight:600 }}>
-                                AED {parseFloat(stop.delivery_fee).toFixed(2)}
+                                {cur} {parseFloat(stop.delivery_fee).toFixed(2)}
                               </span>
                             )}
                           </div>
@@ -2886,7 +2890,7 @@ export default function Orders() {
                               {parseFloat(stop.discount) > 0 && (
                                 <span style={{ fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:6,
                                   background:'#fef2f2', color:'#dc2626' }}>
-                                  Disc: AED {parseFloat(stop.discount).toFixed(2)}
+                                  Disc: {cur} {parseFloat(stop.discount).toFixed(2)}
                                 </span>
                               )}
                             </div>
@@ -2898,7 +2902,7 @@ export default function Orders() {
                                 </span>
                                 {pkg.weight_kg && <span style={{ color:'#64748b' }}>{pkg.weight_kg}kg</span>}
                                 {parseFloat(pkg.cod_amount) > 0 && (stop.payment_method || 'cod') === 'cod' && (
-                                  <span style={{ color:'#b45309', fontWeight:600 }}>COD: AED {parseFloat(pkg.cod_amount).toFixed(2)}</span>
+                                  <span style={{ color:'#b45309', fontWeight:600 }}>COD: {cur} {parseFloat(pkg.cod_amount).toFixed(2)}</span>
                                 )}
                                 {pkg.description && <span style={{ color:'#94a3b8', fontStyle:'italic' }}>{pkg.description}</span>}
                               </div>
@@ -2930,19 +2934,19 @@ export default function Orders() {
                           <div style={{ fontSize:10, fontWeight:600, color:'#64748b', textTransform:'uppercase' }}>{t('orders.review.packages')}</div>
                         </div>
                         <div style={{ textAlign:'center', padding:10, background:'#fff', borderRadius:8 }}>
-                          <div style={{ fontSize:22, fontWeight:800, color:'#16a34a' }}>AED {reviewTotals.cod.toFixed(2)}</div>
+                          <div style={{ fontSize:22, fontWeight:800, color:'#16a34a' }}>{cur} {reviewTotals.cod.toFixed(2)}</div>
                           <div style={{ fontSize:10, fontWeight:600, color:'#64748b', textTransform:'uppercase' }}>{t('orders.review.total_cod')}</div>
                         </div>
                         <div style={{ textAlign:'center', padding:10, background:'#fff', borderRadius:8 }}>
-                          <div style={{ fontSize:22, fontWeight:800, color:'#ea580c' }}>AED {reviewTotals.fee.toFixed(2)}</div>
+                          <div style={{ fontSize:22, fontWeight:800, color:'#ea580c' }}>{cur} {reviewTotals.fee.toFixed(2)}</div>
                           <div style={{ fontSize:10, fontWeight:600, color:'#64748b', textTransform:'uppercase' }}>{t('orders.review.delivery_fees')}</div>
                         </div>
                         <div style={{ textAlign:'center', padding:10, background:'#fff', borderRadius:8 }}>
-                          <div style={{ fontSize:22, fontWeight:800, color:'#dc2626' }}>AED {reviewTotals.discount.toFixed(2)}</div>
+                          <div style={{ fontSize:22, fontWeight:800, color:'#dc2626' }}>{cur} {reviewTotals.discount.toFixed(2)}</div>
                           <div style={{ fontSize:10, fontWeight:600, color:'#64748b', textTransform:'uppercase' }}>{t('orders.review.discount')}</div>
                         </div>
                         <div style={{ textAlign:'center', padding:10, background:'linear-gradient(135deg,#f97316,#ea580c)', borderRadius:8 }}>
-                          <div style={{ fontSize:22, fontWeight:800, color:'#fff' }}>AED {reviewTotals.total.toFixed(2)}</div>
+                          <div style={{ fontSize:22, fontWeight:800, color:'#fff' }}>{cur} {reviewTotals.total.toFixed(2)}</div>
                           <div style={{ fontSize:10, fontWeight:600, color:'rgba(255,255,255,0.8)', textTransform:'uppercase' }}>{t('orders.review.total')}</div>
                         </div>
                       </div>

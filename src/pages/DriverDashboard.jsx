@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Package, DeliveryTruck, Check, Xmark, Clock, MapPin, User, Phone,
@@ -12,6 +12,8 @@ import FailureReasonModal from '../components/FailureReasonModal';
 import './DriverPortal.css';
 import { CardListSkeleton } from '../components/Loader';
 import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../App';
+import { fmtCurrency } from '../utils/currency';
 
 /* ── Status meta ── */
 const STATUS_META = {
@@ -28,7 +30,7 @@ const NEXT_STATUS = { assigned: 'picked_up', picked_up: 'in_transit', in_transit
 
 const fmtTime = d => d ? new Date(d).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }) : '';
 const fmtDate = d => d ? new Date(d).toLocaleDateString('en-AE', { day: '2-digit', month: 'short' }) : '';
-const fmtAED  = v => { const n = parseFloat(v); return !isNaN(n) && n > 0 ? `AED ${n.toFixed(2)}` : '\u2014'; };
+
 const fmtFull = d => d ? new Date(d).toLocaleDateString('en-AE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
 /* ── Progress Steps ── */
@@ -72,7 +74,9 @@ function ProgressSteps({ current }) {
 export default function DriverDashboard() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
-  const fmtAED = v => { const n = parseFloat(v); return !isNaN(n) && n > 0 ? `${t('driverDashboard.currency_aed')} ${n.toFixed(2)}` : '\u2014'; };
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
+  const fmtAED = v => fmtCurrency(v, cur);
   const navigate = useNavigate();
   const [data, setData]         = useState(null);
   const [loading, setLoading]   = useState(true);
@@ -1005,7 +1009,7 @@ export default function DriverDashboard() {
                         </div>
                         {totalCod > 0 && (
                           <div style={{ flex: 1, background: '#fef3c7', borderRadius: 8, padding: '8px 10px', textAlign: 'center' }}>
-                            <div style={{ fontSize: 14, fontWeight: 800, color: '#d97706' }}>AED {totalCod.toFixed(0)}</div>
+                            <div style={{ fontSize: 14, fontWeight: 800, color: '#d97706' }}>{cur} {totalCod.toFixed(0)}</div>
                             <div style={{ fontSize: 10, color: '#d97706', fontWeight: 600, textTransform: 'uppercase' }}>COD</div>
                           </div>
                         )}
@@ -1038,7 +1042,7 @@ export default function DriverDashboard() {
                             <div style={{ width: 22, height: 22, borderRadius: '50%', background: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: '#94a3b8', flexShrink: 0 }}>{i + 1}</div>
                             <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: '#64748b' }}>{stop.contact_name || '\u2014'}</div>
                             {parseFloat(stop.cod_amount) > 0 && (
-                              <span style={{ fontSize: 11, fontWeight: 700, color: '#d97706' }}>AED {parseFloat(stop.cod_amount).toFixed(0)}</span>
+                              <span style={{ fontSize: 11, fontWeight: 700, color: '#d97706' }}>{cur} {parseFloat(stop.cod_amount).toFixed(0)}</span>
                             )}
                           </div>
                         ))}
@@ -1119,7 +1123,7 @@ export default function DriverDashboard() {
                               </div>
                               <div>
                                 <div style={{ fontWeight: 700, fontSize: 13, color: '#1e293b' }}>{stop.contact_name || order.recipient_name || '\u2014'}</div>
-                                {!isActive && stopCod > 0 && <span style={{ fontSize: 11, color: '#d97706', fontWeight: 600 }}>COD AED {stopCod.toFixed(0)}</span>}
+                                {!isActive && stopCod > 0 && <span style={{ fontSize: 11, color: '#d97706', fontWeight: 600 }}>COD {cur} {stopCod.toFixed(0)}</span>}
                               </div>
                             </div>
                             <span style={{
@@ -1206,7 +1210,7 @@ export default function DriverDashboard() {
                                 {stopCod > 0 && (
                                   <div style={{ flex: 1, background: '#fef3c7', borderRadius: 8, padding: '8px 10px', textAlign: 'center', border: '1px solid #fde68a' }}>
                                     <div style={{ fontSize: 10, color: '#d97706', fontWeight: 600, textTransform: 'uppercase', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}><Wallet width={10} height={10} /> {t('driverDashboard.collect')}</div>
-                                    <div style={{ fontSize: 13, fontWeight: 700, color: '#d97706' }}>AED {stopCod.toFixed(0)}</div>
+                                    <div style={{ fontSize: 13, fontWeight: 700, color: '#d97706' }}>{cur} {stopCod.toFixed(0)}</div>
                                   </div>
                                 )}
                               </div>
@@ -1279,7 +1283,7 @@ export default function DriverDashboard() {
                         <span style={{ fontSize: 12, fontWeight: 700, color: '#92400e', display: 'flex', alignItems: 'center', gap: 5 }}>
                           <Wallet width={14} height={14} /> {t('driverDashboard.total_cod', { defaultValue: 'Total COD' })}
                         </span>
-                        <span style={{ fontSize: 16, fontWeight: 800, color: '#d97706' }}>AED {totalCod.toFixed(2)}</span>
+                        <span style={{ fontSize: 16, fontWeight: 800, color: '#d97706' }}>{cur} {totalCod.toFixed(2)}</span>
                       </div>
                     )}
 
@@ -1357,7 +1361,7 @@ export default function DriverDashboard() {
                       {order.payment_method === 'cod' && parseFloat(order.cod_amount) > 0 && (
                         <div className="dp-payment-cell cod-collect">
                           <div className="pc-label"><Wallet width={12} height={12} style={{ marginRight: 4, verticalAlign: 'middle' }} /> COD</div>
-                          <div className="pc-value">AED {parseFloat(order.cod_amount).toFixed(0)}</div>
+                          <div className="pc-value">{cur} {parseFloat(order.cod_amount).toFixed(0)}</div>
                         </div>
                       )}
                     </div>

@@ -17,6 +17,7 @@ import './CRMPages.css';
 import './OrderDetail.css';
 import FailureReasonModal from '../components/FailureReasonModal';
 import { useTranslation } from 'react-i18next';
+import { fmtCurrency } from '../utils/currency';
 
 /* ── WhatsApp SVG Icon ── */
 const WhatsAppIcon = ({ width = 16, height = 16, color = 'currentColor' }) => (
@@ -81,7 +82,7 @@ const EMIRATES = ['Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujair
 
 /* ── Helpers ────────────────────────────────────────────────── */
 const fmtDatetime = d => d ? new Date(d).toLocaleString('en-AE', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
-const fmtAED = v => { const n = parseFloat(v); return !isNaN(n) && n >= 0 ? `AED ${n.toFixed(2)}` : '—'; };
+
 const fmtType = t => t ? t.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '—';
 const timeSince = d => {
   if (!d) return '';
@@ -160,7 +161,10 @@ export default function OrderDetail() {
   const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
+  const { user, tenant } = useContext(AuthContext);
+
+  const cur = tenant?.currency || 'AED';
+  const fmtAED = (v) => fmtCurrency(v, cur);
 
   const [order, setOrder] = useState(null);
   const [drivers, setDrivers] = useState([]);
@@ -884,7 +888,7 @@ export default function OrderDetail() {
                           {stop.contact_phone && <div className="ms-stop-phone">{stop.contact_phone}</div>}
                           <div className="ms-stop-address"><MapPin width={13} height={13} /><span>{stop.address || t('orderDetail.no_address')}</span></div>
                           {stop.lat&&stop.lng&&<div style={{fontSize:11,color:'var(--gray-400)',marginTop:4,display:'flex',alignItems:'center',gap:4}}><MapPin width={11} height={11} /> {parseFloat(stop.lat).toFixed(5)}, {parseFloat(stop.lng).toFixed(5)}</div>}
-                          {parseFloat(stop.cod_amount)>0&&<div className={`ms-stop-cod ${stop.cod_collected?'collected':''}`}><DollarCircle width={12} height={12} /> AED {parseFloat(stop.cod_amount).toFixed(2)}{stop.cod_collected&&<><Check width={11} height={11} /> {t('orderDetail.collected')}</>}</div>}
+                          {parseFloat(stop.cod_amount)>0&&<div className={`ms-stop-cod ${stop.cod_collected?'collected':''}`}><DollarCircle width={12} height={12} /> {cur} {parseFloat(stop.cod_amount).toFixed(2)}{stop.cod_collected&&<><Check width={11} height={11} /> {t('orderDetail.collected')}</>}</div>}
                           {stop.failure_reason&&<div className="ms-stop-failure"><WarningTriangle width={12} height={12} /> {stop.failure_reason}</div>}
                           {stop.special_instructions&&<div className="ms-stop-instructions">{stop.special_instructions}</div>}
                           <div className="ms-stop-actions">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Group, User, Search, EditPencil, Trash, Plus,
@@ -12,6 +12,7 @@ import { shareViaWhatsApp, buildClientMessage } from '../lib/whatsapp';
 import Toast, { useToast } from '../components/Toast';
 import PhoneInputShared from '../components/PhoneInput';
 import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../App';
 
 /* ── WhatsApp SVG Icon ── */
 const WhatsAppIcon = ({ width = 16, height = 16, color = 'currentColor' }) => (
@@ -278,6 +279,8 @@ function LocationPickerMap({ lat, lng, onPick }) {
 export default function Clients() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const navigate = useNavigate();
   const [clients,       setClients]       = useState([]);
   const [loading,       setLoading]       = useState(true);
@@ -646,7 +649,7 @@ export default function Clients() {
                           {creditL > 0 ? (
                             <>
                               <div style={{ fontSize:12, color:'#64748b', marginBottom:5, fontWeight:600 }}>
-                                AED {creditU.toFixed(0)} / {creditL.toFixed(0)}
+                                {cur} {creditU.toFixed(0)} / {creditL.toFixed(0)}
                               </div>
                               <div style={{ height:5, background:'#f1f5f9', borderRadius:3, overflow:'hidden' }}>
                                 <div style={{ height:'100%', width:creditPct+'%', borderRadius:3,
@@ -815,7 +818,7 @@ export default function Clients() {
                       const drawerKpiStats = [
                         { label: t('clients.drawer.total_orders'), Icon: Package, value: drawer.total_orders || 0, color: '#3b82f6' },
                         { label: t('clients.drawer.delivered'), Icon: CheckCircle, value: drawer.delivered_orders || 0, color: '#16a34a' },
-                        { label: t('clients.drawer.credit_limit'), Icon: Wallet, value: creditVal > 0 ? `AED ${creditVal.toFixed(0)}` : t('clients.drawer.no_limit'), color: '#8b5cf6' },
+                        { label: t('clients.drawer.credit_limit'), Icon: Wallet, value: creditVal > 0 ? `${cur} ${creditVal.toFixed(0)}` : t('clients.drawer.no_limit'), color: '#8b5cf6' },
                         { label: t('clients.profile.location'), Icon: MapPin, value: [drawer.city, drawer.area].filter(Boolean).join(', ') || '—', color: '#f97316' },
                       ];
                       return drawerKpiStats.map(s => (
@@ -887,7 +890,7 @@ export default function Clients() {
                               </span>
                               {o.total_amount && (
                                 <div style={{ fontSize:12, color:'#64748b', marginTop:3, fontWeight:600 }}>
-                                  AED {parseFloat(o.total_amount).toFixed(2)}
+                                  {cur} {parseFloat(o.total_amount).toFixed(2)}
                                 </div>
                               )}
                             </div>

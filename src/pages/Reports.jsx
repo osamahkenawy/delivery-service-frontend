@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import ReactApexChart from 'react-apexcharts';
 import {
   StatsReport, Calendar, MapPin, DeliveryTruck,
@@ -10,12 +10,13 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { convertArabic } from 'arabic-reshaper';
 import api from '../lib/api';
+import { AuthContext } from '../App';
+import { fmtCurrency } from '../utils/currency';
 import './CRMPages.css';
 import './Reports.css';
 import { useTranslation } from 'react-i18next';
 
 /* ── Helpers ──────────────────────────────────────────────────── */
-const fmtAED = v => `AED ${parseFloat(v || 0).toFixed(2)}`;
 const pct    = (a, b) => b > 0 ? ((a / b) * 100).toFixed(1) + '%' : '0%';
 
 /* ── KPI Card ─────────────────────────────────────────────────── */
@@ -43,6 +44,9 @@ const COLORS = ['#f97316', '#244066', '#22c55e', '#ef4444', '#8b5cf6', '#0ea5e9'
 export default function Reports() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
+  const fmtAED = v => fmtCurrency(v, cur);
   const [period,   setPeriod]   = useState('30');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo,   setDateTo]   = useState('');

@@ -1,4 +1,4 @@
-    import { useState, useEffect, useCallback } from 'react';
+    import { useState, useEffect, useCallback, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Package, DeliveryTruck, Check, Xmark, MapPin, User,
@@ -6,6 +6,7 @@ import {
   NavArrowRight, Calendar, Clock, QrCode, Phone,
 } from 'iconoir-react';
 import api from '../lib/api';
+import { AuthContext } from '../App';
 import Toast, { useToast } from '../components/Toast';
 import { useTranslation } from 'react-i18next';
 import './DriverPortal.css';
@@ -30,6 +31,8 @@ const fmtTime   = d => d ? new Date(d).toLocaleTimeString('en-AE', { hour: '2-di
 export default function DriverHome() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const navigate = useNavigate();
   const { toasts, showToast } = useToast();
 
@@ -128,7 +131,7 @@ export default function DriverHome() {
             { label: t('driverDashboard.stat_active'),    value: stats.active    || 0, icon: <Package      width={18} height={18} color="#f97316" />, bg: 'rgba(249,115,22,0.12)' },
             { label: t('driverDashboard.stat_delivered'), value: stats.delivered || 0, icon: <CheckCircle  width={18} height={18} color="#16a34a" />, bg: 'rgba(34,197,94,0.12)'  },
             { label: t('driverDashboard.stat_failed'),    value: stats.failed    || 0, icon: <Xmark        width={18} height={18} color="#dc2626" />, bg: 'rgba(239,68,68,0.12)'  },
-            { label: t('driverDashboard.stat_revenue'),   value: `AED ${fmtAEDVal(stats.revenue)}`, icon: <DollarCircle width={18} height={18} color="#0ea5e9" />, bg: 'rgba(14,165,233,0.12)' },
+            { label: t('driverDashboard.stat_revenue'),   value: `${cur} ${fmtAEDVal(stats.revenue)}`, icon: <DollarCircle width={18} height={18} color="#0ea5e9" />, bg: 'rgba(14,165,233,0.12)' },
           ].map(s => (
             <div key={s.label} className="dp-today-card" style={{ background: s.bg }}>
               <div className="tc-icon">{s.icon}</div>
@@ -182,7 +185,7 @@ export default function DriverHome() {
               { label: t('driverDashboard.total_orders'),    value: allTimeStats.total_orders,    color: '#3b82f6', bg: '#eff6ff' },
               { label: t('driverDashboard.stat_delivered'),  value: allTimeStats.total_delivered, color: '#16a34a', bg: '#f0fdf4' },
               { label: t('driverDashboard.stat_failed'),     value: allTimeStats.total_failed,    color: '#dc2626', bg: '#fef2f2' },
-              { label: t('driverDashboard.earned'),          value: `AED ${fmtAEDVal(allTimeStats.total_revenue)}`, color: '#0369a1', bg: '#f0f9ff' },
+              { label: t('driverDashboard.earned'),          value: `${cur} ${fmtAEDVal(allTimeStats.total_revenue)}`, color: '#0369a1', bg: '#f0f9ff' },
             ].map(s => (
               <div key={s.label} className="dp-alltime-stat" style={{ background: s.bg }}>
                 <div className="as-value" style={{ color: s.color }}>{s.value}</div>

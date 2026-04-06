@@ -48,6 +48,7 @@ const SuperAdminSubscriptions = () => {
   const [tenants, setTenants] = useState([]);
   const [toast, setToast] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [currency, setCurrency] = useState('AED');
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -55,6 +56,12 @@ const SuperAdminSubscriptions = () => {
   }, []);
 
   useEffect(() => { fetchData(); }, [tab]);
+  useEffect(() => {
+    fetch(`${API}/super-admin/settings`, { headers: headers() })
+      .then(r => r.ok ? r.json() : null)
+      .then(s => { if (s?.default_currency) setCurrency(s.default_currency); })
+      .catch(() => {});
+  }, []);
 
   const fetchData = async () => {
     setLoading(true);
@@ -144,7 +151,7 @@ const SuperAdminSubscriptions = () => {
     } catch { showToast('Failed to update', 'error'); }
   };
 
-  const fmtCur = (n) => `AED ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+  const fmtCur = (n) => `${currency} ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
   const safeFeatures = (f) => { if (Array.isArray(f)) return f; if (typeof f === 'string') { try { const p = JSON.parse(f); return Array.isArray(p) ? p : []; } catch { return []; } } return []; };
 
@@ -296,7 +303,7 @@ const SuperAdminSubscriptions = () => {
                         <div className="sa-sub-plan-delivery" style={{ background: theme.light }}>
                           <DeliveryTruck width={15} height={15} style={{ color: theme.accent }} />
                           <span><strong>{Number(plan.base_stops).toLocaleString()}</strong> stops included</span>
-                          <span className="sa-sub-plan-extra">+{Number(plan.extra_rate_aed || 0).toFixed(4)} AED/extra</span>
+                          <span className="sa-sub-plan-extra">+{Number(plan.extra_rate_aed || 0).toFixed(4)} {currency}/extra</span>
                         </div>
                       )}
 
@@ -524,11 +531,11 @@ const SuperAdminSubscriptions = () => {
                   <input value={editPlan.description || ''} onChange={e => setEditPlan({ ...editPlan, description: e.target.value })} placeholder="Brief plan description" />
                 </div>
                 <div className="sa-form-group">
-                  <label>Price (AED/mo)</label>
+                  <label>Price ({currency}/mo)</label>
                   <input type="number" value={editPlan.price_aed} onChange={e => setEditPlan({ ...editPlan, price_aed: parseFloat(e.target.value) || 0 })} />
                 </div>
                 <div className="sa-form-group">
-                  <label>Setup Fee (AED)</label>
+                  <label>Setup Fee ({currency})</label>
                   <input type="number" value={editPlan.setup_fee_aed || 0} onChange={e => setEditPlan({ ...editPlan, setup_fee_aed: parseFloat(e.target.value) || 0 })} />
                 </div>
                 <div className="sa-form-group">
@@ -563,7 +570,7 @@ const SuperAdminSubscriptions = () => {
                   <input type="number" value={editPlan.base_stops || 0} onChange={e => setEditPlan({ ...editPlan, base_stops: parseInt(e.target.value) || 0 })} placeholder="e.g. 1000" />
                 </div>
                 <div className="sa-form-group">
-                  <label>Extra Rate (AED/delivery)</label>
+                  <label>Extra Rate ({currency}/delivery)</label>
                   <input type="number" step="0.0001" value={editPlan.extra_rate_aed || 0} onChange={e => setEditPlan({ ...editPlan, extra_rate_aed: parseFloat(e.target.value) || 0 })} placeholder="e.g. 0.04" />
                 </div>
                 <div className="sa-form-group">
@@ -654,7 +661,7 @@ const SuperAdminSubscriptions = () => {
                   </select>
                 </div>
                 <div className="sa-form-group">
-                  <label>Monthly Price (AED)</label>
+                  <label>Monthly Price ({currency})</label>
                   <input type="number" value={editSub.price_monthly} onChange={e => setEditSub({ ...editSub, price_monthly: parseFloat(e.target.value) || 0 })} />
                 </div>
                 <div className="sa-form-group">
@@ -691,7 +698,7 @@ const SuperAdminSubscriptions = () => {
                   </select>
                 </div>
                 <div className="sa-form-group">
-                  <label>Amount (AED)</label>
+                  <label>Amount ({currency})</label>
                   <input type="number" step="0.01" value={invoiceForm.amount || ''} onChange={e => setInvoiceForm({ ...invoiceForm, amount: parseFloat(e.target.value) || 0 })} />
                 </div>
                 <div className="sa-form-group">

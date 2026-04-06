@@ -138,7 +138,7 @@ function apiPlanToLocal(p) {
     price: String(p.base),
     priceNum: Number(p.base),
     yearlyPrice: p.yearlyPrice ? Number(p.yearlyPrice) : Math.round(Number(p.base) * 12 * 0.85),
-    currency: 'AED',
+    currency: p.currency || 'AED',
     period: '/month',
     baseStops: p.baseStops,
     extraRate: Number(p.extraRate),
@@ -422,7 +422,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                         fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
                         color: item.amount < 0 ? '#16a34a' : item.amount > 0 ? '#1e293b' : '#6b7280',
                       }}>
-                        {item.amount < 0 ? '−' : ''}AED {Math.abs(item.amount).toFixed(2)}
+                        {item.amount < 0 ? '−' : ''}{p.currency || 'AED'} {Math.abs(item.amount).toFixed(2)}
                       </span>
                     </div>
                   ))}
@@ -434,18 +434,18 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <span style={{ fontSize: 15, fontWeight: 700, color: '#1e293b' }}>Due Now (Prorated)</span>
                   <span style={{ fontSize: 22, fontWeight: 800, color: '#f97316' }}>
-                    AED {p.proration.amount_due_now.toFixed(2)}
+                    {p.currency || 'AED'} {p.proration.amount_due_now.toFixed(2)}
                   </span>
                 </div>
 
                 {p.proration.credit < 0 && (
                   <div style={{ fontSize: 12, color: '#16a34a', marginBottom: 4 }}>
-                    ↩ Credit for unused {p.current_plan_name}: AED {Math.abs(p.proration.credit).toFixed(2)}
+                    ↩ Credit for unused {p.current_plan_name}: {p.currency || 'AED'} {Math.abs(p.proration.credit).toFixed(2)}
                   </div>
                 )}
                 {p.proration.charge > 0 && (
                   <div style={{ fontSize: 12, color: '#475569', marginBottom: 4 }}>
-                    → Charge for remaining {p.new_plan_name}: AED {p.proration.charge.toFixed(2)}
+                    → Charge for remaining {p.new_plan_name}: {p.currency || 'AED'} {p.proration.charge.toFixed(2)}
                   </div>
                 )}
               </div>
@@ -454,7 +454,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
               <div style={{ marginTop: 14, padding: '12px 0 0', borderTop: '1px solid #e5e7eb' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#6b7280' }}>
                   <span>Next renewal ({p.next_cycle.date_formatted})</span>
-                  <span style={{ fontWeight: 700, color: '#1e293b' }}>AED {p.next_cycle.amount.toFixed(2)}/{p.billing_cycle === 'yearly' ? 'yr' : 'mo'}</span>
+                  <span style={{ fontWeight: 700, color: '#1e293b' }}>{p.currency || 'AED'} {p.next_cycle.amount.toFixed(2)}/{p.billing_cycle === 'yearly' ? 'yr' : 'mo'}</span>
                 </div>
               </div>
             </div>
@@ -490,7 +490,7 @@ export default function UpgradeModal({ onClose, triggerReason = null, supportInf
               {confirmingUpgrade ? (
                 <><span className="upgrade-btn-spinner" /> Processing...</>
               ) : (
-                <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>Confirm {p.is_upgrade ? 'Upgrade' : 'Change'} — Pay AED {p.proration.amount_due_now.toFixed(2)} Now</>
+                <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>Confirm {p.is_upgrade ? 'Upgrade' : 'Change'} — Pay {p.currency || 'AED'} {p.proration.amount_due_now.toFixed(2)} Now</>
               )}
             </button>
           </div>

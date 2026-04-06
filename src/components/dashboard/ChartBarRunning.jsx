@@ -1,6 +1,6 @@
 import ReactApexChart from "react-apexcharts";
 
-const ChartBarRunning = ({ variant = 1 }) => {
+const ChartBarRunning = ({ variant = 1, currency = 'AED' }) => {
   // Different data variants for tabs
   const dataVariants = {
     1: [
@@ -81,7 +81,7 @@ const ChartBarRunning = ({ variant = 1 }) => {
       theme: "dark",
       y: {
         formatter: function (val) {
-          return "AED " + val + "K";
+          return currency + " " + val + "K";
         }
       }
     }

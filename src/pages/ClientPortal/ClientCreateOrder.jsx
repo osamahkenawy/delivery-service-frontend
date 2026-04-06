@@ -14,7 +14,8 @@ const EMIRATES = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'F
 
 export default function ClientCreateOrder() {
   const { t } = useTranslation();
-  const { user } = useContext(AuthContext);
+  const { user, tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
@@ -275,12 +276,12 @@ export default function ClientCreateOrder() {
             </div>
             {form.payment_method === 'cod' && (
               <div>
-                <label className="cp-form-label">COD Amount (AED)</label>
+                <label className="cp-form-label">COD Amount ({cur})</label>
                 <input className="cp-form-input" type="number" step="0.01" value={form.cod_amount} onChange={e => update('cod_amount', e.target.value)} placeholder="0.00" />
               </div>
             )}
             <div>
-              <label className="cp-form-label">Delivery Fee (AED)</label>
+              <label className="cp-form-label">Delivery Fee ({cur})</label>
               <input className="cp-form-input" type="number" step="0.01" value={form.delivery_fee} onChange={e => update('delivery_fee', e.target.value)} placeholder="0.00" />
             </div>
           </div>

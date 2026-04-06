@@ -23,19 +23,26 @@ const SuperAdminDashboard = () => {
   const showToast = useSAToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [currency, setCurrency] = useState('AED');
 
   useEffect(() => { fetchDashboard(); }, []);
 
   const fetchDashboard = async () => {
     try {
       const token = localStorage.getItem('superAdminToken');
-      const res = await fetch(`${API_BASE_URL}/super-admin/dashboard`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const hdrs = { Authorization: `Bearer ${token}` };
+      const [res, settingsRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/super-admin/dashboard`, { headers: hdrs }),
+        fetch(`${API_BASE_URL}/super-admin/settings`, { headers: hdrs }),
+      ]);
       if (res.ok) {
         setData(await res.json());
       } else {
         showToast('Failed to load dashboard', 'error');
+      }
+      if (settingsRes.ok) {
+        const s = await settingsRes.json();
+        setCurrency(s.default_currency || 'AED');
       }
     } catch (err) {
       console.error('Dashboard fetch error:', err);
@@ -95,11 +102,11 @@ const SuperAdminDashboard = () => {
         xaxis: { categories: months, labels: { style: { colors: '#94a3b8', fontSize: '11px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
         yaxis: { labels: { style: { colors: '#94a3b8', fontSize: '11px' }, formatter: v => `${(v / 1000).toFixed(0)}k` } },
         grid: { borderColor: '#f1f5f9', strokeDashArray: 3 },
-        tooltip: { y: { formatter: v => `AED ${Number(v).toLocaleString()}` } },
+        tooltip: { y: { formatter: v => `${currency} ${Number(v).toLocaleString()}` } },
       },
       series: [{ name: 'Revenue', data: data.revenueByMonth.map(r => Number(r.revenue) || 0) }]
     };
-  }, [data?.revenueByMonth]);
+  }, [data?.revenueByMonth, currency]);
 
   const tenantGrowthChartOpts = useMemo(() => {
     if (!data?.tenantGrowthByMonth?.length) return null;
@@ -195,7 +202,7 @@ const SuperAdminDashboard = () => {
         />
         <SAStatCard
           icon={DollarCircle}
-          value={`AED ${Number(kpi.mrr || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+          value={`${currency} ${Number(kpi.mrr || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
           label="Monthly Revenue"
           color="warning"
         />
@@ -399,7 +406,7 @@ const SuperAdminDashboard = () => {
                   </div>
                   <div className="sa-leaderboard-stat">
                     <strong>{tenant.order_count}</strong>
-                    <span>AED {Number(tenant.revenue || 0).toLocaleString()}</span>
+                    <span>{currency} {Number(tenant.revenue || 0).toLocaleString()}</span>
                   </div>
                 </li>
               ))}

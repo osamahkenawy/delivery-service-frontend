@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, EditPencil, Trash, Xmark, Calculator, Notes, Sparks, Flash, Copy, StatsReport,
          NavArrowDown, NavArrowUp, CheckCircle, WarningTriangle, Clock, Filter } from 'iconoir-react';
 import api from '../lib/api';
+import { AuthContext } from '../App';
 import './Pricing.css';
 
 /* ═══════════════════════════════════════════════════════════
@@ -29,6 +30,8 @@ const stripLeadingPlus = (label) => String(label || '').replace(/^\s*\+\s*/, '')
 
 export default function Pricing() {
   const { t, i18n } = useTranslation();
+  const { tenant } = useContext(AuthContext) || {};
+  const cur = tenant?.currency || 'AED';
   const isRTL = i18n.language === 'ar';
 
   /* ── State ── */
@@ -717,7 +720,7 @@ export default function Pricing() {
 
               {/* Live Preview */}
               <div className="prc-form-preview">
-                <div className="prc-form-preview-label">{t('pricing.live_preview', { defaultValue: 'Live Preview (5km, 3kg, express, 100 AED COD)' })}</div>
+                <div className="prc-form-preview-label">{t('pricing.live_preview', { defaultValue: `Live Preview (5km, 3kg, express, 100 ${cur} COD)` })}</div>
                 <div className="prc-form-preview-value">{t('pricing.currency_value', { value: livePreview.toFixed(2) })}</div>
               </div>
 

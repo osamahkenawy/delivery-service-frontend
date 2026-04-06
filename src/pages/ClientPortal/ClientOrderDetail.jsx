@@ -2,9 +2,10 @@
  * ClientOrderDetail.jsx — Single Order View with Timeline
  * Route: /merchant/orders/:id
  * ══════════════════════════════════════════════════════════════ */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, Xmark, Copy, CheckCircle } from 'iconoir-react';
+import { AuthContext } from '../../App';
 import api from '../../lib/api';
 import { shareViaWhatsApp, buildOrderMessage } from '../../lib/whatsapp';
 import './ClientPages.css';
@@ -22,6 +23,8 @@ const STATUS_COLORS = {
 };
 
 export default function ClientOrderDetail() {
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const { id } = useParams();
   const navigate = useNavigate();
   const [order, setOrder] = useState(null);
@@ -191,10 +194,10 @@ export default function ClientOrderDetail() {
           <div className="cp-detail-card">
             <h3 className="cp-detail-card-title">Payment</h3>
             <div className="cp-detail-row"><span>Method:</span><span className="cp-badge">{o.payment_method?.toUpperCase()}</span></div>
-            <div className="cp-detail-row"><span>Delivery Fee:</span><span>AED {o.delivery_fee}</span></div>
-            {o.discount > 0 && <div className="cp-detail-row"><span>Discount:</span><span>-AED {o.discount}</span></div>}
-            <div className="cp-detail-row"><span>Total:</span><strong>AED {o.total_amount}</strong></div>
-            {o.payment_method === 'cod' && <div className="cp-detail-row"><span>COD Amount:</span><strong>AED {o.cod_amount}</strong></div>}
+            <div className="cp-detail-row"><span>Delivery Fee:</span><span>{cur} {o.delivery_fee}</span></div>
+            {o.discount > 0 && <div className="cp-detail-row"><span>Discount:</span><span>-{cur} {o.discount}</span></div>}
+            <div className="cp-detail-row"><span>Total:</span><strong>{cur} {o.total_amount}</strong></div>
+            {o.payment_method === 'cod' && <div className="cp-detail-row"><span>COD Amount:</span><strong>{cur} {o.cod_amount}</strong></div>}
           </div>
 
           {o.driver_name && (

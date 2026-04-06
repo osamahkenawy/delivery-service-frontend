@@ -527,6 +527,7 @@ function DeliveryTab({ data, setData, onSave, saving }) {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
   const s = data.settings || {};
+  const currency = data.currency || 'AED';
   const set = (k, v) => setData(d => ({ ...d, settings: { ...d.settings, [k]: v } }));
   const { hasFeature, plan } = usePlanUsage();
   const canCustody = hasFeature('proof_of_custody');
@@ -555,13 +556,13 @@ function DeliveryTab({ data, setData, onSave, saving }) {
           </div>
           <div className="stg-field">
             <label>{t('settings.delivery.default_fee')}</label>
-            <div className="stg-input-wrap"><span className="stg-prefix">AED</span>
+            <div className="stg-input-wrap"><span className="stg-prefix">{currency}</span>
               <input type="number" min="0" step="0.01" value={s.default_delivery_fee||''} onChange={e=>set('default_delivery_fee',e.target.value)} placeholder="15.00" style={{[isRTL?'paddingRight':'paddingLeft']:52}} />
             </div>
           </div>
           <div className="stg-field">
             <label>{t('settings.delivery.max_cod')}</label>
-            <div className="stg-input-wrap"><span className="stg-prefix">AED</span>
+            <div className="stg-input-wrap"><span className="stg-prefix">{currency}</span>
               <input type="number" min="0" value={s.max_cod_amount||''} onChange={e=>set('max_cod_amount',e.target.value)} placeholder="5000" style={{[isRTL?'paddingRight':'paddingLeft']:52}} />
             </div>
           </div>
@@ -632,7 +633,7 @@ function DeliveryTab({ data, setData, onSave, saving }) {
                 : t('settings.driverEarnings.rateFixed', 'Amount per Delivery')}
             </label>
             <div className="stg-input-wrap">
-              <span className="stg-prefix">{(s.driver_earning_type||'fixed') === 'percentage' ? '%' : 'AED'}</span>
+              <span className="stg-prefix">{(s.driver_earning_type||'fixed') === 'percentage' ? '%' : currency}</span>
               <input
                 type="number" min="0" step="0.01"
                 value={s.driver_earning_rate||''}
@@ -644,7 +645,7 @@ function DeliveryTab({ data, setData, onSave, saving }) {
             <div style={{fontSize:11,color:'#94A3B8',marginTop:4}}>
               {(s.driver_earning_type||'fixed') === 'percentage'
                 ? t('settings.driverEarnings.ratePercentHint', 'e.g. 80 means driver earns 80% of the delivery fee')
-                : t('settings.driverEarnings.rateFixedHint', 'e.g. 17 means driver earns AED 17 per delivered order')}
+                : t('settings.driverEarnings.rateFixedHint', `e.g. 17 means driver earns ${currency} 17 per delivered order`)}
             </div>
           </div>
           <div className="stg-field">
@@ -666,9 +667,9 @@ function DeliveryTab({ data, setData, onSave, saving }) {
             </div>
             <div style={{fontSize:13,color:'#166534'}}>
               {(s.driver_earning_type||'fixed') === 'percentage'
-                ? t('settings.driverEarnings.previewPct', 'Delivery fee AED 25 → Driver earns AED {{amount}}', {amount: (25 * (Number(s.driver_earning_rate)||0) / 100).toFixed(2)})
-                : t('settings.driverEarnings.previewFixed', 'Each delivery → Driver earns AED {{amount}}', {amount: Number(s.driver_earning_rate||0).toFixed(2)})}
-              {Number(s.driver_earning_cod_pct) > 0 && ` + ${(500 * Number(s.driver_earning_cod_pct) / 100).toFixed(2)} COD bonus (on AED 500 COD)`}
+                ? t('settings.driverEarnings.previewPct', `Delivery fee ${currency} 25 → Driver earns ${currency} {{amount}}`, {amount: (25 * (Number(s.driver_earning_rate)||0) / 100).toFixed(2)})
+                : t('settings.driverEarnings.previewFixed', `Each delivery → Driver earns ${currency} {{amount}}`, {amount: Number(s.driver_earning_rate||0).toFixed(2)})}
+              {Number(s.driver_earning_cod_pct) > 0 && ` + ${(500 * Number(s.driver_earning_cod_pct) / 100).toFixed(2)} COD bonus (on ${currency} 500 COD)`}
             </div>
           </div>
         )}

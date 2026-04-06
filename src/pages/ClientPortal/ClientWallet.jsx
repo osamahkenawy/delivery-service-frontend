@@ -1,13 +1,16 @@
 /* ══════════════════════════════════════════════════════════════
  * ClientWallet.jsx — Wallet Balance + COD Summary
  * ══════════════════════════════════════════════════════════════ */
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useContext } from 'react';
 import { Wallet, DollarCircle, ArrowDown, ArrowUp, Calendar, Refresh } from 'iconoir-react';
+import { AuthContext } from '../../App';
 import './ClientPages.css';
 import { StatCardSkeleton, TableSkeleton } from '../../components/Loader';
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export default function ClientWallet() {
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const [wallet, setWallet]     = useState(null);
   const [codData, setCodData]   = useState(null);
   const [loading, setLoading]   = useState(true);
@@ -54,7 +57,7 @@ export default function ClientWallet() {
           </div>
           <div>
             <p className="cp-kpi-label">Wallet Balance</p>
-            <h3 className="cp-kpi-value">AED {fmt(wallet?.wallet_balance)}</h3>
+            <h3 className="cp-kpi-value">{cur} {fmt(wallet?.wallet_balance)}</h3>
           </div>
         </div>
 
@@ -64,7 +67,7 @@ export default function ClientWallet() {
           </div>
           <div>
             <p className="cp-kpi-label">Total COD Collected</p>
-            <h3 className="cp-kpi-value">AED {fmt(codData?.collected)}</h3>
+            <h3 className="cp-kpi-value">{cur} {fmt(codData?.collected)}</h3>
           </div>
         </div>
 
@@ -74,7 +77,7 @@ export default function ClientWallet() {
           </div>
           <div>
             <p className="cp-kpi-label">Total Settled</p>
-            <h3 className="cp-kpi-value">AED {fmt(wallet?.cod_balance?.cod_settled)}</h3>
+            <h3 className="cp-kpi-value">{cur} {fmt(wallet?.cod_balance?.cod_settled)}</h3>
           </div>
         </div>
 
@@ -84,7 +87,7 @@ export default function ClientWallet() {
           </div>
           <div>
             <p className="cp-kpi-label">Pending Settlement</p>
-            <h3 className="cp-kpi-value">AED {fmt(codData?.outstanding)}</h3>
+            <h3 className="cp-kpi-value">{cur} {fmt(codData?.outstanding)}</h3>
           </div>
         </div>
       </div>
@@ -113,7 +116,7 @@ export default function ClientWallet() {
                     <td><span className={`cp-badge ${tx.type === 'credit' ? 'cp-badge-success' : 'cp-badge-error'}`}>{tx.type}</span></td>
                     <td className="cp-detail-sub">{tx.description || '—'}</td>
                     <td style={{ fontWeight: 600, color: tx.type === 'credit' ? '#22c55e' : '#ef4444' }}>
-                      {tx.type === 'credit' ? '+' : '-'} AED {fmt(tx.amount)}
+                      {tx.type === 'credit' ? '+' : '-'} {cur} {fmt(tx.amount)}
                     </td>
                   </tr>
                 ))}
@@ -142,7 +145,7 @@ export default function ClientWallet() {
                   <tr key={o.id}>
                     <td style={{ fontWeight: 600 }}>{o.order_number}</td>
                     <td>{o.recipient_name}</td>
-                    <td>AED {fmt(o.cod_amount)}</td>
+                    <td>{cur} {fmt(o.cod_amount)}</td>
                     <td><span className={`cp-status-badge status-${o.status}`}>{o.status?.replace(/_/g, ' ')}</span></td>
                   </tr>
                 ))}

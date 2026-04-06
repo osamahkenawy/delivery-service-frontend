@@ -12,7 +12,8 @@ import './ClientPages.css';
 
 export default function ClientDashboard() {
   const { t } = useTranslation();
-  const { user } = useContext(AuthContext);
+  const { user, tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -126,15 +127,15 @@ export default function ClientDashboard() {
           </div>
           <div className="cp-stat-grid">
             <div className="cp-stat-item">
-              <span className="cp-stat-num cp-stat-currency">AED {Number(s.total_delivery_fees || 0).toLocaleString()}</span>
+              <span className="cp-stat-num cp-stat-currency">{cur} {Number(s.total_delivery_fees || 0).toLocaleString()}</span>
               <span className="cp-stat-lbl">Total Delivery Fees</span>
             </div>
             <div className="cp-stat-item">
-              <span className="cp-stat-num cp-stat-currency">AED {Number(s.total_cod || 0).toLocaleString()}</span>
+              <span className="cp-stat-num cp-stat-currency">{cur} {Number(s.total_cod || 0).toLocaleString()}</span>
               <span className="cp-stat-lbl">Total COD</span>
             </div>
             <div className="cp-stat-item">
-              <span className="cp-stat-num cp-stat-currency">AED {Number(s.spend_this_month || 0).toLocaleString()}</span>
+              <span className="cp-stat-num cp-stat-currency">{cur} {Number(s.spend_this_month || 0).toLocaleString()}</span>
               <span className="cp-stat-lbl">This Month</span>
             </div>
             <div className="cp-stat-item">

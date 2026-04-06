@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search, Package, DeliveryTruck, MapPin, Clock, Check, Xmark,
@@ -9,6 +9,7 @@ import {
 import { api } from '../lib/api';
 import './ShipmentTracking.css';
 import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../App';
 
 const STATUS_FLOW = ['pending','confirmed','assigned','picked_up','in_transit','delivered'];
 const STATUS_LABELS = {
@@ -41,6 +42,8 @@ export default function ShipmentTracking() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
   const navigate = useNavigate();
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const [orders, setOrders] = useState([]);
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
@@ -494,7 +497,7 @@ export default function ShipmentTracking() {
                       </div>
                       <div className="trk-detail-item">
                         <div className="trk-detail-label">{t("shipmentTracking.cod_amount")}</div>
-                        <div className="trk-detail-value">AED {parseFloat(orderDetail.cod_amount || 0).toFixed(2)}</div>
+                        <div className="trk-detail-value">{cur} {parseFloat(orderDetail.cod_amount || 0).toFixed(2)}</div>
                       </div>
                     </div>
                   </div>
@@ -725,7 +728,7 @@ export default function ShipmentTracking() {
                                 <td style={{ fontWeight: 600 }}>{item.name}</td>
                                 <td>{item.quantity}</td>
                                 <td>{item.weight_kg ? `${item.weight_kg} kg` : '—'}</td>
-                                <td>AED {parseFloat(item.unit_price || 0).toFixed(2)}</td>
+                                <td>{cur} {parseFloat(item.unit_price || 0).toFixed(2)}</td>
                               </tr>
                             ))}
                           </tbody>

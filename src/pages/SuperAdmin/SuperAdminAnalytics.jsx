@@ -16,6 +16,7 @@ const SuperAdminAnalytics = () => {
   const showToast = useSAToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [currency, setCurrency] = useState('AED');
 
   useEffect(() => { fetchAnalytics(); }, []);
 
@@ -23,11 +24,17 @@ const SuperAdminAnalytics = () => {
     try {
       setLoading(true);
       const token = localStorage.getItem('superAdminToken');
-      const res = await fetch(`${API}/super-admin/analytics`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const hdrs = { Authorization: `Bearer ${token}` };
+      const [res, settingsRes] = await Promise.all([
+        fetch(`${API}/super-admin/analytics`, { headers: hdrs }),
+        fetch(`${API}/super-admin/settings`, { headers: hdrs }),
+      ]);
       if (res.ok) setData(await res.json());
       else showToast('Failed to load analytics', 'error');
+      if (settingsRes.ok) {
+        const s = await settingsRes.json();
+        setCurrency(s.default_currency || 'AED');
+      }
     } catch (e) {
       console.error('Analytics fetch failed:', e);
       showToast('Connection error loading analytics', 'error');
@@ -37,7 +44,7 @@ const SuperAdminAnalytics = () => {
   };
 
   const fmt = (n) => Number(n || 0).toLocaleString();
-  const fmtCur = (n) => `AED ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const fmtCur = (n) => `${currency} ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   if (loading) {
     return (

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useContext } from 'react';
 import {
   Page, Download, Eye, Search, Trash, Check, Clock, WarningTriangle,
   Xmark, DollarCircle, CheckCircleSolid, SendDiagonalSolid,
@@ -9,6 +9,8 @@ import api from '../lib/api';
 import { CardListSkeleton } from '../components/Loader';
 import { useTranslation } from 'react-i18next';
 import Toast, { useToast } from '../components/Toast';
+import { AuthContext } from '../App';
+import { fmtCurrency } from '../utils/currency';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
@@ -27,6 +29,8 @@ const STATUS_CONFIG = {
 export default function Invoices() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -163,10 +167,10 @@ export default function Invoices() {
   const fmtMoney = (v) => parseFloat(v || 0).toFixed(2);
 
   const statCards = [
-    { label: t('invoices.stats.total'), value: `AED ${fmtMoney(totalAmount)}`, sub: t('invoices.invoices_count', { count: invoices.length }), cardColor: 'primary', bg: '#fff7ed', iconColor: '#f97316', Icon: DollarCircle },
-    { label: t('invoices.stats.collected'), value: `AED ${fmtMoney(paidAmount)}`, sub: t('invoices.collection_rate', { rate: paidPct }), cardColor: 'success', bg: '#dcfce7', iconColor: '#16a34a', Icon: CheckCircleSolid },
-    { label: t('invoices.stats.pending'), value: `AED ${fmtMoney(pendingAmount)}`, sub: t('invoices.invoices_count', { count: invoices.filter(i => ['draft','sent','partially_paid'].includes(i.status)).length }), cardColor: 'warning', bg: '#fef3c7', iconColor: '#d97706', Icon: ClockSolid },
-    { label: t('invoices.stats.overdue'), value: `AED ${fmtMoney(overdueAmount)}`, sub: t('invoices.invoices_count', { count: invoices.filter(i => i.status === 'overdue').length }), cardColor: 'danger', bg: '#fee2e2', iconColor: '#ef4444', Icon: WarningTriangle },
+    { label: t('invoices.stats.total'), value: `${cur} ${fmtMoney(totalAmount)}`, sub: t('invoices.invoices_count', { count: invoices.length }), cardColor: 'primary', bg: '#fff7ed', iconColor: '#f97316', Icon: DollarCircle },
+    { label: t('invoices.stats.collected'), value: `${cur} ${fmtMoney(paidAmount)}`, sub: t('invoices.collection_rate', { rate: paidPct }), cardColor: 'success', bg: '#dcfce7', iconColor: '#16a34a', Icon: CheckCircleSolid },
+    { label: t('invoices.stats.pending'), value: `${cur} ${fmtMoney(pendingAmount)}`, sub: t('invoices.invoices_count', { count: invoices.filter(i => ['draft','sent','partially_paid'].includes(i.status)).length }), cardColor: 'warning', bg: '#fef3c7', iconColor: '#d97706', Icon: ClockSolid },
+    { label: t('invoices.stats.overdue'), value: `${cur} ${fmtMoney(overdueAmount)}`, sub: t('invoices.invoices_count', { count: invoices.filter(i => i.status === 'overdue').length }), cardColor: 'danger', bg: '#fee2e2', iconColor: '#ef4444', Icon: WarningTriangle },
   ];
 
   /* ═══════════════════════════ RENDER ═══════════════════════════ */
@@ -478,7 +482,7 @@ function InvoiceCard({ inv, onView, onDownload, onDelete, onStatusChange }) {
         }}>
           <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 3 }}>{t("invoices.total_amount")}</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#fff', letterSpacing: '-0.5px' }}>
-            {inv.currency || 'AED'} {parseFloat(inv.total_amount || 0).toFixed(2)}
+            {inv.currency || cur} {parseFloat(inv.total_amount || 0).toFixed(2)}
           </div>
         </div>
 
@@ -660,12 +664,12 @@ function DetailModal({ invoice, loading, onClose, onDownload, onStatusChange, fm
                 </div>
                 <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.6px' }}>{t("invoices.total_amount")}</div>
                 <div style={{ fontSize: 32, fontWeight: 800, color: '#fff', letterSpacing: '-1px' }}>
-                  {invoice.currency || 'AED'} {fmtMoney(invoice.total_amount)}
+                  {invoice.currency || cur} {fmtMoney(invoice.total_amount)}
                 </div>
                 <div style={{ marginTop: 8, fontSize: 12, color: '#94a3b8', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-                  <span>{t('invoices.subtotal')} {invoice.currency || 'AED'} {fmtMoney(invoice.subtotal)}</span>
-                  {parseFloat(invoice.discount_amount || 0) > 0 && <span>{t('invoices.discount')} -{invoice.currency || 'AED'} {fmtMoney(invoice.discount_amount)}</span>}
-                  {parseFloat(invoice.tax_amount || 0) > 0 && <span>{t('invoices.tax')} {invoice.currency || 'AED'} {fmtMoney(invoice.tax_amount)}</span>}
+                  <span>{t('invoices.subtotal')} {invoice.currency || cur} {fmtMoney(invoice.subtotal)}</span>
+                  {parseFloat(invoice.discount_amount || 0) > 0 && <span>{t('invoices.discount')} -{invoice.currency || cur} {fmtMoney(invoice.discount_amount)}</span>}
+                  {parseFloat(invoice.tax_amount || 0) > 0 && <span>{t('invoices.tax')} {invoice.currency || cur} {fmtMoney(invoice.tax_amount)}</span>}
                 </div>
               </div>
 

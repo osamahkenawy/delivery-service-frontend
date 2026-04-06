@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Package, DeliveryTruck, MapPin, Refresh, Check, Xmark, WarningTriangle, Map as MapIcon, ViewGrid,
@@ -10,6 +10,7 @@ import api from '../lib/api';
 import MapView from '../components/MapView';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../App';
 
 /* ── Barcode SVG ─────────────────────────────────────────── */
 function BarcodeDisplay({ value, small }) {
@@ -181,7 +182,7 @@ const _formatPhoneForWA = (phone) => {
   return digits;
 };
 
-const _buildWAMsg = (o, isPickup) => {
+const _buildWAMsg = (o, isPickup, cur = 'AED') => {
   const trackUrl = o.tracking_token ? `${window.location.origin}/track/${o.tracking_token}` : '';
   const lines = [
     `📦 *Delivery Update*`,
@@ -191,7 +192,7 @@ const _buildWAMsg = (o, isPickup) => {
     !isPickup && o.recipient_name ? `Recipient: ${o.recipient_name}` : null,
     !isPickup && o.recipient_address ? `📍 ${o.recipient_address}` : null,
     isPickup && o.sender_address ? `📍 ${o.sender_address}` : null,
-    o.cod_amount > 0 ? `💰 COD: AED ${parseFloat(o.cod_amount).toFixed(2)}` : null,
+    o.cod_amount > 0 ? `💰 COD: ${cur} ${parseFloat(o.cod_amount).toFixed(2)}` : null,
     ``,
     trackUrl ? `🔗 Track: ${trackUrl}` : null,
     `Thank you! 🙏`,
@@ -206,6 +207,8 @@ const _openWA = (phone, message) => {
 export default function Dispatch() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const [board, setBoard]                 = useState({ unassigned: [], active_deliveries: [], available_drivers: [], all_drivers: [] });
   const [loading, setLoading]             = useState(true);
   const [assigning, setAssigning]         = useState(null);
@@ -648,7 +651,7 @@ export default function Dispatch() {
               <div style={{ ...popupStyles.row, gap: 6 }}>
                 <Phone width={13} height={13} /> <span style={popupStyles.value}>{displayPhone}</span>
                 <button
-                  onClick={(e) => { e.stopPropagation(); _openWA(displayPhone, _buildWAMsg(o, isPickup)); }}
+                  onClick={(e) => { e.stopPropagation(); _openWA(displayPhone, _buildWAMsg(o, isPickup, cur)); }}
                   title="Share via WhatsApp"
                   style={{
                     padding: '2px 7px', borderRadius: 6, border: '1px solid #25D366',
@@ -1082,7 +1085,7 @@ export default function Dispatch() {
                           )}
                           {p.cod_amount > 0 && (
                             <span style={{ fontWeight:700, color:'#d97706', background:'#fef3c7', padding:'1px 6px', borderRadius:6 }}>
-                              COD: AED {parseFloat(p.cod_amount).toFixed(0)}
+                              COD: {cur} {parseFloat(p.cod_amount).toFixed(0)}
                             </span>
                           )}
                           {p.weight_kg > 0 && (
@@ -1150,12 +1153,12 @@ export default function Dispatch() {
             )}
             {order.cod_amount > 0 && (
               <span className="dispatch-chip" style={{ background:'#fef9c3', color:'#713f12' }}>
-                <Wallet width={11} height={11} /> AED {parseFloat(order.cod_amount).toFixed(0)}
+                <Wallet width={11} height={11} /> {cur} {parseFloat(order.cod_amount).toFixed(0)}
               </span>
             )}
             {order.delivery_fee > 0 && (
               <span className="dispatch-chip" style={{ background:'#f0fdf4', color:'#166534' }}>
-                {t('dispatch.fee')}: AED {parseFloat(order.delivery_fee).toFixed(0)}
+                {t('dispatch.fee')}: {cur} {parseFloat(order.delivery_fee).toFixed(0)}
               </span>
             )}
             {order.weight_kg > 0 && (
@@ -1640,7 +1643,7 @@ export default function Dispatch() {
                             )}
                             {o.cod_amount > 0 && (
                               <span className="map-mini-chip" style={{ background: '#fef9c3', color: '#713f12' }}>
-                                AED {parseFloat(o.cod_amount).toFixed(0)}
+                                {cur} {parseFloat(o.cod_amount).toFixed(0)}
                               </span>
                             )}
                             {o.zone_name && (
@@ -1670,7 +1673,7 @@ export default function Dispatch() {
                             </button>
                             {o.recipient_phone && (
                               <button
-                                onClick={(e) => { e.stopPropagation(); _openWA(o.recipient_phone, _buildWAMsg(o, false)); }}
+                                onClick={(e) => { e.stopPropagation(); _openWA(o.recipient_phone, _buildWAMsg(o, false, cur)); }}
                                 title="WhatsApp"
                                 style={{
                                   padding: '4px 7px', borderRadius: 6, border: '1px solid #25D366',
@@ -1753,7 +1756,7 @@ export default function Dispatch() {
                               )}
                               {o.cod_amount > 0 && (
                                 <span className="map-mini-chip" style={{ background: '#fef9c3', color: '#713f12' }}>
-                                  AED {parseFloat(o.cod_amount).toFixed(0)}
+                                  {cur} {parseFloat(o.cod_amount).toFixed(0)}
                                 </span>
                               )}
                               {(o.stops || []).length > 0 && (

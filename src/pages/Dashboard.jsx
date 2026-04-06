@@ -15,6 +15,7 @@ import {
 } from 'iconoir-react';
 import { AuthContext } from '../App';
 import api from '../lib/api';
+import { fmtCurrency } from '../utils/currency';
 import './Dashboard.css';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement,
@@ -52,7 +53,7 @@ export default function Dashboard() {
   const [lastRefreshed, setLastRefreshed] = useState(null);
   const [widgetVis, setWidgetVis] = useState(loadWidgets);
   const [showWidgetPanel, setShowWidgetPanel] = useState(false);
-  const { user } = useContext(AuthContext);
+  const { user, tenant } = useContext(AuthContext);
   const refreshTimer = useRef(null);
 
   const toggleWidget = (key) => {
@@ -115,7 +116,8 @@ export default function Dashboard() {
 
   const formatTime = () => currentTime.toLocaleTimeString(i18n.language === 'ar' ? 'ar-AE' : 'en-AE', { hour: '2-digit', minute: '2-digit', hour12: true });
   const formatDate = () => currentTime.toLocaleDateString(i18n.language === 'ar' ? 'ar-AE' : 'en-AE', { weekday: 'long', month: 'long', day: 'numeric' });
-  const fmtAED = (v) => `AED ${parseFloat(v || 0).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const cur = tenant?.currency || 'AED';
+  const fmtAED = (v) => fmtCurrency(v, cur);
   const fmtMins = (m) => {
     if (!m || m <= 0) return '—';
     if (m < 60) return `${m}m`;

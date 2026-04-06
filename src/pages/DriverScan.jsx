@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import jsQR from 'jsqr';
 import {
@@ -7,6 +7,7 @@ import {
   Package as PackageIcon, CheckCircle,
 } from 'iconoir-react';
 import api from '../lib/api';
+import { AuthContext } from '../App';
 import './CRMPages.css';
 
 /* ── Status transition rules ─────────────────────────────────────── */
@@ -114,7 +115,7 @@ function OrderCard({ order, onStatusUpdate, onScan, loading, scannedPackageId })
             </span>
             {order.payment_method === 'cod' && (
               <span style={{ background: 'rgba(255,255,255,0.25)', padding: '1px 8px', borderRadius: 10, fontSize: '.75rem', fontWeight: 700 }}>
-                COD AED {order.cod_amount}
+                COD {cur} {order.cod_amount}
               </span>
             )}
             {hasPackages && (
@@ -302,6 +303,8 @@ function OrderCard({ order, onStatusUpdate, onScan, loading, scannedPackageId })
 /* ─────────────────── Main Driver Scan Page ───────────────────────── */
 export default function DriverScan() {
   const { t } = useTranslation();
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const videoRef   = useRef(null);
   const canvasRef  = useRef(null);
   const streamRef  = useRef(null);

@@ -12,19 +12,27 @@ const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdm
 const SuperAdminRevenue = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [currency, setCurrency] = useState('AED');
 
   useEffect(() => { fetchRevenue(); }, []);
 
   const fetchRevenue = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/super-admin/revenue`, { headers: headers() });
+      const [res, settingsRes] = await Promise.all([
+        fetch(`${API}/super-admin/revenue`, { headers: headers() }),
+        fetch(`${API}/super-admin/settings`, { headers: headers() }),
+      ]);
       if (res.ok) setData(await res.json());
+      if (settingsRes.ok) {
+        const s = await settingsRes.json();
+        setCurrency(s.default_currency || 'AED');
+      }
     } catch (e) { console.error(e); }
     setLoading(false);
   };
 
-  const fmtCur = (n) => `AED ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const fmtCur = (n) => `${currency} ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const fmt = (n) => Number(n || 0).toLocaleString();
 
   if (loading) return <div className="sa-revenue"><StatCardSkeleton count={3} /><ChartSkeleton height={200} /></div>;

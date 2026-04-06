@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import api from '../lib/api';
 import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../App';
 
 /* ── Inline SVG icons (no extra dependencies) ── */
 const Icon = ({ d, size = 20, color = 'currentColor' }) => (
@@ -40,6 +41,8 @@ const fmtDateTime = (d) => d ? new Date(d).toLocaleDateString('en-AE', { day: 'n
 
 export default function DriverEarnings() {
   const { t } = useTranslation();
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
 
   /* ── State ── */
   const [drivers, setDrivers] = useState([]);
@@ -250,7 +253,7 @@ export default function DriverEarnings() {
           <div className="de-card-icon"><Icon d={icons.dollar} size={24} color="#1B2A4A" /></div>
           <div className="de-card-body">
             <span className="de-card-label">{t('driverEarnings.totalEarned')}</span>
-            <span className="de-card-value">{fmtCurrency(totalNet)}</span>
+            <span className="de-card-value">{fmtCurrency(totalNet, cur)}</span>
           </div>
           <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #1B2A4A, #2d4a7a)' }} />
         </div>
@@ -258,7 +261,7 @@ export default function DriverEarnings() {
           <div className="de-card-icon"><Icon d={icons.clock} size={24} color="#f59e0b" /></div>
           <div className="de-card-body">
             <span className="de-card-label">{t('driverEarnings.pendingPayout')}</span>
-            <span className="de-card-value" style={{ color: '#d97706' }}>{fmtCurrency(totalPending)}</span>
+            <span className="de-card-value" style={{ color: '#d97706' }}>{fmtCurrency(totalPending, cur)}</span>
           </div>
           <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #f59e0b, #fbbf24)' }} />
         </div>
@@ -266,7 +269,7 @@ export default function DriverEarnings() {
           <div className="de-card-icon"><Icon d={icons.check} size={24} color="#10b981" /></div>
           <div className="de-card-body">
             <span className="de-card-label">{t('driverEarnings.totalPaid')}</span>
-            <span className="de-card-value" style={{ color: '#059669' }}>{fmtCurrency(totalPaid)}</span>
+            <span className="de-card-value" style={{ color: '#059669' }}>{fmtCurrency(totalPaid, cur)}</span>
           </div>
           <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #10b981, #34d399)' }} />
         </div>
@@ -372,10 +375,10 @@ export default function DriverEarnings() {
                         </div>
                       </div>
                     </td>
-                    <td className="de-num"><strong>{fmtCurrency(s.total_net)}</strong></td>
-                    <td className="de-num de-paid">{fmtCurrency(s.total_paid)}</td>
+                    <td className="de-num"><strong>{fmtCurrency(s.total_net, cur)}</strong></td>
+                    <td className="de-num de-paid">{fmtCurrency(s.total_paid, cur)}</td>
                     <td className="de-num">
-                      <span className={Number(s.total_pending) > 0 ? 'de-pending-val' : ''}>{fmtCurrency(s.total_pending)}</span>
+                      <span className={Number(s.total_pending) > 0 ? 'de-pending-val' : ''}>{fmtCurrency(s.total_pending, cur)}</span>
                     </td>
                     <td className="de-num">
                       <div className="de-delivery-bar">
@@ -435,9 +438,9 @@ export default function DriverEarnings() {
                       <span>{e.driver_name || `Driver #${e.driver_id}`}</span>
                     </div>
                   </td>
-                  <td className="de-num">{fmtCurrency(e.base_amount)}</td>
-                  <td className="de-num">{Number(e.bonus) > 0 ? <span className="de-bonus">+{fmtCurrency(e.bonus)}</span> : '—'}</td>
-                  <td className="de-num"><strong>{fmtCurrency(e.net_amount)}</strong></td>
+                  <td className="de-num">{fmtCurrency(e.base_amount, cur)}</td>
+                  <td className="de-num">{Number(e.bonus) > 0 ? <span className="de-bonus">+{fmtCurrency(e.bonus, cur)}</span> : '—'}</td>
+                  <td className="de-num"><strong>{fmtCurrency(e.net_amount, cur)}</strong></td>
                   <td>
                     <span className={`de-status de-status-${e.status}`}>
                       {e.status === 'paid' ? `✓ ${t('driverEarnings.paidStatus')}` : e.status === 'cancelled' ? `✗ ${t('driverEarnings.cancelledStatus')}` : `⏳ ${t('driverEarnings.pendingStatus')}`}
@@ -484,9 +487,9 @@ export default function DriverEarnings() {
             <div className="de-modal-body">
               {/* Amount */}
               <label className="de-field">
-                <span className="de-field-label">{t('driverEarnings.paymentAmount')} (AED)</span>
+                <span className="de-field-label">{t('driverEarnings.paymentAmount')} ({cur})</span>
                 <div className="de-amount-input">
-                  <span className="de-amount-prefix">AED</span>
+                  <span className="de-amount-prefix">{cur}</span>
                   <input
                     type="number"
                     step="0.01"
@@ -499,7 +502,7 @@ export default function DriverEarnings() {
                   />
                 </div>
                 <div className="de-amount-helpers">
-                  <span className="de-amount-hint">{t('driverEarnings.pendingAmount')}: {fmtCurrency(payModal.pending)}</span>
+                  <span className="de-amount-hint">{t('driverEarnings.pendingAmount')}: {fmtCurrency(payModal.pending, cur)}</span>
                   <div className="de-quick-amounts">
                     {[0.25, 0.5, 0.75, 1].map(pct => {
                       const val = (parseFloat(payModal.pending || 0) * pct).toFixed(2);
@@ -559,7 +562,7 @@ export default function DriverEarnings() {
                 </div>
                 <div className="de-summary-row">
                   <span>{t('driverEarnings.amount')}</span>
-                  <strong className="de-summary-amount">{fmtCurrency(payAmount)}</strong>
+                  <strong className="de-summary-amount">{fmtCurrency(payAmount, cur)}</strong>
                 </div>
                 <div className="de-summary-row">
                   <span>{t('driverEarnings.method')}</span>
@@ -568,7 +571,7 @@ export default function DriverEarnings() {
                 {parseFloat(payAmount) < parseFloat(payModal.pending) && (
                   <div className="de-summary-row de-summary-remaining">
                     <span>{t('driverEarnings.remainingAfter')}</span>
-                    <span>{fmtCurrency(parseFloat(payModal.pending) - parseFloat(payAmount || 0))}</span>
+                    <span>{fmtCurrency(parseFloat(payModal.pending) - parseFloat(payAmount || 0), cur)}</span>
                   </div>
                 )}
               </div>
@@ -649,9 +652,9 @@ export default function DriverEarnings() {
 
               {/* Amount */}
               <label className="de-field">
-                <span className="de-field-label">{t('driverEarnings.amount')} (AED)</span>
+                <span className="de-field-label">{t('driverEarnings.amount')} ({cur})</span>
                 <div className="de-amount-input">
-                  <span className="de-amount-prefix">AED</span>
+                  <span className="de-amount-prefix">{cur}</span>
                   <input
                     type="number"
                     step="0.01"
@@ -712,7 +715,7 @@ export default function DriverEarnings() {
                   </div>
                   <div className="de-summary-row">
                     <span>{t('driverEarnings.amount')}</span>
-                    <strong className="de-summary-amount">{fmtCurrency(bonusAmount)}</strong>
+                    <strong className="de-summary-amount">{fmtCurrency(bonusAmount, cur)}</strong>
                   </div>
                   <div className="de-summary-row">
                     <span>{t('driverEarnings.statusAfter')}</span>
