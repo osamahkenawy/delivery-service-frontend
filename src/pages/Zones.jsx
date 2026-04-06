@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, useContext } from 'react';
 import {
   Plus, MapPin, EditPencil, Trash, Refresh,
   Search, Xmark, NavArrowLeft, Gps,
@@ -15,6 +15,7 @@ import Toast, { useToast } from '../components/Toast';
 import 'leaflet/dist/leaflet.css';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../App';
 
 const EMIRATES = ['Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'];
 const ZONE_COLORS = ['#3b82f6','#f97316','#22c55e','#8b5cf6','#ec4899','#14b8a6','#f43f5e','#eab308'];
@@ -155,6 +156,8 @@ function LocationSearch({ onSelect, initialQuery }) {
 /* ══════════════════════════════════════════════════════════════ */
 export default function Zones() {
   const { t } = useTranslation();
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const [zones, setZones]             = useState([]);
   const [loading, setLoading]         = useState(true);
   const [showForm, setShowForm]       = useState(false);
@@ -670,7 +673,7 @@ export default function Zones() {
                     <div className="zl-card-stats">
                       <div className="zl-stat">
                         <DollarCircle width={12} height={12} />
-                        <span>{t('zones.aed_amount', { amount: fmtFee(zone.base_delivery_fee) })}</span>
+                        <span>{cur} {fmtFee(zone.base_delivery_fee)}</span>
                       </div>
                       <div className="zl-stat">
                         <Truck width={12} height={12} />
@@ -732,7 +735,7 @@ export default function Zones() {
                     <Popup>
                       <div className="map-popup">
                         <strong>{z.name}</strong>
-                        <div className="popup-detail">{z.emirate} &bull; {t('zones.aed_amount', { amount: fmtFee(z.base_delivery_fee) })} &bull; {(rad/1000).toFixed(1)} {t('zones.km')}</div>
+                        <div className="popup-detail">{z.emirate} &bull; {cur} {fmtFee(z.base_delivery_fee)} &bull; {(rad/1000).toFixed(1)} {t('zones.km')}</div>
                       </div>
                     </Popup>
                   </Circle>

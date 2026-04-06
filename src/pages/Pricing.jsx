@@ -316,7 +316,7 @@ export default function Pricing() {
           <div className="prc-stat-card">
             <div className="prc-stat-icon prc-stat-emerald"><Calculator width={18} height={18} /></div>
             <div>
-              <div className="prc-stat-value">{t('pricing.currency_value', { value: parseFloat(stats.revenue_30d || 0).toFixed(0) })}</div>
+              <div className="prc-stat-value">{cur} {parseFloat(stats.revenue_30d || 0).toFixed(0)}</div>
               <div className="prc-stat-label">{t('pricing.stats_revenue', { defaultValue: 'Revenue (30d)' })}</div>
             </div>
           </div>
@@ -448,13 +448,13 @@ export default function Pricing() {
                           {t('pricing.client_types.' + (rule.client_type || 'all'), { defaultValue: rule.client_type || 'all' })}
                         </span>
                       </td>
-                      <td className="prc-fee">{t('pricing.currency_value', { value: parseFloat(rule.base_price || 0).toFixed(2) })}</td>
-                      <td className="prc-fee-secondary">{rule.price_per_km > 0 ? t('pricing.currency_value', { value: parseFloat(rule.price_per_km).toFixed(2) }) : '\u2014'}</td>
-                      <td className="prc-fee-secondary">{rule.price_per_kg > 0 ? t('pricing.currency_value', { value: parseFloat(rule.price_per_kg).toFixed(2) }) : '\u2014'}</td>
+                      <td className="prc-fee">{cur} {parseFloat(rule.base_price || 0).toFixed(2)}</td>
+                      <td className="prc-fee-secondary">{rule.price_per_km > 0 ? `${cur} ${parseFloat(rule.price_per_km).toFixed(2)}` : '\u2014'}</td>
+                      <td className="prc-fee-secondary">{rule.price_per_kg > 0 ? `${cur} ${parseFloat(rule.price_per_kg).toFixed(2)}` : '\u2014'}</td>
                       <td className="prc-fee-secondary">{rule.cod_fee_pct > 0 ? rule.cod_fee_pct + '%' : '\u2014'}</td>
-                      <td className="prc-fee-secondary">{rule.express_surcharge > 0 ? t('pricing.currency_value', { value: parseFloat(rule.express_surcharge).toFixed(2) }) : '\u2014'}</td>
+                      <td className="prc-fee-secondary">{rule.express_surcharge > 0 ? `${cur} ${parseFloat(rule.express_surcharge).toFixed(2)}` : '\u2014'}</td>
                       <td className="prc-fee-secondary">
-                        {t('pricing.currency_value', { value: parseFloat(rule.min_price || 0).toFixed(0) })} &ndash; {t('pricing.currency_value', { value: parseFloat(rule.max_price || 500).toFixed(0) })}
+                        {cur} {parseFloat(rule.min_price || 0).toFixed(0)} &ndash; {cur} {parseFloat(rule.max_price || 500).toFixed(0)}
                       </td>
                       <td>
                         <span className="prc-priority-badge">{rule.priority || 0}</span>
@@ -550,7 +550,7 @@ export default function Pricing() {
 
                   {calcForm.is_cod && (
                     <div className="prc-calc-field">
-                      <label>{t('pricing.cod_amount_aed')}</label>
+                      <label>{t('pricing.cod_amount_label', { defaultValue: `COD Amount (${cur})` })}</label>
                       <input type="number" min="0" step="0.01" value={calcForm.cod_amount}
                         onChange={e => setCalcForm(f => ({ ...f, cod_amount: e.target.value }))}
                         placeholder="0.00" />
@@ -573,7 +573,7 @@ export default function Pricing() {
                       <div className="prc-calc-result-free">{t('pricing.free_delivery', { defaultValue: 'FREE DELIVERY' })} <Sparks width={16} height={16} /></div>
                     ) : (
                       <div className="prc-calc-result-value">
-                        {t('pricing.currency_value', { value: parseFloat(calcResult.estimated_fee || 0).toFixed(2) })}
+                        {cur} {parseFloat(calcResult.estimated_fee || 0).toFixed(2)}
                       </div>
                     )}
                     {calcResult.rule_name && (
@@ -591,7 +591,7 @@ export default function Pricing() {
                         .map(([k, v]) => (
                         <div key={k} className="prc-calc-breakdown-row">
                           <span>{t('pricing.breakdown.' + k, { defaultValue: k.replace(/_/g, ' ') })}</span>
-                          <span>{k === 'surge_multiplier' ? '\u00d7' + v : t('pricing.currency_value', { value: v.toFixed(2) })}</span>
+                          <span>{k === 'surge_multiplier' ? '\u00d7' + v : `${cur} ${v.toFixed(2)}`}</span>
                         </div>
                       ))}
                       {calcResult.breakdown.min_applied && (
@@ -721,7 +721,7 @@ export default function Pricing() {
               {/* Live Preview */}
               <div className="prc-form-preview">
                 <div className="prc-form-preview-label">{t('pricing.live_preview', { defaultValue: `Live Preview (5km, 3kg, express, 100 ${cur} COD)` })}</div>
-                <div className="prc-form-preview-value">{t('pricing.currency_value', { value: livePreview.toFixed(2) })}</div>
+                <div className="prc-form-preview-value">{cur} {livePreview.toFixed(2)}</div>
               </div>
 
               <form onSubmit={handleSubmit}>

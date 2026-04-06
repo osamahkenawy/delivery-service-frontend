@@ -731,10 +731,10 @@ export default function Dispatch() {
                   </span>
                 )}
                 {o.cod_amount > 0 && (
-                  <span style={popupStyles.codTag}>{t('dispatch.currency')} {parseFloat(o.cod_amount).toFixed(0)}</span>
+                  <span style={popupStyles.codTag}>{cur} {parseFloat(o.cod_amount).toFixed(0)}</span>
                 )}
                 {o.delivery_fee > 0 && (
-                  <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>{t('dispatch.popup.fee')} {t('dispatch.currency')} {parseFloat(o.delivery_fee).toFixed(0)}</span>
+                  <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>{t('dispatch.popup.fee')} {cur} {parseFloat(o.delivery_fee).toFixed(0)}</span>
                 )}
               </div>
             </>
