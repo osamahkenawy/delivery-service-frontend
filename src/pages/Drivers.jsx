@@ -766,7 +766,14 @@ export default function Drivers() {
                               {o.status.replace(/_/g, ' ')}
                             </span>
                             <div className="drv-order-fee">{fmtAED(o.delivery_fee)}</div>
-                            <div className="drv-order-date">{fmtDate(o.created_at)}</div>
+                            <div className="drv-order-date">
+                              <div>{fmtDate(o.created_at)}</div>
+                              {o.delivered_at && (
+                                <div style={{ fontSize:10, color:'#10b981', fontWeight:600, marginTop:1 }}>
+                                  ✓ {fmtDate(o.delivered_at)}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
