@@ -1474,6 +1474,11 @@ export default function Orders() {
                       <td style={{ padding:'13px 16px' }}>
                         <div style={{ fontSize:13, color:'#475569' }}>{fmtDate(o.created_at)}</div>
                         <div style={{ fontSize:11, color:'#94a3b8' }}>{fmtTime(o.created_at)}</div>
+                        {o.delivered_at && (
+                          <div style={{ fontSize:11, color:'#10b981', fontWeight:600, marginTop:2 }}>
+                            ✓ {fmtDate(o.delivered_at)} {fmtTime(o.delivered_at)}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding:'13px 16px' }} onClick={e => e.stopPropagation()}>
                         <div style={{ display:'flex', gap:6 }}>

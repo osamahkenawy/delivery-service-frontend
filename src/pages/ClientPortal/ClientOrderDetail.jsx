@@ -86,6 +86,11 @@ export default function ClientOrderDetail() {
           <div>
             <h1 className="cp-page-title" style={{ margin: 0 }}>{o.order_number}</h1>
             <span className="cp-cell-sub">Created {new Date(o.created_at).toLocaleString()}</span>
+            {o.delivered_at && (
+              <span className="cp-cell-sub" style={{ color: '#10b981', fontWeight: 600, marginLeft: 12 }}>
+                Delivered {new Date(o.delivered_at).toLocaleString()}
+              </span>
+            )}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>

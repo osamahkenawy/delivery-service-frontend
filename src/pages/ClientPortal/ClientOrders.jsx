@@ -145,7 +145,16 @@ export default function ClientOrders() {
                 <td>{o.order_type}</td>
                 <td>{o.payment_method === 'cod' ? `${cur} ${o.cod_amount}` : '—'}</td>
                 <td>{cur} {o.delivery_fee}</td>
-                <td className="cp-cell-sub">{new Date(o.created_at).toLocaleDateString()}</td>
+                <td>
+                  <div className="cp-cell-stack">
+                    <span className="cp-cell-sub">{new Date(o.created_at).toLocaleDateString()}</span>
+                    {o.delivered_at && (
+                      <span className="cp-cell-sub" style={{ color: '#10b981', fontWeight: 600 }}>
+                        Delivered: {new Date(o.delivered_at).toLocaleDateString()} {new Date(o.delivered_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    )}
+                  </div>
+                </td>
                 <td>
                   <div className="cp-actions">
                     <Link to={`/merchant/orders/${o.id}`} className="cp-action-btn" title="View">
