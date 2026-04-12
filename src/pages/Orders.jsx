@@ -1393,7 +1393,7 @@ export default function Orders() {
                       <input type="checkbox" checked={orders.length > 0 && labelSelected.size === orders.length} readOnly
                         style={{ cursor:'pointer', width:15, height:15, accentColor:'#f97316' }} title="Select all for label printing" />
                     </th>
-                    {[t('orders.table.order_num'),t('orders.table.status'),t('orders.table.client_sender'),t('orders.table.recipient'),t('orders.table.packages','Packages'),t('orders.table.zone'),t('orders.table.type'),t('orders.table.date'),''].map(h => (
+                    {[t('orders.table.order_num'),t('orders.table.status'),t('orders.table.client_sender'),t('orders.table.recipient'),t('orders.table.packages','Packages'),t('orders.table.zone'),t('orders.table.type'),t('orders.table.date'),t('orders.table.delivered_at','Delivered At'),''].map(h => (
                       <th key={h} style={{ padding:'12px 16px', textAlign: isRTL ? 'right' : 'left', fontWeight:700, fontSize:12,
                         color:'#64748b', textTransform:'uppercase', letterSpacing:'0.04em', whiteSpace:'nowrap' }}>{h}</th>
                     ))}
@@ -1474,10 +1474,15 @@ export default function Orders() {
                       <td style={{ padding:'13px 16px', minWidth:110, maxWidth:140 }}>
                         <div style={{ fontSize:12, color:'#475569', whiteSpace:'nowrap' }}>{fmtDate(o.created_at)}</div>
                         <div style={{ fontSize:10, color:'#94a3b8', whiteSpace:'nowrap' }}>{fmtTime(o.created_at)}</div>
-                        {o.delivered_at && (
-                          <div style={{ fontSize:10, color:'#10b981', fontWeight:600, marginTop:2, whiteSpace:'nowrap' }}>
-                            ✓ {fmtDate(o.delivered_at)} {fmtTime(o.delivered_at)}
-                          </div>
+                      </td>
+                      <td style={{ padding:'13px 16px', minWidth:110, maxWidth:140 }}>
+                        {o.delivered_at ? (
+                          <>
+                            <div style={{ fontSize:12, color:'#10b981', fontWeight:600, whiteSpace:'nowrap' }}>✓ {fmtDate(o.delivered_at)}</div>
+                            <div style={{ fontSize:10, color:'#6ee7b7', whiteSpace:'nowrap' }}>{fmtTime(o.delivered_at)}</div>
+                          </>
+                        ) : (
+                          <span style={{ fontSize:12, color:'#cbd5e1' }}>—</span>
                         )}
                       </td>
                       <td style={{ padding:'13px 16px' }} onClick={e => e.stopPropagation()}>
