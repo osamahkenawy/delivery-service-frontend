@@ -22,11 +22,24 @@ L.Icon.Default.mergeOptions({
 });
 
 /* ── Status config ───────────────────────────────────────────── */
+
+/** True only if lat/lng are real non-zero coordinates */
+const validGPS = (lat, lng) => {
+  const la = parseFloat(lat), lo = parseFloat(lng);
+  return Number.isFinite(la) && Number.isFinite(lo) && (la !== 0 || lo !== 0);
+};
+
 const STATUS_COLOR = {
   available: '#22c55e',
   busy:      '#f97316',
   on_break:  '#0ea5e9',
   offline:   '#94a3b8',
+};
+
+/* ── Order-level phase label for drivers with assigned (not yet accepted) orders ── */
+const ORDER_PHASE_COLOR = {
+  assigned: '#8b5cf6',   // purple — pending acceptance
+  accepted: '#f97316',   // orange — accepted, heading to pickup
 };
 
 /* ── SVG Driver icon ─────────────────────────────────────────── */
@@ -348,13 +361,13 @@ export default function LiveMap() {
   const getDriverDest = (d) => {
     const isPickupPhase = d.order_status === 'assigned' || d.order_status === 'accepted';
     const isDeliveryPhase = d.order_status === 'in_transit' || d.order_status === 'picked_up';
-    if (isPickupPhase && d.pickup_lat && d.pickup_lng) {
+    if (isPickupPhase && validGPS(d.pickup_lat, d.pickup_lng)) {
       return { lat: d.pickup_lat, lng: d.pickup_lng, phase: 'pickup', name: d.sender_name || d.sender_phone_num || '', address: d.sender_address || '', label: 'pickup' };
     }
-    if (isDeliveryPhase && d.is_multi_stop && d.active_stop_lat && d.active_stop_lng) {
+    if (isDeliveryPhase && d.is_multi_stop && validGPS(d.active_stop_lat, d.active_stop_lng)) {
       return { lat: d.active_stop_lat, lng: d.active_stop_lng, phase: 'stop', name: d.active_stop_name || '', address: d.active_stop_address || '', label: `stop ${d.active_stop_number || ''}`, stopNum: d.active_stop_number, totalStops: d.total_stops, completedStops: d.completed_stops };
     }
-    if (d.delivery_lat && d.delivery_lng) {
+    if (validGPS(d.delivery_lat, d.delivery_lng)) {
       return { lat: d.delivery_lat, lng: d.delivery_lng, phase: 'delivery', name: d.recipient_name || '', address: d.recipient_address || '', label: 'delivery' };
     }
     return null;
@@ -364,8 +377,8 @@ export default function LiveMap() {
   const allDrivers = Object.values(drivers);
   const filtered = (filter === 'all' ? allDrivers : allDrivers.filter(d => d.status === filter))
     .filter(d => !searchTerm || d.full_name?.toLowerCase().includes(searchTerm.toLowerCase()));
-  const withGPS = filtered.filter(d => d.last_lat && d.last_lng);
-  const driversWithRoute = allDrivers.filter(d => d.last_lat && d.last_lng && getDriverDest(d));
+  const withGPS = filtered.filter(d => validGPS(d.last_lat, d.last_lng));
+  const driversWithRoute = allDrivers.filter(d => validGPS(d.last_lat, d.last_lng) && getDriverDest(d));
 
   /* ── Fetch OSRM routes (throttled to avoid rate-limits) ───── */
   const routeDepKey = driversWithRoute.map(d => {
@@ -444,7 +457,7 @@ export default function LiveMap() {
   const counts = allDrivers.reduce((a, d) => { a[d.status] = (a[d.status] || 0) + 1; return a; }, {});
 
   const totalActive  = allDrivers.length;
-  const withGPSCount = allDrivers.filter(d => d.last_lat && d.last_lng).length;
+  const withGPSCount = allDrivers.filter(d => validGPS(d.last_lat, d.last_lng)).length;
   const onDelivery   = counts.busy || 0;
   const avgSpeed = (() => {
     const s = allDrivers.filter(d => d.speed > 0).map(d => parseFloat(d.speed));
@@ -465,7 +478,7 @@ export default function LiveMap() {
 
   const handleDriverClick = (d) => {
     setSelectedDriver(d.id === selectedDriver ? null : d.id);
-    if (d.last_lat && d.last_lng) {
+    if (validGPS(d.last_lat, d.last_lng)) {
       setFlyTarget([parseFloat(d.last_lat), parseFloat(d.last_lng)]);
       setTimeout(() => setFlyTarget(null), 100);
     }
@@ -773,6 +786,7 @@ export default function LiveMap() {
             {/* Driver markers */}
             {withGPS.map(d => {
               const isSelected = d.id === selectedDriver;
+              const mapStale = d.last_ping && (Date.now() - new Date(d.last_ping).getTime()) > 30 * 60 * 1000;
               const driverDest = getDriverDest(d);
               const dist = driverDest
                 ? haversineKm(parseFloat(d.last_lat), parseFloat(d.last_lng), parseFloat(driverDest.lat), parseFloat(driverDest.lng))
@@ -783,7 +797,7 @@ export default function LiveMap() {
               return (
                 <Marker key={d.id}
                   position={[parseFloat(d.last_lat), parseFloat(d.last_lng)]}
-                  icon={driverIcon(d.status, isSelected)}
+                  icon={driverIcon(mapStale ? 'offline' : d.status, isSelected)}
                   eventHandlers={{ click: () => setSelectedDriver(d.id === selectedDriver ? null : d.id) }}
                 >
                   <Popup>
@@ -915,11 +929,13 @@ export default function LiveMap() {
             ) : filtered.map(d => {
               const isSelected = d.id === selectedDriver;
               const sidebarDest = getDriverDest(d);
-              const dist = (sidebarDest && d.last_lat && d.last_lng)
+              const dist = (sidebarDest && validGPS(d.last_lat, d.last_lng))
                 ? haversineKm(parseFloat(d.last_lat), parseFloat(d.last_lng), parseFloat(sidebarDest.lat), parseFloat(sidebarDest.lng))
                 : null;
               const eta = dist ? Math.ceil((dist / 40) * 60) : null;
-              const sidebarPhaseLabel = sidebarDest ? (sidebarDest.phase === 'pickup' ? t('liveMap.pickup_label') : sidebarDest.phase === 'stop' ? `${t('liveMap.stop_label')} ${sidebarDest.stopNum || ''}` : '') : '';
+              const isAwaitingAccept = d.order_status === 'assigned';
+              const isStale = d.last_ping && (Date.now() - new Date(d.last_ping).getTime()) > 30 * 60 * 1000;
+              const sidebarPhaseLabel = sidebarDest ? (isAwaitingAccept ? t('liveMap.pending_acceptance', 'Pending Acceptance') : sidebarDest.phase === 'pickup' ? t('liveMap.pickup_label') : sidebarDest.phase === 'stop' ? `${t('liveMap.stop_label')} ${sidebarDest.stopNum || ''}` : '') : '';
 
               return (
                   <div key={d.id} onClick={() => handleDriverClick(d)}
@@ -946,14 +962,14 @@ export default function LiveMap() {
                     <div style={{ fontSize: '.7rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6 }} className="lm-fs-muted">
                       {d.zone_name || t('liveMap.no_zone')}
                       {d.last_ping && (
-                        <><span style={{ color: '#d1d5db' }}>&middot;</span><span>{timeAgo(d.last_ping, t)}</span></>
+                        <><span style={{ color: '#d1d5db' }}>&middot;</span><span style={isStale ? { color: '#ef4444', fontWeight: 600 } : undefined}>{timeAgo(d.last_ping, t)}{isStale ? ' ⚠' : ''}</span></>
                       )}
                     </div>
                     {d.current_order && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2, fontSize: '.68rem', flexWrap: 'wrap' }}>
                         <Package width={11} color="#ea580c" />
                         <span style={{ fontWeight: 600, color: '#ea580c' }}>{d.current_order}</span>
-                        {sidebarPhaseLabel && <span style={{ color: sidebarDest?.phase === 'pickup' ? '#3b82f6' : '#f97316', fontWeight: 600, fontSize: '.6rem', padding: '0 4px', borderRadius: 4, background: sidebarDest?.phase === 'pickup' ? '#3b82f620' : '#f9731620' }}>{sidebarPhaseLabel}</span>}
+                        {sidebarPhaseLabel && <span style={{ color: isAwaitingAccept ? '#8b5cf6' : sidebarDest?.phase === 'pickup' ? '#3b82f6' : '#f97316', fontWeight: 600, fontSize: '.6rem', padding: '0 4px', borderRadius: 4, background: isAwaitingAccept ? '#8b5cf620' : sidebarDest?.phase === 'pickup' ? '#3b82f620' : '#f9731620' }}>{sidebarPhaseLabel}</span>}
                         {d.is_multi_stop && d.total_stops > 0 && <span style={{ color: '#6b7280', fontSize: '.6rem' }}>{d.completed_stops || 0}/{d.total_stops}</span>}
                         {dist != null && <span style={{ color: '#6b7280', [isRTL?'marginRight':'marginLeft']: 4 }}>{t('liveMap.distance_km', { distance: dist.toFixed(1) })}</span>}
                         {eta != null && <span style={{ color: '#f97316', fontWeight: 600, [isRTL?'marginRight':'marginLeft']: 4 }}>{t('liveMap.eta_short_minutes', { minutes: eta })}</span>}
@@ -971,7 +987,7 @@ export default function LiveMap() {
                     {d.speed != null && d.speed > 0 && (
                       <div style={{ fontSize: '.62rem', color: '#6b7280', marginTop: 2 }}>{t('liveMap.speed_kmh', { speed: parseFloat(d.speed).toFixed(0) })}</div>
                     )}
-                    {!d.last_lat && <div style={{ fontSize: '.62rem', color: '#94a3b8', marginTop: 2 }}>{t("liveMap.no_gps")}</div>}
+                    {!validGPS(d.last_lat, d.last_lng) && <div style={{ fontSize: '.62rem', color: '#94a3b8', marginTop: 2 }}>{t("liveMap.no_gps")}</div>}
                   </div>
                 </div>
               );

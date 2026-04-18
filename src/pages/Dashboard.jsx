@@ -8,7 +8,7 @@ import {
   BarElement, ArcElement, Title, Tooltip, Legend, Filler
 } from 'chart.js';
 import { Line, Doughnut, Bar } from 'react-chartjs-2';
-import {
+import { 
   Package, DeliveryTruck, Check, WarningTriangle, DollarCircle,
   Clock, MapPin, StatUp, StatDown, ArrowRight, Plus, Activity,
   Timer, Wallet, Refresh, CreditCard, Settings
