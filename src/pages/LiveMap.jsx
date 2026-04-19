@@ -10,6 +10,7 @@ import {
   Expand, Compress, Refresh, Search, User, Gps, Check, Prohibition,
   Map as MapIcon,
 } from 'iconoir-react';
+import MarkerClusterGroup from 'react-leaflet-cluster';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
 
@@ -88,6 +89,21 @@ function pickupIcon() {
       '<div style="width:20px;height:20px;border-radius:50% 50% 50% 0;background:#3b82f6;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;">' +
       '<svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" style="transform:rotate(45deg)"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>' +
       '</div><div style="width:2px;height:6px;background:#3b82f6;border-radius:0 0 2px 2px;"></div></div>',
+  });
+}
+
+/* ── Cluster icon for order markers ──────────────────────────── */
+function createClusterIcon(cluster) {
+  const count = cluster.getChildCount();
+  const size = count < 10 ? 36 : count < 50 ? 42 : 48;
+  return L.divIcon({
+    html: '<div style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;' +
+      'background:linear-gradient(135deg,#ef4444,#f97316);border:3px solid #fff;' +
+      'box-shadow:0 2px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;' +
+      'color:#fff;font-weight:800;font-size:' + (size * 0.36) + 'px;font-family:Inter,system-ui,sans-serif;">' +
+      count + '</div>',
+    className: '',
+    iconSize: L.point(size, size),
   });
 }
 
@@ -293,6 +309,9 @@ export default function LiveMap() {
   const [mapStyle, setMapStyle]      = useState('street');
   const [routeModal, setRouteModal]  = useState(null);
   const [routeCache, setRouteCache]  = useState({});  // driverId -> { coords, distance, duration }
+  const [optimizingDriver, setOptimizingDriver] = useState(null); // driverId being optimized
+  const [optimizeResult, setOptimizeResult] = useState(null); // { driverId, message, success }
+  const [geofenceAlert, setGeofenceAlert] = useState(null); // { orderNumber, type, distance }
   const socketRef = useRef(null);
   const mapContainerRef = useRef(null);
   const routeFetchedRef = useRef(new Set());
@@ -324,6 +343,27 @@ export default function LiveMap() {
     return () => clearInterval(poll);
   }, [fetchLocations]);
 
+  /* ── Optimize driver route (TSP) ───────────────────────────── */
+  const handleOptimizeRoute = useCallback(async (driverId) => {
+    setOptimizingDriver(driverId);
+    setOptimizeResult(null);
+    try {
+      const res = await api.post(`/routing/optimize-driver/${driverId}`);
+      if (res.success && res.optimized) {
+        setOptimizeResult({ driverId, success: true, message: t('liveMap.route_optimized', { count: res.data.stops_count, distance: res.data.total_distance_km?.toFixed(1), duration: Math.ceil(res.data.total_duration_min || 0) }) });
+        // Refresh routes so map shows the new optimized path
+        routeFetchedRef.current.delete(driverId);
+        setRouteCache(prev => { const c = { ...prev }; delete c[driverId]; return c; });
+        fetchLocations();
+      } else {
+        setOptimizeResult({ driverId, success: false, message: res.message || t('liveMap.route_not_enough_stops') });
+      }
+    } catch {
+      setOptimizeResult({ driverId, success: false, message: t('liveMap.route_optimize_failed') });
+    }
+    setOptimizingDriver(null);
+  }, [fetchLocations, t]);
+
   /* ── Socket.io ─────────────────────────────────────────────── */
   useEffect(() => {
     if (!tenant?.id) return;
@@ -348,12 +388,18 @@ export default function LiveMap() {
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('driver:location', onLocation);
+    socket.on('order:geofence-arrival', (data) => {
+      setGeofenceAlert(data);
+      fetchLocations();
+      setTimeout(() => setGeofenceAlert(null), 6000);
+    });
     if (socket.connected) setConnected(true);
 
     return () => {
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
       socket.off('driver:location', onLocation);
+      socket.off('order:geofence-arrival');
     };
   }, [tenant?.id]);
 
@@ -599,16 +645,37 @@ export default function LiveMap() {
       <div ref={mapContainerRef} className="lm-map-layout">
         {/* MAP */}
         <div className="lm-map-panel" style={{ height: fullscreen ? '100vh' : undefined }}>
+          {/* Geofence arrival alert */}
+          {geofenceAlert && (
+            <div style={{
+              position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 1000,
+              background: geofenceAlert.type === 'pickup' ? '#3b82f6' : geofenceAlert.type === 'stop' ? '#8b5cf6' : '#22c55e',
+              color: '#fff', padding: '8px 18px', borderRadius: 10, fontSize: '.78rem', fontWeight: 700,
+              boxShadow: '0 4px 12px rgba(0,0,0,.25)', display: 'flex', alignItems: 'center', gap: 8,
+              animation: 'fadeIn .3s ease',
+            }}>
+              <MapPin width={14} />
+              {t(`liveMap.geofence_${geofenceAlert.type}`, {
+                order: geofenceAlert.orderNumber,
+                distance: geofenceAlert.distance,
+                stopNumber: geofenceAlert.stopNumber || '',
+              })}
+            </div>
+          )}
           <MapContainer center={[25.2, 55.3]} zoom={10} style={{ height: '100%', width: '100%' }}>
             <TileLayer attribution={tile.attr} url={tile.url} key={mapStyle} />
             <InvalidateSize />
             {fitBounds && <FitBounds bounds={fitBounds} />}
             {flyTarget && <FlyTo center={flyTarget} zoom={15} />}
 
-            {/* Route lines: driver --> current destination (phase-aware) */}
-            {showRoutes && driversWithRoute.map(d => {
+            {/* Route lines + Order markers (clustered at low zoom) */}
+            {(() => {
+              if (!showRoutes) return null;
+              const routePolylines = [];
+              const orderMarkers = [];
+              driversWithRoute.forEach(d => {
               const dest = getDriverDest(d);
-              if (!dest) return null;
+              if (!dest) return;
               const dP = [parseFloat(d.last_lat), parseFloat(d.last_lng)];
               const destP = [parseFloat(dest.lat), parseFloat(dest.lng)];
               const isPickup = dest.phase === 'pickup';
@@ -616,7 +683,6 @@ export default function LiveMap() {
               const cached = routeCache[d.id];
               const dist = cached ? cached.distance : haversineKm(...dP, ...destP);
               const routePositions = cached ? cached.coords : [dP, destP];
-              const elems = [];
 
               const routeColor = isPickup ? '#3b82f6' : '#f97316';
               const destLabel = isPickup ? (d.sender_name || t('liveMap.pickup_label')) : isStop ? `${t('liveMap.stop_label')} ${dest.stopNum || ''}` : (d.recipient_name || t('liveMap.delivery_fallback'));
@@ -626,7 +692,7 @@ export default function LiveMap() {
               const rem  = mins % 60;
               const etaStr = hrs > 0 ? t('liveMap.time_hours_minutes', { hours: hrs, minutes: rem }) : t('liveMap.time_minutes', { minutes: mins });
 
-              elems.push(
+              routePolylines.push(
                 <Polyline key={'route-' + d.id} positions={routePositions}
                   pathOptions={{ color: routeColor, weight: 4, opacity: 0.8, dashArray: cached ? null : '10 7', lineCap: 'round', lineJoin: 'round' }}
                   eventHandlers={{
@@ -659,17 +725,16 @@ export default function LiveMap() {
                 </Polyline>
               );
 
-              {/* Pickup marker: show during assigned/picked_up phase */}
+              {/* Pickup marker + secondary route line */}
               if (d.pickup_lat && d.pickup_lng && (d.order_status === 'assigned' || d.order_status === 'accepted' || d.order_status === 'picked_up')) {
                 const pP = [parseFloat(d.pickup_lat), parseFloat(d.pickup_lng)];
-                /* Only draw separate dashed line if NOT the primary route target (i.e. during in_transit it would be secondary) */
                 if (!isPickup) {
-                  elems.push(
+                  routePolylines.push(
                     <Polyline key={'pickup-rt-' + d.id} positions={[dP, pP]}
                       pathOptions={{ color: '#3b82f6', weight: 2, opacity: 0.5, dashArray: '4 6' }} />
                   );
                 }
-                elems.push(
+                orderMarkers.push(
                   <Marker key={'pickup-' + d.id} position={pP} icon={pickupIcon()}>
                     <Popup><div style={{ fontSize: '.8rem', fontWeight: 600 }}>{t('liveMap.pickup_label')} &mdash; {d.sender_name || d.current_order}</div>
                       {d.sender_address && <div style={{ fontSize: '.7rem', color: '#64748b', marginTop: 2 }}>{d.sender_address}</div>}
@@ -692,7 +757,7 @@ export default function LiveMap() {
               const popupAddr = dest.address;
               const popupPhone = isPickup ? d.sender_phone_num : (isStop ? d.active_stop_phone : d.recipient_phone);
 
-              elems.push(
+              orderMarkers.push(
                 <Marker key={'dest-' + d.id} position={destP} icon={destIconFn()}>
                   <Popup minWidth={260}>
                     <div style={{ fontFamily: 'Inter, system-ui, sans-serif', borderRadius: 12, overflow: 'hidden', margin: -1 }}>
@@ -780,8 +845,23 @@ export default function LiveMap() {
                   </Popup>
                 </Marker>
               );
-              return elems;
-            })}
+              });
+              return (
+                <>
+                  {routePolylines}
+                  <MarkerClusterGroup
+                    chunkedLoading
+                    iconCreateFunction={createClusterIcon}
+                    maxClusterRadius={40}
+                    spiderfyOnMaxZoom
+                    showCoverageOnHover={false}
+                    disableClusteringAtZoom={14}
+                  >
+                    {orderMarkers}
+                  </MarkerClusterGroup>
+                </>
+              );
+            })()}
 
             {/* Driver markers */}
             {withGPS.map(d => {
@@ -862,6 +942,31 @@ export default function LiveMap() {
                         {d.last_ping && (
                           <div style={{ color: '#9ca3af', fontSize: '.7rem', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
                             <Gps width={11} /> {timeAgo(d.last_ping, t)}
+                          </div>
+                        )}
+                        {d.current_order && d.status === 'busy' && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleOptimizeRoute(d.id); }}
+                            disabled={optimizingDriver === d.id}
+                            style={{
+                              marginTop: 6, width: '100%', padding: '5px 0', borderRadius: 6,
+                              border: '1px solid #6366f1', background: optimizingDriver === d.id ? '#e0e7ff' : '#eef2ff',
+                              color: '#4f46e5', fontSize: '.72rem', fontWeight: 700, cursor: optimizingDriver === d.id ? 'wait' : 'pointer',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+                            }}
+                          >
+                            <NavArrowRight width={12} />
+                            {optimizingDriver === d.id ? t('liveMap.optimizing_route') : t('liveMap.optimize_route')}
+                          </button>
+                        )}
+                        {optimizeResult && optimizeResult.driverId === d.id && (
+                          <div style={{
+                            marginTop: 4, padding: '4px 8px', borderRadius: 5, fontSize: '.68rem', fontWeight: 600,
+                            background: optimizeResult.success ? '#dcfce7' : '#fef2f2',
+                            color: optimizeResult.success ? '#166534' : '#991b1b',
+                            border: `1px solid ${optimizeResult.success ? '#bbf7d0' : '#fecaca'}`,
+                          }}>
+                            {optimizeResult.message}
                           </div>
                         )}
                       </div>

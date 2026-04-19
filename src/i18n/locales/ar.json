@@ -2344,7 +2344,15 @@
     "no_zone": "بدون منطقة",
     "seconds_ago": "منذ {{count}} ثانية",
     "minutes_ago": "منذ {{count}} دقيقة",
-    "hours_ago": "منذ {{count}} ساعة"
+    "hours_ago": "منذ {{count}} ساعة",
+    "optimize_route": "تحسين المسار",
+    "optimizing_route": "جارٍ التحسين…",
+    "route_optimized": "تم تحسين المسار! {{count}} محطات — {{distance}} كم، ~{{duration}} دقيقة",
+    "route_not_enough_stops": "لا توجد محطات كافية للتحسين (تحتاج 2+)",
+    "route_optimize_failed": "فشل تحسين المسار",
+    "geofence_pickup": "📍 وصل السائق لنقطة الاستلام — طلب {{order}} ({{distance}}م)",
+    "geofence_delivery": "📍 وصل السائق لنقطة التسليم — طلب {{order}} ({{distance}}م)",
+    "geofence_stop": "📍 وصل السائق للمحطة #{{stopNumber}} — طلب {{order}} ({{distance}}م)"
   },
   "barcode": {
     "title": "الباركود والملصقات",
