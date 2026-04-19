@@ -46,7 +46,7 @@ const ORDER_PHASE_COLOR = {
 /* ── SVG Driver icon ─────────────────────────────────────────── */
 function driverIcon(status, isSelected) {
   const color = STATUS_COLOR[status] || '#94a3b8';
-  const size = isSelected ? 44 : 36;
+  const size = isSelected ? 48 : 40;
   const ring = isSelected
     ? 'box-shadow:0 0 0 4px ' + color + '44, 0 2px 12px rgba(0,0,0,.45);'
     : 'box-shadow:0 2px 8px rgba(0,0,0,.35);';
@@ -538,9 +538,9 @@ export default function LiveMap() {
     <div className="page-container">
       {/* ── Stats Bar (Drivers-style) ────────────────────────── */}
       <div className="ord-stats-row">
-        <div className="ord-stat-card">
-          <div className="ord-stat-icon" style={{ background: '#24406618', color: '#244066' }}>
-            <User width={18} height={18} />
+        <div className="ord-stat-card" style={{ boxShadow: '0 2px 8px rgba(36,64,102,0.08)' }}>
+          <div className="ord-stat-icon" style={{ background: 'linear-gradient(135deg, #e0e7ff, #c7d2fe)', color: '#244066' }}>
+            <User width={22} height={22} />
           </div>
           <div className="ord-stat-info">
             <div className="ord-stat-value">{totalActive}</div>
@@ -548,13 +548,14 @@ export default function LiveMap() {
           </div>
         </div>
         {[
-          { key: 'available', label: t('liveMap.stat_available'), value: counts.available || 0, icon: <Check width={18} height={18} />, bg: '#dcfce7', color: '#16a34a' },
-          { key: 'busy',      label: t('liveMap.stat_busy'),      value: counts.busy || 0,      icon: <Truck width={18} height={18} />, bg: '#fce7f3', color: '#be185d' },
-          { key: 'on_break',  label: t('liveMap.stat_on_break'),  value: counts.on_break || 0,  icon: <Clock width={18} height={18} />, bg: '#fef3c7', color: '#d97706' },
-          { key: 'offline',   label: t('liveMap.stat_offline'),   value: offlineCount,          icon: <Prohibition width={18} height={18} />, bg: '#f1f5f9', color: '#94a3b8' },
+          { key: 'available', label: t('liveMap.stat_available'), value: counts.available || 0, icon: <Check width={22} height={22} />, bg: 'linear-gradient(135deg, #dcfce7, #bbf7d0)', color: '#16a34a' },
+          { key: 'busy',      label: t('liveMap.stat_busy'),      value: counts.busy || 0,      icon: <Truck width={22} height={22} />, bg: 'linear-gradient(135deg, #fce7f3, #fbcfe8)', color: '#be185d' },
+          { key: 'on_break',  label: t('liveMap.stat_on_break'),  value: counts.on_break || 0,  icon: <Clock width={22} height={22} />, bg: 'linear-gradient(135deg, #fef3c7, #fde68a)', color: '#d97706' },
+          { key: 'offline',   label: t('liveMap.stat_offline'),   value: offlineCount,          icon: <Prohibition width={22} height={22} />, bg: 'linear-gradient(135deg, #f1f5f9, #e2e8f0)', color: '#94a3b8' },
         ].map(s => (
           <div key={s.key} className="ord-stat-card drv-stat-clickable"
-            onClick={() => setFilter(f => f === s.key ? 'all' : s.key)}>
+            onClick={() => setFilter(f => f === s.key ? 'all' : s.key)}
+            style={{ opacity: s.key === 'offline' && filter !== 'offline' ? 0.55 : 1, transition: 'all .2s ease' }}>
             <div className="ord-stat-icon" style={{ background: s.bg, color: s.color }}>
               {s.icon}
             </div>
@@ -586,56 +587,61 @@ export default function LiveMap() {
             {connected ? t('liveMap.live_status') : t('liveMap.polling_status')}
           </span>
           {lastUpdate && (
-            <span style={{ fontSize: '.72rem', color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: '.72rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22c55e', animation: 'pulse 2s infinite' }} />
               {t('liveMap.updated_time', { time: lastUpdate.toLocaleTimeString() })}
             </span>
           )}
         </div>
         <div className="lm-header-actions">
-          <div style={{ display: 'flex', background: 'var(--bg-hover)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', background: 'var(--bg-hover)', borderRadius: 99, overflow: 'hidden', border: '1px solid var(--border)', padding: 2 }}>
             {Object.keys(TILE_LAYERS).map(key => (
               <button key={key} onClick={() => setMapStyle(key)} style={{
-                padding: '5px 10px', border: 'none', cursor: 'pointer', fontSize: '.7rem', fontWeight: 600,
+                padding: '5px 14px', border: 'none', cursor: 'pointer', fontSize: '.7rem', fontWeight: 600,
                 background: mapStyle === key ? '#244066' : 'transparent',
                 color: mapStyle === key ? '#fff' : 'var(--text-muted)',
-                textTransform: 'capitalize', transition: 'all .2s',
+                textTransform: 'capitalize', transition: 'all .2s', borderRadius: 99,
               }}>{t('liveMap.map_' + key)}</button>
             ))}
           </div>
           <button onClick={() => setShowRoutes(!showRoutes)} style={{
-            display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 8,
+            display: 'flex', alignItems: 'center', gap: 8, padding: '5px 12px', borderRadius: 99,
             border: '1px solid var(--border)', cursor: 'pointer', fontSize: '.72rem', fontWeight: 600,
             background: showRoutes ? '#f970161a' : 'var(--bg-hover)',
-            color: showRoutes ? '#f97316' : 'var(--text-muted)',
+            color: showRoutes ? '#f97316' : 'var(--text-muted)', transition: 'all .2s',
           }}>
-            <NavArrowRight width={14} /> {t('liveMap.routes_btn')}
+            <div style={{ width: 30, height: 16, borderRadius: 99, position: 'relative', background: showRoutes ? '#f97316' : '#cbd5e1', transition: 'background .2s' }}>
+              <div style={{ width: 12, height: 12, borderRadius: '50%', background: '#fff', position: 'absolute', top: 2, left: showRoutes ? 16 : 2, transition: 'left .2s', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }} />
+            </div>
+            {t('liveMap.routes_btn')}
           </button>
           <button onClick={fetchLocations} title={t('liveMap.refresh')} style={{
-            display: 'flex', alignItems: 'center', padding: '5px 10px', borderRadius: 8,
+            display: 'flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 99,
             border: '1px solid var(--border)', cursor: 'pointer',
-            background: 'var(--bg-hover)', color: 'var(--text-muted)',
+            background: 'var(--bg-hover)', color: 'var(--text-muted)', transition: 'all .15s',
           }}>
-            <Refresh width={14} />
+            <Refresh width={15} />
           </button>
           <button onClick={toggleFullscreen} title={t('liveMap.fullscreen')} style={{
-            display: 'flex', alignItems: 'center', padding: '5px 10px', borderRadius: 8,
+            display: 'flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 99,
             border: '1px solid var(--border)', cursor: 'pointer',
-            background: 'var(--bg-hover)', color: 'var(--text-muted)',
+            background: 'var(--bg-hover)', color: 'var(--text-muted)', transition: 'all .15s',
           }}>
-            {fullscreen ? <Compress width={14} /> : <Expand width={14} />}
+            {fullscreen ? <Compress width={15} /> : <Expand width={15} />}
           </button>
         </div>
       </div>
 
       {/* ── Filter pills ─────────────────────────────────────── */}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         <button onClick={() => setFilter('all')}
-          style={{ padding: '4px 12px', borderRadius: 99, border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '.75rem', background: filter === 'all' ? '#244066' : 'var(--bg-hover)', color: filter === 'all' ? '#fff' : 'var(--text-secondary)', transition: 'all .2s' }}>
+          style={{ padding: '5px 14px', borderRadius: 99, border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '.75rem', background: filter === 'all' ? '#244066' : 'var(--bg-hover)', color: filter === 'all' ? '#fff' : 'var(--text-secondary)', transition: 'all .2s', display: 'flex', alignItems: 'center', gap: 6 }}>
           {t('liveMap.all_filter', { count: allDrivers.length })}
         </button>
         {Object.entries(STATUS_COLOR).filter(([s]) => s !== 'offline').map(([s, c]) => (
           <button key={s} onClick={() => setFilter(s)}
-            style={{ padding: '4px 12px', borderRadius: 99, border: '2px solid ' + (filter === s ? c : 'transparent'), cursor: 'pointer', fontWeight: 600, fontSize: '.75rem', background: filter === s ? c + '20' : 'var(--bg-hover)', color: filter === s ? c : 'var(--text-secondary)', transition: 'all .2s' }}>
+            style={{ padding: '5px 14px', borderRadius: 99, border: '2px solid ' + (filter === s ? c : 'transparent'), cursor: 'pointer', fontWeight: 600, fontSize: '.75rem', background: filter === s ? c + '20' : 'var(--bg-hover)', color: filter === s ? c : 'var(--text-secondary)', transition: 'all .2s', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: c, flexShrink: 0 }} />
             {t('liveMap.filter_' + s)} ({counts[s] || 0})
           </button>
         ))}
@@ -969,6 +975,21 @@ export default function LiveMap() {
                             {optimizeResult.message}
                           </div>
                         )}
+                        {/* Action buttons */}
+                        <div style={{ display: 'flex', gap: 6, marginTop: 8, borderTop: '1px solid #f1f5f9', paddingTop: 8 }}>
+                          {d.phone && (
+                            <a href={`tel:${d.phone}`} onClick={e => e.stopPropagation()}
+                              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '5px 0', borderRadius: 6, fontSize: '.7rem', fontWeight: 600, background: '#eff6ff', color: '#3b82f6', border: '1px solid #bfdbfe', textDecoration: 'none', cursor: 'pointer' }}>
+                              <Phone width={12} /> {t('liveMap.btn_call')}
+                            </a>
+                          )}
+                          {validGPS(d.last_lat, d.last_lng) && (
+                            <a href={`https://www.google.com/maps/dir/?api=1&destination=${d.last_lat},${d.last_lng}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
+                              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '5px 0', borderRadius: 6, fontSize: '.7rem', fontWeight: 600, background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', textDecoration: 'none', cursor: 'pointer' }}>
+                              <MapPin width={12} /> {t('liveMap.btn_navigate')}
+                            </a>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </Popup>
@@ -980,9 +1001,10 @@ export default function LiveMap() {
           {/* Legend overlay */}
           <div style={{
             position: 'absolute', bottom: 12, [isRTL?'right':'left']: 12, zIndex: 999,
-            background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(8px)',
-            borderRadius: 8, padding: '8px 12px', fontSize: '.68rem',
-            boxShadow: '0 2px 8px rgba(0,0,0,.15)', display: 'flex', gap: 12, flexWrap: 'wrap',
+            background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(10px)',
+            borderRadius: 12, padding: '10px 16px', fontSize: '.72rem',
+            boxShadow: '0 4px 16px rgba(0,0,0,.12)', border: '1px solid rgba(255,255,255,0.8)',
+            display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center',
           }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#22c55e', border: '2px solid #fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }} /> {t('liveMap.status_available')}
@@ -1023,8 +1045,12 @@ export default function LiveMap() {
           </div>
 
           <div className="lm-fs-border" style={{ padding: '10px 14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span className="lm-fs-muted" style={{ fontWeight: 700, fontSize: '.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '.06em' }}>
+            <span className="lm-fs-muted" style={{ fontWeight: 700, fontSize: '.82rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Truck width={15} />
               {t('liveMap.drivers_sidebar_title', { count: filtered.length })}
+            </span>
+            <span style={{ fontSize: '.68rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+              {withGPSCount}/{totalActive} GPS
             </span>
           </div>
 
@@ -1047,18 +1073,20 @@ export default function LiveMap() {
                   className="lm-fs-border"
                   style={{
                     padding: '10px 14px', borderBottom: '1px solid var(--border)',
-                    display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', flexWrap: 'wrap',
                     background: isSelected ? (STATUS_COLOR[d.status] || '#94a3b8') + '10' : 'transparent',
                     [isRTL?'borderRight':'borderLeft']: isSelected ? '3px solid ' + (STATUS_COLOR[d.status] || '#94a3b8') : '3px solid transparent',
                     transition: 'all .15s ease',
                   }}>
                   <div style={{
-                    width: 36, height: 36, borderRadius: '50%',
-                    background: (STATUS_COLOR[d.status] || '#94a3b8') + '20',
+                    width: 38, height: 38, borderRadius: '50%',
+                    background: (STATUS_COLOR[d.status] || '#94a3b8') + '18',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     flexShrink: 0, color: STATUS_COLOR[d.status] || '#94a3b8',
+                    fontWeight: 700, fontSize: '.9rem', textTransform: 'uppercase',
+                    border: '2px solid ' + (STATUS_COLOR[d.status] || '#94a3b8') + '35',
                   }}>
-                    <Truck width={16} />
+                    {d.full_name ? d.full_name.charAt(0).toUpperCase() : '?'}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: '.82rem', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} className="lm-fs-name">
@@ -1094,6 +1122,28 @@ export default function LiveMap() {
                     )}
                     {!validGPS(d.last_lat, d.last_lng) && <div style={{ fontSize: '.62rem', color: '#94a3b8', marginTop: 2 }}>{t("liveMap.no_gps")}</div>}
                   </div>
+                  {isSelected && (
+                    <div style={{ flexBasis: '100%', display: 'flex', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border)', marginTop: 6 }}>
+                      {d.phone && (
+                        <a href={`tel:${d.phone}`} onClick={e => e.stopPropagation()}
+                          style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '5px 0', borderRadius: 6, fontSize: '.68rem', fontWeight: 600, background: '#eff6ff', color: '#3b82f6', border: '1px solid #bfdbfe', textDecoration: 'none', cursor: 'pointer' }}>
+                          <Phone width={12} /> {t('liveMap.btn_call')}
+                        </a>
+                      )}
+                      {validGPS(d.last_lat, d.last_lng) && (
+                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${d.last_lat},${d.last_lng}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
+                          style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '5px 0', borderRadius: 6, fontSize: '.68rem', fontWeight: 600, background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', textDecoration: 'none', cursor: 'pointer' }}>
+                          <MapPin width={12} /> {t('liveMap.btn_navigate')}
+                        </a>
+                      )}
+                      {d.current_order && (
+                        <button onClick={e => { e.stopPropagation(); setSelectedDriver(d.id); if (validGPS(d.last_lat, d.last_lng)) { setFlyTarget([parseFloat(d.last_lat), parseFloat(d.last_lng)]); setTimeout(() => setFlyTarget(null), 100); } }}
+                          style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '5px 0', borderRadius: 6, fontSize: '.68rem', fontWeight: 600, background: '#fff7ed', color: '#ea580c', border: '1px solid #fed7aa', cursor: 'pointer' }}>
+                          <Gps width={12} /> {t('liveMap.btn_track')}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

@@ -2352,7 +2352,11 @@
     "route_optimize_failed": "فشل تحسين المسار",
     "geofence_pickup": "📍 وصل السائق لنقطة الاستلام — طلب {{order}} ({{distance}}م)",
     "geofence_delivery": "📍 وصل السائق لنقطة التسليم — طلب {{order}} ({{distance}}م)",
-    "geofence_stop": "📍 وصل السائق للمحطة #{{stopNumber}} — طلب {{order}} ({{distance}}م)"
+    "geofence_stop": "📍 وصل السائق للمحطة #{{stopNumber}} — طلب {{order}} ({{distance}}م)",
+    "btn_call": "اتصال",
+    "btn_navigate": "تنقل",
+    "btn_reassign": "إعادة تعيين",
+    "btn_track": "تتبع"
   },
   "barcode": {
     "title": "الباركود والملصقات",

@@ -2304,7 +2304,11 @@
     "route_optimize_failed": "Failed to optimize route",
     "geofence_pickup": "📍 Driver arrived at pickup — Order {{order}} ({{distance}}m)",
     "geofence_delivery": "📍 Driver arrived at delivery — Order {{order}} ({{distance}}m)",
-    "geofence_stop": "📍 Driver arrived at stop #{{stopNumber}} — Order {{order}} ({{distance}}m)"
+    "geofence_stop": "📍 Driver arrived at stop #{{stopNumber}} — Order {{order}} ({{distance}}m)",
+    "btn_call": "Call",
+    "btn_navigate": "Navigate",
+    "btn_reassign": "Reassign",
+    "btn_track": "Track"
   },
   "barcode": {
     "title": "Barcode & Labels",
