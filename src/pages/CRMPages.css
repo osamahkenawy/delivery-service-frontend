@@ -1129,6 +1129,75 @@ textarea.form-control {
 .driver-name { font-size: 0.875rem; font-weight: 600; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .driver-meta { font-size: 0.75rem; color: var(--gray-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* ── Drag-and-Drop ── */
+.dispatch-card[draggable="true"] { cursor: grab; }
+.dispatch-card[draggable="true"]:active { cursor: grabbing; }
+.dispatch-card.dragging {
+  opacity: 0.45; transform: scale(0.97);
+  box-shadow: 0 0 0 2px #244066, 0 8px 20px rgba(36,64,102,0.18);
+}
+.driver-card.drop-ready {
+  border-style: dashed; border-color: #93b4d4;
+  transition: all 0.2s ease;
+}
+.driver-card.drag-over {
+  border-color: #244066 !important; border-style: solid !important;
+  background: #edf2f8;
+  box-shadow: 0 0 0 2px rgba(36,64,102,0.2), 0 4px 12px rgba(36,64,102,0.12);
+  transform: scale(1.02);
+}
+
+/* ── Dispatch Filter Bar ── */
+.dispatch-filter-toggle {
+  padding: 11px 16px; border-radius: 12; border: 2px solid #e2e8f0;
+  background: linear-gradient(135deg, #f8fafc, #fff); cursor: pointer;
+  font-weight: 700; font-size: 13px; color: #475569;
+  display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+  white-space: nowrap; border-radius: 12px; position: relative;
+}
+.dispatch-filter-toggle:hover { border-color: #244066; color: #244066; }
+.dispatch-filter-toggle.active { border-color: #244066; color: #244066; background: #edf2f8; }
+.dispatch-filter-badge {
+  background: #244066; color: #fff; font-size: 10px; font-weight: 800;
+  min-width: 18px; height: 18px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 5px; line-height: 1;
+}
+.dispatch-filter-bar {
+  display: flex; align-items: flex-end; gap: 12px; padding: 12px 16px; margin-bottom: 12px;
+  background: #fff; border-radius: 12px; border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04); flex-wrap: wrap;
+}
+.dispatch-filter-group {
+  display: flex; flex-direction: column; gap: 3px;
+}
+.dispatch-filter-group label {
+  font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.dispatch-filter-group select,
+.dispatch-filter-group input[type="date"] {
+  padding: 7px 10px; border-radius: 8px; border: 1.5px solid #e2e8f0;
+  font-size: 12px; font-weight: 600; color: #1e293b; background: #f8fafc;
+  cursor: pointer; outline: none; transition: border-color 0.2s;
+  min-width: 120px; font-family: inherit;
+}
+.dispatch-filter-group select:focus,
+.dispatch-filter-group input[type="date"]:focus {
+  border-color: #244066; background: #fff; box-shadow: 0 0 0 2px rgba(36,64,102,0.08);
+}
+.dispatch-filter-clear {
+  padding: 7px 14px; border-radius: 8px; border: 1.5px solid #fecaca;
+  background: #fef2f2; color: #dc2626; font-size: 11px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; gap: 4px;
+  transition: all 0.2s; margin-left: auto;
+}
+.dispatch-filter-clear:hover { background: #fee2e2; border-color: #f87171; }
+.dispatch-active-tag {
+  display: inline-flex; align-items: center; padding: 2px 8px;
+  background: #fff; border-radius: 6px; border: 1px solid #bfdbfe;
+  font-size: 11px; font-weight: 700; color: #244066; white-space: nowrap;
+}
+
 /* ============================================================
    PAGE CONTAINER UTILITIES
    ============================================================ */

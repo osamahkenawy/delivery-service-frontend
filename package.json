@@ -11,6 +11,8 @@
   "dependencies": {
     "@stripe/stripe-js": "^8.9.0",
     "@types/leaflet": "^1.9.21",
+    "@zxing/browser": "^0.1.5",
+    "@zxing/library": "^0.21.3",
     "apexcharts": "^5.4.0",
     "arabic-reshaper": "^1.1.0",
     "bootstrap": "^5.3.8",

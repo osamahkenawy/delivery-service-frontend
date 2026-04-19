@@ -50,6 +50,48 @@ const ROLE_META = {
 
 const EMIRATE_OPTIONS = ['Dubai','Abu Dhabi','Sharjah','Ajman','RAK','Fujairah','UAQ'];
 const TIMEZONE_OPTIONS = ['Asia/Dubai','Asia/Riyadh','Asia/Kuwait','Europe/London','America/New_York'];
+
+/* ── Country → Regions mapping ── */
+const COUNTRY_REGIONS = {
+  'United Arab Emirates': ['Dubai','Abu Dhabi','Sharjah','Ajman','RAK','Fujairah','UAQ'],
+  'Saudi Arabia': ['Riyadh','Makkah','Madinah','Eastern Province','Asir','Tabuk','Hail','Northern Borders','Jazan','Najran','Al Baha','Al Jawf','Qassim'],
+  'Kuwait': ['Al Asimah','Hawalli','Farwaniya','Mubarak Al-Kabeer','Ahmadi','Jahra'],
+  'Bahrain': ['Capital','Muharraq','Northern','Southern'],
+  'Oman': ['Muscat','Dhofar','Al Batinah North','Al Batinah South','Al Dakhiliyah','Al Sharqiyah North','Al Sharqiyah South','Al Dhahirah','Al Buraimi','Musandam','Al Wusta'],
+  'Qatar': ['Doha','Al Rayyan','Al Wakrah','Al Khor','Al Shamal','Umm Salal','Al Daayen','Al Shahaniya'],
+  'Jordan': ['Amman','Irbid','Zarqa','Balqa','Mafraq','Karak','Tafilah','Ma\'an','Ajloun','Jerash','Madaba','Aqaba'],
+  'Egypt': ['Cairo','Giza','Alexandria','Qalyubia','Dakahlia','Sharqia','Gharbia','Monufia','Beheira','Kafr El Sheikh','Damietta','Port Said','Ismailia','Suez','North Sinai','South Sinai','Red Sea','Aswan','Luxor','Qena','Sohag','Asyut','Minya','Beni Suef','Fayoum','New Valley','Matrouh'],
+  'Iraq': ['Baghdad','Basra','Nineveh','Erbil','Sulaymaniyah','Duhok','Kirkuk','Diyala','Anbar','Najaf','Karbala','Babil','Wasit','Maysan','Dhi Qar','Muthanna','Qadisiyyah','Saladin'],
+  'Lebanon': ['Beirut','Mount Lebanon','North Lebanon','South Lebanon','Bekaa','Baalbek-Hermel','Akkar','Nabatieh'],
+  'United States': ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming'],
+  'United Kingdom': ['England','Scotland','Wales','Northern Ireland'],
+  'India': ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Delhi'],
+  'Pakistan': ['Punjab','Sindh','Khyber Pakhtunkhwa','Balochistan','Islamabad','Gilgit-Baltistan','Azad Kashmir'],
+  'Turkey': ['Istanbul','Ankara','Izmir','Antalya','Bursa','Adana','Konya','Gaziantep','Mersin','Kayseri','Diyarbakır'],
+  'Morocco': ['Casablanca-Settat','Rabat-Salé-Kénitra','Tanger-Tétouan-Al Hoceïma','Fès-Meknès','Marrakech-Safi','Souss-Massa','Drâa-Tafilalet','Béni Mellal-Khénifra','Oriental','Guelmim-Oued Noun','Laâyoune-Sakia El Hamra','Dakhla-Oued Ed-Dahab'],
+  'Tunisia': ['Tunis','Ariana','Ben Arous','Manouba','Sousse','Sfax','Nabeul','Monastir','Bizerte','Gabès','Kairouan','Médenine'],
+};
+
+/* ── Country → Region label mapping ── */
+const COUNTRY_REGION_LABEL = {
+  'United Arab Emirates': { en: 'Emirate', ar: 'الإمارة' },
+  'Saudi Arabia': { en: 'Province', ar: 'المنطقة' },
+  'Kuwait': { en: 'Governorate', ar: 'المحافظة' },
+  'Bahrain': { en: 'Governorate', ar: 'المحافظة' },
+  'Oman': { en: 'Governorate', ar: 'المحافظة' },
+  'Qatar': { en: 'Municipality', ar: 'البلدية' },
+  'Jordan': { en: 'Governorate', ar: 'المحافظة' },
+  'Egypt': { en: 'Governorate', ar: 'المحافظة' },
+  'Iraq': { en: 'Governorate', ar: 'المحافظة' },
+  'Lebanon': { en: 'Governorate', ar: 'المحافظة' },
+  'United States': { en: 'State', ar: 'الولاية' },
+  'United Kingdom': { en: 'Region', ar: 'المنطقة' },
+  'India': { en: 'State', ar: 'الولاية' },
+  'Pakistan': { en: 'Province', ar: 'المقاطعة' },
+  'Turkey': { en: 'Province', ar: 'المحافظة' },
+  'Morocco': { en: 'Region', ar: 'الجهة' },
+  'Tunisia': { en: 'Governorate', ar: 'الولاية' },
+};
 const CURRENCY_OPTIONS = ['AED','USD','SAR','KWD','BHD','EUR','EGP','JOD','OMR','QAR','GBP','INR','PKR','PHP','BRL','CAD','AUD','SGD','MYR','IDR','TRY','ZAR','NGN','KES','GHS','MAD','TND','LBP','IQD','SYP','YER','LYD','SDG','DZD','MRU','SOS','DJF','KMF','AFN','BDT','LKR','NPR','MMK','THB','VND','KHR','LAK','CNY','JPY','KRW','TWD','HKD','MOP','NZD','FJD','PGK','WST','TOP','VUV','SBD','XPF','MXN','BZD','GTQ','HNL','NIO','CRC','PAB','COP','VES','PEN','BOB','PYG','UYU','ARS','CLP','GYD','SRD','TTD','JMD','HTG','DOP','BBD','BSD','XCD','CUP','AWG','ANG','BMD','KYD','RUB','UAH','PLN','CZK','HUF','RON','BGN','HRK','RSD','BAM','ALL','MKD','GEL','AMD','AZN','MDL','BYN','ISK','NOK','SEK','DKK','CHF'];
 
 /* ── ISO code → emoji flag ── */
@@ -373,12 +415,12 @@ function GeneralTab({ data, setData, onSave, saving }) {
             <label>{t('settings.general.city')}</label>
             <input value={data.city||''} onChange={e=>setTenant('city',e.target.value)} placeholder="Dubai" />
           </div>
-          {data.country === 'United Arab Emirates' && (
+          {(COUNTRY_REGIONS[data.country]?.length > 0) && (
           <div className="stg-field">
-            <label>{t('settings.general.emirate')}</label>
+            <label>{COUNTRY_REGION_LABEL[data.country]?.[document.documentElement.lang === 'ar' ? 'ar' : 'en'] || t('settings.general.emirate')}</label>
             <select value={data.emirate||''} onChange={e=>setTenant('emirate',e.target.value)}>
-              <option value="">{t('settings.general.select_emirate') || 'Select Emirate'}</option>
-              {EMIRATE_OPTIONS.map(e=><option key={e} value={e}>{e}</option>)}
+              <option value="">{`Select ${COUNTRY_REGION_LABEL[data.country]?.en || 'Region'}`}</option>
+              {COUNTRY_REGIONS[data.country].map(e=><option key={e} value={e}>{e}</option>)}
             </select>
           </div>
           )}
@@ -526,8 +568,12 @@ function GeneralTab({ data, setData, onSave, saving }) {
 function DeliveryTab({ data, setData, onSave, saving }) {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
+  const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const s = data.settings || {};
   const currency = data.currency || 'AED';
+  const country = data.country || 'United Arab Emirates';
+  const regionOptions = COUNTRY_REGIONS[country] || [];
+  const regionLabel = COUNTRY_REGION_LABEL[country]?.[lang] || (lang === 'ar' ? 'المنطقة' : 'Region');
   const set = (k, v) => setData(d => ({ ...d, settings: { ...d.settings, [k]: v } }));
   const { hasFeature, plan } = usePlanUsage();
   const canCustody = hasFeature('proof_of_custody');
@@ -548,20 +594,29 @@ function DeliveryTab({ data, setData, onSave, saving }) {
           </div>
         </div>
         <div className="stg-grid">
+          {regionOptions.length > 0 && (
           <div className="stg-field">
-            <label>{t('settings.delivery.default_emirate')}</label>
-            <select value={s.default_emirate||'Dubai'} onChange={e=>set('default_emirate',e.target.value)}>
-              {EMIRATE_OPTIONS.map(e=><option key={e} value={e}>{e}</option>)}
+            <label>{t('settings.delivery.default_region', { region: regionLabel })}</label>
+            <select value={s.default_emirate||''} onChange={e=>set('default_emirate',e.target.value)}>
+              <option value="">{lang === 'ar' ? `اختر ${regionLabel}` : `Select ${regionLabel}`}</option>
+              {regionOptions.map(e=><option key={e} value={e}>{e}</option>)}
             </select>
           </div>
+          )}
+          {regionOptions.length === 0 && (
           <div className="stg-field">
-            <label>{t('settings.delivery.default_fee')}</label>
+            <label>{t('settings.delivery.default_region', { region: regionLabel })}</label>
+            <input value={s.default_emirate||''} onChange={e=>set('default_emirate',e.target.value)} placeholder={regionLabel} />
+          </div>
+          )}
+          <div className="stg-field">
+            <label>{t('settings.delivery.default_fee_dynamic', { currency })}</label>
             <div className="stg-input-wrap"><span className="stg-prefix">{currency}</span>
               <input type="number" min="0" step="0.01" value={s.default_delivery_fee||''} onChange={e=>set('default_delivery_fee',e.target.value)} placeholder="15.00" style={{[isRTL?'paddingRight':'paddingLeft']:52}} />
             </div>
           </div>
           <div className="stg-field">
-            <label>{t('settings.delivery.max_cod')}</label>
+            <label>{t('settings.delivery.max_cod_dynamic', { currency })}</label>
             <div className="stg-input-wrap"><span className="stg-prefix">{currency}</span>
               <input type="number" min="0" value={s.max_cod_amount||''} onChange={e=>set('max_cod_amount',e.target.value)} placeholder="5000" style={{[isRTL?'paddingRight':'paddingLeft']:52}} />
             </div>

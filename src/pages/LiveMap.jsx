@@ -351,9 +351,15 @@ export default function LiveMap() {
       const res = await api.post(`/routing/optimize-driver/${driverId}`);
       if (res.success && res.optimized) {
         setOptimizeResult({ driverId, success: true, message: t('liveMap.route_optimized', { count: res.data.stops_count, distance: res.data.total_distance_km?.toFixed(1), duration: Math.ceil(res.data.total_duration_min || 0) }) });
-        // Refresh routes so map shows the new optimized path
-        routeFetchedRef.current.delete(driverId);
-        setRouteCache(prev => { const c = { ...prev }; delete c[driverId]; return c; });
+        // Use the full multi-stop polyline returned by the optimizer
+        if (res.data.polyline?.length > 1) {
+          // Clear old cache keys so they don't conflict
+          for (const k of routeFetchedRef.current) { if (k.startsWith(`${driverId}-`)) routeFetchedRef.current.delete(k); }
+          setRouteCache(prev => ({ ...prev, [driverId]: { coords: res.data.polyline, distance: res.data.total_distance_km, duration: res.data.total_duration_min } }));
+        } else {
+          routeFetchedRef.current.delete(driverId);
+          setRouteCache(prev => { const c = { ...prev }; delete c[driverId]; return c; });
+        }
         fetchLocations();
       } else {
         setOptimizeResult({ driverId, success: false, message: res.message || t('liveMap.route_not_enough_stops') });

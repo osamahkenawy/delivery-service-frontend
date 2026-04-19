@@ -1714,7 +1714,8 @@
     "currency": "AED",
     "error": {
       "assignment_failed": "Assignment failed",
-      "assign_failed": "Failed to assign. Please try again."
+      "assign_failed": "Failed to assign. Please try again.",
+      "reassign_failed": "Failed to reassign. Please try again."
     },
     "status": {
       "pending": "Pending",
@@ -1748,6 +1749,13 @@
     "scanner_not_supported": "Camera scanner not supported in this browser. Please type the barcode manually.",
     "scanner_no_camera": "Unable to access camera. Please check permissions and try again.",
     "scanner_search": "Search",
+    "scanner_title_barcode": "Scan Barcode",
+    "scanner_title_qr": "Scan QR Code",
+    "scanner_hint_barcode": "Point your camera at a barcode",
+    "scanner_hint_qr": "Point your camera at a QR code",
+    "scan_qr": "QR Code",
+    "scanner_detected": "Detected",
+    "scanner_placeholder_qr": "Enter QR code value or URL...",
     "filter_results": "Showing results for",
     "results_found": "results found",
     "clear_filter": "Clear",
@@ -1755,7 +1763,21 @@
     "stats_total": "Total Orders",
     "stats_unassigned": "Unassigned",
     "stats_active": "In Progress",
-    "stats_drivers": "Available Drivers"
+    "stats_drivers": "Available Drivers",
+    "auto_assign": "Auto Assign",
+    "auto_assigning": "Finding best driver…",
+    "auto_assign_all": "Auto Assign All",
+    "auto_assign_all_confirm": "Auto-assign all {{count}} unassigned orders to nearest available drivers?",
+    "auto_assign_all_running": "Assigning {{count}} orders…",
+    "auto_assign_success": "Assigned to {{driver}}",
+    "auto_assign_all_success": "{{count}} orders auto-assigned",
+    "auto_assign_failed": "Auto-assign failed",
+    "auto_assign_no_drivers": "No available drivers",
+    "reassign": "Reassign",
+    "reassign_to": "Select new driver:",
+    "reassigning": "Reassigning…",
+    "confirm_reassign": "Confirm Reassign",
+    "cancel": "Cancel"
   },
   "pickup": {
     "stat_pending": "Pending Pickup",
@@ -2924,9 +2946,12 @@
     "delivery": {
       "defaults": "Delivery Defaults",
       "defaults_sub": "Default values applied to new orders",
-      "default_emirate": "Default Emirate",
-      "default_fee": "Default Delivery Fee (AED)",
-      "max_cod": "Max COD Amount (AED)",
+      "default_emirate": "Default Region",
+      "default_region": "Default {{region}}",
+      "default_fee": "Default Delivery Fee",
+      "default_fee_dynamic": "Default Delivery Fee ({{currency}})",
+      "max_cod": "Max COD Amount",
+      "max_cod_dynamic": "Max COD Amount ({{currency}})",
       "driver_commission": "Driver Commission (%)",
       "expected_days": "Expected Delivery Days",
       "max_weight": "Max Weight (kg)",

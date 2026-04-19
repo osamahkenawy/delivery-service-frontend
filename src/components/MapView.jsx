@@ -242,16 +242,16 @@ const MapView = forwardRef(function MapView({
             {showLegend && (
               <div className="mapview-legend-items">
                 <div className="mapview-legend-item">
-                  <span className="mapview-legend-dot" style={{ background: '#f2421b' }} /> Unassigned
+                  <span className="mapview-legend-dot" style={{ background: '#ef4444' }} /> Unassigned
                 </div>
                 <div className="mapview-legend-item">
-                  <span className="mapview-legend-dot" style={{ background: '#8b5cf6' }} /> In Progress
+                  <span className="mapview-legend-dot" style={{ background: '#7c3aed' }} /> In Progress
                 </div>
                 <div className="mapview-legend-item">
-                  <span className="mapview-legend-dot" style={{ background: '#244066' }} /> Pickup
+                  <span className="mapview-legend-dot" style={{ background: '#1e40af' }} /> Pickup
                 </div>
                 <div className="mapview-legend-item">
-                  <span className="mapview-legend-dot" style={{ background: '#22c55e' }} /> Drivers
+                  <span className="mapview-legend-dot" style={{ background: '#16a34a' }} /> Drivers
                 </div>
               </div>
             )}

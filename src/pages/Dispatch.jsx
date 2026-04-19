@@ -3,14 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import {
   Package, DeliveryTruck, MapPin, Refresh, Check, Xmark, WarningTriangle, Map as MapIcon, ViewGrid,
   Weight, Wallet, CreditCard, Box3dPoint, Clock, Calendar, User, Phone, ArrowRight, HandBrake,
-  Search, ScanBarcode, QrCode, Camera, Building, Notes, NavArrowDown, Filter, Eye,
+  Search, ScanBarcode, QrCode, Camera, Building, Notes, NavArrowDown, Filter as FilterIcon,
+  Eye, Copy, Printer, OpenNewWindow, DollarCircle, Prohibition,
 } from 'iconoir-react';
 import JsBarcode from 'jsbarcode';
+import { BrowserMultiFormatReader } from '@zxing/browser';
 import api from '../lib/api';
 import MapView from '../components/MapView';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../App';
+import { getPhoneCodeForCountry } from '../components/PhoneInput';
 
 /* ── Barcode SVG ─────────────────────────────────────────── */
 function BarcodeDisplay({ value, small }) {
@@ -174,11 +177,12 @@ const WhatsAppIconSvg = ({ size = 14, color = '#25D366' }) => (
   </svg>
 );
 
-const _formatPhoneForWA = (phone) => {
+const _formatPhoneForWA = (phone, dialCode = '+971') => {
   if (!phone) return '';
+  const code = dialCode.replace(/[^0-9]/g, '');
   let digits = phone.replace(/[^0-9]/g, '');
-  if (digits.startsWith('0')) digits = '971' + digits.slice(1);
-  if (digits.length <= 10 && !digits.startsWith('971')) digits = '971' + digits;
+  if (digits.startsWith('0')) digits = code + digits.slice(1);
+  if (digits.length <= 10 && !digits.startsWith(code)) digits = code + digits;
   return digits;
 };
 
@@ -200,22 +204,274 @@ const _buildWAMsg = (o, isPickup, cur = 'AED') => {
   return lines.filter(l => l !== null).join('\n');
 };
 
-const _openWA = (phone, message) => {
-  window.open(`https://wa.me/${_formatPhoneForWA(phone)}?text=${encodeURIComponent(message)}`, '_blank');
+const _openWA = (phone, message, dialCode) => {
+  window.open(`https://wa.me/${_formatPhoneForWA(phone, dialCode)}?text=${encodeURIComponent(message)}`, '_blank');
 };
+
+/* ── Barcode / QR Scanner Component (extracted outside render) ── */
+const BARCODE_FORMATS_NATIVE = ['code_128', 'ean_13', 'ean_8', 'code_39', 'upc_a', 'upc_e', 'itf', 'codabar'];
+const QR_FORMATS_NATIVE = ['qr_code', 'data_matrix', 'aztec', 'pdf417'];
+
+function ScannerModal({ onScan, onClose, t, initialMode = 'barcode' }) {
+  const videoRef = useRef(null);
+  const [manualInput, setManualInput] = useState('');
+  const [scanError, setScanError] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [mode, setMode] = useState(initialMode); // 'barcode' | 'qr'
+  const [lastScanned, setLastScanned] = useState(null); // { value, format, time }
+  const modeRef = useRef(initialMode);
+
+  // Keep modeRef in sync so the scanning loop reads the latest mode
+  useEffect(() => { modeRef.current = mode; }, [mode]);
+
+  useEffect(() => {
+    let stream = null;
+    let animFrame = null;
+    let zxingControls = null;
+    let cancelled = false;
+
+    const startCamera = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }
+        });
+        if (cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          setScanning(true);
+        }
+
+        if ('BarcodeDetector' in window) {
+          // Native BarcodeDetector — scan all formats, filter by mode in the loop
+          const detector = new BarcodeDetector({
+            formats: [...BARCODE_FORMATS_NATIVE, ...QR_FORMATS_NATIVE]
+          });
+          const scanFrame = async () => {
+            if (cancelled) return;
+            if (videoRef.current && videoRef.current.readyState === 4) {
+              try {
+                const barcodes = await detector.detect(videoRef.current);
+                const allowed = modeRef.current === 'qr' ? QR_FORMATS_NATIVE : BARCODE_FORMATS_NATIVE;
+                const match = barcodes.find(b => allowed.includes(b.format));
+                if (match) {
+                  setLastScanned({ value: match.rawValue, format: match.format, time: Date.now() });
+                  onScan(match.rawValue);
+                  if (stream) stream.getTracks().forEach(t => t.stop());
+                  return;
+                }
+              } catch {}
+            }
+            animFrame = requestAnimationFrame(scanFrame);
+          };
+          videoRef.current?.addEventListener('loadeddata', () => scanFrame());
+        } else {
+          // Fallback: @zxing/browser (Safari, Firefox)
+          const reader = new BrowserMultiFormatReader();
+          zxingControls = await reader.decodeFromVideoElement(videoRef.current, (result) => {
+            if (result && !cancelled) {
+              setLastScanned({ value: result.getText(), format: result.getBarcodeFormat?.() || 'unknown', time: Date.now() });
+              onScan(result.getText());
+              if (zxingControls) zxingControls.stop();
+              if (stream) stream.getTracks().forEach(t => t.stop());
+            }
+          });
+        }
+      } catch (e) {
+        if (!cancelled) setScanError(t('dispatch.scanner_no_camera'));
+      }
+    };
+
+    startCamera();
+
+    return () => {
+      cancelled = true;
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      if (animFrame) cancelAnimationFrame(animFrame);
+      if (zxingControls) zxingControls.stop();
+    };
+  }, []);
+
+  const handleManualSubmit = () => {
+    if (manualInput.trim()) {
+      onScan(manualInput.trim());
+    }
+  };
+
+  const isQR = mode === 'qr';
+  const accentColor = isQR ? '#7c3aed' : '#3b82f6';
+
+  return (
+    <div style={{
+      position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 99999,
+      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
+      backdropFilter: 'blur(4px)',
+    }} onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background: '#fff', borderRadius: 20, width: '100%', maxWidth: 460,
+        boxShadow: '0 25px 70px rgba(0,0,0,0.25)', overflow: 'hidden',
+      }}>
+        {/* Header */}
+        <div style={{
+          padding: '18px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          background: isQR
+            ? 'linear-gradient(135deg, #4c1d95, #6d28d9)'
+            : 'linear-gradient(135deg, #1e293b, #334155)',
+          color: '#fff', transition: 'background 0.3s',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.15)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {isQR ? <QrCode width={20} height={20} /> : <ScanBarcode width={20} height={20} />}
+            </div>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 15 }}>
+                {isQR ? t('dispatch.scanner_title_qr') : t('dispatch.scanner_title_barcode')}
+              </div>
+              <div style={{ fontSize: 11, opacity: 0.7 }}>
+                {isQR ? t('dispatch.scanner_hint_qr') : t('dispatch.scanner_hint_barcode')}
+              </div>
+            </div>
+          </div>
+          <button onClick={onClose} style={{
+            background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 8,
+            width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            cursor: 'pointer', color: '#fff',
+          }}>
+            <Xmark width={18} height={18} />
+          </button>
+        </div>
+
+        {/* Mode toggle tabs */}
+        <div style={{
+          display: 'flex', background: '#f1f5f9', borderBottom: '1px solid #e2e8f0',
+        }}>
+          {[
+            { key: 'barcode', icon: <ScanBarcode width={14} height={14} />, label: t('dispatch.scan_barcode'), color: '#3b82f6' },
+            { key: 'qr', icon: <QrCode width={14} height={14} />, label: t('dispatch.scan_qr'), color: '#7c3aed' },
+          ].map(tab => (
+            <button key={tab.key} onClick={() => setMode(tab.key)} style={{
+              flex: 1, padding: '10px 0', border: 'none', cursor: 'pointer',
+              background: mode === tab.key ? '#fff' : 'transparent',
+              color: mode === tab.key ? tab.color : '#64748b',
+              fontWeight: mode === tab.key ? 800 : 600, fontSize: 12,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+              borderBottom: mode === tab.key ? `3px solid ${tab.color}` : '3px solid transparent',
+              transition: 'all 0.2s',
+            }}>
+              {tab.icon} {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Camera */}
+        <div style={{ background: '#000', position: 'relative', minHeight: 260 }}>
+          <video ref={videoRef} autoPlay playsInline muted style={{
+            width: '100%', height: 260, objectFit: 'cover', display: 'block',
+          }} />
+          {/* Scan overlay — rectangle for barcode, square for QR */}
+          {scanning && (
+            <div style={{
+              position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              pointerEvents: 'none',
+            }}>
+              <div style={{
+                width: isQR ? 180 : 220, height: isQR ? 180 : 140,
+                border: `3px solid ${accentColor}cc`,
+                borderRadius: isQR ? 20 : 16, position: 'relative',
+                boxShadow: '0 0 0 2000px rgba(0,0,0,0.3)',
+                animation: 'scanPulse 2s ease-in-out infinite',
+                transition: 'all 0.3s',
+              }}>
+                {/* Corner markers */}
+                <div style={{ position: 'absolute', top: -2, left: -2, width: 20, height: 20, borderTop: `4px solid ${accentColor}`, borderLeft: `4px solid ${accentColor}`, borderRadius: '4px 0 0 0' }} />
+                <div style={{ position: 'absolute', top: -2, right: -2, width: 20, height: 20, borderTop: `4px solid ${accentColor}`, borderRight: `4px solid ${accentColor}`, borderRadius: '0 4px 0 0' }} />
+                <div style={{ position: 'absolute', bottom: -2, left: -2, width: 20, height: 20, borderBottom: `4px solid ${accentColor}`, borderLeft: `4px solid ${accentColor}`, borderRadius: '0 0 0 4px' }} />
+                <div style={{ position: 'absolute', bottom: -2, right: -2, width: 20, height: 20, borderBottom: `4px solid ${accentColor}`, borderRight: `4px solid ${accentColor}`, borderRadius: '0 0 4px 0' }} />
+                {/* Mode label */}
+                <div style={{
+                  position: 'absolute', bottom: -24, left: '50%', transform: 'translateX(-50%)',
+                  fontSize: 10, fontWeight: 700, color: '#fff', background: `${accentColor}cc`,
+                  padding: '2px 10px', borderRadius: 6, whiteSpace: 'nowrap',
+                }}>
+                  {isQR ? 'QR Code' : 'Barcode'}
+                </div>
+              </div>
+            </div>
+          )}
+          {scanError && (
+            <div style={{
+              position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
+              alignItems: 'center', justifyContent: 'center', background: '#1e293b', color: '#94a3b8',
+            }}>
+              <Camera width={40} height={40} style={{ marginBottom: 12, opacity: 0.5 }} />
+              <div style={{ fontSize: 13, fontWeight: 600, textAlign: 'center', padding: '0 20px' }}>{scanError}</div>
+            </div>
+          )}
+        </div>
+
+        {/* Last scanned result */}
+        {lastScanned && (
+          <div style={{
+            padding: '10px 22px', background: '#f0fdf4', borderBottom: '1px solid #bbf7d0',
+            display: 'flex', alignItems: 'center', gap: 8,
+          }}>
+            <Check width={16} height={16} color="#16a34a" />
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#166534' }}>{t('dispatch.scanner_detected')}:</span>
+            <code style={{
+              fontSize: 13, fontWeight: 700, color: '#1e293b', background: '#dcfce7',
+              padding: '2px 8px', borderRadius: 6, fontFamily: 'monospace',
+            }}>{lastScanned.value}</code>
+          </div>
+        )}
+
+        {/* Manual input */}
+        <div style={{ padding: '18px 22px' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            {t('dispatch.scanner_manual')}
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              type="text"
+              value={manualInput}
+              onChange={e => setManualInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleManualSubmit()}
+              placeholder={isQR ? t('dispatch.scanner_placeholder_qr') : t('dispatch.search_placeholder')}
+              autoFocus={!!scanError}
+              style={{
+                flex: 1, padding: '11px 14px', borderRadius: 12, border: '2px solid #e2e8f0',
+                fontSize: 14, fontWeight: 500, outline: 'none', transition: 'border-color 0.2s',
+                fontFamily: 'monospace',
+              }}
+            />
+            <button onClick={handleManualSubmit} style={{
+              padding: '11px 20px', borderRadius: 12, border: 'none',
+              background: `linear-gradient(135deg, ${accentColor}, ${isQR ? '#5b21b6' : '#2563eb'})`, color: '#fff',
+              fontWeight: 700, fontSize: 13, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: 6,
+              transition: 'background 0.3s',
+            }}>
+              <Search width={15} height={15} /> {t('dispatch.scanner_search')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Dispatch() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { tenant } = useContext(AuthContext);
   const cur = tenant?.currency || 'AED';
+  const dialCode = getPhoneCodeForCountry(tenant?.country);
   const [board, setBoard]                 = useState({ unassigned: [], active_deliveries: [], available_drivers: [], all_drivers: [] });
   const [loading, setLoading]             = useState(true);
   const [assigning, setAssigning]         = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [selectedDriver, setSelectedDriver] = useState('');
   const [error, setError]                 = useState('');
-  const [view, setView]                   = useState('board');          // 'board' | 'map'
+  const [view, setView]                   = useState('map');            // 'board' | 'map'
   const [mainTab, setMainTab]             = useState('deliveries');     // 'deliveries' | 'pickups'
 
   /* ── Pickup state ── */
@@ -228,7 +484,32 @@ export default function Dispatch() {
 
   /* ── Search & Scanner state ── */
   const [searchQuery, setSearchQuery] = useState('');
-  const [showScanner, setShowScanner] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [showScanner, setShowScanner] = useState(false); // false | 'barcode' | 'qr'
+
+  /* ── Filter state ── */
+  const [filterStatus, setFilterStatus] = useState('');         // '' = all
+  const [filterZone, setFilterZone] = useState('');             // '' = all
+  const [filterPayment, setFilterPayment] = useState('');       // '' = all
+  const [filterDate, setFilterDate] = useState('');             // '' | 'today' | 'week' | 'custom'
+  const [filterDateFrom, setFilterDateFrom] = useState('');     // YYYY-MM-DD
+  const [filterDateTo, setFilterDateTo] = useState('');         // YYYY-MM-DD
+  const [showFilters, setShowFilters] = useState(false);        // toggle filter bar
+  const [sortBy, setSortBy] = useState('');                     // '' | 'date' | 'cod' | 'zone' | 'status'
+  const [sortDir, setSortDir] = useState('asc');                // 'asc' | 'desc'
+
+  /* ── Auto-assign state ── */
+  const [autoAssigning, setAutoAssigning] = useState(null);    // order id being auto-assigned
+  const [autoAssignAll, setAutoAssignAll] = useState(false);   // batch in progress
+  const [autoAssignResult, setAutoAssignResult] = useState(null); // { orderId, success, message }
+
+  /* ── Reassign state ── */
+  const [reassigningOrder, setReassigningOrder] = useState(null);  // order id being reassigned
+  const [reassignDriver, setReassignDriver] = useState('');        // selected new driver
+
+  /* ── Drag-and-drop state ── */
+  const [draggingOrder, setDraggingOrder] = useState(null);      // order id being dragged
+  const [dragOverDriver, setDragOverDriver] = useState(null);    // driver id under cursor
 
   /* ── Map sidebar state ── */
   const [mapSidebarTab, setMapSidebarTab] = useState('unassigned'); // 'unassigned' | 'active' | 'drivers'
@@ -238,11 +519,26 @@ export default function Dispatch() {
   const [highlightedCard, setHighlightedCard] = useState(null);
   const mapRef = useRef(null);
 
+  /* ── Order Detail Drawer state ── */
+  const [drawer, setDrawer] = useState(null);           // order summary (clicked)
+  const [drawerFull, setDrawerFull] = useState(null);    // full order detail from API
+  const [drawerPackages, setDrawerPackages] = useState([]);
+  const [drawerStops, setDrawerStops] = useState([]);
+  const [drawerLoading, setDrawerLoading] = useState(false);
+  const [copiedToken, setCopiedToken] = useState(null);
+
   useEffect(() => {
     fetchBoard();
     const interval = setInterval(fetchBoard, 30000);
     return () => clearInterval(interval);
   }, []);
+
+  /* ── Auto-dismiss errors after 5s ── */
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(() => setError(''), 5000);
+    return () => clearTimeout(timer);
+  }, [error]);
 
   useEffect(() => {
     if (mainTab === 'pickups') fetchPickups();
@@ -271,6 +567,43 @@ export default function Dispatch() {
     } catch (e) { console.error('Pickup fetch error:', e); }
     finally { setPickupLoading(false); }
   };
+
+  /* ── Order Detail Drawer ── */
+  const openDrawer = (order) => {
+    setDrawer(order);
+    setDrawerFull(null);
+    setDrawerPackages([]);
+    setDrawerStops([]);
+    setDrawerLoading(true);
+    (async () => {
+      try {
+        const res = await api.get(`/orders/${order.id}`);
+        if (res.success) setDrawerFull(res.data);
+      } catch {}
+      let pkgs = [];
+      try {
+        const pRes = await api.get(`/packages/order/${order.id}`);
+        if (pRes.success) { pkgs = pRes.data?.packages || []; setDrawerPackages(pkgs); }
+      } catch {}
+      try {
+        const sRes = await api.get(`/multi-stop/orders/${order.id}/stops`);
+        let stops = sRes.success ? (sRes.data?.stops || []) : [];
+        if (stops.length === 0 && pkgs.length > 0) {
+          try {
+            const ar = await api.post(`/packages/order/${order.id}/auto-stops`);
+            if (ar.success) {
+              const s2 = await api.get(`/multi-stop/orders/${order.id}/stops`);
+              if (s2.success) stops = s2.data?.stops || [];
+            }
+          } catch {}
+        }
+        setDrawerStops(stops);
+      } catch {}
+      setDrawerLoading(false);
+    })();
+  };
+  const closeDrawer = () => { setDrawer(null); setDrawerFull(null); setDrawerPackages([]); setDrawerStops([]); };
+  const copyToken = (val) => { navigator.clipboard?.writeText(val); setCopiedToken(val); setTimeout(() => setCopiedToken(null), 1500); };
 
   const handleRequestPickup = async (orderId) => {
     try {
@@ -310,26 +643,167 @@ export default function Dispatch() {
     finally { setAssigning(null); }
   };
 
+  const handleReassign = async (orderId) => {
+    if (!reassignDriver) return;
+    setAssigning(orderId);
+    try {
+      const res = await api.post('/dispatch/assign', { order_id: orderId, driver_id: reassignDriver });
+      if (res.success) { setReassigningOrder(null); setReassignDriver(''); fetchBoard(); }
+      else { setError(res.message || t('dispatch.error.reassign_failed')); }
+    } catch { setError(t('dispatch.error.reassign_failed')); }
+    finally { setAssigning(null); }
+  };
+
   const handleUnassign = async (orderId) => {
     if (!window.confirm(t('dispatch.confirm_unassign'))) return;
     try { await api.post('/dispatch/unassign', { order_id: orderId }); fetchBoard(); }
     catch { /* ignore */ }
   };
 
+  /* ── Auto-assign single order ── */
+  const handleAutoAssign = async (orderId) => {
+    setAutoAssigning(orderId);
+    setAutoAssignResult(null);
+    try {
+      const res = await api.post('/dispatch/auto-assign', { order_id: orderId });
+      if (res.success) {
+        setAutoAssignResult({ orderId, success: true, message: t('dispatch.auto_assign_success', { driver: res.data?.driver_name || '' }) });
+        fetchBoard();
+      } else {
+        setAutoAssignResult({ orderId, success: false, message: res.message || t('dispatch.auto_assign_failed') });
+      }
+    } catch {
+      setAutoAssignResult({ orderId, success: false, message: t('dispatch.auto_assign_failed') });
+    }
+    setAutoAssigning(null);
+    setTimeout(() => setAutoAssignResult(null), 4000);
+  };
+
+  /* ── Auto-assign all unassigned orders ── */
+  const handleAutoAssignAll = async () => {
+    const count = board.unassigned?.length || 0;
+    if (!count) return;
+    if (!window.confirm(t('dispatch.auto_assign_all_confirm', { count }))) return;
+    setAutoAssignAll(true);
+    setAutoAssignResult(null);
+    try {
+      const res = await api.post('/dispatch/auto-assign-all');
+      if (res.success) {
+        setAutoAssignResult({ orderId: 'all', success: true, message: t('dispatch.auto_assign_all_success', { count: res.assigned || 0 }) });
+        fetchBoard();
+      } else {
+        setAutoAssignResult({ orderId: 'all', success: false, message: res.message || t('dispatch.auto_assign_failed') });
+      }
+    } catch {
+      setAutoAssignResult({ orderId: 'all', success: false, message: t('dispatch.auto_assign_failed') });
+    }
+    setAutoAssignAll(false);
+    setTimeout(() => setAutoAssignResult(null), 5000);
+  };
+
+  /* ── Drag-and-drop assign ── */
+  const handleDragAssign = async (orderId, driverId) => {
+    if (!orderId || !driverId) return;
+    setAssigning(orderId);
+    setError('');
+    try {
+      const res = await api.post('/dispatch/assign', { order_id: orderId, driver_id: driverId });
+      if (res.success) { fetchBoard(); }
+      else { setError(res.message || t('dispatch.error.assignment_failed')); }
+    } catch { setError(t('dispatch.error.assign_failed')); }
+    finally { setAssigning(null); setDraggingOrder(null); setDragOverDriver(null); }
+  };
+
   /* ── Filter logic ── */
+  const hasActiveFilters = filterStatus || filterZone || filterPayment || filterDate || sortBy || searchQuery.trim();
+  const activeFilterCount = [filterStatus, filterZone, filterPayment, filterDate, sortBy].filter(Boolean).length;
+
+  const clearAllFilters = () => {
+    setFilterStatus(''); setFilterZone(''); setFilterPayment('');
+    setFilterDate(''); setFilterDateFrom(''); setFilterDateTo('');
+    setSortBy(''); setSortDir('asc');
+    setSearchQuery('');
+  };
+
+  // Compute unique zones from board data for the zone dropdown
+  const availableZones = [...new Set(
+    [...(board.unassigned || []), ...(board.active_deliveries || [])]
+      .map(o => o.zone_name).filter(Boolean)
+  )].sort();
+
   const filterOrders = (orders) => {
-    if (!searchQuery.trim()) return orders;
-    const q = searchQuery.trim().toLowerCase();
-    return orders.filter(o =>
-      String(o.order_number || o.id).toLowerCase().includes(q) ||
-      (o.recipient_name || '').toLowerCase().includes(q) ||
-      (o.sender_name || '').toLowerCase().includes(q) ||
-      (o.recipient_phone || '').toLowerCase().includes(q) ||
-      (o.recipient_area || '').toLowerCase().includes(q) ||
-      (o.barcode || '').toLowerCase().includes(q) ||
-      (o.tracking_token || '').toLowerCase().includes(q) ||
-      (o.stops || []).some(s => (s.contact_name || '').toLowerCase().includes(q) || (s.address || '').toLowerCase().includes(q))
-    );
+    let out = orders;
+
+    // Text search
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      out = out.filter(o =>
+        String(o.order_number || o.id).toLowerCase().includes(q) ||
+        (o.recipient_name || '').toLowerCase().includes(q) ||
+        (o.sender_name || '').toLowerCase().includes(q) ||
+        (o.recipient_phone || '').toLowerCase().includes(q) ||
+        (o.recipient_area || '').toLowerCase().includes(q) ||
+        (o.barcode || '').toLowerCase().includes(q) ||
+        (o.tracking_token || '').toLowerCase().includes(q) ||
+        (o.stops || []).some(s => (s.contact_name || '').toLowerCase().includes(q) || (s.address || '').toLowerCase().includes(q))
+      );
+    }
+
+    // Status filter
+    if (filterStatus) {
+      out = out.filter(o => o.status === filterStatus);
+    }
+
+    // Zone filter
+    if (filterZone) {
+      out = out.filter(o => o.zone_name === filterZone);
+    }
+
+    // Payment method filter
+    if (filterPayment) {
+      out = out.filter(o => o.payment_method === filterPayment);
+    }
+
+    // Date filter
+    if (filterDate) {
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (filterDate === 'today') {
+        out = out.filter(o => o.created_at && new Date(o.created_at) >= startOfDay);
+      } else if (filterDate === 'week') {
+        const weekAgo = new Date(startOfDay); weekAgo.setDate(weekAgo.getDate() - 7);
+        out = out.filter(o => o.created_at && new Date(o.created_at) >= weekAgo);
+      } else if (filterDate === 'custom' && (filterDateFrom || filterDateTo)) {
+        out = out.filter(o => {
+          if (!o.created_at) return false;
+          const d = new Date(o.created_at);
+          if (filterDateFrom && d < new Date(filterDateFrom)) return false;
+          if (filterDateTo && d > new Date(filterDateTo + 'T23:59:59')) return false;
+          return true;
+        });
+      }
+    }
+
+    // Sort
+    if (sortBy) {
+      const dir = sortDir === 'desc' ? -1 : 1;
+      out = [...out].sort((a, b) => {
+        if (sortBy === 'date') {
+          return dir * (new Date(a.created_at || 0) - new Date(b.created_at || 0));
+        } else if (sortBy === 'cod') {
+          return dir * ((parseFloat(a.cod_amount) || 0) - (parseFloat(b.cod_amount) || 0));
+        } else if (sortBy === 'zone') {
+          return dir * (a.zone_name || '').localeCompare(b.zone_name || '');
+        } else if (sortBy === 'status') {
+          return dir * (a.status || '').localeCompare(b.status || '');
+        } else if (sortBy === 'recipient') {
+          return dir * (a.recipient_name || '').localeCompare(b.recipient_name || '');
+        }
+        return 0;
+      });
+    }
+
+    return out;
   };
 
   /* ── Package barcode scan → auto-select order ── */
@@ -386,13 +860,26 @@ export default function Dispatch() {
   const handleMapMarkerClick = useCallback((marker) => {
     if (marker.id) {
       setHighlightedCard(marker.id);
+      // Determine category and extract order ID from marker IDs like:
+      // "unassigned-stop-123-0", "unassigned-sender-123", "unassigned-123",
+      // "active-stop-456-1", "active-456", "driver-789"
+      let category = '';
+      let cardId = '';
+      const m = marker.id.match(/^(unassigned|active|driver)(?:-(?:stop|sender)-(\d+)|-(\d+))/);
+      if (m) {
+        category = m[1];
+        const orderId = m[2] || m[3];
+        cardId = `map-card-${category}-${orderId}`;
+      } else {
+        cardId = `map-card-${marker.id}`;
+      }
       // auto-switch to correct tab
       if (marker.id.startsWith('unassigned-')) setMapSidebarTab('unassigned');
       else if (marker.id.startsWith('active-')) setMapSidebarTab('active');
       else if (marker.id.startsWith('driver-')) setMapSidebarTab('drivers');
       // scroll sidebar to card
       setTimeout(() => {
-        const el = document.getElementById(`map-card-${marker.id}`);
+        const el = document.getElementById(cardId);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 100);
     }
@@ -417,173 +904,6 @@ export default function Dispatch() {
       setHighlightedCard(`driver-${driver.id}`);
     }
   }, []);
-
-  /* ── Barcode / QR Scanner Component ── */
-  const ScannerModal = () => {
-    const videoRef = useRef(null);
-    const [manualInput, setManualInput] = useState('');
-    const [scanError, setScanError] = useState('');
-    const [scanning, setScanning] = useState(false);
-
-    useEffect(() => {
-      let stream = null;
-      let animFrame = null;
-
-      const startCamera = async () => {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }
-          });
-          if (videoRef.current) {
-            videoRef.current.srcObject = stream;
-            setScanning(true);
-          }
-
-          if ('BarcodeDetector' in window) {
-            const detector = new BarcodeDetector({
-              formats: ['code_128', 'qr_code', 'ean_13', 'ean_8', 'code_39']
-            });
-            const scanFrame = async () => {
-              if (videoRef.current && videoRef.current.readyState === 4) {
-                try {
-                  const barcodes = await detector.detect(videoRef.current);
-                  if (barcodes.length > 0) {
-                    const val = barcodes[0].rawValue;
-                    setSearchQuery(val);
-                    setShowScanner(false);
-                    if (stream) stream.getTracks().forEach(t => t.stop());
-                    return;
-                  }
-                } catch {}
-              }
-              animFrame = requestAnimationFrame(scanFrame);
-            };
-            videoRef.current?.addEventListener('loadeddata', () => scanFrame());
-          } else {
-            setScanError(t('dispatch.scanner_not_supported'));
-          }
-        } catch (e) {
-          setScanError(t('dispatch.scanner_no_camera'));
-        }
-      };
-
-      startCamera();
-
-      return () => {
-        if (stream) stream.getTracks().forEach(t => t.stop());
-        if (animFrame) cancelAnimationFrame(animFrame);
-      };
-    }, []);
-
-    const handleManualSubmit = () => {
-      if (manualInput.trim()) {
-        setSearchQuery(manualInput.trim());
-        setShowScanner(false);
-      }
-    };
-
-    return (
-      <div style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 99999,
-        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
-        backdropFilter: 'blur(4px)',
-      }} onClick={() => setShowScanner(false)}>
-        <div onClick={e => e.stopPropagation()} style={{
-          background: '#fff', borderRadius: 20, width: '100%', maxWidth: 460,
-          boxShadow: '0 25px 70px rgba(0,0,0,0.25)', overflow: 'hidden',
-        }}>
-          {/* Header */}
-          <div style={{
-            padding: '18px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            background: 'linear-gradient(135deg, #1e293b, #334155)', color: '#fff',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ width: 36, height: 36, borderRadius: 10, background: 'rgba(255,255,255,0.15)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <ScanBarcode width={20} height={20} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 800, fontSize: 15 }}>{t('dispatch.scanner_title')}</div>
-                <div style={{ fontSize: 11, opacity: 0.7 }}>{t('dispatch.scanner_hint')}</div>
-              </div>
-            </div>
-            <button onClick={() => setShowScanner(false)} style={{
-              background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 8,
-              width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer', color: '#fff',
-            }}>
-              <Xmark width={18} height={18} />
-            </button>
-          </div>
-
-          {/* Camera */}
-          <div style={{ background: '#000', position: 'relative', minHeight: 260 }}>
-            <video ref={videoRef} autoPlay playsInline muted style={{
-              width: '100%', height: 260, objectFit: 'cover', display: 'block',
-            }} />
-            {/* Scan overlay */}
-            {scanning && (
-              <div style={{
-                position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                pointerEvents: 'none',
-              }}>
-                <div style={{
-                  width: 220, height: 140, border: '3px solid rgba(59,130,246,0.8)',
-                  borderRadius: 16, position: 'relative',
-                  boxShadow: '0 0 0 2000px rgba(0,0,0,0.3)',
-                  animation: 'scanPulse 2s ease-in-out infinite',
-                }}>
-                  <div style={{ position: 'absolute', top: -2, left: -2, width: 20, height: 20, borderTop: '4px solid #3b82f6', borderLeft: '4px solid #3b82f6', borderRadius: '4px 0 0 0' }} />
-                  <div style={{ position: 'absolute', top: -2, right: -2, width: 20, height: 20, borderTop: '4px solid #3b82f6', borderRight: '4px solid #3b82f6', borderRadius: '0 4px 0 0' }} />
-                  <div style={{ position: 'absolute', bottom: -2, left: -2, width: 20, height: 20, borderBottom: '4px solid #3b82f6', borderLeft: '4px solid #3b82f6', borderRadius: '0 0 0 4px' }} />
-                  <div style={{ position: 'absolute', bottom: -2, right: -2, width: 20, height: 20, borderBottom: '4px solid #3b82f6', borderRight: '4px solid #3b82f6', borderRadius: '0 0 4px 0' }} />
-                </div>
-              </div>
-            )}
-            {scanError && (
-              <div style={{
-                position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
-                alignItems: 'center', justifyContent: 'center', background: '#1e293b', color: '#94a3b8',
-              }}>
-                <Camera width={40} height={40} style={{ marginBottom: 12, opacity: 0.5 }} />
-                <div style={{ fontSize: 13, fontWeight: 600, textAlign: 'center', padding: '0 20px' }}>{scanError}</div>
-              </div>
-            )}
-          </div>
-
-          {/* Manual input */}
-          <div style={{ padding: '18px 22px' }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              {t('dispatch.scanner_manual')}
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input
-                type="text"
-                value={manualInput}
-                onChange={e => setManualInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleManualSubmit()}
-                placeholder={t('dispatch.search_placeholder')}
-                autoFocus={!!scanError}
-                style={{
-                  flex: 1, padding: '11px 14px', borderRadius: 12, border: '2px solid #e2e8f0',
-                  fontSize: 14, fontWeight: 500, outline: 'none', transition: 'border-color 0.2s',
-                  fontFamily: 'monospace',
-                }}
-              />
-              <button onClick={handleManualSubmit} style={{
-                padding: '11px 20px', borderRadius: 12, border: 'none',
-                background: 'linear-gradient(135deg, #3b82f6, #2563eb)', color: '#fff',
-                fontWeight: 700, fontSize: 13, cursor: 'pointer',
-                display: 'flex', alignItems: 'center', gap: 6,
-              }}>
-                <Search width={15} height={15} /> {t('dispatch.scanner_search')}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
 
   /* ── Popup styles ── */
   const popupStyles = {
@@ -651,7 +971,7 @@ export default function Dispatch() {
               <div style={{ ...popupStyles.row, gap: 6 }}>
                 <Phone width={13} height={13} /> <span style={popupStyles.value}>{displayPhone}</span>
                 <button
-                  onClick={(e) => { e.stopPropagation(); _openWA(displayPhone, _buildWAMsg(o, isPickup, cur)); }}
+                  onClick={(e) => { e.stopPropagation(); _openWA(displayPhone, _buildWAMsg(o, isPickup, cur), dialCode); }}
                   title="Share via WhatsApp"
                   style={{
                     padding: '2px 7px', borderRadius: 6, border: '1px solid #25D366',
@@ -930,7 +1250,17 @@ export default function Dispatch() {
 
     /* ── Full card ── */
     return (
-      <div className="dispatch-card" style={{ borderColor: isSelected ? sc.border : undefined }}>
+      <div
+        className={`dispatch-card${!showUnassign && draggingOrder === order.id ? ' dragging' : ''}`}
+        style={{ borderColor: isSelected ? sc.border : undefined }}
+        draggable={!showUnassign}
+        onDragStart={!showUnassign ? (e) => {
+          setDraggingOrder(order.id);
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(order.id));
+        } : undefined}
+        onDragEnd={!showUnassign ? () => { setDraggingOrder(null); setDragOverDriver(null); } : undefined}
+      >
         {/* Color accent bar */}
         <div className="dispatch-card-accent" style={{ background: sc.border || sc.color }} />
         <div className="dispatch-card-inner">
@@ -1176,20 +1506,115 @@ export default function Dispatch() {
 
           {/* Action buttons */}
           <div className="dispatch-actions">
+            <button
+              className="btn-sm"
+              onClick={(e) => { e.stopPropagation(); openDrawer(order); }}
+              title={t('dispatch.view_details', 'View Details')}
+              style={{
+                background:'linear-gradient(135deg,#244066,#1e293b)', color:'#fff',
+                border:'none', fontWeight:700, fontSize:12, borderRadius:8,
+                padding:'6px 10px', cursor:'pointer',
+                display:'flex', alignItems:'center', gap:4, transition:'all .2s',
+              }}
+            >
+              <Eye width={13} height={13} />
+            </button>
             {!showUnassign && (
-              <button
-                className={`btn-sm ${isSelected ? 'btn-sm-primary' : 'btn-sm-outline'}`}
-                onClick={() => setSelectedOrder(isSelected ? null : order.id)}
-              >
-                {isSelected ? <><Check width={14} height={14} /> {t('dispatch.selected')}</> : t('dispatch.select')}
-              </button>
+              <>
+                <button
+                  className={`btn-sm ${isSelected ? 'btn-sm-primary' : 'btn-sm-outline'}`}
+                  onClick={() => setSelectedOrder(isSelected ? null : order.id)}
+                >
+                  {isSelected ? <><Check width={14} height={14} /> {t('dispatch.selected')}</> : t('dispatch.select')}
+                </button>
+                <button
+                  className="btn-sm"
+                  disabled={autoAssigning === order.id}
+                  onClick={(e) => { e.stopPropagation(); handleAutoAssign(order.id); }}
+                  style={{
+                    background: autoAssigning === order.id ? '#e0e7ff' : 'linear-gradient(135deg, #6366f1, #4f46e5)',
+                    color: autoAssigning === order.id ? '#6366f1' : '#fff',
+                    border: 'none', fontWeight: 700, fontSize: 12, borderRadius: 8,
+                    padding: '6px 12px', cursor: autoAssigning === order.id ? 'wait' : 'pointer',
+                    display: 'flex', alignItems: 'center', gap: 5, transition: 'all .2s',
+                  }}
+                >
+                  <DeliveryTruck width={13} height={13} />
+                  {autoAssigning === order.id ? t('dispatch.auto_assigning') : t('dispatch.auto_assign')}
+                </button>
+              </>
             )}
             {showUnassign && (
-              <button className="btn-sm btn-sm-danger" onClick={() => handleUnassign(order.id)}>
-                <Xmark width={14} height={14} /> {t('dispatch.unassign')}
-              </button>
+              <>
+                <button
+                  className="btn-sm"
+                  onClick={() => { setReassigningOrder(reassigningOrder === order.id ? null : order.id); setReassignDriver(''); }}
+                  style={{
+                    background: reassigningOrder === order.id ? '#e0e7ff' : 'linear-gradient(135deg, #3b82f6, #2563eb)',
+                    color: reassigningOrder === order.id ? '#3b82f6' : '#fff',
+                    border: 'none', fontWeight: 700, fontSize: 12, borderRadius: 8,
+                    padding: '6px 12px', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', gap: 5, transition: 'all .2s',
+                  }}
+                >
+                  <DeliveryTruck width={13} height={13} />
+                  {t('dispatch.reassign')}
+                </button>
+                <button className="btn-sm btn-sm-danger" onClick={() => handleUnassign(order.id)}>
+                  <Xmark width={14} height={14} /> {t('dispatch.unassign')}
+                </button>
+              </>
             )}
           </div>
+          {/* Reassign driver picker */}
+          {reassigningOrder === order.id && (
+            <div style={{
+              marginTop: 6, padding: '8px 10px', borderRadius: 10,
+              background: '#eff6ff', border: '1px solid #bfdbfe',
+              display: 'flex', flexDirection: 'column', gap: 6,
+            }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#1e40af' }}>
+                {t('dispatch.reassign_to')}
+              </span>
+              <DriverDropdown
+                drivers={board.all_drivers || board.available_drivers || []}
+                value={reassignDriver}
+                onChange={setReassignDriver}
+                placeholder={t('dispatch.select_driver')}
+                t={t}
+              />
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  className="btn-sm btn-sm-primary"
+                  disabled={!reassignDriver || assigning === order.id}
+                  onClick={() => handleReassign(order.id)}
+                  style={{ flex: 1, opacity: !reassignDriver ? 0.5 : 1 }}
+                >
+                  <Check width={13} height={13} />
+                  {assigning === order.id ? t('dispatch.reassigning') : t('dispatch.confirm_reassign')}
+                </button>
+                <button
+                  className="btn-sm btn-sm-outline"
+                  onClick={() => { setReassigningOrder(null); setReassignDriver(''); }}
+                >
+                  {t('dispatch.cancel')}
+                </button>
+              </div>
+            </div>
+          )}
+          {/* Auto-assign result feedback */}
+          {autoAssignResult && autoAssignResult.orderId === order.id && (
+            <div style={{
+              padding: '5px 10px', borderRadius: 8, fontSize: 11, fontWeight: 600, marginTop: 4,
+              background: autoAssignResult.success ? '#dcfce7' : '#fef2f2',
+              color: autoAssignResult.success ? '#166534' : '#991b1b',
+              border: `1px solid ${autoAssignResult.success ? '#bbf7d0' : '#fecaca'}`,
+              display: 'flex', alignItems: 'center', gap: 5,
+            }}>
+              {autoAssignResult.success ? <Check width={12} height={12} /> : <WarningTriangle width={12} height={12} />}
+              {autoAssignResult.message}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1343,12 +1768,13 @@ export default function Dispatch() {
             }}
             style={{
               width: '100%', padding: '11px 40px 11px 40px', borderRadius: 12,
-              border: '2px solid #e2e8f0', fontSize: 14, fontWeight: 500,
+              border: `2px solid ${searchFocused ? '#3b82f6' : '#e2e8f0'}`, fontSize: 14, fontWeight: 500,
               outline: 'none', transition: 'border-color 0.2s, box-shadow 0.2s',
-              background: '#f8fafc',
+              background: searchFocused ? '#fff' : '#f8fafc',
+              boxShadow: searchFocused ? '0 0 0 3px rgba(59,130,246,0.1)' : 'none',
             }}
-            onFocus={e => { e.target.style.borderColor = '#3b82f6'; e.target.style.boxShadow = '0 0 0 3px rgba(59,130,246,0.1)'; e.target.style.background = '#fff'; }}
-            onBlur={e => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; e.target.style.background = '#f8fafc'; }}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
           />
           {searchQuery && (
             <button onClick={() => setSearchQuery('')} style={{
@@ -1361,7 +1787,7 @@ export default function Dispatch() {
             </button>
           )}
         </div>
-        <button onClick={() => setShowScanner(true)} style={{
+        <button onClick={() => setShowScanner('barcode')} style={{
           padding: '11px 18px', borderRadius: 12, border: '2px solid #e2e8f0',
           background: 'linear-gradient(135deg, #f8fafc, #fff)', cursor: 'pointer',
           fontWeight: 700, fontSize: 13, color: '#475569',
@@ -1373,7 +1799,7 @@ export default function Dispatch() {
         >
           <ScanBarcode width={18} height={18} /> {t('dispatch.scan_barcode')}
         </button>
-        <button onClick={() => setShowScanner(true)} style={{
+        <button onClick={() => setShowScanner('qr')} style={{
           padding: '11px 16px', borderRadius: 12, border: '2px solid #e2e8f0',
           background: 'linear-gradient(135deg, #f8fafc, #fff)', cursor: 'pointer',
           fontWeight: 700, fontSize: 13, color: '#475569',
@@ -1383,44 +1809,167 @@ export default function Dispatch() {
           onMouseEnter={e => { e.currentTarget.style.borderColor = '#7c3aed'; e.currentTarget.style.color = '#7c3aed'; }}
           onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.color = '#475569'; }}
         >
-          <QrCode width={18} height={18} /> QR
+          <QrCode width={18} height={18} /> {t('dispatch.scan_qr')}
+        </button>
+        <button
+          onClick={() => setShowFilters(!showFilters)}
+          className={`dispatch-filter-toggle${showFilters || activeFilterCount > 0 ? ' active' : ''}`}
+        >
+          <FilterIcon width={16} height={16} />
+          {t('dispatch.filters', 'Filters')}
+          {activeFilterCount > 0 && <span className="dispatch-filter-badge">{activeFilterCount}</span>}
         </button>
       </div>
 
+      {/* ── Filter Bar (collapsible) ── */}
+      {showFilters && (
+        <div className="dispatch-filter-bar">
+          {/* Status */}
+          <div className="dispatch-filter-group">
+            <label>{t('dispatch.filter.status', 'Status')}</label>
+            <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+              <option value="">{t('dispatch.filter.all', 'All')}</option>
+              <option value="pending">{t('dispatch.status.pending', 'Pending')}</option>
+              <option value="confirmed">{t('dispatch.status.confirmed', 'Confirmed')}</option>
+              <option value="assigned">{t('dispatch.status.assigned', 'Assigned')}</option>
+              <option value="accepted">{t('dispatch.status.accepted', 'Accepted')}</option>
+              <option value="picked_up">{t('dispatch.status.picked_up', 'Picked Up')}</option>
+              <option value="in_transit">{t('dispatch.status.in_transit', 'In Transit')}</option>
+            </select>
+          </div>
+
+          {/* Zone */}
+          <div className="dispatch-filter-group">
+            <label>{t('dispatch.filter.zone', 'Zone')}</label>
+            <select value={filterZone} onChange={e => setFilterZone(e.target.value)}>
+              <option value="">{t('dispatch.filter.all', 'All')}</option>
+              {availableZones.map(z => <option key={z} value={z}>{z}</option>)}
+            </select>
+          </div>
+
+          {/* Payment */}
+          <div className="dispatch-filter-group">
+            <label>{t('dispatch.filter.payment', 'Payment')}</label>
+            <select value={filterPayment} onChange={e => setFilterPayment(e.target.value)}>
+              <option value="">{t('dispatch.filter.all', 'All')}</option>
+              <option value="cod">{t('dispatch.payment.cod', 'COD')}</option>
+              <option value="prepaid">{t('dispatch.payment.prepaid', 'Prepaid')}</option>
+              <option value="credit">{t('dispatch.payment.credit', 'Credit')}</option>
+              <option value="wallet">{t('dispatch.payment.wallet', 'Wallet')}</option>
+            </select>
+          </div>
+
+          {/* Date */}
+          <div className="dispatch-filter-group">
+            <label>{t('dispatch.filter.date', 'Date')}</label>
+            <select value={filterDate} onChange={e => { setFilterDate(e.target.value); if (e.target.value !== 'custom') { setFilterDateFrom(''); setFilterDateTo(''); } }}>
+              <option value="">{t('dispatch.filter.all', 'All')}</option>
+              <option value="today">{t('dispatch.filter.today', 'Today')}</option>
+              <option value="week">{t('dispatch.filter.this_week', 'This Week')}</option>
+              <option value="custom">{t('dispatch.filter.custom_range', 'Custom Range')}</option>
+            </select>
+          </div>
+
+          {/* Sort */}
+          <div className="dispatch-filter-group">
+            <label>{t('dispatch.filter.sort_by', 'Sort By')}</label>
+            <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
+              <option value="">{t('dispatch.filter.default', 'Default')}</option>
+              <option value="date">{t('dispatch.filter.sort.date', 'Created Date')}</option>
+              <option value="cod">{t('dispatch.filter.sort.cod', 'COD Amount')}</option>
+              <option value="zone">{t('dispatch.filter.sort.zone', 'Zone')}</option>
+              <option value="status">{t('dispatch.filter.sort.status', 'Status')}</option>
+              <option value="recipient">{t('dispatch.filter.sort.recipient', 'Recipient')}</option>
+            </select>
+          </div>
+
+          {/* Sort direction */}
+          {sortBy && (
+            <div className="dispatch-filter-group">
+              <label>{t('dispatch.filter.direction', 'Direction')}</label>
+              <select value={sortDir} onChange={e => setSortDir(e.target.value)}>
+                <option value="asc">↑ {t('dispatch.filter.sort.asc', 'Ascending')}</option>
+                <option value="desc">↓ {t('dispatch.filter.sort.desc', 'Descending')}</option>
+              </select>
+            </div>
+          )}
+
+          {/* Custom date range */}
+          {filterDate === 'custom' && (
+            <>
+              <div className="dispatch-filter-group">
+                <label>{t('dispatch.filter.from', 'From')}</label>
+                <input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} />
+              </div>
+              <div className="dispatch-filter-group">
+                <label>{t('dispatch.filter.to', 'To')}</label>
+                <input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} />
+              </div>
+            </>
+          )}
+
+          {/* Clear all */}
+          {activeFilterCount > 0 && (
+            <button className="dispatch-filter-clear" onClick={clearAllFilters}>
+              <Xmark width={13} height={13} /> {t('dispatch.filter.clear_all', 'Clear All')}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ── Active filter indicator ── */}
-      {searchQuery.trim() && (
+      {hasActiveFilters && (
         <div style={{
-          display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', marginBottom: 12,
+          display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', marginBottom: 12,
           background: 'linear-gradient(135deg, #eff6ff, #dbeafe)', borderRadius: 10,
-          border: '1px solid #bfdbfe', fontSize: 13, fontWeight: 600, color: '#1d4ed8',
+          border: '1px solid #bfdbfe', fontSize: 12, fontWeight: 600, color: '#1d4ed8',
+          flexWrap: 'wrap',
         }}>
-          <Search width={14} height={14} />
-          {t('dispatch.filter_results')} &ldquo;<span style={{ fontFamily: 'monospace', fontWeight: 700 }}>{searchQuery}</span>&rdquo;
+          <FilterIcon width={14} height={14} />
+          {searchQuery.trim() && <span className="dispatch-active-tag">{t('dispatch.filter_results')} &ldquo;{searchQuery}&rdquo;</span>}
+          {filterStatus && <span className="dispatch-active-tag">{t('dispatch.filter.status', 'Status')}: {filterStatus}</span>}
+          {filterZone && <span className="dispatch-active-tag">{t('dispatch.filter.zone', 'Zone')}: {filterZone}</span>}
+          {filterPayment && <span className="dispatch-active-tag">{t('dispatch.filter.payment', 'Payment')}: {filterPayment.toUpperCase()}</span>}
+          {filterDate && <span className="dispatch-active-tag">{t('dispatch.filter.date', 'Date')}: {filterDate === 'custom' ? `${filterDateFrom || '…'} → ${filterDateTo || '…'}` : filterDate}</span>}
+          {sortBy && <span className="dispatch-active-tag">{t('dispatch.filter.sort_by', 'Sort')}: {sortBy} {sortDir === 'desc' ? '↓' : '↑'}</span>}
           <span style={{ color: '#64748b', fontWeight: 500 }}>
             — {mainTab === 'deliveries'
               ? `${filteredUnassigned.length + filteredActive.length} ${t('dispatch.results_found')}`
               : `${filteredPickups.length} ${t('dispatch.results_found')}`
             }
           </span>
-          <button onClick={() => setSearchQuery('')} style={{
+          <button onClick={clearAllFilters} style={{
             marginLeft: 'auto', padding: '3px 10px', borderRadius: 6,
             border: '1px solid #93c5fd', background: '#fff', color: '#1d4ed8',
-            fontWeight: 700, fontSize: 12, cursor: 'pointer',
+            fontWeight: 700, fontSize: 11, cursor: 'pointer',
             display: 'flex', alignItems: 'center', gap: 4,
           }}>
-            <Xmark width={12} height={12} /> {t('dispatch.clear_filter')}
+            <Xmark width={12} height={12} /> {t('dispatch.filter.clear_all', 'Clear All')}
           </button>
         </div>
       )}
 
       {/* Scanner Modal */}
-      {showScanner && <ScannerModal />}
+      {showScanner && <ScannerModal
+        initialMode={showScanner}
+        onScan={(val) => { setSearchQuery(val); setShowScanner(false); }}
+        onClose={() => setShowScanner(false)}
+        t={t}
+      />}
 
       {/* ═══════════════ DELIVERIES TAB ═══════════════ */}
       {mainTab === 'deliveries' && (<>
       {error && (
-        <div className="alert-error">
-          <WarningTriangle width={16} height={16} /> {error}
+        <div className="alert-error" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <WarningTriangle width={16} height={16} /> {error}
+          </span>
+          <button onClick={() => setError('')} style={{
+            background: 'none', border: 'none', cursor: 'pointer', color: 'inherit',
+            padding: '2px 6px', borderRadius: 4, opacity: 0.7,
+          }}>
+            <Xmark width={14} height={14} />
+          </button>
         </div>
       )}
 
@@ -1462,7 +2011,39 @@ export default function Dispatch() {
               <div className="col-dot" style={{ background: '#f59e0b' }} />
               <h3>{t('dispatch.col.unassigned')}</h3>
               <span className="col-count amber">{filteredUnassigned.length}</span>
+              {filteredUnassigned.length > 0 && (
+                <button
+                  disabled={autoAssignAll}
+                  onClick={handleAutoAssignAll}
+                  style={{
+                    marginLeft: 'auto', padding: '5px 12px', borderRadius: 8, border: 'none',
+                    background: autoAssignAll ? '#e0e7ff' : 'linear-gradient(135deg, #6366f1, #4f46e5)',
+                    color: autoAssignAll ? '#6366f1' : '#fff',
+                    fontWeight: 700, fontSize: 11, cursor: autoAssignAll ? 'wait' : 'pointer',
+                    display: 'flex', alignItems: 'center', gap: 5, transition: 'all .2s',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <DeliveryTruck width={13} height={13} />
+                  {autoAssignAll
+                    ? t('dispatch.auto_assign_all_running', { count: filteredUnassigned.length })
+                    : t('dispatch.auto_assign_all')}
+                </button>
+              )}
             </div>
+            {/* Auto-assign-all result banner */}
+            {autoAssignResult && autoAssignResult.orderId === 'all' && (
+              <div style={{
+                margin: '0 10px 8px', padding: '8px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600,
+                background: autoAssignResult.success ? '#dcfce7' : '#fef2f2',
+                color: autoAssignResult.success ? '#166534' : '#991b1b',
+                border: `1px solid ${autoAssignResult.success ? '#bbf7d0' : '#fecaca'}`,
+                display: 'flex', alignItems: 'center', gap: 6,
+              }}>
+                {autoAssignResult.success ? <Check width={14} height={14} /> : <WarningTriangle width={14} height={14} />}
+                {autoAssignResult.message}
+              </div>
+            )}
             {filteredUnassigned.length === 0
               ? <div className="empty-col">{searchQuery ? t('dispatch.no_results') : t("dispatch.no_pending")}</div>
               : filteredUnassigned.map(o => <OrderCard key={o.id} order={o} showUnassign={false} />)
@@ -1492,7 +2073,14 @@ export default function Dispatch() {
             {board.available_drivers?.length === 0
               ? <div className="empty-col">{t('dispatch.no_drivers')}</div>
               : board.available_drivers.map(driver => (
-                <div key={driver.id} className="driver-card">
+                <div
+                  key={driver.id}
+                  className={`driver-card${dragOverDriver === driver.id ? ' drag-over' : ''}${draggingOrder ? ' drop-ready' : ''}`}
+                  onDragOver={draggingOrder ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } : undefined}
+                  onDragEnter={draggingOrder ? () => setDragOverDriver(driver.id) : undefined}
+                  onDragLeave={draggingOrder ? (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOverDriver(null); } : undefined}
+                  onDrop={draggingOrder ? (e) => { e.preventDefault(); const oid = parseInt(e.dataTransfer.getData('text/plain'), 10); if (oid) handleDragAssign(oid, driver.id); } : undefined}
+                >
                   <div className="driver-avatar">{driver.full_name?.charAt(0)}</div>
                   <div className="driver-info">
                     <div className="driver-name">{driver.full_name}</div>
@@ -1593,7 +2181,7 @@ export default function Dispatch() {
                       <div
                         key={o.id}
                         id={`map-card-unassigned-${o.id}`}
-                        className={`map-mini-card ${highlightedCard === `unassigned-${o.id}` ? 'highlighted' : ''} ${selectedOrder === o.id ? 'selected' : ''}`}
+                        className={`map-mini-card ${highlightedCard && highlightedCard.match(new RegExp(`^unassigned-(?:stop-|sender-)?${o.id}(?:-|$)`)) ? 'highlighted' : ''} ${selectedOrder === o.id ? 'selected' : ''}`}
                         onClick={() => handleSidebarCardClick(o, 'unassigned')}
                       >
                         <div className="map-mini-card-accent" style={{ background: '#f59e0b' }} />
@@ -1663,7 +2251,7 @@ export default function Dispatch() {
                             )}
                           </div>
                           {/* Quick select button */}
-                          <div style={{ display:'flex', alignItems:'center', gap:4, marginTop:2 }}>
+                          <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:4 }}>
                             <button
                               className={`map-mini-select ${selectedOrder === o.id ? 'active' : ''}`}
                               style={{ flex: 1 }}
@@ -1671,17 +2259,19 @@ export default function Dispatch() {
                             >
                               {selectedOrder === o.id ? <><Check width={11} height={11} /> Selected</> : 'Select for assign'}
                             </button>
+                            <button
+                              className="map-mini-wa"
+                              onClick={(e) => { e.stopPropagation(); openDrawer(o); }}
+                              title={t('dispatch.view_details', 'View Details')}
+                              style={{ background:'#244066', color:'#fff' }}
+                            >
+                              <Eye width={11} height={11} />
+                            </button>
                             {o.recipient_phone && (
                               <button
-                                onClick={(e) => { e.stopPropagation(); _openWA(o.recipient_phone, _buildWAMsg(o, false, cur)); }}
+                                className="map-mini-wa"
+                                onClick={(e) => { e.stopPropagation(); _openWA(o.recipient_phone, _buildWAMsg(o, false, cur), dialCode); }}
                                 title="WhatsApp"
-                                style={{
-                                  padding: '4px 7px', borderRadius: 6, border: '1px solid #25D366',
-                                  background: '#f0fdf4', color: '#25D366', cursor: 'pointer',
-                                  display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 700,
-                                }}
-                                onMouseOver={e => { e.currentTarget.style.background = '#25D366'; e.currentTarget.style.color = '#fff'; }}
-                                onMouseOut={e => { e.currentTarget.style.background = '#f0fdf4'; e.currentTarget.style.color = '#25D366'; }}
                               >
                                 <WhatsAppIconSvg size={11} color="currentColor" />
                               </button>
@@ -1705,7 +2295,7 @@ export default function Dispatch() {
                         <div
                           key={o.id}
                           id={`map-card-active-${o.id}`}
-                          className={`map-mini-card ${highlightedCard === `active-${o.id}` ? 'highlighted' : ''}`}
+                          className={`map-mini-card ${highlightedCard && highlightedCard.match(new RegExp(`^active-(?:stop-|sender-)?${o.id}(?:-|$)`)) ? 'highlighted' : ''}`}
                           onClick={() => handleSidebarCardClick(o, 'active')}
                         >
                           <div className="map-mini-card-accent" style={{ background: sc.border || sc.color }} />
@@ -1770,6 +2360,60 @@ export default function Dispatch() {
                                 </span>
                               )}
                             </div>
+                            {/* Action buttons: View + Reassign + Unassign */}
+                            <div className="map-mini-actions">
+                              <button
+                                className="btn-reassign"
+                                onClick={(e) => { e.stopPropagation(); openDrawer(o); }}
+                                style={{ background:'#244066', color:'#fff' }}
+                                title={t('dispatch.view_details', 'View Details')}
+                              >
+                                <Eye width={11} height={11} />
+                              </button>
+                              <button
+                                className={`btn-reassign ${reassigningOrder === o.id ? 'open' : ''}`}
+                                onClick={(e) => { e.stopPropagation(); setReassigningOrder(reassigningOrder === o.id ? null : o.id); setReassignDriver(''); }}
+                              >
+                                <DeliveryTruck width={11} height={11} /> {t('dispatch.reassign')}
+                              </button>
+                              <button
+                                className="btn-unassign"
+                                onClick={(e) => { e.stopPropagation(); handleUnassign(o.id); }}
+                              >
+                                <Xmark width={11} height={11} /> {t('dispatch.unassign')}
+                              </button>
+                            </div>
+                            {/* Inline reassign driver picker */}
+                            {reassigningOrder === o.id && (
+                              <div className="map-mini-reassign-picker">
+                                <span className="picker-label">
+                                  {t('dispatch.reassign_to')}
+                                </span>
+                                <DriverDropdown
+                                  drivers={board.all_drivers || board.available_drivers || []}
+                                  value={reassignDriver}
+                                  onChange={setReassignDriver}
+                                  placeholder={t('dispatch.select_driver')}
+                                  t={t}
+                                />
+                                <div className="picker-actions">
+                                  <button
+                                    className="btn-confirm"
+                                    disabled={!reassignDriver || assigning === o.id}
+                                    onClick={(e) => { e.stopPropagation(); handleReassign(o.id); }}
+                                  >
+                                    <Check width={11} height={11} />
+                                    {assigning === o.id ? t('dispatch.reassigning') : t('dispatch.confirm_reassign')}
+                                  </button>
+                                  <button
+                                    className="btn-cancel"
+                                    onClick={(e) => { e.stopPropagation(); setReassigningOrder(null); setReassignDriver(''); }}
+                                  >
+                                    {t('dispatch.cancel')}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </div>
                       );
@@ -2123,6 +2767,342 @@ export default function Dispatch() {
             </div>
           )}
         </div>
+      )}
+
+      {/* ═══════════ ORDER DETAIL DRAWER ═══════════ */}
+      {drawer && (
+        <>
+          <div onClick={closeDrawer}
+            style={{ position:'fixed', inset:0, background:'rgba(15,23,42,0.5)', zIndex:9990, backdropFilter:'blur(4px)' }} />
+          <div style={{ position:'fixed', top:0, right:0, bottom:0, width:520, maxWidth:'96vw',
+            background:'#ffffff', zIndex:9991, overflowY:'auto',
+            boxShadow:'-8px 0 50px rgba(0,0,0,0.18)', display:'flex', flexDirection:'column' }}>
+
+            {/* ── Header ── */}
+            <div style={{ background:'linear-gradient(135deg,#0f172a,#1e293b)', padding:'22px 24px 20px', position:'relative' }}>
+              <button onClick={closeDrawer}
+                style={{ position:'absolute', top:16, right:16, background:'rgba(255,255,255,0.12)',
+                  border:'none', color:'#fff', width:32, height:32, borderRadius:10,
+                  cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center',
+                  transition:'background 0.2s' }}
+                onMouseOver={e => e.currentTarget.style.background='rgba(255,255,255,0.2)'}
+                onMouseOut={e => e.currentTarget.style.background='rgba(255,255,255,0.12)'}>
+                <Xmark width={16} height={16} />
+              </button>
+
+              {/* Order # + tracking */}
+              <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:14 }}>
+                <div style={{ width:44, height:44, borderRadius:12,
+                  background:'linear-gradient(135deg,#3b82f6,#2563eb)',
+                  display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0,
+                  boxShadow:'0 4px 12px rgba(59,130,246,0.3)' }}>
+                  <Package width={22} height={22} color="#fff" />
+                </div>
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ color:'#fff', fontWeight:800, fontSize:18, letterSpacing:'-0.3px' }}>
+                    {drawer.order_number || `#${drawer.id}`}
+                  </div>
+                  {(drawerFull?.tracking_token || drawer.tracking_token) && (
+                    <div style={{ display:'flex', alignItems:'center', gap:6, marginTop:3 }}>
+                      <span style={{ color:'#64748b', fontSize:11, fontFamily:'monospace' }}>
+                        {drawerFull?.tracking_token || drawer.tracking_token}
+                      </span>
+                      <button onClick={() => copyToken(drawerFull?.tracking_token || drawer.tracking_token)} style={{
+                        background:'rgba(255,255,255,0.1)', border:'none', borderRadius:4,
+                        padding:'2px 6px', cursor:'pointer', color:'#94a3b8', fontSize:10, fontWeight:600,
+                        display:'flex', alignItems:'center', gap:3,
+                      }}>
+                        <Copy width={10} height={10} /> {copiedToken ? t('orders.drawer.copied', 'Copied!') : t('orders.drawer.copy', 'Copy')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Status pill */}
+              {(() => {
+                const s = drawerFull?.status || drawer.status;
+                const sc = STATUS_STYLE[s] || STATUS_STYLE.pending;
+                return (
+                  <span style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'4px 12px', borderRadius:20,
+                    background:sc.background, color:sc.color, fontWeight:700, fontSize:12 }}>
+                    <Check width={12} height={12} /> {t(`dispatch.status.${s}`, s)}
+                  </span>
+                );
+              })()}
+
+              {/* Action icon buttons */}
+              <div style={{ display:'flex', gap:8, alignItems:'center', marginTop:12 }}>
+                {[
+                  { label: t('orders.drawer.label', 'Print Label'), icon: Printer, bg:'#8b5cf6', onClick:() => window.open(`/api/orders/${drawer.id}/label`, '_blank') },
+                  ...(drawerFull?.tracking_token ? [{ label: t('orders.drawer.track', 'Track'), icon: OpenNewWindow, bg:'#0369a1', onClick:() => window.open(`/track/${drawerFull.tracking_token}`, '_blank') }] : []),
+                  { label: t('orders.drawer.details', 'Full Details'), icon: ArrowRight, bg:'#244066', onClick:() => { closeDrawer(); navigate(`/orders/${drawer.id}`); }},
+                ].map((btn, i) => (
+                  <div key={i} style={{ position:'relative', flexShrink:0 }}
+                    onMouseOver={e => {
+                      const tip = e.currentTarget.querySelector('.dtip');
+                      if (tip) tip.style.opacity='1';
+                      const b = e.currentTarget.querySelector('button');
+                      if (b) { b.style.opacity='0.85'; b.style.transform='scale(1.1)'; }
+                    }}
+                    onMouseOut={e => {
+                      const tip = e.currentTarget.querySelector('.dtip');
+                      if (tip) tip.style.opacity='0';
+                      const b = e.currentTarget.querySelector('button');
+                      if (b) { b.style.opacity='1'; b.style.transform='scale(1)'; }
+                    }}>
+                    <button onClick={btn.onClick} style={{
+                      width:38, height:38, borderRadius:12, border:'none',
+                      background:btn.bg, color:'#fff', cursor:'pointer',
+                      display:'flex', alignItems:'center', justifyContent:'center', transition:'all 0.2s',
+                    }}>
+                      <btn.icon width={17} height={17} />
+                    </button>
+                    <span className="dtip" style={{
+                      position:'absolute', left:'50%', top:'100%', transform:'translateX(-50%)',
+                      marginTop:6, background:'#0f172a', color:'#fff', fontSize:10, fontWeight:600,
+                      padding:'4px 10px', borderRadius:6, whiteSpace:'nowrap', pointerEvents:'none',
+                      opacity:0, transition:'opacity 0.15s', zIndex:10, boxShadow:'0 4px 12px rgba(0,0,0,0.25)',
+                    }}>{btn.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* ── Body ── */}
+            <div style={{ padding:'18px 20px', flex:1 }}>
+              {drawerLoading ? (
+                <div style={{ textAlign:'center', padding:60, color:'#94a3b8' }}>
+                  <div style={{ width:32, height:32, border:'3px solid #e2e8f0', borderTopColor:'#3b82f6',
+                    borderRadius:'50%', margin:'0 auto 12px', animation:'spin 0.8s linear infinite' }} />
+                  {t('dispatch.loading', 'Loading...')}
+                </div>
+              ) : drawerFull ? (
+                <>
+                  {/* Quick Stats */}
+                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:18 }}>
+                    {[
+                      { label: t('orders.drawer.delivery_fee', 'Delivery Fee'), value: `${cur} ${parseFloat(drawerFull.delivery_fee || 0).toFixed(2)}`, color:'#16a34a', bg:'#f0fdf4', Icon:DollarCircle },
+                      { label: t('orders.drawer.cod_amount', 'COD Amount'), value: `${cur} ${parseFloat(drawerFull.cod_amount || 0).toFixed(2)}`, color:'#d97706', bg:'#fffbeb', Icon:Wallet },
+                      { label: t('orders.drawer.weight_label', 'Weight'), value: drawerFull.weight_kg ? `${parseFloat(drawerFull.weight_kg).toFixed(1)} kg` : '\u2014', color:'#0369a1', bg:'#f0f9ff', Icon:Weight },
+                      { label: t('orders.drawer.type', 'Type'), value: drawerFull.order_type?.replace(/_/g,' ') || '\u2014', color:'#7c3aed', bg:'#faf5ff', Icon:Package },
+                    ].map(s => (
+                      <div key={s.label} style={{
+                        background:s.bg, borderRadius:14, padding:'14px 14px',
+                        border:`1px solid ${s.color}20`, borderLeft:`3px solid ${s.color}`,
+                        transition:'transform 0.15s', cursor:'default',
+                      }}
+                        onMouseOver={e => e.currentTarget.style.transform='translateY(-1px)'}
+                        onMouseOut={e => e.currentTarget.style.transform='translateY(0)'}>
+                        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                          <div style={{ width:36, height:36, borderRadius:10, background:`${s.color}15`,
+                            display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                            <s.Icon width={18} height={18} color={s.color} />
+                          </div>
+                          <div>
+                            <div style={{ fontWeight:800, fontSize:16, color:'#0f172a', lineHeight:1.1 }}>{s.value}</div>
+                            <div style={{ fontSize:9, color:'#64748b', fontWeight:700, marginTop:3, textTransform:'uppercase', letterSpacing:'0.05em' }}>{s.label}</div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Packages */}
+                  {drawerPackages.length > 0 && (
+                    <div style={{ background:'#fff', borderRadius:12, marginBottom:14, border:'1px solid #e2e8f0', overflow:'hidden' }}>
+                      <div style={{ padding:'12px 14px', borderBottom:'1px solid #f1f5f9',
+                        display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                        <span style={{ fontWeight:700, fontSize:12, color:'#0f172a',
+                          display:'flex', alignItems:'center', gap:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>
+                          <Package width={14} height={14} color="#6366f1" /> {t('orders.drawer.packages', 'Packages')}
+                        </span>
+                        <span style={{ fontSize:10, fontWeight:700, color:'#6366f1',
+                          background:'#eef2ff', padding:'2px 8px', borderRadius:10 }}>
+                          {drawerPackages.filter(p => p.status === 'delivered').length}/{drawerPackages.length} delivered
+                        </span>
+                      </div>
+                      <div style={{ padding:'8px 12px' }}>
+                        {drawerPackages.map((pkg, i) => {
+                          const ps = PKG_STATUS_STYLE[pkg.status] || PKG_STATUS_STYLE.created;
+                          return (
+                            <div key={pkg.id || i} style={{
+                              display:'flex', alignItems:'center', gap:10, padding:'8px 0',
+                              borderBottom: i < drawerPackages.length - 1 ? '1px solid #f8fafc' : 'none',
+                            }}>
+                              <div style={{ width:28, height:28, borderRadius:8, background:ps.bg, flexShrink:0,
+                                display:'flex', alignItems:'center', justifyContent:'center',
+                                fontWeight:800, fontSize:10, color:ps.color }}>
+                                {pkg.sequence}
+                              </div>
+                              <div style={{ flex:1, minWidth:0 }}>
+                                <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:2 }}>
+                                  <span style={{ fontWeight:600, fontSize:12, color:'#1e293b' }}>
+                                    {pkg.recipient_name || `Package ${pkg.sequence}`}
+                                  </span>
+                                  <span style={{ fontSize:9, fontWeight:700, padding:'1px 6px', borderRadius:8,
+                                    background:ps.bg, color:ps.color }}>{ps.label}</span>
+                                </div>
+                                {pkg.barcode && <BarcodeDisplay value={pkg.barcode} small />}
+                                <div style={{ display:'flex', gap:6, marginTop:2, fontSize:10, color:'#94a3b8', flexWrap:'wrap' }}>
+                                  {pkg.payment_method && (
+                                    <span style={{ fontWeight:700, padding:'1px 5px', borderRadius:4,
+                                      background: pkg.payment_method === 'cod' ? '#fef3c7' : '#eff6ff',
+                                      color: pkg.payment_method === 'cod' ? '#b45309' : '#2563eb' }}>
+                                      {pkg.payment_method === 'cod' ? 'COD' : pkg.payment_method.toUpperCase()}
+                                    </span>
+                                  )}
+                                  {pkg.address && (
+                                    <span style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:200 }}>
+                                      {pkg.address}
+                                    </span>
+                                  )}
+                                  {pkg.cod_amount > 0 && (
+                                    <span style={{ fontWeight:700, color:'#d97706' }}>COD: {parseFloat(pkg.cod_amount).toFixed(0)}</span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Sender + Recipient */}
+                  <div style={{ display:'grid', gridTemplateColumns: drawerStops.length > 1 ? '1fr' : '1fr 1fr', gap:10, marginBottom:14 }}>
+                    {/* Client / Sender */}
+                    <div style={{ background:'#fff', borderRadius:12, padding:'12px 14px', border:'1px solid #e2e8f0' }}>
+                      <div style={{ fontWeight:700, fontSize:10, marginBottom:8, color:'#64748b',
+                        display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                        <Building width={12} height={12} color="#3b82f6" /> {t('orders.drawer.client_sender', 'Client / Sender')}
+                      </div>
+                      <div style={{ fontWeight:700, fontSize:13, color:'#0f172a' }}>
+                        {drawerFull.client_name || drawerFull.sender_name || t('orders.walk_in', 'Walk-in')}
+                      </div>
+                      {drawerFull.company_name && <div style={{ fontSize:10, color:'#64748b' }}>{drawerFull.company_name}</div>}
+                      {(drawerFull.client_phone || drawerFull.sender_phone) && (
+                        <div style={{ fontSize:11, color:'#3b82f6', marginTop:2 }}>
+                          <a href={`tel:${drawerFull.client_phone || drawerFull.sender_phone}`} style={{ color:'inherit', textDecoration:'none' }}>
+                            {drawerFull.client_phone || drawerFull.sender_phone}
+                          </a>
+                        </div>
+                      )}
+                      {drawerFull.sender_address && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2, lineHeight:'1.3' }}>{drawerFull.sender_address}</div>}
+                    </div>
+
+                    {/* Recipient (single) */}
+                    {drawerStops.length <= 1 && (
+                      <div style={{ background:'#fff', borderRadius:12, padding:'12px 14px', border:'1px solid #e2e8f0' }}>
+                        <div style={{ fontWeight:700, fontSize:10, marginBottom:8, color:'#64748b',
+                          display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                          <User width={12} height={12} color="#f97316" /> {t('orders.drawer.recipient', 'Recipient')}
+                        </div>
+                        <div style={{ fontWeight:700, fontSize:13, color:'#0f172a' }}>{drawerFull.recipient_name || '\u2014'}</div>
+                        {drawerFull.recipient_phone && (
+                          <a href={`tel:${drawerFull.recipient_phone}`} style={{ fontSize:11, color:'#3b82f6', textDecoration:'none', fontWeight:600 }}>
+                            {drawerFull.recipient_phone}
+                          </a>
+                        )}
+                        {drawerFull.recipient_address && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2, lineHeight:'1.3' }}>{drawerFull.recipient_address}</div>}
+                        {(drawerFull.recipient_area || drawerFull.recipient_emirate) && (
+                          <div style={{ fontSize:10, color:'#64748b', marginTop:1 }}>
+                            {[drawerFull.recipient_area, drawerFull.recipient_emirate].filter(Boolean).join(', ')}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Multi-stop recipients */}
+                  {drawerStops.length > 1 && (
+                    <div style={{ background:'#fff', borderRadius:12, border:'1px solid #e2e8f0', overflow:'hidden', marginBottom:14 }}>
+                      <div style={{ padding:'10px 14px', borderBottom:'1px solid #f1f5f9',
+                        display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+                        <span style={{ fontWeight:700, fontSize:10, color:'#64748b',
+                          display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                          <MapPin width={12} height={12} color="#f97316" /> {t('orders.drawer.recipients', 'Stops')}
+                        </span>
+                        <span style={{ fontSize:10, fontWeight:700, color:'#f97316',
+                          background:'#fff7ed', padding:'2px 8px', borderRadius:10 }}>
+                          {drawerStops.length} stops
+                        </span>
+                      </div>
+                      <div style={{ padding:'6px 10px' }}>
+                        {drawerStops.map((stop, i) => (
+                          <div key={stop.id || i} style={{
+                            display:'flex', gap:10, padding:'8px 4px',
+                            borderBottom: i < drawerStops.length - 1 ? '1px solid #f1f5f9' : 'none',
+                          }}>
+                            <div style={{
+                              width:26, height:26, borderRadius:'50%', flexShrink:0,
+                              background: stop.status === 'completed' ? '#dcfce7' : 'linear-gradient(135deg,#f97316,#fb923c)',
+                              color: stop.status === 'completed' ? '#16a34a' : '#fff',
+                              display:'flex', alignItems:'center', justifyContent:'center',
+                              fontWeight:800, fontSize:10,
+                            }}>{stop.sequence_number || i + 1}</div>
+                            <div style={{ flex:1, minWidth:0 }}>
+                              <div style={{ fontWeight:700, fontSize:12, color:'#0f172a' }}>{stop.contact_name || `Stop ${i+1}`}</div>
+                              {stop.contact_phone && (
+                                <a href={`tel:${stop.contact_phone}`} style={{ fontSize:10, color:'#3b82f6', textDecoration:'none', fontWeight:600 }}>
+                                  {stop.contact_phone}
+                                </a>
+                              )}
+                              {stop.address && <div style={{ fontSize:10, color:'#94a3b8', marginTop:1, lineHeight:'1.3' }}>{stop.address}</div>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Delivery Details */}
+                  <div style={{ background:'#fff', borderRadius:12, padding:'12px 14px', border:'1px solid #e2e8f0', marginBottom:14 }}>
+                    <div style={{ fontWeight:700, fontSize:10, marginBottom:8, color:'#64748b',
+                      display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                      <DeliveryTruck width={12} height={12} color="#8b5cf6" /> {t('orders.drawer.delivery_details', 'Delivery Details')}
+                    </div>
+                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'6px 16px' }}>
+                      {[
+                        { label: t('orders.drawer.zone', 'Zone'), value: drawerFull.zone_name },
+                        { label: t('orders.drawer.driver', 'Driver'), value: drawerFull.driver_name },
+                        { label: t('orders.drawer.category', 'Category'), value: drawerFull.category?.replace(/_/g,' ') },
+                        { label: t('orders.drawer.payment', 'Payment'), value: drawerFull.payment_method?.toUpperCase() },
+                        { label: t('orders.drawer.dimensions', 'Dimensions'), value: drawerFull.dimensions },
+                        { label: t('orders.drawer.scheduled', 'Scheduled'), value: drawerFull.scheduled_at ? new Date(drawerFull.scheduled_at).toLocaleString() : null },
+                      ].filter(r => r.value).map(row => (
+                        <div key={row.label} style={{ padding:'4px 0' }}>
+                          <div style={{ fontSize:9, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.04em', marginBottom:2 }}>{row.label}</div>
+                          <div style={{ fontSize:12, fontWeight:600, color:'#1e293b' }}>{row.value}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Notes */}
+                  {(drawerFull.description || drawerFull.special_instructions || drawerFull.notes) && (
+                    <div style={{ background:'#fffbeb', borderRadius:12, padding:'12px 14px', border:'1px solid #fef3c7', marginBottom:14 }}>
+                      <div style={{ fontWeight:700, fontSize:10, marginBottom:6, color:'#92400e',
+                        display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
+                        <Notes width={12} height={12} color="#d97706" /> {t('orders.drawer.notes_instructions', 'Notes & Instructions')}
+                      </div>
+                      {[
+                        { label: t('orders.drawer.description', 'Description'), text: drawerFull.description },
+                        { label: t('orders.drawer.special_instructions', 'Special Instructions'), text: drawerFull.special_instructions },
+                        { label: t('orders.drawer.internal_notes', 'Internal Notes'), text: drawerFull.notes },
+                      ].filter(n => n.text).map(n => (
+                        <div key={n.label} style={{ marginBottom:4 }}>
+                          <div style={{ fontSize:9, fontWeight:700, color:'#b45309', textTransform:'uppercase', marginBottom:1 }}>{n.label}</div>
+                          <div style={{ fontSize:12, color:'#78350f', whiteSpace:'pre-wrap', lineHeight:'1.4' }}>{n.text}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : null}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

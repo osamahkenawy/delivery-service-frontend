@@ -1762,7 +1762,8 @@
     },
     "error": {
       "assignment_failed": "فشل التعيين",
-      "assign_failed": "فشل التعيين. يرجى المحاولة مرة أخرى."
+      "assign_failed": "فشل التعيين. يرجى المحاولة مرة أخرى.",
+      "reassign_failed": "فشل إعادة التعيين. يرجى المحاولة مرة أخرى."
     },
     "status": {
       "pending": "معلق",
@@ -1796,6 +1797,13 @@
     "scanner_not_supported": "ماسح الكاميرا غير مدعوم في هذا المتصفح. يرجى كتابة الباركود يدوياً.",
     "scanner_no_camera": "تعذر الوصول إلى الكاميرا. يرجى التحقق من الصلاحيات والمحاولة مرة أخرى.",
     "scanner_search": "بحث",
+    "scanner_title_barcode": "مسح الباركود",
+    "scanner_title_qr": "مسح رمز QR",
+    "scanner_hint_barcode": "وجّه الكاميرا نحو الباركود",
+    "scanner_hint_qr": "وجّه الكاميرا نحو رمز QR",
+    "scan_qr": "رمز QR",
+    "scanner_detected": "تم الكشف",
+    "scanner_placeholder_qr": "أدخل قيمة رمز QR أو الرابط...",
     "filter_results": "عرض نتائج",
     "results_found": "نتائج",
     "clear_filter": "مسح",
@@ -1803,7 +1811,21 @@
     "stats_total": "إجمالي الطلبات",
     "stats_unassigned": "غير مخصصة",
     "stats_active": "قيد التنفيذ",
-    "stats_drivers": "السائقون المتاحون"
+    "stats_drivers": "السائقون المتاحون",
+    "auto_assign": "تعيين تلقائي",
+    "auto_assigning": "جارٍ البحث عن أفضل سائق…",
+    "auto_assign_all": "تعيين الكل تلقائياً",
+    "auto_assign_all_confirm": "تعيين جميع الطلبات غير المعينة ({{count}}) لأقرب سائق متاح؟",
+    "auto_assign_all_running": "جارٍ تعيين {{count}} طلبات…",
+    "auto_assign_success": "تم التعيين لـ {{driver}}",
+    "auto_assign_all_success": "تم تعيين {{count}} طلبات تلقائياً",
+    "auto_assign_failed": "فشل التعيين التلقائي",
+    "auto_assign_no_drivers": "لا يوجد سائقون متاحون",
+    "reassign": "إعادة تعيين",
+    "reassign_to": "اختر سائقاً جديداً:",
+    "reassigning": "جارٍ إعادة التعيين…",
+    "confirm_reassign": "تأكيد إعادة التعيين",
+    "cancel": "إلغاء"
   },
   "pickup": {
     "stat_pending": "بانتظار الاستلام",
@@ -2972,9 +2994,12 @@
     "delivery": {
       "defaults": "إعدادات التوصيل الافتراضية",
       "defaults_sub": "القيم الافتراضية المطبقة على الطلبات الجديدة",
-      "default_emirate": "الإمارة الافتراضية",
-      "default_fee": "رسوم التوصيل الافتراضية (د.إ)",
-      "max_cod": "الحد الأقصى للدفع عند الاستلام (د.إ)",
+      "default_emirate": "المنطقة الافتراضية",
+      "default_region": "{{region}} الافتراضية",
+      "default_fee": "رسوم التوصيل الافتراضية",
+      "default_fee_dynamic": "رسوم التوصيل الافتراضية ({{currency}})",
+      "max_cod": "الحد الأقصى للدفع عند الاستلام",
+      "max_cod_dynamic": "الحد الأقصى للدفع عند الاستلام ({{currency}})",
       "driver_commission": "عمولة السائق (%)",
       "expected_days": "أيام التوصيل المتوقعة",
       "max_weight": "الوزن الأقصى (كجم)",

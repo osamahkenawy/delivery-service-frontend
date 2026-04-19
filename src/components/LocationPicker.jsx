@@ -4,41 +4,38 @@ import { MapPin, Xmark } from 'iconoir-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
-/* ── Custom catchy marker icons ──────────────────────────────── */
-const createSvgIcon = (color = '#f2421b', glyph = 'P', size = 40, isText = true) => {
+/* ── Modern minimal map markers ──────────────────────────────── */
+const createSvgIcon = (color = '#f2421b', glyph = 'P', size = 28, isText = true) => {
+  const r = size / 2;
   const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size + 12}" viewBox="0 0 ${size} ${size + 12}">
+    <svg xmlns="http://www.w3.org/2000/svg" width="${size + 8}" height="${size + 14}" viewBox="0 0 ${size + 8} ${size + 14}">
       <defs>
-        <filter id="shadow" x="-20%" y="-10%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(0,0,0,0.3)"/>
+        <filter id="ms${glyph}" x="-30%" y="-20%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="rgba(0,0,0,0.25)"/>
         </filter>
       </defs>
-      <path d="M${size / 2} ${size + 10} C${size / 2} ${size + 10} ${size - 2} ${size * 0.6} ${size - 2} ${size * 0.4}
-        C${size - 2} ${size * 0.1} ${size * 0.78} 2 ${size / 2} 2
-        C${size * 0.22} 2 2 ${size * 0.1} 2 ${size * 0.4}
-        C2 ${size * 0.6} ${size / 2} ${size + 10} ${size / 2} ${size + 10} Z"
-        fill="${color}" stroke="#fff" stroke-width="2" filter="url(#shadow)"/>
-      <circle cx="${size / 2}" cy="${size * 0.4}" r="${size * 0.22}" fill="white" opacity="0.9"/>
-      <text x="${size / 2}" y="${size * 0.46}" font-size="${isText ? size * 0.26 : size * 0.28}" font-weight="bold" font-family="system-ui, sans-serif" text-anchor="middle" dominant-baseline="middle" fill="${color}">${glyph}</text>
+      <polygon points="${(size + 8) / 2},${size + 10} ${(size + 8) / 2 - 4},${size - 1} ${(size + 8) / 2 + 4},${size - 1}" fill="${color}" />
+      <circle cx="${(size + 8) / 2}" cy="${r + 2}" r="${r}" fill="${color}" stroke="#fff" stroke-width="2.5" filter="url(#ms${glyph})"/>
+      <text x="${(size + 8) / 2}" y="${r + 3}" font-size="${isText ? 11 : 10}" font-weight="700" font-family="system-ui,-apple-system,sans-serif" text-anchor="middle" dominant-baseline="middle" fill="#fff">${glyph}</text>
     </svg>`;
   return L.divIcon({
     html: svg,
-    iconSize: [size, size + 12],
-    iconAnchor: [size / 2, size + 10],
-    popupAnchor: [0, -(size + 5)],
+    iconSize: [size + 8, size + 14],
+    iconAnchor: [(size + 8) / 2, size + 10],
+    popupAnchor: [0, -(size + 2)],
     className: 'custom-map-marker',
   });
 };
 
 export const MARKER_ICONS = {
-  delivery:  createSvgIcon('#f2421b', 'D', 42),
-  pickup:    createSvgIcon('#244066', 'P', 42),
-  driver:    createSvgIcon('#22c55e', 'Dr', 38),
-  zone:      createSvgIcon('#3b82f6', 'Z', 36),
-  selected:  createSvgIcon('#f97316', 'S', 44),
-  order:     createSvgIcon('#8b5cf6', 'O', 38),
-  warehouse: createSvgIcon('#0ea5e9', 'W', 40),
-  client:    createSvgIcon('#ec4899', 'C', 36),
+  delivery:  createSvgIcon('#ef4444', 'D', 28),
+  pickup:    createSvgIcon('#1e40af', 'P', 28),
+  driver:    createSvgIcon('#16a34a', 'Dr', 28),
+  zone:      createSvgIcon('#2563eb', 'Z', 26),
+  selected:  createSvgIcon('#f97316', '✓', 30, false),
+  order:     createSvgIcon('#7c3aed', 'O', 28),
+  warehouse: createSvgIcon('#0891b2', 'W', 28),
+  client:    createSvgIcon('#db2777', 'C', 26),
 };
 
 /* ── Map click handler ───────────────────────────────────────── */

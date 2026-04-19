@@ -17,19 +17,19 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api/': {
-        target: 'http://localhost:4001',
+        target: 'https://api.traseallo.com',
         changeOrigin: true,
-        secure: false,
+        secure: true,
       },
       '/uploads': {
-        target: 'http://localhost:4001',
+        target: 'https://api.traseallo.com',
         changeOrigin: true,
-        secure: false,
+        secure: true,
       },
       '/socket.io': {
-        target: 'http://localhost:4001',
+        target: 'https://api.traseallo.com',
         changeOrigin: true,
-        secure: false,
+        secure: true,
         ws: true,
       }
     }

@@ -502,6 +502,8 @@ export default function Orders() {
   const [page,       setPage]       = useState(1);
   const [total,      setTotal]      = useState(0);
   const [filters,    setFilters]    = useState({ status:'', search:'', date_from:'', date_to:'', order_type:'', client_id:'' });
+  const [sortBy,     setSortBy]     = useState('');     // '' | 'date' | 'cod' | 'zone' | 'status' | 'recipient' | 'order_number' | 'delivered_at'
+  const [sortDir,    setSortDir]    = useState('desc'); // 'asc' | 'desc'
   const [showForm,   setShowForm]   = useState(false);
   const [selected,   setSelected]   = useState(null);
   const [drawer,     setDrawer]     = useState(null);
@@ -550,7 +552,7 @@ export default function Orders() {
   }, [clients, searchParams]);
 
   /* data fetching */
-  useEffect(() => { fetchOrders(); }, [page, filters.status, filters.date_from, filters.date_to, filters.order_type, filters.client_id]);
+  useEffect(() => { fetchOrders(); }, [page, filters.status, filters.date_from, filters.date_to, filters.order_type, filters.client_id, sortBy, sortDir]);
   useEffect(() => { fetchDropdowns(); fetchStats(); }, []);
   useEffect(() => {
     clearTimeout(debounceRef.current);
@@ -568,6 +570,8 @@ export default function Orders() {
       if (filters.date_to)    p.append('date_to', filters.date_to);
       if (filters.order_type) p.append('order_type', filters.order_type);
       if (filters.client_id)  p.append('client_id', filters.client_id);
+      if (sortBy)             p.append('sort_by', sortBy);
+      if (sortBy)             p.append('sort_dir', sortDir);
       const res = await api.get(`/orders?${p}`);
       if (res.success) {
         setOrders(res.data || []);
@@ -1393,9 +1397,28 @@ export default function Orders() {
                       <input type="checkbox" checked={orders.length > 0 && labelSelected.size === orders.length} readOnly
                         style={{ cursor:'pointer', width:15, height:15, accentColor:'#f97316' }} title="Select all for label printing" />
                     </th>
-                    {[t('orders.table.order_num'),t('orders.table.status'),t('orders.table.client_sender'),t('orders.table.recipient'),t('orders.table.packages','Packages'),t('orders.table.zone'),t('orders.table.type'),t('orders.table.date'),t('orders.table.delivered_at','Delivered At'),''].map(h => (
-                      <th key={h} style={{ padding:'12px 16px', textAlign: isRTL ? 'right' : 'left', fontWeight:700, fontSize:12,
-                        color:'#64748b', textTransform:'uppercase', letterSpacing:'0.04em', whiteSpace:'nowrap' }}>{h}</th>
+                    {[
+                      { label: t('orders.table.order_num'), key: 'order_number' },
+                      { label: t('orders.table.status'), key: 'status' },
+                      { label: t('orders.table.client_sender'), key: '' },
+                      { label: t('orders.table.recipient'), key: 'recipient' },
+                      { label: t('orders.table.packages','Packages'), key: '' },
+                      { label: t('orders.table.zone'), key: 'zone' },
+                      { label: t('orders.table.type'), key: '' },
+                      { label: t('orders.table.date'), key: 'date' },
+                      { label: t('orders.table.delivered_at','Delivered At'), key: 'delivered_at' },
+                      { label: '', key: '' },
+                    ].map((h, i) => (
+                      <th key={i}
+                        style={{ padding:'12px 16px', textAlign: isRTL ? 'right' : 'left', fontWeight:700, fontSize:12,
+                          color: sortBy === h.key ? '#244066' : '#64748b', textTransform:'uppercase', letterSpacing:'0.04em', whiteSpace:'nowrap',
+                          cursor: h.key ? 'pointer' : 'default', userSelect:'none', transition:'color 0.15s' }}
+                        onClick={h.key ? () => { if (sortBy === h.key) { setSortDir(d => d === 'asc' ? 'desc' : 'asc'); } else { setSortBy(h.key); setSortDir('asc'); } } : undefined}
+                      >
+                        {h.label}
+                        {h.key && sortBy === h.key && <span style={{ marginLeft:4 }}>{sortDir === 'asc' ? '↑' : '↓'}</span>}
+                        {h.key && sortBy !== h.key && <span style={{ marginLeft:4, opacity:0.3 }}>↕</span>}
+                      </th>
                     ))}
                   </tr>
                 </thead>
@@ -1642,108 +1665,73 @@ export default function Orders() {
                 </select>
               </div>
 
-              {/* Action buttons - compact row */}
-              <div style={{ display:'flex', gap:6 }}>
+              {/* Action buttons + WhatsApp - single icon row */}
+              <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
                 {[
                   ...(!['delivered','failed','returned','cancelled'].includes(drawer.status) ? [{ label: t('orders.actions.edit'), icon: EditPencil, bg:'#3b82f6', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); openEdit(drawerFull || drawer); }}] : []),
                   { label: drawerPackages.length > 1 ? t('orders.drawer.labels_count', { count: drawerPackages.length }) : t('orders.drawer.label'), icon: Printer, bg:'#8b5cf6', onClick:() => printSingleLabel(drawer.id) },
                   ...(drawer.tracking_token && !['delivered','failed','returned','cancelled'].includes(drawer.status) ? [{ label: t('orders.drawer.track'), icon: OpenNewWindow, bg:'#0369a1', onClick:() => window.open(`/track/${drawer.tracking_token}`, '_blank') }] : []),
-                  ...(drawerFull ? [{ label: t('orders.drawer.details'), icon: ArrowRight, bg:'#0f172a', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); navigate(`/orders/${drawerFull.id}`); }}] : []),
+                  ...(drawerFull ? [{ label: t('orders.drawer.details'), icon: ArrowRight, bg:'#244066', onClick:() => { setDrawer(null); setDrawerFull(null); setDrawerStops([]); setDrawerPackages([]); navigate(`/orders/${drawerFull.id}`); }}] : []),
                   ...(!['delivered','cancelled','returned'].includes(drawer.status) ? [{ label: t('orders.actions.cancel_order'), icon: Prohibition, bg:'transparent', border:true, onClick:() => { setDrawer(null); setCancelConfirm(drawer); }}] : []),
+                  // WhatsApp buttons inline
+                  ...(() => {
+                    const o = drawerFull || drawer;
+                    if (!o) return [];
+                    const pkgs = drawerPackages || [];
+                    const url = o.tracking_token ? `${window.location.origin}/track/${o.tracking_token}` : '';
+                    const recipientMap = {};
+                    pkgs.forEach(pkg => {
+                      const key = `${(pkg.recipient_name || '').trim().toLowerCase()}|${(pkg.recipient_phone || '').trim()}|${(pkg.address || '').trim().toLowerCase()}`;
+                      if (!recipientMap[key]) recipientMap[key] = { ...pkg, pkgCount: 1 };
+                      else recipientMap[key].pkgCount++;
+                    });
+                    const uniqueRecipients = Object.values(recipientMap);
+                    const isMulti = uniqueRecipients.length > 1;
+                    if (isMulti) {
+                      return uniqueRecipients.filter(pkg => pkg.recipient_phone).map((pkg, i) => {
+                        const phone = pkg.recipient_phone;
+                        const stopOrder = { ...o, recipient_name: pkg.recipient_name || `Stop ${i+1}`, recipient_phone: phone, recipient_address: pkg.address || pkg.recipient_address, recipient_area: pkg.area || pkg.recipient_area, recipient_emirate: pkg.emirate || pkg.recipient_emirate, cod_amount: pkg.cod_amount || 0 };
+                        return { label: `WhatsApp: ${pkg.recipient_name || `Stop ${i+1}`}`, icon: null, waIcon: true, bg:'#25D366', onClick:() => openWhatsApp(phone, buildWADeliveryMessage(stopOrder, url, cur)) };
+                      });
+                    }
+                    if (o.recipient_phone) {
+                      return [{ label: t('orders.actions.share_whatsapp', 'Share via WhatsApp'), icon: null, waIcon: true, bg:'#25D366', onClick:() => openWhatsApp(o.recipient_phone, buildWADeliveryMessage(o, url, cur)) }];
+                    }
+                    return [];
+                  })(),
                 ].map((btn, i) => (
-                  <button key={i} onClick={btn.onClick} style={{
-                    flex:1, padding:'8px 4px', borderRadius:8, border: btn.border ? '1px solid rgba(255,255,255,0.2)' : 'none',
-                    background: btn.border ? 'rgba(255,255,255,0.05)' : btn.bg, color:'#fff',
-                    cursor:'pointer', fontWeight:700, fontSize:11,
-                    display:'flex', alignItems:'center', justifyContent:'center', gap:4,
-                    transition:'opacity 0.2s', whiteSpace:'nowrap',
-                  }}
-                    onMouseOver={e => e.currentTarget.style.opacity='0.85'}
-                    onMouseOut={e => e.currentTarget.style.opacity='1'}>
-                    <btn.icon width={13} height={13} /> {btn.label}
-                  </button>
+                  <div key={i} style={{ position:'relative', flexShrink:0 }}
+                    onMouseOver={e => {
+                      const tip = e.currentTarget.querySelector('.drawer-tip');
+                      if (tip) tip.style.opacity='1';
+                      const b = e.currentTarget.querySelector('button');
+                      if (b) { b.style.opacity='0.85'; b.style.transform='scale(1.1)'; }
+                    }}
+                    onMouseOut={e => {
+                      const tip = e.currentTarget.querySelector('.drawer-tip');
+                      if (tip) tip.style.opacity='0';
+                      const b = e.currentTarget.querySelector('button');
+                      if (b) { b.style.opacity='1'; b.style.transform='scale(1)'; }
+                    }}>
+                    <button onClick={btn.onClick} style={{
+                      width:38, height:38, borderRadius:12,
+                      border: btn.border ? '1.5px solid rgba(255,255,255,0.25)' : 'none',
+                      background: btn.border ? 'rgba(255,255,255,0.08)' : btn.bg, color:'#fff',
+                      cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center',
+                      transition:'all 0.2s',
+                    }}>
+                      {btn.waIcon ? <WhatsAppIcon size={17} color="#fff" /> : <btn.icon width={17} height={17} />}
+                    </button>
+                    <span className="drawer-tip" style={{
+                      position:'absolute', left:'50%', top:'100%', transform:'translateX(-50%)',
+                      marginTop:6, background:'#0f172a', color:'#fff', fontSize:10, fontWeight:600,
+                      padding:'4px 10px', borderRadius:6, whiteSpace:'nowrap', pointerEvents:'none',
+                      opacity:0, transition:'opacity 0.15s', zIndex:10,
+                      boxShadow:'0 4px 12px rgba(0,0,0,0.25)',
+                    }}>{btn.label}</span>
+                  </div>
                 ))}
               </div>
-
-              {/* WhatsApp share button(s) for recipient(s) — grouped by unique recipient */}
-              {(() => {
-                const o = drawerFull || drawer;
-                if (!o) return null;
-                const pkgs = drawerPackages || [];
-                const url = o.tracking_token ? `${window.location.origin}/track/${o.tracking_token}` : '';
-
-                // Group packages by unique recipient (name+phone+address)
-                const recipientMap = {};
-                pkgs.forEach(pkg => {
-                  const key = `${(pkg.recipient_name || '').trim().toLowerCase()}|${(pkg.recipient_phone || '').trim()}|${(pkg.address || '').trim().toLowerCase()}`;
-                  if (!recipientMap[key]) recipientMap[key] = { ...pkg, pkgCount: 1 };
-                  else recipientMap[key].pkgCount++;
-                });
-                const uniqueRecipients = Object.values(recipientMap);
-                const isMulti = uniqueRecipients.length > 1;
-
-                if (isMulti) {
-                  // Multi-stop: WhatsApp button per unique recipient
-                  return (
-                    <div style={{ display:'flex', flexDirection:'column', gap:6, marginTop:8 }}>
-                      <div style={{ fontSize:10, fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.04em', padding:'0 2px' }}>
-                        {t('orders.drawer.send_whatsapp_recipients')}
-                      </div>
-                      {uniqueRecipients.map((pkg, i) => {
-                        const phone = pkg.recipient_phone;
-                        if (!phone) return null;
-                        const stopOrder = {
-                          ...o,
-                          recipient_name: pkg.recipient_name || `Stop ${i + 1}`,
-                          recipient_phone: phone,
-                          recipient_address: pkg.address || pkg.recipient_address,
-                          recipient_area: pkg.area || pkg.recipient_area,
-                          recipient_emirate: pkg.emirate || pkg.recipient_emirate,
-                          cod_amount: pkg.cod_amount || 0,
-                        };
-                        return (
-                          <button key={`wa-${i}`}
-                            onClick={() => openWhatsApp(phone, buildWADeliveryMessage(stopOrder, url, cur))}
-                            style={{
-                              width:'100%', padding:'8px 12px', borderRadius:8, border:'none',
-                              background:'#25D366', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:12,
-                              display:'flex', alignItems:'center', justifyContent:'center', gap:6,
-                              transition:'opacity 0.15s',
-                            }}
-                            onMouseOver={e => e.currentTarget.style.opacity='0.85'}
-                            onMouseOut={e => e.currentTarget.style.opacity='1'}
-                          >
-                            <WhatsAppIcon size={14} color="#fff" />
-                            <span style={{ flex:1, textAlign:'left' }}>
-                              {pkg.recipient_name || `Stop ${i + 1}`}
-                              {pkg.pkgCount > 1 ? ` (${pkg.pkgCount} pkg)` : ''}
-                            </span>
-                            <span style={{ fontSize:10, opacity:0.8 }}>{phone}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  );
-                }
-
-                // Single recipient
-                if (!o.recipient_phone) return null;
-                return (
-                  <button
-                    onClick={() => openWhatsApp(o.recipient_phone, buildWADeliveryMessage(o, url, cur))}
-                    style={{
-                      width:'100%', padding:'8px 12px', borderRadius:8, border:'none', marginTop:8,
-                      background:'#25D366', color:'#fff', cursor:'pointer', fontWeight:700, fontSize:12,
-                      display:'flex', alignItems:'center', justifyContent:'center', gap:6,
-                      transition:'opacity 0.15s',
-                    }}
-                    onMouseOver={e => e.currentTarget.style.opacity='0.85'}
-                    onMouseOut={e => e.currentTarget.style.opacity='1'}
-                  >
-                    <WhatsAppIcon size={15} color="#fff" /> {t('orders.actions.share_whatsapp', 'Share via WhatsApp')}
-                  </button>
-                );
-              })()}
             </div>
 
             {/* ── Drawer Body ── */}
@@ -1765,14 +1753,20 @@ export default function Orders() {
                       { label:t('orders.drawer.type'),         value:fmtType(drawerFull.order_type),  color:'#7c3aed', bg:'#faf5ff', Icon:Package },
                     ].map(s => (
                       <div key={s.label} style={{
-                        background:s.bg, borderRadius:10, padding:'11px 13px',
-                        border:`1px solid ${s.color}15`,
-                      }}>
-                        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                          <s.Icon width={18} height={18} color={s.color} />
+                        background:s.bg, borderRadius:14, padding:'14px 14px',
+                        border:`1px solid ${s.color}20`, borderLeft:`3px solid ${s.color}`,
+                        transition:'transform 0.15s', cursor:'default',
+                      }}
+                        onMouseOver={e => e.currentTarget.style.transform='translateY(-1px)'}
+                        onMouseOut={e => e.currentTarget.style.transform='translateY(0)'}>
+                        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                          <div style={{ width:36, height:36, borderRadius:10, background:`${s.color}15`,
+                            display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                            <s.Icon width={18} height={18} color={s.color} />
+                          </div>
                           <div>
-                            <div style={{ fontWeight:800, fontSize:15, color:'#0f172a', lineHeight:1.1 }}>{s.value}</div>
-                            <div style={{ fontSize:10, color:'#64748b', fontWeight:600, marginTop:2, textTransform:'uppercase', letterSpacing:'0.04em' }}>{s.label}</div>
+                            <div style={{ fontWeight:800, fontSize:16, color:'#0f172a', lineHeight:1.1 }}>{s.value}</div>
+                            <div style={{ fontSize:9, color:'#64748b', fontWeight:700, marginTop:3, textTransform:'uppercase', letterSpacing:'0.05em' }}>{s.label}</div>
                           </div>
                         </div>
                       </div>
