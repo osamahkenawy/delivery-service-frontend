@@ -22,6 +22,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { AuthContext } from '../App';
 import { fmtCurrency } from '../utils/currency';
+import { getRegions, getRegionLabel } from '../lib/regions';
 
 /* Fix leaflet marker icon paths (Vite) */
 delete L.Icon.Default.prototype._getIconUrl;
@@ -47,7 +48,7 @@ const STATUS_META = {
   cancelled:  { label:'Cancelled',  bg:'#f1f5f9', color:'#64748b', icon: Prohibition },
 };
 const ORDER_TYPES   = ['standard','express','same_day','scheduled','return'];
-const EMIRATES      = ['Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'];
+// EMIRATES removed — now using getRegions(tenant.country) from lib/regions.js
 // Fallback used only before categories are fetched from settings
 const DEFAULT_CATEGORIES = [
   { slug:'parcel',      name:'Parcel',      name_ar:'طرد' },
@@ -81,7 +82,7 @@ const ADDRESS_TYPES = ['building','villa','compound','office','warehouse','other
 const EMPTY_STOP = {
   recipient_name:'', recipient_phone:'', recipient_email:'',
   phone_code:'+971',
-  recipient_address:'', recipient_area:'', recipient_emirate:'Dubai',
+  recipient_address:'', recipient_area:'', recipient_emirate:'',
   address_type:'', building_name:'', floor_number:'', flat_number:'',
   recipient_lat:'', recipient_lng:'', zone_id:'',
   order_type:'standard', delivery_fee:'', scheduled_at:'',
@@ -849,7 +850,7 @@ export default function Orders() {
             recipient_email:   p.recipient_email || '',
             recipient_address: p.address          || '',
             recipient_area:    p.area             || '',
-            recipient_emirate: p.emirate          || 'Dubai',
+            recipient_emirate: p.emirate          || '',
             recipient_lat:     p.lat              || '',
             recipient_lng:     p.lng              || '',
             zone_id:           order.zone_id      || '',
@@ -892,7 +893,7 @@ export default function Orders() {
         recipient_email:   order.recipient_email   || '',
         recipient_address: order.recipient_address || '',
         recipient_area:    order.recipient_area    || '',
-        recipient_emirate: order.recipient_emirate || 'Dubai',
+        recipient_emirate: order.recipient_emirate || '',
         recipient_lat:     order.recipient_lat     || '',
         recipient_lng:     order.recipient_lng     || '',
         zone_id:           order.zone_id           || '',
@@ -942,7 +943,7 @@ export default function Orders() {
         recipient_email: first.recipient_email || undefined,
         recipient_address: first.recipient_address,
         recipient_area: first.recipient_area || undefined,
-        recipient_emirate: first.recipient_emirate || 'Dubai',
+        recipient_emirate: first.recipient_emirate || undefined,
         address_type: first.address_type || undefined,
         building_name: first.building_name || undefined,
         floor_number: first.floor_number || undefined,
@@ -978,7 +979,7 @@ export default function Orders() {
           allPkgs.push({
             recipient_name: s.recipient_name, recipient_phone: (s.phone_code || '+971') + s.recipient_phone,
             recipient_address: s.recipient_address, recipient_area: s.recipient_area || '',
-            recipient_emirate: s.recipient_emirate || 'Dubai',
+            recipient_emirate: s.recipient_emirate || '',
             address_type: s.address_type || '', building_name: s.building_name || '',
             floor_number: s.floor_number || '', flat_number: s.flat_number || '',
             recipient_lat: s.recipient_lat || '', recipient_lng: s.recipient_lng || '',
@@ -1091,7 +1092,7 @@ export default function Orders() {
       const res = await api.get(`/orders?${p}`);
       const allOrders = res.success ? (res.data || []) : [];
       if (!allOrders.length) { setExporting(false); return; }
-      const headers = ['Order #','Status','Client','Recipient','Phone','Emirate','Zone','Type','Payment','COD Amount','Delivery Fee','Date'];
+      const headers = ['Order #','Status','Client','Recipient','Phone',getRegionLabel(tenant?.country, 'en'),'Zone','Type','Payment','COD Amount','Delivery Fee','Date'];
       const rows = allOrders.map(o => [
         o.order_number, o.status, o.client_name||'Walk-in', o.recipient_name, o.recipient_phone,
         o.recipient_emirate, o.zone_name||'', o.order_type, o.payment_method,
@@ -2574,7 +2575,8 @@ export default function Orders() {
                                 if (data.display_name) updateStop(sIdx, 'recipient_address', data.display_name);
                                 if (data.address?.suburb || data.address?.neighbourhood) updateStop(sIdx, 'recipient_area', data.address.suburb || data.address.neighbourhood);
                                 if (data.address?.state) {
-                                  const match = EMIRATES.find(em => data.address.state?.includes(em));
+                                  const regions = getRegions(tenant?.country);
+                                  const match = regions.find(em => data.address.state?.includes(em));
                                   if (match) updateStop(sIdx, 'recipient_emirate', match);
                                 }
                               } catch {}
@@ -2610,11 +2612,18 @@ export default function Orders() {
                               style={{ ...INPUT, padding:'8px 12px', fontSize:13, background: stop.zone_id ? '#f0fdf4' : '#fff' }} />
                           </div>
                           <div>
-                            <label style={{ ...LABEL, fontSize:11 }}>{t('orders.form.emirate')}</label>
-                            <select value={stop.recipient_emirate || ''} onChange={e => updateStop(sIdx, 'recipient_emirate', e.target.value)}
-                              style={{ ...INPUT, padding:'8px 12px', fontSize:13, background: stop.zone_id ? '#f0fdf4' : '#fff' }}>
-                              {EMIRATES.map(em => <option key={em} value={em}>{em}</option>)}
-                            </select>
+                            <label style={{ ...LABEL, fontSize:11 }}>{getRegionLabel(tenant?.country, i18n.language)}</label>
+                            {getRegions(tenant?.country).length > 0 ? (
+                              <select value={stop.recipient_emirate || ''} onChange={e => updateStop(sIdx, 'recipient_emirate', e.target.value)}
+                                style={{ ...INPUT, padding:'8px 12px', fontSize:13, background: stop.zone_id ? '#f0fdf4' : '#fff' }}>
+                                <option value="">{t('orders.form.select_region', 'Select...')}</option>
+                                {getRegions(tenant?.country).map(em => <option key={em} value={em}>{em}</option>)}
+                              </select>
+                            ) : (
+                              <input value={stop.recipient_emirate || ''} onChange={e => updateStop(sIdx, 'recipient_emirate', e.target.value)}
+                                placeholder={getRegionLabel(tenant?.country, i18n.language)}
+                                style={{ ...INPUT, padding:'8px 12px', fontSize:13, background: stop.zone_id ? '#f0fdf4' : '#fff' }} />
+                            )}
                           </div>
                         </div>
 

@@ -8,12 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../../App';
 import { Plus, ArrowLeft, QrCode, MapPin, Package, CreditCard, CheckCircle } from 'iconoir-react';
 import api from '../../lib/api';
+import { getRegions, getRegionLabel } from '../../lib/regions';
 import './ClientPages.css';
 
-const EMIRATES = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Ras Al Khaimah', 'Fujairah', 'Umm Al Quwain'];
+// EMIRATES removed — now using getRegions(tenant.country) from lib/regions.js
 
 export default function ClientCreateOrder() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, tenant } = useContext(AuthContext);
   const cur = tenant?.currency || 'AED';
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ export default function ClientCreateOrder() {
   const [form, setForm] = useState({
     sender_name: '', sender_phone: '', sender_address: '',
     recipient_name: '', recipient_phone: '', recipient_email: '',
-    recipient_address: '', recipient_area: '', recipient_emirate: 'Dubai',
+    recipient_address: '', recipient_area: '', recipient_emirate: '',
     order_type: 'standard', category: 'parcel',
     payment_method: 'cod', cod_amount: '', delivery_fee: '',
     weight_kg: '', description: '', special_instructions: '', notes: '',
@@ -205,10 +206,16 @@ export default function ClientCreateOrder() {
               <input className="cp-form-input" value={form.recipient_area} onChange={e => update('recipient_area', e.target.value)} placeholder="e.g. Al Barsha" />
             </div>
             <div>
-              <label className="cp-form-label">Emirate</label>
-              <select className="cp-form-input" value={form.recipient_emirate} onChange={e => update('recipient_emirate', e.target.value)}>
-                {EMIRATES.map(em => <option key={em}>{em}</option>)}
-              </select>
+              <label className="cp-form-label">{getRegionLabel(tenant?.country, i18n.language)}</label>
+              {getRegions(tenant?.country).length > 0 ? (
+                <select className="cp-form-input" value={form.recipient_emirate} onChange={e => update('recipient_emirate', e.target.value)}>
+                  <option value="">{t('orders.form.select_region', 'Select...')}</option>
+                  {getRegions(tenant?.country).map(em => <option key={em}>{em}</option>)}
+                </select>
+              ) : (
+                <input className="cp-form-input" value={form.recipient_emirate} onChange={e => update('recipient_emirate', e.target.value)}
+                  placeholder={getRegionLabel(tenant?.country, i18n.language)} />
+              )}
             </div>
             <div>
               <label className="cp-form-label">Email</label>

@@ -18,6 +18,7 @@ import './OrderDetail.css';
 import FailureReasonModal from '../components/FailureReasonModal';
 import { useTranslation } from 'react-i18next';
 import { fmtCurrency } from '../utils/currency';
+import { getRegions, getRegionLabel } from '../lib/regions';
 
 /* ── WhatsApp SVG Icon ── */
 const WhatsAppIcon = ({ width = 16, height = 16, color = 'currentColor' }) => (
@@ -78,7 +79,7 @@ const PKG_NEXT = {
   delivered: [], failed: ['returned'], returned: [], cancelled: [],
 };
 
-const EMIRATES = ['Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'];
+// EMIRATES removed — now using getRegions(tenant.country) from lib/regions.js
 
 /* ── Helpers ────────────────────────────────────────────────── */
 const fmtDatetime = d => d ? new Date(d).toLocaleString('en-AE', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
@@ -158,7 +159,7 @@ const InfoRow = ({ icon: Icon, label, value, mono, accent }) => (
    Main Component
    ══════════════════════════════════════════════════════════════ */
 export default function OrderDetail() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, tenant } = useContext(AuthContext);
@@ -728,7 +729,7 @@ export default function OrderDetail() {
                       <div className="od-pkg-form-grid wide">
                         <div className="od-field span-2"><label>{t('orders.packages.address')} *</label><input value={row.recipient_address} placeholder={t('orders.packages.address')} onChange={e => updateRow('recipient_address', e.target.value)} /></div>
                         <div className="od-field"><label>{t('orders.packages.area')}</label><input value={row.recipient_area||''} placeholder={t('orders.packages.area')} onChange={e => updateRow('recipient_area', e.target.value)} /></div>
-                        <div className="od-field"><label>{t('orders.packages.emirate')}</label><select value={row.recipient_emirate||''} onChange={e => updateRow('recipient_emirate', e.target.value)}><option value="">—</option>{EMIRATES.map(em => <option key={em} value={em}>{em}</option>)}</select></div>
+                        <div className="od-field"><label>{getRegionLabel(tenant?.country, i18n.language)}</label>{getRegions(tenant?.country).length > 0 ? <select value={row.recipient_emirate||''} onChange={e => updateRow('recipient_emirate', e.target.value)}><option value="">—</option>{getRegions(tenant?.country).map(em => <option key={em} value={em}>{em}</option>)}</select> : <input value={row.recipient_emirate||''} onChange={e => updateRow('recipient_emirate', e.target.value)} placeholder={getRegionLabel(tenant?.country, i18n.language)} />}</div>
                       </div>
                       <div className="od-pkg-form-grid"><div className="od-field"><label>{t('orders.packages.weight')}</label><input type="number" step="0.1" value={row.weight_kg} placeholder="0.0" onChange={e => updateRow('weight_kg', e.target.value)} /></div><div className="od-field"><label>{t('orders.packages.cod')}</label><input type="number" step="0.01" value={row.cod_amount} placeholder="0.00" onChange={e => updateRow('cod_amount', e.target.value)} /></div></div>
                       {(row.recipient_lat && row.recipient_lng) && <div className="od-pkg-location-badge"><MapPin width={12} height={12} /> {parseFloat(row.recipient_lat).toFixed(5)}, {parseFloat(row.recipient_lng).toFixed(5)}{row.zone_id && <span className="od-pkg-auto-tag">{t('orders.packages.location_auto')}</span>}</div>}

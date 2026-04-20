@@ -1059,8 +1059,8 @@ textarea.form-control {
 }
 .dispatch-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
 @media (max-width: 900px) { .dispatch-board { grid-template-columns: 1fr; } }
-.dispatch-col { background: var(--gray-50); border-radius: 14px; border: 1px solid var(--gray-200); overflow: hidden; }
-.dispatch-col-header { display: flex; align-items: center; gap: 10px; padding: 1rem 1.25rem; background: #fff; border-bottom: 1px solid var(--gray-200); }
+.dispatch-col { background: var(--gray-50); border-radius: 14px; border: 1px solid var(--gray-200); overflow-y: auto; overflow-x: hidden; max-height: calc(100vh - 340px); min-height: 200px; }
+.dispatch-col-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0.75rem 1rem; background: #fff; border-bottom: 1px solid var(--gray-200); border-radius: 14px 14px 0 0; position: sticky; top: 0; z-index: 2; }
 .dispatch-col-header h3 { flex: 1; margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--gray-700); }
 .col-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .col-count { font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 12px; }

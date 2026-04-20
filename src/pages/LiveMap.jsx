@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap, Tooltip } fro
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { AuthContext } from '../App';
+import { getCountryCenter } from '../lib/regions';
 import { connectSocket } from '../lib/socketClient';
 import api from '../lib/api';
 import {
@@ -315,6 +316,7 @@ export default function LiveMap() {
   const socketRef = useRef(null);
   const mapContainerRef = useRef(null);
   const routeFetchedRef = useRef(new Set());
+  const optimizedDriversRef = useRef(new Set());  // drivers with active optimized multi-stop routes
 
   const TILE_LAYERS = {
     street:    { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attr: '\u00a9 OpenStreetMap' },
@@ -355,8 +357,10 @@ export default function LiveMap() {
         if (res.data.polyline?.length > 1) {
           // Clear old cache keys so they don't conflict
           for (const k of routeFetchedRef.current) { if (k.startsWith(`${driverId}-`)) routeFetchedRef.current.delete(k); }
-          setRouteCache(prev => ({ ...prev, [driverId]: { coords: res.data.polyline, distance: res.data.total_distance_km, duration: res.data.total_duration_min } }));
+          optimizedDriversRef.current.add(driverId);
+          setRouteCache(prev => ({ ...prev, [driverId]: { coords: res.data.polyline, distance: res.data.total_distance_km, duration: res.data.total_duration_min, optimized: true } }));
         } else {
+          optimizedDriversRef.current.delete(driverId);
           routeFetchedRef.current.delete(driverId);
           setRouteCache(prev => { const c = { ...prev }; delete c[driverId]; return c; });
         }
@@ -446,6 +450,8 @@ export default function LiveMap() {
       for (const d of driversWithRoute) {
         const dest = getDriverDest(d);
         if (!dest) continue;
+        // Skip drivers with active optimized multi-stop routes
+        if (optimizedDriversRef.current.has(d.id)) continue;
         const cacheKey = `${d.id}-${parseFloat(d.last_lat).toFixed(4)}-${parseFloat(d.last_lng).toFixed(4)}-${parseFloat(dest.lat).toFixed(4)}-${parseFloat(dest.lng).toFixed(4)}`;
         if (routeFetchedRef.current.has(cacheKey)) continue;
         toFetch.push({ d, dest, cacheKey });
@@ -674,7 +680,7 @@ export default function LiveMap() {
               })}
             </div>
           )}
-          <MapContainer center={[25.2, 55.3]} zoom={10} style={{ height: '100%', width: '100%' }}>
+          <MapContainer center={getCountryCenter(tenant?.country, tenant?.company_lat, tenant?.company_lng)} zoom={10} style={{ height: '100%', width: '100%' }}>
             <TileLayer attribution={tile.attr} url={tile.url} key={mapStyle} />
             <InvalidateSize />
             {fitBounds && <FitBounds bounds={fitBounds} />}
@@ -696,7 +702,7 @@ export default function LiveMap() {
               const dist = cached ? cached.distance : haversineKm(...dP, ...destP);
               const routePositions = cached ? cached.coords : [dP, destP];
 
-              const routeColor = isPickup ? '#3b82f6' : '#f97316';
+              const routeColor = cached?.optimized ? '#16a34a' : isPickup ? '#3b82f6' : '#f97316';
               const destLabel = isPickup ? (d.sender_name || t('liveMap.pickup_label')) : isStop ? `${t('liveMap.stop_label')} ${dest.stopNum || ''}` : (d.recipient_name || t('liveMap.delivery_fallback'));
 
               const mins = cached ? Math.ceil(cached.duration) : Math.ceil((dist / 40) * 60);

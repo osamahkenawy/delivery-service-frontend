@@ -16,12 +16,12 @@ import 'leaflet/dist/leaflet.css';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../App';
+import { getRegions, getRegionLabel, getCountryCenter } from '../lib/regions';
 
-const EMIRATES = ['Dubai','Abu Dhabi','Sharjah','Ajman','Ras Al Khaimah','Fujairah','Umm Al Quwain'];
+// EMIRATES removed — now using getRegions(tenant.country) from lib/regions.js
 const ZONE_COLORS = ['#3b82f6','#f97316','#22c55e','#8b5cf6','#ec4899','#14b8a6','#f43f5e','#eab308'];
-const UAE_CENTER = [24.4539, 54.3773];
 const EMPTY_FORM = {
-  name:'', city:'', emirate:'Dubai', base_delivery_fee:'',
+  name:'', city:'', emirate:'', base_delivery_fee:'',
   extra_km_fee:'', max_weight_kg:'', estimated_minutes:'',
   is_active:true, color:'#3b82f6', notes:'',
   center_lat:null, center_lng:null, radius:5000,
@@ -100,7 +100,7 @@ function LocationSearch({ onSelect, initialQuery }) {
     timerRef.current = setTimeout(async () => {
       try {
         const r = await fetch(
-          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=5&countrycodes=ae&addressdetails=1`,
+          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=5&addressdetails=1`,
           { headers: { 'Accept-Language': 'en' } }
         );
         const data = await r.json();
@@ -155,7 +155,7 @@ function LocationSearch({ onSelect, initialQuery }) {
 
 /* ══════════════════════════════════════════════════════════════ */
 export default function Zones() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { tenant } = useContext(AuthContext);
   const cur = tenant?.currency || 'AED';
   const [zones, setZones]             = useState([]);
@@ -346,7 +346,7 @@ export default function Zones() {
         setForm(f => ({
           ...f,
           city: city || f.city,
-          emirate: EMIRATES.find(e => emirate.toLowerCase().includes(e.toLowerCase())) || f.emirate,
+          emirate: getRegions(tenant?.country).find(e => emirate.toLowerCase().includes(e.toLowerCase())) || f.emirate,
         }));
       }
     } catch {}
@@ -358,7 +358,7 @@ export default function Zones() {
       center_lat: lat,
       center_lng: lng,
       city: city || f.city,
-      emirate: EMIRATES.find(e => (emirate||'').toLowerCase().includes(e.toLowerCase())) || f.emirate,
+      emirate: getRegions(tenant?.country).find(e => (emirate||'').toLowerCase().includes(e.toLowerCase())) || f.emirate,
     }));
   };
 
@@ -372,6 +372,8 @@ export default function Zones() {
     const uniqueEmirates = new Set(zones.map(z => z.emirate)).size;
     return { activeCount, totalDrivers, totalOrders, uniqueEmirates };
   }, [zones]);
+
+  const regionLabel = getRegionLabel(tenant?.country, i18n.language);
 
   /* ═══════════════════════════════════════════════════════════════
      CREATION / EDIT FORM
@@ -410,7 +412,7 @@ export default function Zones() {
             </div>
             <div className="zf-map-wrap">
               <MapContainer
-                center={formHasCenter ? [formCenterLat, formCenterLng] : (myLocation || UAE_CENTER)}
+                center={formHasCenter ? [formCenterLat, formCenterLng] : (myLocation || getCountryCenter(tenant?.country, tenant?.company_lat, tenant?.company_lng))}
                 zoom={formHasCenter ? 13 : 10}
                 style={{ height:'100%', width:'100%', zIndex:1 }}
                 scrollWheelZoom={true} attributionControl={false}
@@ -491,10 +493,16 @@ export default function Zones() {
                     onChange={e => setForm(f => ({ ...f, city: e.target.value }))} placeholder={t("zones.auto_detected")} />
                 </div>
                 <div className="zf-field">
-                  <div className="zf-card-label">{t('zones.form.emirate')}</div>
-                  <select value={form.emirate} onChange={e => setForm(f => ({ ...f, emirate: e.target.value }))}>
-                    {EMIRATES.map(em => <option key={em} value={em}>{em}</option>)}
-                  </select>
+                  <div className="zf-card-label">{regionLabel}</div>
+                  {getRegions(tenant?.country).length > 0 ? (
+                    <select value={form.emirate} onChange={e => setForm(f => ({ ...f, emirate: e.target.value }))}>
+                      <option value="">{t('orders.form.select_region', 'Select...')}</option>
+                      {getRegions(tenant?.country).map(em => <option key={em} value={em}>{em}</option>)}
+                    </select>
+                  ) : (
+                    <input type="text" value={form.emirate} onChange={e => setForm(f => ({ ...f, emirate: e.target.value }))}
+                      placeholder={regionLabel} />
+                  )}
                 </div>
               </div>
               {formHasCenter ? (
@@ -594,7 +602,7 @@ export default function Zones() {
         </div>
         <div className="zones-stat-card">
           <div className="zones-stat-card-icon" style={{ background: '#fef3c7', color: '#f59e0b' }}><Globe width={20} height={20} /></div>
-          <div><div className="zones-stat-card-value">{stats.uniqueEmirates}</div><div className="zones-stat-card-label">{t('zones.stats.emirates') || 'Emirates'}</div></div>
+          <div><div className="zones-stat-card-value">{stats.uniqueEmirates}</div><div className="zones-stat-card-label">{regionLabel + 's'}</div></div>
         </div>
         <div className="zones-stat-card">
           <div className="zones-stat-card-icon" style={{ background: '#fce7f3', color: '#ec4899' }}><Truck width={20} height={20} /></div>
@@ -617,7 +625,7 @@ export default function Zones() {
           <button onClick={() => setEmirateFilter('')}
             className={`summary-chip ${!emirateFilter ? 'active' : ''}`}
             style={{ '--chip-color':'#244066', '--chip-bg':'#eff6ff' }}>{t('zones.all_count', { count: zones.length })}</button>
-          {EMIRATES.map(em => {
+          {getRegions(tenant?.country).map(em => {
             const cnt = zones.filter(z => z.emirate === em).length;
             if (!cnt) return null;
             return (
@@ -706,7 +714,7 @@ export default function Zones() {
 
           {/* RIGHT: Map */}
           <div className="zones-map-panel">
-            <MapContainer center={myLocation || UAE_CENTER} zoom={9}
+            <MapContainer center={myLocation || getCountryCenter(tenant?.country, tenant?.company_lat, tenant?.company_lng)} zoom={9}
               style={{ height:'100%', width:'100%', zIndex:1 }}
               scrollWheelZoom={true} attributionControl={false}>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />

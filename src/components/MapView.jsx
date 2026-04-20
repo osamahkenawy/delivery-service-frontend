@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polygon, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polygon, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Map as MapIcon, HalfMoon, SunLight, PlanetSat, Expand, Collapse, NavArrowDown } from 'iconoir-react';
 import { MARKER_ICONS } from './LocationPicker';
@@ -70,6 +70,7 @@ function InvalidateOnResize({ trigger }) {
    Props:
      markers       — [{ lat, lng, type, label, popup, id }]
      polygons      — [{ coords: [[lat,lng],...], color, label }]
+     polylines     — [{ positions: [[lat,lng],...], color, weight, dashArray, popup }]
      center        — [lat, lng] (default UAE)
      zoom          — initial zoom (default 10)
      height        — CSS height (default 400)
@@ -80,7 +81,7 @@ function InvalidateOnResize({ trigger }) {
      stats         — { unassigned, active, drivers } for overlay
    ══════════════════════════════════════════════════════════════ */
 const MapView = forwardRef(function MapView({
-  markers = [], polygons = [],
+  markers = [], polygons = [], polylines = [],
   center = [25.2048, 55.2708], zoom = 10,
   height = 400, onMarkerClick, flyTarget,
   showControls = true, stats,
@@ -125,6 +126,28 @@ const MapView = forwardRef(function MapView({
         {flyTarget && <FlyToMarker target={flyTarget} />}
         {ref && <MapController mapRef={ref} />}
         <InvalidateOnResize trigger={isFullscreen} />
+
+        {/* Route polylines */}
+        {polylines.map((pl, i) => (
+          pl.positions?.length > 1 && (
+            <Polyline
+              key={`pl-${i}`}
+              positions={pl.positions}
+              pathOptions={{
+                color: pl.color || '#6366f1',
+                weight: pl.weight || 4,
+                opacity: pl.opacity || 0.75,
+                dashArray: pl.dashArray || null,
+              }}
+            >
+              {pl.popup && (
+                <Popup>
+                  <div className="map-popup">{pl.popup}</div>
+                </Popup>
+              )}
+            </Polyline>
+          )
+        ))}
 
         {/* Polygon overlays */}
         {polygons.map((poly, i) => (

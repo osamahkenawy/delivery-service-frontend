@@ -4,7 +4,7 @@ import {
   Package, DeliveryTruck, MapPin, Refresh, Check, Xmark, WarningTriangle, Map as MapIcon, ViewGrid,
   Weight, Wallet, CreditCard, Box3dPoint, Clock, Calendar, User, Phone, ArrowRight, HandBrake,
   Search, ScanBarcode, QrCode, Camera, Building, Notes, NavArrowDown, Filter as FilterIcon,
-  Eye, Copy, Printer, OpenNewWindow, DollarCircle, Prohibition,
+  Eye, Copy, Printer, OpenNewWindow, DollarCircle, Prohibition, Download,
 } from 'iconoir-react';
 import JsBarcode from 'jsbarcode';
 import { BrowserMultiFormatReader } from '@zxing/browser';
@@ -468,7 +468,7 @@ export default function Dispatch() {
   const [board, setBoard]                 = useState({ unassigned: [], active_deliveries: [], available_drivers: [], all_drivers: [] });
   const [loading, setLoading]             = useState(true);
   const [assigning, setAssigning]         = useState(null);
-  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [selectedOrders, setSelectedOrders] = useState(new Set());
   const [selectedDriver, setSelectedDriver] = useState('');
   const [error, setError]                 = useState('');
   const [view, setView]                   = useState('map');            // 'board' | 'map'
@@ -510,6 +510,14 @@ export default function Dispatch() {
   /* ── Drag-and-drop state ── */
   const [draggingOrder, setDraggingOrder] = useState(null);      // order id being dragged
   const [dragOverDriver, setDragOverDriver] = useState(null);    // driver id under cursor
+  const [driverSearch, setDriverSearch] = useState('');           // search in Available Drivers column
+
+  /* ── Load-more pagination for board columns ── */
+  const PAGE_SIZE = 20;
+  const [visibleUnassigned, setVisibleUnassigned] = useState(PAGE_SIZE);
+  const [visibleActive, setVisibleActive] = useState(PAGE_SIZE);
+  const [visibleMapUnassigned, setVisibleMapUnassigned] = useState(PAGE_SIZE);
+  const [visibleMapActive, setVisibleMapActive] = useState(PAGE_SIZE);
 
   /* ── Map sidebar state ── */
   const [mapSidebarTab, setMapSidebarTab] = useState('unassigned'); // 'unassigned' | 'active' | 'drivers'
@@ -518,6 +526,31 @@ export default function Dispatch() {
   const [flyTarget, setFlyTarget] = useState(null);
   const [highlightedCard, setHighlightedCard] = useState(null);
   const mapRef = useRef(null);
+
+  /* ── Completed Today section ── */
+  const [showCompleted, setShowCompleted] = useState(false);
+
+  /* ── New-order notification sound ── */
+  const prevUnassignedCount = useRef(null);
+  const playNotificationSound = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const playTone = (freq, start, dur) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.3, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + start + dur);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur);
+      };
+      playTone(880, 0, 0.15);
+      playTone(1100, 0.15, 0.2);
+    } catch (e) { /* audio not supported */ }
+  }, []);
 
   /* ── Order Detail Drawer state ── */
   const [drawer, setDrawer] = useState(null);           // order summary (clicked)
@@ -540,6 +573,54 @@ export default function Dispatch() {
     return () => clearTimeout(timer);
   }, [error]);
 
+  /* ── Global keyboard shortcuts ── */
+  useEffect(() => {
+    const handler = (e) => {
+      // Skip when typing in inputs, textareas, selects, or contentEditable
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
+
+      switch (e.key.toLowerCase()) {
+        case 'r':
+          e.preventDefault();
+          fetchBoard();
+          break;
+        case 'a':
+          if (e.shiftKey) {
+            // Shift+A = auto-assign all
+            e.preventDefault();
+            handleAutoAssignAll();
+          }
+          break;
+        case 'm':
+          e.preventDefault();
+          setView(v => v === 'map' ? 'board' : 'map');
+          break;
+        case 'f':
+          e.preventDefault();
+          setShowFilters(f => !f);
+          break;
+        case '1':
+          e.preventDefault();
+          setMainTab('deliveries');
+          break;
+        case '2':
+          e.preventDefault();
+          setMainTab('pickups');
+          break;
+        case 'escape':
+          if (drawer) { setDrawer(null); setDrawerFull(null); }
+          else if (showScanner) setShowScanner(false);
+          else if (showFilters) setShowFilters(false);
+          break;
+        default:
+          break;
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [drawer, showScanner, showFilters]);
+
   useEffect(() => {
     if (mainTab === 'pickups') fetchPickups();
   }, [mainTab]);
@@ -549,7 +630,14 @@ export default function Dispatch() {
       setLoading(true);
       const res = await api.get('/dispatch');
       if (res.success) {
-        setBoard(res.data || { unassigned: [], active_deliveries: [], available_drivers: [] });
+        const data = res.data || { unassigned: [], active_deliveries: [], available_drivers: [] };
+        // Play notification sound if new unassigned orders arrived
+        const newCount = data.unassigned?.length || 0;
+        if (prevUnassignedCount.current !== null && newCount > prevUnassignedCount.current) {
+          playNotificationSound();
+        }
+        prevUnassignedCount.current = newCount;
+        setBoard(data);
       }
     } catch (e) { console.error('Dispatch fetch error:', e); }
     finally { setLoading(false); }
@@ -632,15 +720,22 @@ export default function Dispatch() {
 
 
   const handleAssign = async () => {
-    if (!selectedOrder || !selectedDriver) return;
-    setAssigning(selectedOrder);
+    if (selectedOrders.size === 0 || !selectedDriver) return;
+    const ids = [...selectedOrders];
+    setAssigning('batch');
     setError('');
-    try {
-      const res = await api.post('/dispatch/assign', { order_id: selectedOrder, driver_id: selectedDriver });
-      if (res.success) { setSelectedOrder(null); setSelectedDriver(''); fetchBoard(); }
-      else { setError(res.message || t('dispatch.error.assignment_failed')); }
-    } catch { setError(t('dispatch.error.assign_failed')); }
-    finally { setAssigning(null); }
+    let successCount = 0;
+    let lastError = '';
+    for (const orderId of ids) {
+      try {
+        const res = await api.post('/dispatch/assign', { order_id: orderId, driver_id: selectedDriver });
+        if (res.success) successCount++;
+        else lastError = res.message || t('dispatch.error.assignment_failed');
+      } catch { lastError = t('dispatch.error.assign_failed'); }
+    }
+    if (successCount > 0) { setSelectedOrders(new Set()); setSelectedDriver(''); fetchBoard(); }
+    if (lastError && successCount < ids.length) setError(lastError);
+    setAssigning(null);
   };
 
   const handleReassign = async (orderId) => {
@@ -814,7 +909,7 @@ export default function Dispatch() {
       if (res.success && res.data?.order_id) {
         const orderId = res.data.order_id;
         // Auto-select the parent order for assignment
-        setSelectedOrder(orderId);
+        setSelectedOrders(new Set([orderId]));
         setSearchQuery(String(res.data.order_number || orderId));
       }
     } catch { /* not a package barcode — leave search as-is */ }
@@ -1124,6 +1219,99 @@ export default function Dispatch() {
     </div>
   );
 
+  /* ── Export CSV ── */
+  const handleExportCSV = useCallback(() => {
+    const allOrders = [
+      ...(board.unassigned || []).map(o => ({ ...o, _section: 'Unassigned' })),
+      ...(board.active_deliveries || []).map(o => ({ ...o, _section: 'In Progress' })),
+      ...(board.completed_today || []).map(o => ({ ...o, _section: 'Completed' })),
+    ];
+    if (!allOrders.length) return;
+    const esc = (v) => {
+      const s = String(v ?? '').replace(/"/g, '""');
+      return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s}"` : s;
+    };
+    const headers = ['Section','Order #','Status','Recipient','Phone','Address','Zone','Driver','Payment','COD','Fee','Packages','Created','Updated'];
+    const rows = allOrders.map(o => [
+      o._section,
+      o.order_number || o.id,
+      o.status,
+      o.recipient_name || '',
+      o.recipient_phone || '',
+      [o.recipient_address, o.recipient_area, o.recipient_emirate].filter(Boolean).join(', '),
+      o.zone_name || '',
+      o.driver_name || '',
+      o.payment_method || '',
+      o.cod_amount || 0,
+      o.delivery_fee || 0,
+      `${o.delivered_packages || 0}/${o.total_packages || 0}`,
+      o.created_at ? new Date(o.created_at).toLocaleString() : '',
+      o.updated_at ? new Date(o.updated_at).toLocaleString() : '',
+    ]);
+    const csv = [headers.join(','), ...rows.map(r => r.map(esc).join(','))].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dispatch-report-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [board]);
+
+  /* ── Print dispatch board ── */
+  const handlePrint = useCallback(() => {
+    const allOrders = [
+      ...(board.unassigned || []).map(o => ({ ...o, _section: 'Unassigned' })),
+      ...(board.active_deliveries || []).map(o => ({ ...o, _section: 'In Progress' })),
+      ...(board.completed_today || []).map(o => ({ ...o, _section: 'Completed' })),
+    ];
+    const statusColor = { pending: '#f59e0b', confirmed: '#f59e0b', assigned: '#3b82f6', accepted: '#3b82f6', picked_up: '#8b5cf6', in_transit: '#8b5cf6', delivered: '#16a34a', completed: '#16a34a', failed: '#dc2626', cancelled: '#9333ea', returned: '#f59e0b' };
+    const grouped = {};
+    allOrders.forEach(o => {
+      if (!grouped[o._section]) grouped[o._section] = [];
+      grouped[o._section].push(o);
+    });
+    const now = new Date();
+    let html = `<!DOCTYPE html><html><head><title>Dispatch Report</title><style>
+      body{font-family:Inter,system-ui,sans-serif;margin:20px;color:#1e293b;font-size:12px}
+      h1{font-size:18px;margin:0 0 4px}
+      .meta{color:#64748b;font-size:11px;margin-bottom:16px}
+      h2{font-size:14px;margin:16px 0 8px;padding:6px 10px;background:#f1f5f9;border-radius:6px}
+      table{width:100%;border-collapse:collapse;margin-bottom:12px}
+      th{text-align:left;padding:6px 8px;background:#f8fafc;border-bottom:2px solid #e2e8f0;font-size:10px;text-transform:uppercase;color:#64748b;letter-spacing:0.05em}
+      td{padding:5px 8px;border-bottom:1px solid #f1f5f9;font-size:11px}
+      tr:hover{background:#fafbfc}
+      .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:10px;font-weight:700}
+      @media print{body{margin:10px}h2{break-before:auto}}
+    </style></head><body>`;
+    html += `<h1>Dispatch Report</h1>`;
+    html += `<div class="meta">${now.toLocaleDateString('en-AE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} — ${now.toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' })}</div>`;
+    for (const [section, orders] of Object.entries(grouped)) {
+      html += `<h2>${section} (${orders.length})</h2>`;
+      html += `<table><thead><tr><th>Order #</th><th>Status</th><th>Recipient</th><th>Address</th><th>Zone</th><th>Driver</th><th>Payment</th><th>COD</th></tr></thead><tbody>`;
+      orders.forEach(o => {
+        const sc = statusColor[o.status] || '#64748b';
+        html += `<tr>
+          <td><strong>${o.order_number || o.id}</strong></td>
+          <td><span class="badge" style="background:${sc}18;color:${sc}">${o.status}</span></td>
+          <td>${o.recipient_name || '—'}</td>
+          <td>${[o.recipient_area, o.recipient_emirate].filter(Boolean).join(', ') || o.recipient_address || '—'}</td>
+          <td>${o.zone_name || '—'}</td>
+          <td>${o.driver_name || '—'}</td>
+          <td>${o.payment_method || '—'}</td>
+          <td>${o.cod_amount ? parseFloat(o.cod_amount).toFixed(2) : '—'}</td>
+        </tr>`;
+      });
+      html += `</tbody></table>`;
+    }
+    html += `</body></html>`;
+    const win = window.open('', '_blank');
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    win.print();
+  }, [board]);
+
   /* ── Build map data ── */
   const buildMapMarkers = () => {
     const markers = [];
@@ -1216,10 +1404,39 @@ export default function Dispatch() {
     return markers;
   };
 
+  /* ── Build route polylines from active orders ── */
+  const ROUTE_COLORS = ['#6366f1','#0ea5e9','#f59e0b','#22c55e','#ef4444','#ec4899','#8b5cf6','#14b8a6'];
+  const buildRoutePolylines = () => {
+    if (view !== 'map') return [];
+    const lines = [];
+    const driverColorMap = {};
+    let colorIdx = 0;
+    (board.active_deliveries || []).forEach(o => {
+      let poly = o.route_polyline;
+      if (!poly) return;
+      if (typeof poly === 'string') { try { poly = JSON.parse(poly); } catch { return; } }
+      if (!Array.isArray(poly) || poly.length < 2) return;
+      // Assign consistent color per driver
+      const dId = o.driver_id || 'unknown';
+      if (!driverColorMap[dId]) {
+        driverColorMap[dId] = ROUTE_COLORS[colorIdx % ROUTE_COLORS.length];
+        colorIdx++;
+      }
+      lines.push({
+        positions: poly,
+        color: driverColorMap[dId],
+        weight: 4,
+        opacity: 0.75,
+        popup: `#${o.order_number || o.id} — ${o.driver_name || 'Driver'}`,
+      });
+    });
+    return lines;
+  };
+
   /* ── Order Card (used in board & sidebar) ── */
   const OrderCard = ({ order, showUnassign, mini }) => {
     const sc = STATUS_STYLE[order.status] || STATUS_STYLE.pending;
-    const isSelected = selectedOrder === order.id;
+    const isSelected = selectedOrders.has(order.id);
     const pkgs = order.packages || [];
     const stops = order.stops || [];
     const [expanded, setExpanded] = useState(false);
@@ -1242,6 +1459,13 @@ export default function Dispatch() {
                 ? stops.map(s => s.contact_name).filter(Boolean).join(' → ')
                 : order.recipient_name}
             </div>
+            {(order.route_duration_min > 0 || order.driver_eta_min > 0) && (
+              <div style={{ display:'flex', gap:6, marginTop:2, fontSize:10, color:'#64748b' }}>
+                {order.driver_eta_min > 0 && <span style={{ color:'#2563eb' }}><DeliveryTruck width={9} height={9} /> ~{Math.ceil(order.driver_eta_min)}m</span>}
+                {order.route_duration_min > 0 && <span style={{ color:'#16a34a' }}><Clock width={9} height={9} /> ~{Math.ceil(order.route_duration_min)}m</span>}
+                {order.route_distance_km > 0 && <span>{parseFloat(order.route_distance_km).toFixed(1)}km</span>}
+              </div>
+            )}
           </div>
           <span className="status-badge" style={sc}>{t(`dispatch.status.${order.status}`, order.status)}</span>
         </div>
@@ -1472,6 +1696,32 @@ export default function Dispatch() {
             )}
           </div>
 
+          {/* ETA row */}
+          {(order.route_duration_min || order.driver_eta_min || order.scheduled_at) && (
+            <div style={{ display:'flex', flexWrap:'wrap', gap:6, padding:'0 0 2px', alignItems:'center' }}>
+              {order.driver_eta_min > 0 && (
+                <span style={{ display:'inline-flex', alignItems:'center', gap:3, fontSize:11, fontWeight:600, color:'#2563eb', background:'#eff6ff', padding:'3px 8px', borderRadius:6 }}>
+                  <DeliveryTruck width={11} height={11} /> ~{Math.ceil(order.driver_eta_min)} {t('dispatch.min_pickup', 'min to pickup')}
+                </span>
+              )}
+              {order.route_duration_min > 0 && (
+                <span style={{ display:'inline-flex', alignItems:'center', gap:3, fontSize:11, fontWeight:600, color:'#16a34a', background:'#f0fdf4', padding:'3px 8px', borderRadius:6 }}>
+                  <Clock width={11} height={11} /> ~{Math.ceil(order.route_duration_min)} {t('dispatch.min_delivery', 'min delivery')}
+                </span>
+              )}
+              {order.route_distance_km > 0 && (
+                <span style={{ display:'inline-flex', alignItems:'center', gap:3, fontSize:11, fontWeight:600, color:'#64748b', background:'#f1f5f9', padding:'3px 8px', borderRadius:6 }}>
+                  <MapPin width={11} height={11} /> {parseFloat(order.route_distance_km).toFixed(1)} km
+                </span>
+              )}
+              {order.scheduled_at && (
+                <span style={{ display:'inline-flex', alignItems:'center', gap:3, fontSize:11, fontWeight:600, color:'#9333ea', background:'#faf5ff', padding:'3px 8px', borderRadius:6 }}>
+                  <Calendar width={11} height={11} /> {new Date(order.scheduled_at).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Chips: COD / fee / weight / category */}
           <div className="dispatch-chips">
             {order.payment_method && (
@@ -1523,7 +1773,11 @@ export default function Dispatch() {
               <>
                 <button
                   className={`btn-sm ${isSelected ? 'btn-sm-primary' : 'btn-sm-outline'}`}
-                  onClick={() => setSelectedOrder(isSelected ? null : order.id)}
+                  onClick={() => setSelectedOrders(prev => {
+                    const next = new Set(prev);
+                    if (next.has(order.id)) next.delete(order.id); else next.add(order.id);
+                    return next;
+                  })}
                 >
                   {isSelected ? <><Check width={14} height={14} /> {t('dispatch.selected')}</> : t('dispatch.select')}
                 </button>
@@ -1620,7 +1874,51 @@ export default function Dispatch() {
     );
   };
 
+  /* ── Build pickup-specific map markers ── */
+  const buildPickupMapMarkers = () => {
+    const markers = [];
+    (filteredPickups || []).forEach(p => {
+      if (p.sender_lat && p.sender_lng) {
+        const isPending = p.pickup_status === 'pending_pickup';
+        markers.push({
+          lat: parseFloat(p.sender_lat), lng: parseFloat(p.sender_lng),
+          type: 'pickup',
+          label: `P #${p.order_number || p.id}`,
+          popup: (
+            <div style={{ minWidth: 220, fontFamily: 'Inter, system-ui, sans-serif', fontSize: '0.82rem', lineHeight: 1.5 }}>
+              <div style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                padding: '8px 12px', borderRadius: '8px 8px 0 0',
+                background: isPending ? '#fef3c7' : '#dbeafe',
+                color: isPending ? '#92400e' : '#1d4ed8', fontWeight: 700, fontSize: '0.85rem',
+              }}>
+                <span>#{p.order_number || p.id}</span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>
+                  {isPending ? 'Pending' : 'Scheduled'}
+                </span>
+              </div>
+              <div style={{ padding: '8px 12px' }}>
+                {p.sender_name && <div style={{ fontWeight: 600 }}>{p.sender_name}</div>}
+                {p.sender_phone && <div style={{ color: '#64748b', fontSize: '0.78rem' }}>{p.sender_phone}</div>}
+                {p.sender_address && <div style={{ color: '#64748b', fontSize: '0.78rem', marginTop: 4 }}>{p.sender_address}</div>}
+                {p.pickup_driver_name && (
+                  <div style={{ marginTop: 6, color: '#16a34a', fontWeight: 600, fontSize: '0.78rem' }}>
+                    🚗 {p.pickup_driver_name}
+                  </div>
+                )}
+              </div>
+            </div>
+          ),
+          id: `pickup-${p.id}`,
+        });
+      }
+    });
+    return markers;
+  };
+
   const mapMarkers = view === 'map' ? buildMapMarkers() : [];
+  const routePolylines = view === 'map' ? buildRoutePolylines() : [];
+  const pickupMapMarkers = view === 'map' && mainTab === 'pickups' ? buildPickupMapMarkers() : [];
 
   return (
     <div className="page-container">
@@ -1653,14 +1951,20 @@ export default function Dispatch() {
             <MapPin width={14} height={14} /> {t('dispatch.track')}
           </button>
           <div className="view-toggle">
-            <button className={`view-toggle-btn ${view === 'board' ? 'active' : ''}`} onClick={() => setView('board')}>
+            <button className={`view-toggle-btn ${view === 'board' ? 'active' : ''}`} onClick={() => setView('board')} title="Board view (M)">
               <ViewGrid width={15} height={15} /> {t('dispatch.view.board')}
             </button>
-            <button className={`view-toggle-btn ${view === 'map' ? 'active' : ''}`} onClick={() => setView('map')}>
+            <button className={`view-toggle-btn ${view === 'map' ? 'active' : ''}`} onClick={() => setView('map')} title="Map view (M)">
               <MapIcon width={15} height={15} /> {t('dispatch.view.map')}
             </button>
           </div>
-          <button className="module-btn module-btn-outline" onClick={mainTab === 'pickups' ? fetchPickups : fetchBoard}>
+          <button className="module-btn module-btn-outline" onClick={handleExportCSV} title={t('dispatch.export_csv', 'Export CSV')}>
+            <Download width={16} height={16} />
+          </button>
+          <button className="module-btn module-btn-outline" onClick={handlePrint} title={t('dispatch.print', 'Print Report')}>
+            <Printer width={16} height={16} />
+          </button>
+          <button className="module-btn module-btn-outline" onClick={mainTab === 'pickups' ? fetchPickups : fetchBoard} title="Refresh (R)">
             <Refresh width={16} height={16} /> {t('dispatch.refresh')}
           </button>
         </div>
@@ -1668,13 +1972,14 @@ export default function Dispatch() {
 
       {/* ── Stats Strip ── */}
       <div style={{
-        display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 16,
+        display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12, marginBottom: 16,
       }}>
         {[
           { label: t('dispatch.stats_total'), value: (board.unassigned?.length || 0) + (board.active_deliveries?.length || 0), color: '#6366f1', bg: 'linear-gradient(135deg, #eef2ff, #e0e7ff)', icon: <Package width={20} height={20} color="#6366f1" /> },
           { label: t('dispatch.stats_unassigned'), value: board.unassigned?.length || 0, color: '#f59e0b', bg: 'linear-gradient(135deg, #fffbeb, #fef3c7)', icon: <Clock width={20} height={20} color="#f59e0b" /> },
           { label: t('dispatch.stats_active'), value: board.active_deliveries?.length || 0, color: '#3b82f6', bg: 'linear-gradient(135deg, #eff6ff, #dbeafe)', icon: <DeliveryTruck width={20} height={20} color="#3b82f6" /> },
           { label: t('dispatch.stats_drivers'), value: board.available_drivers?.length || 0, color: '#22c55e', bg: 'linear-gradient(135deg, #f0fdf4, #dcfce7)', icon: <User width={20} height={20} color="#22c55e" /> },
+          { label: t('dispatch.stats_completed', 'Completed'), value: board.completed_today?.length || 0, color: '#16a34a', bg: 'linear-gradient(135deg, #f0fdf4, #bbf7d0)', icon: <Check width={20} height={20} color="#16a34a" /> },
         ].map(s => (
           <div key={s.label} style={{
             background: s.bg, borderRadius: 14, padding: '14px 16px',
@@ -1814,6 +2119,7 @@ export default function Dispatch() {
         <button
           onClick={() => setShowFilters(!showFilters)}
           className={`dispatch-filter-toggle${showFilters || activeFilterCount > 0 ? ' active' : ''}`}
+          title="Toggle filters (F)"
         >
           <FilterIcon width={16} height={16} />
           {t('dispatch.filters', 'Filters')}
@@ -1973,13 +2279,17 @@ export default function Dispatch() {
         </div>
       )}
 
-      {/* ── Assignment Panel ── */}
-      {selectedOrder && (
+      {/* ── Assignment Panel (bulk) ── */}
+      {selectedOrders.size > 0 && (
         <div className="assign-panel">
           <div className="assign-panel-label">
             <Package width={16} height={16} />
-            {t('dispatch.order_label')} <strong>#{selectedOrder}</strong> {t('dispatch.order_selected_suffix')}
+            <strong>{selectedOrders.size}</strong> {selectedOrders.size === 1 ? t('dispatch.order_selected_suffix') : t('dispatch.orders_selected', 'orders selected')}
           </div>
+          <button className="btn-sm btn-sm-outline" style={{ fontSize: 11, padding: '4px 10px' }}
+            onClick={() => { const ids = (filteredUnassigned || []).map(o => o.id); setSelectedOrders(new Set(ids)); }}>
+            {t('dispatch.select_all', 'Select All')}
+          </button>
           <DriverDropdown
             drivers={board.all_drivers || board.available_drivers || []}
             value={selectedDriver}
@@ -1989,10 +2299,10 @@ export default function Dispatch() {
           />
           <button className="module-btn module-btn-primary" onClick={handleAssign}
             disabled={!selectedDriver || assigning}>
-            {assigning ? t('dispatch.assigning') : t('dispatch.assign_driver')}
+            {assigning ? t('dispatch.assigning') : `${t('dispatch.assign_driver')} (${selectedOrders.size})`}
           </button>
           <button className="module-btn module-btn-outline"
-            onClick={() => { setSelectedOrder(null); setSelectedDriver(''); }}>
+            onClick={() => { setSelectedOrders(new Set()); setSelectedDriver(''); }}>
             {t('dispatch.cancel')}
           </button>
         </div>
@@ -2012,9 +2322,30 @@ export default function Dispatch() {
               <h3>{t('dispatch.col.unassigned')}</h3>
               <span className="col-count amber">{filteredUnassigned.length}</span>
               {filteredUnassigned.length > 0 && (
+                <>
+                <button
+                  onClick={() => {
+                    const allIds = filteredUnassigned.map(o => o.id);
+                    const allSelected = allIds.every(id => selectedOrders.has(id));
+                    setSelectedOrders(allSelected ? new Set() : new Set(allIds));
+                  }}
+                  style={{
+                    marginLeft: 'auto', padding: '4px 10px', borderRadius: 8,
+                    border: '1.5px solid #cbd5e1', background: '#fff',
+                    fontWeight: 700, fontSize: 10, cursor: 'pointer', color: '#475569',
+                    display: 'flex', alignItems: 'center', gap: 4, transition: 'all .2s',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Check width={12} height={12} />
+                  {filteredUnassigned.length > 0 && filteredUnassigned.every(o => selectedOrders.has(o.id))
+                    ? t('dispatch.deselect_all', 'Deselect All')
+                    : t('dispatch.select_all', 'Select All')}
+                </button>
                 <button
                   disabled={autoAssignAll}
                   onClick={handleAutoAssignAll}
+                  title="Auto-assign all unassigned orders (Shift+A)"
                   style={{
                     marginLeft: 'auto', padding: '5px 12px', borderRadius: 8, border: 'none',
                     background: autoAssignAll ? '#e0e7ff' : 'linear-gradient(135deg, #6366f1, #4f46e5)',
@@ -2029,6 +2360,7 @@ export default function Dispatch() {
                     ? t('dispatch.auto_assign_all_running', { count: filteredUnassigned.length })
                     : t('dispatch.auto_assign_all')}
                 </button>
+                </>
               )}
             </div>
             {/* Auto-assign-all result banner */}
@@ -2046,7 +2378,20 @@ export default function Dispatch() {
             )}
             {filteredUnassigned.length === 0
               ? <div className="empty-col">{searchQuery ? t('dispatch.no_results') : t("dispatch.no_pending")}</div>
-              : filteredUnassigned.map(o => <OrderCard key={o.id} order={o} showUnassign={false} />)
+              : <>
+                  {filteredUnassigned.slice(0, visibleUnassigned).map(o => <OrderCard key={o.id} order={o} showUnassign={false} />)}
+                  {filteredUnassigned.length > visibleUnassigned && (
+                    <button onClick={() => setVisibleUnassigned(v => v + PAGE_SIZE)} style={{
+                      display:'flex', alignItems:'center', justifyContent:'center', gap:6,
+                      width:'calc(100% - 20px)', margin:'8px 10px 12px', padding:'8px 0', borderRadius:8,
+                      border:'1.5px dashed #cbd5e1', background:'#fff', color:'#475569',
+                      fontWeight:700, fontSize:12, cursor:'pointer', transition:'all .2s',
+                    }}>
+                      <NavArrowDown width={14} height={14} />
+                      {t('dispatch.show_more', 'Show More')} ({visibleUnassigned}/{filteredUnassigned.length})
+                    </button>
+                  )}
+                </>
             }
           </div>
 
@@ -2059,7 +2404,20 @@ export default function Dispatch() {
             </div>
             {filteredActive.length === 0
               ? <div className="empty-col">{searchQuery ? t('dispatch.no_results') : t('dispatch.no_active')}</div>
-              : filteredActive.map(o => <OrderCard key={o.id} order={o} showUnassign={true} />)
+              : <>
+                  {filteredActive.slice(0, visibleActive).map(o => <OrderCard key={o.id} order={o} showUnassign={true} />)}
+                  {filteredActive.length > visibleActive && (
+                    <button onClick={() => setVisibleActive(v => v + PAGE_SIZE)} style={{
+                      display:'flex', alignItems:'center', justifyContent:'center', gap:6,
+                      width:'calc(100% - 20px)', margin:'8px 10px 12px', padding:'8px 0', borderRadius:8,
+                      border:'1.5px dashed #cbd5e1', background:'#fff', color:'#475569',
+                      fontWeight:700, fontSize:12, cursor:'pointer', transition:'all .2s',
+                    }}>
+                      <NavArrowDown width={14} height={14} />
+                      {t('dispatch.show_more', 'Show More')} ({visibleActive}/{filteredActive.length})
+                    </button>
+                  )}
+                </>
             }
           </div>
 
@@ -2070,9 +2428,40 @@ export default function Dispatch() {
               <h3>{t("dispatch.available_drivers")}</h3>
               <span className="col-count green">{board.available_drivers?.length || 0}</span>
             </div>
-            {board.available_drivers?.length === 0
-              ? <div className="empty-col">{t('dispatch.no_drivers')}</div>
-              : board.available_drivers.map(driver => (
+            <div style={{ padding:'0 8px 8px' }}>
+              <div style={{ position:'relative' }}>
+                <Search width={14} height={14} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'#94a3b8', pointerEvents:'none' }} />
+                <input
+                  type="text"
+                  value={driverSearch}
+                  onChange={e => setDriverSearch(e.target.value)}
+                  placeholder={t('dispatch.search_drivers', 'Search drivers...')}
+                  style={{ width:'100%', padding:'7px 10px 7px 30px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:12, outline:'none', background:'#f8fafc', transition:'border-color .2s' }}
+                  onFocus={e => e.target.style.borderColor = '#244066'}
+                  onBlur={e => e.target.style.borderColor = '#e2e8f0'}
+                />
+                {driverSearch && (
+                  <button onClick={() => setDriverSearch('')} style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', padding:0, color:'#94a3b8', display:'flex' }}>
+                    <Xmark width={14} height={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+            {(() => {
+              const filteredDrivers = driverSearch.trim()
+                ? (board.available_drivers || []).filter(d => {
+                    const q = driverSearch.toLowerCase();
+                    return (d.full_name || '').toLowerCase().includes(q)
+                      || (d.vehicle_type || '').toLowerCase().includes(q)
+                      || (d.vehicle_plate || '').toLowerCase().includes(q)
+                      || (d.zone_name || '').toLowerCase().includes(q)
+                      || (d.phone || '').includes(q);
+                  })
+                : (board.available_drivers || []);
+              if (filteredDrivers.length === 0) {
+                return <div className="empty-col">{driverSearch ? t('dispatch.no_drivers_match', 'No drivers match') : t('dispatch.no_drivers')}</div>;
+              }
+              return filteredDrivers.map(driver => (
                 <div
                   key={driver.id}
                   className={`driver-card${dragOverDriver === driver.id ? ' drag-over' : ''}${draggingOrder ? ' drop-ready' : ''}`}
@@ -2086,10 +2475,22 @@ export default function Dispatch() {
                     <div className="driver-name">{driver.full_name}</div>
                     <div className="driver-meta">{driver.vehicle_type} &bull; {driver.vehicle_plate}</div>
                   </div>
-                  <span className="status-badge" style={{ background: '#f0fdf4', color: '#16a34a' }}>{t('dispatch.online')}</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                    <span className="status-badge" style={{ background: '#f0fdf4', color: '#16a34a' }}>{t('dispatch.online')}</span>
+                    <span className="driver-workload" style={{
+                      background: driver.active_orders >= 5 ? '#fef2f2' : driver.active_orders >= 3 ? '#fef3c7' : '#f0fdf4',
+                      color: driver.active_orders >= 5 ? '#991b1b' : driver.active_orders >= 3 ? '#92400e' : '#166534',
+                      border: `1px solid ${driver.active_orders >= 5 ? '#fecaca' : driver.active_orders >= 3 ? '#fde68a' : '#bbf7d0'}`,
+                      fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 10,
+                      display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
+                    }}>
+                      <Package width={10} height={10} />
+                      {driver.active_orders || 0} {t('dispatch.active', 'active')}
+                    </span>
+                  </div>
                 </div>
-              ))
-            }
+              ));
+            })()}
           </div>
         </div>
       ) : (
@@ -2108,6 +2509,7 @@ export default function Dispatch() {
               <MapView
                 ref={mapRef}
                 markers={mapMarkers}
+                polylines={routePolylines}
                 height="100%"
                 onMarkerClick={handleMapMarkerClick}
                 flyTarget={flyTarget}
@@ -2177,11 +2579,12 @@ export default function Dispatch() {
                         <Package width={28} height={28} color="#cbd5e1" />
                         <span>{mapSidebarSearch ? 'No matching orders' : 'No unassigned orders'}</span>
                       </div>
-                    ) : mapFilteredUnassigned.map(o => (
+                    ) : <>
+                      {mapFilteredUnassigned.slice(0, visibleMapUnassigned).map(o => (
                       <div
                         key={o.id}
                         id={`map-card-unassigned-${o.id}`}
-                        className={`map-mini-card ${highlightedCard && highlightedCard.match(new RegExp(`^unassigned-(?:stop-|sender-)?${o.id}(?:-|$)`)) ? 'highlighted' : ''} ${selectedOrder === o.id ? 'selected' : ''}`}
+                        className={`map-mini-card ${highlightedCard && highlightedCard.match(new RegExp(`^unassigned-(?:stop-|sender-)?${o.id}(?:-|$)`)) ? 'highlighted' : ''} ${selectedOrders.has(o.id) ? 'selected' : ''}`}
                         onClick={() => handleSidebarCardClick(o, 'unassigned')}
                       >
                         <div className="map-mini-card-accent" style={{ background: '#f59e0b' }} />
@@ -2253,11 +2656,11 @@ export default function Dispatch() {
                           {/* Quick select button */}
                           <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:4 }}>
                             <button
-                              className={`map-mini-select ${selectedOrder === o.id ? 'active' : ''}`}
+                              className={`map-mini-select ${selectedOrders.has(o.id) ? 'active' : ''}`}
                               style={{ flex: 1 }}
-                              onClick={(e) => { e.stopPropagation(); setSelectedOrder(selectedOrder === o.id ? null : o.id); }}
+                              onClick={(e) => { e.stopPropagation(); setSelectedOrders(prev => { const n = new Set(prev); if (n.has(o.id)) n.delete(o.id); else n.add(o.id); return n; }); }}
                             >
-                              {selectedOrder === o.id ? <><Check width={11} height={11} /> Selected</> : 'Select for assign'}
+                              {selectedOrders.has(o.id) ? <><Check width={11} height={11} /> Selected</> : 'Select for assign'}
                             </button>
                             <button
                               className="map-mini-wa"
@@ -2279,7 +2682,19 @@ export default function Dispatch() {
                           </div>
                         </div>
                       </div>
-                    ))
+                    ))}
+                    {mapFilteredUnassigned.length > visibleMapUnassigned && (
+                      <button onClick={() => setVisibleMapUnassigned(v => v + PAGE_SIZE)} style={{
+                        display:'flex', alignItems:'center', justifyContent:'center', gap:4,
+                        width:'100%', padding:'8px 0', borderRadius:8,
+                        border:'1.5px dashed #cbd5e1', background:'#fff', color:'#475569',
+                        fontWeight:700, fontSize:11, cursor:'pointer', margin:'6px 0',
+                      }}>
+                        <NavArrowDown width={12} height={12} />
+                        {t('dispatch.show_more', 'Show More')} ({visibleMapUnassigned}/{mapFilteredUnassigned.length})
+                      </button>
+                    )}
+                    </>
                   )}
 
                   {/* ── Active Orders ── */}
@@ -2289,7 +2704,8 @@ export default function Dispatch() {
                         <DeliveryTruck width={28} height={28} color="#cbd5e1" />
                         <span>{mapSidebarSearch ? 'No matching orders' : 'No active deliveries'}</span>
                       </div>
-                    ) : mapFilteredActive.map(o => {
+                    ) : <>
+                      {mapFilteredActive.slice(0, visibleMapActive).map(o => {
                       const sc = STATUS_STYLE[o.status] || STATUS_STYLE.pending;
                       return (
                         <div
@@ -2417,7 +2833,19 @@ export default function Dispatch() {
                           </div>
                         </div>
                       );
-                    })
+                    })}
+                    {mapFilteredActive.length > visibleMapActive && (
+                      <button onClick={() => setVisibleMapActive(v => v + PAGE_SIZE)} style={{
+                        display:'flex', alignItems:'center', justifyContent:'center', gap:4,
+                        width:'100%', padding:'8px 0', borderRadius:8,
+                        border:'1.5px dashed #cbd5e1', background:'#fff', color:'#475569',
+                        fontWeight:700, fontSize:11, cursor:'pointer', margin:'6px 0',
+                      }}>
+                        <NavArrowDown width={12} height={12} />
+                        {t('dispatch.show_more', 'Show More')} ({visibleMapActive}/{mapFilteredActive.length})
+                      </button>
+                    )}
+                    </>
                   )}
 
                   {/* ── Drivers ── */}
@@ -2475,6 +2903,120 @@ export default function Dispatch() {
               </>
             )}
           </div>
+        </div>
+      )}
+
+      {/* ═══════ COMPLETED TODAY SECTION ═══════ */}
+      {(board.completed_today?.length > 0) && (
+        <div style={{ marginTop: 20 }}>
+          <button
+            onClick={() => setShowCompleted(c => !c)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8, width: '100%',
+              padding: '12px 18px', borderRadius: showCompleted ? '14px 14px 0 0' : 14,
+              border: '1px solid #e2e8f0', background: '#fff', cursor: 'pointer',
+              fontWeight: 700, fontSize: 14, color: '#475569',
+              transition: 'all 0.2s',
+            }}
+          >
+            <NavArrowDown width={16} height={16} style={{
+              transform: showCompleted ? 'rotate(180deg)' : 'rotate(0deg)',
+              transition: 'transform 0.2s',
+            }} />
+            <Check width={16} height={16} color="#16a34a" />
+            {t('dispatch.completed_today', 'Completed Today')}
+            <span style={{
+              padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 800,
+              background: '#dcfce7', color: '#166534', marginLeft: 4,
+            }}>
+              {board.completed_today.length}
+            </span>
+            <span style={{ marginLeft: 'auto', fontSize: 11, color: '#94a3b8', fontWeight: 500 }}>
+              {(() => {
+                const ct = board.completed_today;
+                const delivered = ct.filter(o => o.status === 'delivered' || o.status === 'completed').length;
+                const failed = ct.filter(o => o.status === 'failed').length;
+                const cancelled = ct.filter(o => o.status === 'cancelled').length;
+                const returned = ct.filter(o => o.status === 'returned').length;
+                const parts = [];
+                if (delivered) parts.push(`${delivered} delivered`);
+                if (failed) parts.push(`${failed} failed`);
+                if (cancelled) parts.push(`${cancelled} cancelled`);
+                if (returned) parts.push(`${returned} returned`);
+                return parts.join(' · ');
+              })()}
+            </span>
+          </button>
+
+          {showCompleted && (
+            <div style={{
+              border: '1px solid #e2e8f0', borderTop: 'none',
+              borderRadius: '0 0 14px 14px', background: '#fafbfc',
+              padding: 12, maxHeight: 420, overflowY: 'auto',
+            }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 10 }}>
+                {board.completed_today.map(o => {
+                  const isDelivered = o.status === 'delivered' || o.status === 'completed';
+                  const isFailed = o.status === 'failed';
+                  const isCancelled = o.status === 'cancelled';
+                  const statusColor = isDelivered ? '#16a34a' : isFailed ? '#dc2626' : isCancelled ? '#9333ea' : '#f59e0b';
+                  const statusBg = isDelivered ? '#dcfce7' : isFailed ? '#fef2f2' : isCancelled ? '#faf5ff' : '#fef3c7';
+                  const completedAt = o.updated_at ? new Date(o.updated_at) : null;
+                  return (
+                    <div key={o.id} style={{
+                      display: 'flex', alignItems: 'center', gap: 12,
+                      background: '#fff', borderRadius: 10, padding: '10px 14px',
+                      border: '1px solid #f1f5f9', transition: 'box-shadow 0.15s',
+                    }}>
+                      {/* Status icon */}
+                      <div style={{
+                        width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
+                        background: statusBg, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      }}>
+                        {isDelivered ? <Check width={16} height={16} color={statusColor} /> :
+                         isFailed ? <Xmark width={16} height={16} color={statusColor} /> :
+                         <Prohibition width={16} height={16} color={statusColor} />}
+                      </div>
+                      {/* Info */}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span style={{ fontWeight: 700, fontSize: 13, color: '#1e293b' }}>
+                            #{o.order_number || o.id}
+                          </span>
+                          <span style={{
+                            padding: '1px 8px', borderRadius: 12, fontSize: 10, fontWeight: 700,
+                            background: statusBg, color: statusColor, border: `1px solid ${statusColor}22`,
+                          }}>
+                            {t(`dispatch.status.${o.status}`, o.status)}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12, color: '#64748b', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {o.recipient_name || '—'}
+                          {o.zone_name && <span> · {o.zone_name}</span>}
+                        </div>
+                      </div>
+                      {/* Driver & time */}
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        {o.driver_name && (
+                          <div style={{ fontSize: 11, fontWeight: 600, color: '#475569' }}>{o.driver_name}</div>
+                        )}
+                        {completedAt && (
+                          <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 1 }}>
+                            {completedAt.toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' })}
+                          </div>
+                        )}
+                        {o.payment_method === 'cod' && o.cod_amount > 0 && (
+                          <div style={{ fontSize: 10, fontWeight: 700, color: '#16a34a', marginTop: 1 }}>
+                            COD {parseFloat(o.cod_amount).toFixed(0)}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
       </>)}
@@ -2535,19 +3077,21 @@ export default function Dispatch() {
             </div>
           )}
 
-          {/* Pickup Cards */}
+          {/* Pickup Cards / Map View */}
           {pickupLoading ? (
             <div className="loading-rows">
               {[1,2,3].map(i => <div key={i} className="skeleton-card" />)}
             </div>
-          ) : filteredPickups.length === 0 ? (
-            <div className="empty-state-mini" style={{ padding: '3rem 0', textAlign: 'center' }}>
-              <HandBrake width={48} height={48} style={{ color: '#cbd5e1' }} />
-              <p style={{ fontWeight: 600, marginTop: 12, color: '#64748b' }}>{searchQuery ? t('dispatch.no_results') : t('pickup.no_pending')}</p>
-              <p style={{ color: '#94a3b8', fontSize: 13 }}>{searchQuery ? '' : t('pickup.no_pending_hint')}</p>
-            </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 14 }}>
+          ) : view === 'board' ? (
+            /* ═══════ PICKUP BOARD VIEW ═══════ */
+            filteredPickups.length === 0 ? (
+              <div className="empty-state-mini" style={{ padding: '3rem 0', textAlign: 'center' }}>
+                <HandBrake width={48} height={48} style={{ color: '#cbd5e1' }} />
+                <p style={{ fontWeight: 600, marginTop: 12, color: '#64748b' }}>{searchQuery ? t('dispatch.no_results') : t('pickup.no_pending')}</p>
+                <p style={{ color: '#94a3b8', fontSize: 13 }}>{searchQuery ? '' : t('pickup.no_pending_hint')}</p>
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 14 }}>
               {filteredPickups.map(p => {
                 const isPending = p.pickup_status === 'pending_pickup';
                 const isScheduled = p.pickup_status === 'pickup_scheduled';
@@ -2682,6 +3226,137 @@ export default function Dispatch() {
                   </div>
                 );
               })}
+              </div>
+            )
+          ) : (
+            /* ═══════ PICKUP MAP VIEW ═══════ */
+            <div className={`dispatch-map-layout ${mapSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+              <div className="dispatch-map-main">
+                {pickupMapMarkers.length === 0 ? (
+                  <div className="empty-state-mini" style={{ padding: '4rem 0', textAlign: 'center' }}>
+                    <MapPin width={48} height={48} />
+                    <p style={{ fontWeight: 600, marginTop: 12 }}>{t('dispatch.map.no_locations')}</p>
+                    <p style={{ color: 'var(--gray-400)', fontSize: '0.85rem' }}>
+                      {t('dispatch.map.no_coords')}
+                    </p>
+                  </div>
+                ) : (
+                  <MapView
+                    ref={mapRef}
+                    markers={pickupMapMarkers}
+                    height="100%"
+                    onMarkerClick={(marker) => {
+                      if (marker.id) {
+                        setHighlightedCard(marker.id);
+                        const cardId = `map-card-${marker.id}`;
+                        setTimeout(() => {
+                          const el = document.getElementById(cardId);
+                          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }, 100);
+                      }
+                    }}
+                    flyTarget={flyTarget}
+                    stats={{
+                      pending: pickupStats.pending_pickup || 0,
+                      scheduled: pickupStats.scheduled || 0,
+                      total: filteredPickups.length,
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* ── Pickup Map Sidebar ── */}
+              <div className={`dispatch-map-sidebar-v2 ${mapSidebarCollapsed ? 'collapsed' : ''}`}>
+                <button
+                  className="map-sidebar-collapse-btn"
+                  onClick={() => setMapSidebarCollapsed(c => !c)}
+                  title={mapSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                >
+                  <NavArrowDown width={14} height={14} style={{ transform: mapSidebarCollapsed ? 'rotate(90deg)' : 'rotate(-90deg)', transition: 'transform 0.2s' }} />
+                </button>
+
+                {!mapSidebarCollapsed && (
+                  <>
+                    <div className="map-sidebar-search">
+                      <Search width={14} height={14} style={{ color: '#94a3b8', flexShrink: 0 }} />
+                      <input
+                        type="text"
+                        placeholder={t('dispatch.map.search_placeholder') || 'Search pickups...'}
+                        value={mapSidebarSearch}
+                        onChange={e => setMapSidebarSearch(e.target.value)}
+                      />
+                    </div>
+
+                    <div style={{
+                      padding: '8px 12px', fontSize: 11, fontWeight: 700, color: '#92400e',
+                      textTransform: 'uppercase', letterSpacing: '0.04em',
+                      borderBottom: '1px solid #f1f5f9', background: '#fffbeb',
+                      display: 'flex', alignItems: 'center', gap: 6,
+                    }}>
+                      <Package width={13} height={13} />
+                      {t('dispatch.tab_pickups')} ({filteredPickups.length})
+                    </div>
+
+                    <div className="map-sidebar-list" style={{ overflowY: 'auto', flex: 1 }}>
+                      {filteredPickups.length === 0 ? (
+                        <div className="map-sidebar-empty">
+                          <Package width={28} height={28} color="#cbd5e1" />
+                          <span>{t('pickup.no_pending')}</span>
+                        </div>
+                      ) : (
+                        filteredPickups.filter(p => {
+                          if (!mapSidebarSearch.trim()) return true;
+                          const q = mapSidebarSearch.trim().toLowerCase();
+                          return String(p.order_number || p.id).toLowerCase().includes(q) ||
+                            (p.sender_name || '').toLowerCase().includes(q) ||
+                            (p.recipient_name || '').toLowerCase().includes(q);
+                        }).map(p => {
+                          const isPending = p.pickup_status === 'pending_pickup';
+                          return (
+                            <div
+                              key={p.id}
+                              id={`map-card-pickup-${p.id}`}
+                              className={`map-mini-card ${highlightedCard === `pickup-${p.id}` ? 'highlighted' : ''}`}
+                              onClick={() => {
+                                if (p.sender_lat && p.sender_lng) {
+                                  setFlyTarget({ lat: p.sender_lat, lng: p.sender_lng });
+                                  setHighlightedCard(`pickup-${p.id}`);
+                                }
+                              }}
+                            >
+                              <div className="map-mini-card-accent" style={{ background: isPending ? '#f59e0b' : '#3b82f6' }} />
+                              <div className="map-mini-card-body">
+                                <div className="map-mini-card-top">
+                                  <span className="map-mini-card-id">#{p.order_number || p.id}</span>
+                                  <span className="map-mini-card-status" style={{
+                                    background: isPending ? '#fef3c7' : '#dbeafe',
+                                    color: isPending ? '#d97706' : '#1d4ed8',
+                                  }}>
+                                    {isPending ? t('pickup.status_pending') : t('pickup.status_scheduled')}
+                                  </span>
+                                </div>
+                                <div className="map-mini-card-name">{p.sender_name || p.client_name || '—'}</div>
+                                {p.sender_address && (
+                                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                                    <MapPin width={10} height={10} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                                    {p.sender_address.length > 50 ? p.sender_address.slice(0, 50) + '…' : p.sender_address}
+                                  </div>
+                                )}
+                                {p.pickup_driver_name && (
+                                  <div style={{ fontSize: 11, color: '#16a34a', fontWeight: 600, marginTop: 3 }}>
+                                    <User width={10} height={10} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                                    {p.pickup_driver_name}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           )}
 
