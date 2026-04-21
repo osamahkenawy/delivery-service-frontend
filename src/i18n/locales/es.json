@@ -2156,6 +2156,10 @@
       "order_id": "ID de pedido (opcional)",
       "sending": "Enviando...",
       "submit": "Enviar Email"
+    },
+    "export_csv": "Exportar CSV",
+    "filter": {
+      "all": "Todas"
     }
   },
   "liveMap": {
@@ -2735,7 +2739,18 @@
     "just_now": "justo ahora",
     "minutes_ago": "hace {{count}}m",
     "hours_ago": "hace {{count}}h",
-    "days_ago": "hace {{count}}d"
+    "days_ago": "hace {{count}}d",
+    "all_read": "Todo al día",
+    "no_unread": "No hay notificaciones sin leer",
+    "no_unread_hint": "Estás al día — las nuevas alertas aparecerán aquí.",
+    "unread_summary": "{{count}} sin leer",
+    "settings": "Configuración",
+    "filter_all": "Todas",
+    "filter_unread": "Sin leer",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "this_week": "Esta semana",
+    "earlier": "Anterior"
   },
   "settings": {
     "title": "Configuración",

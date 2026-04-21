@@ -1603,7 +1603,18 @@
     "minutes_ago": "{{count}} منٹ پہلے",
     "no_notifications": "کوئی اطلاع نہیں",
     "title": "اطلاعات",
-    "view_all": "سب دیکھیں"
+    "view_all": "سب دیکھیں",
+    "all_read": "سب پڑھ لیا",
+    "no_unread": "کوئی غیر پڑھی اطلاع نہیں",
+    "no_unread_hint": "سب اپ ٹو ڈیٹ ہے — نئی اطلاعات یہاں ظاہر ہوں گی۔",
+    "unread_summary": "{{count}} غیر پڑھی",
+    "settings": "اطلاعات کی ترتیبات",
+    "filter_all": "سب",
+    "filter_unread": "غیر پڑھی",
+    "today": "آج",
+    "yesterday": "کل",
+    "this_week": "اس ہفتے",
+    "earlier": "پہلے"
   },
   "notifications": {
     "channel": "چینل",
@@ -1718,7 +1729,11 @@
     "title": "اطلاعات",
     "type": "قسم",
     "use_template": "استعمال کریں",
-    "user_id": "صارف ID (پش ہدف)"
+    "user_id": "صارف ID (پش ہدف)",
+    "export_csv": "CSV ایکسپورٹ",
+    "filter": {
+      "all": "سب"
+    }
   },
   "orderDetail": {
     "add_note": "نوٹ شامل کریں",

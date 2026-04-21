@@ -1603,7 +1603,18 @@
     "minutes_ago": "{{count}}分钟前",
     "no_notifications": "暂无通知",
     "title": "通知",
-    "view_all": "查看全部"
+    "view_all": "查看全部",
+    "all_read": "全部已读",
+    "no_unread": "暂无未读通知",
+    "no_unread_hint": "已全部查看 — 新通知将显示在此处。",
+    "unread_summary": "{{count}}条未读",
+    "settings": "通知设置",
+    "filter_all": "全部",
+    "filter_unread": "未读",
+    "today": "今天",
+    "yesterday": "昨天",
+    "this_week": "本周",
+    "earlier": "更早"
   },
   "notifications": {
     "channel": "渠道",
@@ -1718,7 +1729,11 @@
     "title": "通知",
     "type": "类型",
     "use_template": "使用模板",
-    "user_id": "用户ID（推送目标）"
+    "user_id": "用户ID（推送目标）",
+    "export_csv": "导出 CSV",
+    "filter": {
+      "all": "全部"
+    }
   },
   "orderDetail": {
     "add_note": "添加备注",

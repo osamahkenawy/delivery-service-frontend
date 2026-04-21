@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   BellNotification, Bell, SendDiagonal, Mail, Phone, MessageText,
   Check, CheckCircle, Xmark, WarningTriangle, Calendar, Search,
-  SendMail, RefreshDouble, Archive, Package, Clock,
+  SendMail, RefreshDouble, Archive, Package, Clock, Download,
 } from 'iconoir-react';
 import api from '../lib/api';
 import { CardListSkeleton } from '../components/Loader';
@@ -22,6 +22,8 @@ const SB = {
   failed:    { bg: '#fee2e2', color: '#dc2626', label: 'notifications.status_failed',    Icon: Xmark },
   pending:   { bg: '#f1f5f9', color: '#64748b', label: 'notifications.status_pending',   Icon: Clock },
   delivered: { bg: '#dbeafe', color: '#1d4ed8', label: 'notifications.status_delivered', Icon: Check },
+  queued:    { bg: '#fef3c7', color: '#92400e', label: 'notifications.status_pending',   Icon: Clock },
+  unknown:   { bg: '#f1f5f9', color: '#64748b', label: 'notifications.status_pending',   Icon: WarningTriangle },
 };
 
 export default function Notifications() {
@@ -37,6 +39,7 @@ export default function Notifications() {
   const [stats, setStats] = useState({});
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // all | sent | failed | pending | delivered
   const PER = 25;
 
   /* modals */
@@ -55,20 +58,25 @@ export default function Notifications() {
   /* ── fetch all data ────────────────────────────────────────── */
   const fetchAll = useCallback(async () => {
     setLoading(true);
-    const [nRes, tRes, sRes, eRes, stRes] = await Promise.all([
+    setError('');
+    // N5: use allSettled so a single failing endpoint doesn't strand the page
+    const results = await Promise.allSettled([
       api.get('/notifications'),
       api.get('/notifications/templates'),
       api.get('/notifications/sms-logs'),
       api.get('/notifications/email-logs'),
       api.get('/notifications/stats'),
     ]);
+    const [nRes, tRes, sRes, eRes, stRes] = results.map(r => r.status === 'fulfilled' ? r.value : { success: false });
     if (nRes.success) setNotifications(nRes.data || []);
     if (tRes.success) setTemplates(tRes.data || []);
     if (sRes.success) setSmsLogs(sRes.data || []);
     if (eRes.success) setEmailLogs(eRes.data || []);
     if (stRes.success) setStats(stRes.data || {});
+    const failed = results.filter(r => r.status === 'rejected' || (r.status === 'fulfilled' && r.value && r.value.success === false)).length;
+    if (failed === results.length) setError(t('common.failed') || 'Failed to load notifications');
     setLoading(false);
-  }, []);
+  }, [t]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
@@ -105,7 +113,7 @@ export default function Notifications() {
 
   /* ── derived data ──────────────────────────────────────────── */
   const rawList = tab === 'sms' ? smsLogs : tab === 'email' ? emailLogs : notifications;
-  const filtered = search
+  const searched = search
     ? rawList.filter(n =>
         (n.message || '').toLowerCase().includes(search.toLowerCase()) ||
         (n.recipient_phone || '').includes(search) ||
@@ -113,8 +121,43 @@ export default function Notifications() {
         (n.order_number || '').toLowerCase().includes(search.toLowerCase())
       )
     : rawList;
+  const filtered = statusFilter === 'all'
+    ? searched
+    : searched.filter(n => (n.status || 'unknown') === statusFilter);
   const paged = filtered.slice((page - 1) * PER, page * PER);
   const totalPages = Math.ceil(filtered.length / PER);
+
+  /* ── status counts for filter pills ────────────────────────── */
+  const statusCounts = searched.reduce((acc, n) => {
+    const s = n.status || 'unknown';
+    acc[s] = (acc[s] || 0) + 1;
+    return acc;
+  }, {});
+
+  /* ── CSV export of currently-filtered rows ─────────────────── */
+  const exportCSV = () => {
+    if (!filtered.length) return;
+    const headers = ['channel', 'recipient', 'message', 'order', 'status', 'date'];
+    const escape = (v) => {
+      const s = String(v ?? '').replace(/"/g, '""');
+      return /[",\n]/.test(s) ? `"${s}"` : s;
+    };
+    const rows = filtered.map(n => [
+      n.type || tab,
+      n.recipient_phone || n.recipient_email || '',
+      n.message || '',
+      n.order_number || '',
+      n.status || '',
+      n.created_at ? new Date(n.created_at).toISOString() : '',
+    ].map(escape).join(','));
+    const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `notifications-${tab}-${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
   /* ── stat cards config ─────────────────────────────────────── */
   const statCards = [
@@ -197,7 +240,7 @@ export default function Notifications() {
         /* ── Templates Grid ──────────────────────────────── */
         <div className="notif-template-grid">
           {templates.map(tmpl => (
-            <div key={tmpl.key} className="notif-template-card">
+            <div key={tmpl.template_key || tmpl.id || tmpl.key} className="notif-template-card">
               <div className="notif-template-header">
                 <div>
                   <div className="notif-template-title">{tmpl.label}</div>
@@ -237,6 +280,31 @@ export default function Notifications() {
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               />
             </div>
+            {/* Status filter pills */}
+            <div className="notif-status-pills">
+              {[
+                { key: 'all',       label: t('notifications.filter.all') || 'All', color: '#64748b' },
+                { key: 'sent',      label: t('notifications.status_sent') || 'Sent', color: '#16a34a' },
+                { key: 'delivered', label: t('notifications.status_delivered') || 'Delivered', color: '#1d4ed8' },
+                { key: 'pending',   label: t('notifications.status_pending') || 'Pending', color: '#92400e' },
+                { key: 'failed',    label: t('notifications.status_failed') || 'Failed', color: '#dc2626' },
+              ].map(p => {
+                const count = p.key === 'all' ? searched.length : (statusCounts[p.key] || 0);
+                if (p.key !== 'all' && count === 0) return null;
+                const active = statusFilter === p.key;
+                return (
+                  <button key={p.key}
+                    onClick={() => { setStatusFilter(p.key); setPage(1); }}
+                    className={`notif-status-pill ${active ? 'active' : ''}`}
+                    style={active ? { background: p.color, borderColor: p.color, color: '#fff' } : undefined}
+                  >
+                    <span className="notif-status-pill-dot" style={{ background: p.color }} />
+                    {p.label}
+                    <span className="notif-status-pill-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="notif-list">
@@ -246,6 +314,10 @@ export default function Notifications() {
                 {search && ` — "${search}"`}
               </h3>
               <div className="notif-list-actions">
+                <button className="notif-btn ghost" onClick={exportCSV} disabled={!filtered.length}
+                  title={t('notifications.export_csv') || 'Export CSV'}>
+                  <Download width={14} height={14} /> {t('notifications.export_csv') || 'Export'}
+                </button>
                 <button className="notif-btn ghost" onClick={() => fetchAll()}>
                   <RefreshDouble width={14} height={14} /> {t('notifications.refresh')}
                 </button>
@@ -280,7 +352,7 @@ export default function Notifications() {
                   </tr>
                 ) : paged.map(n => {
                   const ch = CH[n.type] || CH.sms;
-                  const sb = SB[n.status] || SB.pending;
+                  const sb = SB[n.status] || SB.unknown;
                   return (
                     <tr key={n.id}>
                       <td>
@@ -299,8 +371,17 @@ export default function Notifications() {
                         </span>
                       </td>
                       <td className="notif-date-cell">
-                        {new Date(n.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}{' '}
-                        {new Date(n.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                        {(() => {
+                          const s = String(n.created_at || '');
+                          const iso = /[zZ]|[+-]\d{2}:?\d{2}$/.test(s) ? s : s.replace(' ', 'T') + 'Z';
+                          const d = new Date(iso);
+                          return (
+                            <span title={d.toLocaleString()}>
+                              {d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}{' '}
+                              {d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          );
+                        })()}
                       </td>
                     </tr>
                   );

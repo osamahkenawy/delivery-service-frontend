@@ -1706,7 +1706,7 @@
     "title": "لوحة التوزيع",
     "subtitle": "تعيين السائقين للطلبات في الوقت الفعلي",
     "assign_driver": "تعيين سائق",
-    "reassign": "إعادة التعيين",
+    "reassign": "إعادة تعيين",
     "unassign": "إلغاء التعيين",
     "bulk_assign": "تعيين جماعي",
     "pending_orders": "الطلبات المعلقة",
@@ -1821,11 +1821,9 @@
     "auto_assign_all_success": "تم تعيين {{count}} طلبات تلقائياً",
     "auto_assign_failed": "فشل التعيين التلقائي",
     "auto_assign_no_drivers": "لا يوجد سائقون متاحون",
-    "reassign": "إعادة تعيين",
     "reassign_to": "اختر سائقاً جديداً:",
     "reassigning": "جارٍ إعادة التعيين…",
-    "confirm_reassign": "تأكيد إعادة التعيين",
-    "cancel": "إلغاء"
+    "confirm_reassign": "تأكيد إعادة التعيين"
   },
   "pickup": {
     "stat_pending": "بانتظار الاستلام",
@@ -2297,6 +2295,10 @@
       "order_id": "رقم الطلب (اختياري)",
       "sending": "جاري الإرسال...",
       "submit": "إرسال بريد إلكتروني"
+    },
+    "export_csv": "تصدير CSV",
+    "filter": {
+      "all": "الكل"
     }
   },
   "liveMap": {
@@ -3275,7 +3277,18 @@
     "just_now": "الآن",
     "minutes_ago": "منذ {{count}} د",
     "hours_ago": "منذ {{count}} س",
-    "days_ago": "منذ {{count}} ي"
+    "days_ago": "منذ {{count}} ي",
+    "all_read": "تم الاطلاع على الكل",
+    "no_unread": "لا توجد إشعارات غير مقروءة",
+    "no_unread_hint": "أنت على اطلاع بكل شيء — ستظهر التنبيهات الجديدة هنا.",
+    "unread_summary": "{{count}} غير مقروء",
+    "settings": "إعدادات الإشعارات",
+    "filter_all": "الكل",
+    "filter_unread": "غير مقروء",
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "this_week": "هذا الأسبوع",
+    "earlier": "سابقاً"
   },
   "footer": {
     "copyright": "© {{year}} تراسيلا للحلول — جميع الحقوق محفوظة"

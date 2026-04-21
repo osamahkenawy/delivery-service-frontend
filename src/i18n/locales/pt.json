@@ -2156,6 +2156,10 @@
       "order_id": "ID do pedido (opcional)",
       "sending": "A enviar...",
       "submit": "Enviar email"
+    },
+    "export_csv": "Exportar CSV",
+    "filter": {
+      "all": "Todas"
     }
   },
   "liveMap": {
@@ -3108,7 +3112,18 @@
     "just_now": "agora mesmo",
     "minutes_ago": "{{count}}m atrás",
     "hours_ago": "{{count}}h atrás",
-    "days_ago": "{{count}}d atrás"
+    "days_ago": "{{count}}d atrás",
+    "all_read": "Tudo em dia",
+    "no_unread": "Sem notificações por ler",
+    "no_unread_hint": "Está em dia — novas alertas aparecerão aqui.",
+    "unread_summary": "{{count}} por ler",
+    "settings": "Definições de notificação",
+    "filter_all": "Todas",
+    "filter_unread": "Por ler",
+    "today": "Hoje",
+    "yesterday": "Ontem",
+    "this_week": "Esta semana",
+    "earlier": "Anteriores"
   },
   "footer": {
     "copyright": "© {{year}} Trasealla Solutions — Todos os direitos reservados"

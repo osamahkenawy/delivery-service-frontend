@@ -2156,6 +2156,10 @@
       "order_id": "ऑर्डर आईडी (वैकल्पिक)",
       "sending": "भेजा जा रहा है...",
       "submit": "ईमेल भेजें"
+    },
+    "export_csv": "CSV निर्यात",
+    "filter": {
+      "all": "सभी"
     }
   },
   "liveMap": {
@@ -3109,7 +3113,18 @@
     "just_now": "अभी-अभी",
     "minutes_ago": "{{count}} मिनट पहले",
     "hours_ago": "{{count}} घंटे पहले",
-    "days_ago": "{{count}} दिन पहले"
+    "days_ago": "{{count}} दिन पहले",
+    "all_read": "सब अपडेट हो गया",
+    "no_unread": "कोई अनपढ़ी सूचना नहीं",
+    "no_unread_hint": "आप अपडेट हैं — नई सूचनाएं यहां दिखेंगी।",
+    "unread_summary": "{{count}} अनपढ़ी",
+    "settings": "सूचना सेटिंग्स",
+    "filter_all": "सभी",
+    "filter_unread": "अनपढ़ी",
+    "today": "आज",
+    "yesterday": "कल",
+    "this_week": "इस सप्ताह",
+    "earlier": "पहले"
   },
   "footer": {
     "copyright": "© {{year}} Trasealla Solutions — सर्वाधिकार सुरक्षित"

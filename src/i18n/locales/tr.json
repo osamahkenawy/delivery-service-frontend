@@ -1603,7 +1603,18 @@
     "minutes_ago": "{{count}} dk once",
     "no_notifications": "Bildirim yok",
     "title": "Bildirimler",
-    "view_all": "Tumunu Gor"
+    "view_all": "Tumunu Gor",
+    "all_read": "Hepsi okundu",
+    "no_unread": "Okunmamış bildirim yok",
+    "no_unread_hint": "Hepsi tamam — yeni uyarılar burada görünecek.",
+    "unread_summary": "{{count}} okunmamış",
+    "settings": "Bildirim ayarları",
+    "filter_all": "Tümü",
+    "filter_unread": "Okunmamış",
+    "today": "Bugün",
+    "yesterday": "Dün",
+    "this_week": "Bu hafta",
+    "earlier": "Daha önce"
   },
   "notifications": {
     "channel": "Kanal",
@@ -1718,7 +1729,11 @@
     "title": "Bildirimler",
     "type": "Tür",
     "use_template": "Kullan",
-    "user_id": "Kullanıcı ID (push hedef)"
+    "user_id": "Kullanıcı ID (push hedef)",
+    "export_csv": "CSV Dışa Aktar",
+    "filter": {
+      "all": "Tümü"
+    }
   },
   "orderDetail": {
     "add_note": "Not Ekle",

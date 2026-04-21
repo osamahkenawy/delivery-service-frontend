@@ -1773,11 +1773,9 @@
     "auto_assign_all_success": "{{count}} orders auto-assigned",
     "auto_assign_failed": "Auto-assign failed",
     "auto_assign_no_drivers": "No available drivers",
-    "reassign": "Reassign",
     "reassign_to": "Select new driver:",
     "reassigning": "Reassigning…",
-    "confirm_reassign": "Confirm Reassign",
-    "cancel": "Cancel"
+    "confirm_reassign": "Confirm Reassign"
   },
   "pickup": {
     "stat_pending": "Pending Pickup",
@@ -2249,6 +2247,10 @@
       "order_id": "Order ID (optional)",
       "sending": "Sending...",
       "submit": "Send Email"
+    },
+    "export_csv": "Export CSV",
+    "filter": {
+      "all": "All"
     }
   },
   "liveMap": {
@@ -3340,7 +3342,18 @@
     "mark_all_read": "Mark all read",
     "loading": "Loading...",
     "all_caught_up": "All caught up!",
+    "all_read": "All caught up",
     "no_notifications": "No notifications yet",
+    "no_unread": "No unread notifications",
+    "no_unread_hint": "You're all caught up — new alerts will appear here.",
+    "unread_summary": "{{count}} unread",
+    "settings": "Notification settings",
+    "filter_all": "All",
+    "filter_unread": "Unread",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "this_week": "This week",
+    "earlier": "Earlier",
     "view_all": "View All Notifications",
     "just_now": "just now",
     "minutes_ago": "{{count}}m ago",

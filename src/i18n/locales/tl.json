@@ -2182,6 +2182,10 @@
       "order_id": "Order ID (opsyonal)",
       "sending": "Ipinapadala...",
       "submit": "Ipadala ang Email"
+    },
+    "export_csv": "I-export CSV",
+    "filter": {
+      "all": "Lahat"
     }
   },
   "liveMap": {
@@ -3134,7 +3138,18 @@
     "just_now": "kamakailan lang",
     "minutes_ago": "{{count}}m nakalipas",
     "hours_ago": "{{count}}h nakalipas",
-    "days_ago": "{{count}}d nakalipas"
+    "days_ago": "{{count}}d nakalipas",
+    "all_read": "Wala nang bago",
+    "no_unread": "Walang di-pa-nababasang notipikasyon",
+    "no_unread_hint": "Wala nang bago — ang mga bagong alerto ay lalabas dito.",
+    "unread_summary": "{{count}} di-pa-nabasa",
+    "settings": "Setting ng notipikasyon",
+    "filter_all": "Lahat",
+    "filter_unread": "Di-pa-nabasa",
+    "today": "Ngayon",
+    "yesterday": "Kahapon",
+    "this_week": "Ngayong linggo",
+    "earlier": "Mas maaga"
   },
   "footer": {
     "copyright": "© {{year}} Trasealla Solutions — Lahat ng karapatan ay nakalaan"

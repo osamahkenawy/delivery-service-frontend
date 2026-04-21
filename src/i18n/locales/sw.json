@@ -1603,7 +1603,18 @@
     "minutes_ago": "Dakika {{count}} zilizopita",
     "no_notifications": "Hakuna arifa",
     "title": "Arifa",
-    "view_all": "Tazama Zote"
+    "view_all": "Tazama Zote",
+    "all_read": "Zote zimesomwa",
+    "no_unread": "Hakuna arifa ambazo hazijasomwa",
+    "no_unread_hint": "Umemaliza zote — arifa mpya zitaonekana hapa.",
+    "unread_summary": "{{count}} hazijasomwa",
+    "settings": "Mipangilio ya arifa",
+    "filter_all": "Zote",
+    "filter_unread": "Hazijasomwa",
+    "today": "Leo",
+    "yesterday": "Jana",
+    "this_week": "Wiki hii",
+    "earlier": "Awali"
   },
   "notifications": {
     "channel": "Chaneli",
@@ -1718,7 +1729,11 @@
     "title": "Arifa",
     "type": "Aina",
     "use_template": "Tumia",
-    "user_id": "ID ya Mtumiaji (lengo la push)"
+    "user_id": "ID ya Mtumiaji (lengo la push)",
+    "export_csv": "Hamisha CSV",
+    "filter": {
+      "all": "Zote"
+    }
   },
   "orderDetail": {
     "add_note": "Ongeza Maelezo",

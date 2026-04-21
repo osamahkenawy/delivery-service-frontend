@@ -1603,7 +1603,18 @@
     "minutes_ago": "Il y a {{count}} minute(s)",
     "no_notifications": "Aucune notification",
     "title": "Notifications",
-    "view_all": "Tout voir"
+    "view_all": "Tout voir",
+    "all_read": "Tout est à jour",
+    "no_unread": "Aucune notification non lue",
+    "no_unread_hint": "Vous êtes à jour — les nouvelles alertes s'afficheront ici.",
+    "unread_summary": "{{count}} non lu(s)",
+    "settings": "Paramètres de notification",
+    "filter_all": "Toutes",
+    "filter_unread": "Non lues",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "this_week": "Cette semaine",
+    "earlier": "Plus ancien"
   },
   "notifications": {
     "channel": "Canal",
@@ -1718,7 +1729,11 @@
     "title": "Notifications",
     "type": "Type",
     "use_template": "Utiliser",
-    "user_id": "ID utilisateur (cible push)"
+    "user_id": "ID utilisateur (cible push)",
+    "export_csv": "Exporter CSV",
+    "filter": {
+      "all": "Toutes"
+    }
   },
   "orderDetail": {
     "add_note": "Ajouter une note",

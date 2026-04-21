@@ -1603,7 +1603,18 @@
     "minutes_ago": "{{count}} 分前",
     "no_notifications": "通知なし",
     "title": "通知",
-    "view_all": "すべて表示"
+    "view_all": "すべて表示",
+    "all_read": "すべて確認済み",
+    "no_unread": "未読の通知はありません",
+    "no_unread_hint": "すべて確認済みです — 新しい通知はここに表示されます。",
+    "unread_summary": "未読 {{count}} 件",
+    "settings": "通知設定",
+    "filter_all": "すべて",
+    "filter_unread": "未読",
+    "today": "今日",
+    "yesterday": "昨日",
+    "this_week": "今週",
+    "earlier": "それ以前"
   },
   "notifications": {
     "channel": "チャンネル",
@@ -1718,7 +1729,11 @@
     "title": "通知",
     "type": "タイプ",
     "use_template": "使用",
-    "user_id": "ユーザーID（プッシュ先）"
+    "user_id": "ユーザーID（プッシュ先）",
+    "export_csv": "CSV エクスポート",
+    "filter": {
+      "all": "すべて"
+    }
   },
   "orderDetail": {
     "add_note": "メモ追加",
