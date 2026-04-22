@@ -67,6 +67,20 @@ const fmtPing  = d => {
   return fmtDate(d);
 };
 
+/* F10 — grapheme-safe initial extraction (handles emoji + combined CJK chars). */
+const initialOf = (name) => {
+  if (!name || typeof name !== 'string') return '?';
+  try {
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+      const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+      const first = seg.segment(name.trim())[Symbol.iterator]().next().value;
+      return (first?.segment || name[0] || '?').toUpperCase();
+    }
+  } catch (_) {}
+  // Fallback: take the first code point (avoids splitting surrogate pairs).
+  return Array.from(name.trim())[0]?.toUpperCase() || '?';
+};
+
 /* ─── Sub-components ─────────────────────────────────────────── */
 const StatusBadge = ({ status, size = 'sm' }) => {
   const { t } = useTranslation();
@@ -141,22 +155,31 @@ export default function Drivers() {
   const [zones,      setZones]      = useState([]);
   const [saving,     setSaving]     = useState(false);
   const [error,      setError]      = useState('');
-  const [filters,    setFilters]    = useState({ search: '', status: '', vehicle_type: '' });
+  const [filters,    setFilters]    = useState({ search: '', status: '', vehicle_type: '', is_active: '', sort: 'status' });
+  const [selectedIds, setSelectedIds] = useState([]); /* F5 — multi-select for bulk actions */
+  const [slowNetwork, setSlowNetwork] = useState(false); /* F11 */
+  const [confirmStatus, setConfirmStatus] = useState(null); /* F1 — { driver, newStatus } */
   const debounceRef = useRef(null);
+  const searchInputRef = useRef(null); /* F8 — focus on '/' */
 
   useEffect(() => { fetchDrivers(); fetchZones(); }, []);
 
   const fetchDrivers = async () => {
     setLoading(true);
+    setSlowNetwork(false);
+    // F11 — show "slow network" badge if request takes > 3 s
+    const slowTimer = setTimeout(() => setSlowNetwork(true), 3000);
     try {
       const params = new URLSearchParams({ limit: 100 });
       if (filters.status)       params.append('status',       filters.status);
-      if (filters.vehicle_type) params.append('vehicle_type', filters.vehicle_type); /* note: backend search covers name/phone/plate */
+      if (filters.vehicle_type) params.append('vehicle_type', filters.vehicle_type);
       if (filters.search)       params.append('search',       filters.search);
+      if (filters.is_active !== '')   params.append('is_active', filters.is_active);
+      if (filters.sort)         params.append('sort',         filters.sort);
       const res = await api.get(`/drivers?${params}`);
       if (res.success) setDrivers(res.data || []);
     } catch (e) { console.error(e); }
-    finally { setLoading(false); }
+    finally { clearTimeout(slowTimer); setSlowNetwork(false); setLoading(false); }
   };
 
   const fetchZones = async () => {
@@ -180,7 +203,29 @@ export default function Drivers() {
     return () => clearTimeout(debounceRef.current);
   }, [filters.search]);
 
-  useEffect(() => { fetchDrivers(); }, [filters.status, filters.vehicle_type]);
+  useEffect(() => { fetchDrivers(); }, [filters.status, filters.vehicle_type, filters.is_active, filters.sort]);
+
+  /* F8 — global keyboard shortcuts: '/' focuses search, 'n' opens new driver, 'Esc' closes drawer/modal. */
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      const typing = ['input', 'textarea', 'select'].includes(tag) || e.target?.isContentEditable;
+      if (e.key === '/' && !typing) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === 'n' && !typing && !showForm) {
+        e.preventDefault();
+        openNew();
+      } else if (e.key === 'Escape') {
+        if (confirmStatus) setConfirmStatus(null);
+        else if (viewDriver) setViewDriver(null);
+        else if (showForm) closeForm();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showForm, viewDriver, confirmStatus]);
 
   /* Filtered list (client-side vehicle_type since backend may not filter it) */
   const visibleDrivers = useMemo(() => {
@@ -204,9 +249,41 @@ export default function Drivers() {
   };
 
   const handleStatusChange = async (driverId, status) => {
+    // F1 — guard rails: confirm before flipping a busy driver to offline mid-shift.
+    const driver = drivers.find(d => d.id === driverId);
+    const dangerous = (status === 'offline') && driver && (driver.active_orders > 0 || driver.status === 'busy');
+    if (dangerous) {
+      setConfirmStatus({ driver, newStatus: status });
+      return;
+    }
     await api.patch(`/drivers/${driverId}/status`, { status });
     fetchDrivers();
     if (viewDriver?.id === driverId) setViewDriver(v => ({ ...v, status }));
+  };
+
+  /* F1 confirmation handler */
+  const confirmStatusChange = async (force = false) => {
+    if (!confirmStatus) return;
+    const { driver, newStatus } = confirmStatus;
+    await api.patch(`/drivers/${driver.id}/status`, { status: newStatus, force });
+    setConfirmStatus(null);
+    fetchDrivers();
+    if (viewDriver?.id === driver.id) setViewDriver(v => ({ ...v, status: newStatus }));
+  };
+
+  /* F5 — bulk operations on selected drivers */
+  const toggleSelected = (id) => setSelectedIds(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
+  const clearSelection = () => setSelectedIds([]);
+  const selectAllVisible = () => setSelectedIds(visibleDrivers.map(d => d.id));
+  const bulkSetStatus = async (status) => {
+    if (!selectedIds.length) return;
+    const res = await api.patch('/drivers/bulk-status', { ids: selectedIds, status });
+    if (res?.success) {
+      clearSelection();
+      fetchDrivers();
+    } else {
+      alert(res?.message || 'Bulk update failed');
+    }
   };
 
   const handleToggleActive = async (driver) => {
@@ -279,8 +356,8 @@ export default function Drivers() {
     finally { setSaving(false); }
   };
 
-  const clearFilters = () => setFilters({ search: '', status: '', vehicle_type: '' });
-  const hasFilters   = filters.search || filters.status || filters.vehicle_type;
+  const clearFilters = () => setFilters({ search: '', status: '', vehicle_type: '', is_active: '', sort: 'status' });
+  const hasFilters   = filters.search || filters.status || filters.vehicle_type || filters.is_active;
 
   /* ══════════════════════════════════════════════════════════
      RENDER
@@ -371,7 +448,7 @@ export default function Drivers() {
       <div className="filter-bar">
         <div className="search-box">
           <Search width={15} height={15} className="search-icon" />
-          <input type="text" placeholder={t("drivers.search_placeholder")}
+          <input ref={searchInputRef} type="text" placeholder={t("drivers.search_placeholder")}
             value={filters.search}
             onChange={e => setFilters(f => ({ ...f, search: e.target.value }))}
             className="search-input" />
@@ -389,13 +466,63 @@ export default function Drivers() {
           <option key={k} value={k}>{t(`drivers.vehicle.${k}`, { defaultValue: v.label })}</option>
           ))}
         </select>
+        {/* F6 — active/inactive filter */}
+        <select className="filter-select"
+          value={filters.is_active}
+          onChange={e => setFilters(f => ({ ...f, is_active: e.target.value }))}
+          title={t('drivers.activity_filter', { defaultValue: 'Activity' })}>
+          <option value="">{t('drivers.all_activity', { defaultValue: 'All drivers' })}</option>
+          <option value="true">{t('drivers.active_only', { defaultValue: 'Active only' })}</option>
+          <option value="false">{t('drivers.inactive_only', { defaultValue: 'Inactive only' })}</option>
+        </select>
+        {/* F3 — sort dropdown */}
+        <select className="filter-select"
+          value={filters.sort}
+          onChange={e => setFilters(f => ({ ...f, sort: e.target.value }))}
+          title={t('drivers.sort_by', { defaultValue: 'Sort by' })}>
+          <option value="status">{t('drivers.sort_status', { defaultValue: 'Sort: Status' })}</option>
+          <option value="name">{t('drivers.sort_name', { defaultValue: 'Sort: Name' })}</option>
+          <option value="rating">{t('drivers.sort_rating', { defaultValue: 'Sort: Rating' })}</option>
+          <option value="deliveries">{t('drivers.sort_deliveries', { defaultValue: 'Sort: Deliveries' })}</option>
+          <option value="joined">{t('drivers.sort_joined', { defaultValue: 'Sort: Joined' })}</option>
+          <option value="last_ping">{t('drivers.sort_last_ping', { defaultValue: 'Sort: Last ping' })}</option>
+        </select>
         {hasFilters && (
           <button className="module-btn module-btn-outline" onClick={clearFilters}>
             <Xmark width={14} height={14} /> {t('common.clear')}
           </button>
         )}
         <span className="filter-count">{t('drivers.filter_count', { count: visibleDrivers.length })}</span>
+        {slowNetwork && (
+          <span className="drv-slow-net-badge" title="Slow network">
+            <Clock width={12} height={12} /> {t('common.slow_network', { defaultValue: 'Slow network…' })}
+          </span>
+        )}
       </div>
+
+      {/* F5 — bulk action bar (visible when something is selected) */}
+      {selectedIds.length > 0 && (
+        <div className="drv-bulk-bar">
+          <span className="drv-bulk-count">
+            {t('drivers.bulk_selected', { count: selectedIds.length, defaultValue: `${selectedIds.length} selected` })}
+          </span>
+          <button className="module-btn module-btn-outline" onClick={selectAllVisible}>
+            {t('drivers.select_all_visible', { defaultValue: 'Select all visible' })}
+          </button>
+          <span style={{ flex: 1 }} />
+          <span style={{ fontSize: 13, color: '#64748b' }}>{t('drivers.set_status_to', { defaultValue: 'Set status to' })}:</span>
+          {Object.entries(STATUS_META).map(([k, m]) => (
+            <button key={k} className="module-btn module-btn-outline"
+              onClick={() => bulkSetStatus(k)}
+              style={{ borderColor: m.color, color: m.color }}>
+              {t(`drivers.status.${k}`, { defaultValue: m.label })}
+            </button>
+          ))}
+          <button className="module-btn module-btn-outline" onClick={clearSelection}>
+            <Xmark width={14} height={14} /> {t('common.cancel')}
+          </button>
+        </div>
+      )}
 
       {/* ── Drivers Grid ── */}
       {loading ? <SkeletonGrid /> : visibleDrivers.length === 0 ? (
@@ -419,17 +546,25 @@ export default function Drivers() {
               : null;
             const isInactive = driver.is_active === 0 || driver.is_active === false;
             return (
-              <div key={driver.id} className={`drv-card ${isInactive ? 'inactive' : ''}`}
+              <div key={driver.id} className={`drv-card ${isInactive ? 'inactive' : ''} ${selectedIds.includes(driver.id) ? 'selected' : ''}`}
                 onClick={() => openView(driver)}>
 
                 {/* Status accent strip */}
                 <div className="drv-card-strip" style={{ background: sm.color }} />
 
+                {/* F5 — selection checkbox */}
+                <label className="drv-card-select" onClick={e => e.stopPropagation()}>
+                  <input type="checkbox"
+                    checked={selectedIds.includes(driver.id)}
+                    onChange={() => toggleSelected(driver.id)}
+                    aria-label={`Select ${driver.full_name}`} />
+                </label>
+
                 {/* Header: avatar + status */}
                 <div className="drv-card-header">
                   <div className="drv-avatar-wrap">
                     <div className="drv-avatar" style={{ background: sm.bg, color: sm.color }}>
-                      {driver.full_name?.[0]?.toUpperCase() || '?'}
+                      {initialOf(driver.full_name)}
                     </div>
                     <span className={`drv-dot ${sm.pulse ? 'pulse' : ''}`}
                       style={{ background: sm.color }} />
@@ -531,7 +666,7 @@ export default function Drivers() {
             <div className="ord-drawer-header drv-drawer-hero">
               <div className="drv-drawer-avatar"
                 style={{ background: STATUS_META[viewDriver.status]?.bg, color: STATUS_META[viewDriver.status]?.color }}>
-                {viewDriver.full_name?.[0]?.toUpperCase() || '?'}
+                {initialOf(viewDriver.full_name)}
               </div>
               <div className="drv-drawer-hero-text">
                 <h3>{viewDriver.full_name}</h3>
@@ -1165,6 +1300,49 @@ export default function Drivers() {
           onClose={() => setShowUpgradeModal(false)}
           triggerReason="User limit reached. Drivers count as users. Please upgrade your plan to add more."
         />
+      )}
+
+      {/* F1 — confirm dangerous status flips (e.g. busy driver → offline mid-shift) */}
+      {confirmStatus && (
+        <div className="modal-overlay" onClick={() => setConfirmStatus(null)}>
+          <div className="modal-card" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header" style={{ background: '#fef3c7', borderBottom: '1px solid #fde68a' }}>
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#92400e' }}>
+                <Prohibition width={18} height={18} />
+                {t('drivers.confirm_status_title', { defaultValue: 'Confirm status change' })}
+              </h3>
+              <button className="modal-close" onClick={() => setConfirmStatus(null)}><Xmark width={16} height={16} /></button>
+            </div>
+            <div className="modal-body" style={{ padding: 20, lineHeight: 1.55 }}>
+              <p style={{ margin: 0, color: '#1f2937' }}>
+                <strong>{confirmStatus.driver.full_name}</strong>
+                {' '}{t('drivers.confirm_status_currently', { defaultValue: 'is currently' })}{' '}
+                <strong>{t(`drivers.status.${confirmStatus.driver.status}`, { defaultValue: confirmStatus.driver.status })}</strong>
+                {confirmStatus.driver.active_orders > 0 && (
+                  <> {t('drivers.confirm_status_with_orders', {
+                    count: confirmStatus.driver.active_orders,
+                    defaultValue: `with ${confirmStatus.driver.active_orders} active order(s)`,
+                  })}</>
+                )}.
+              </p>
+              <p style={{ marginTop: 12, color: '#b45309' }}>
+                {t('drivers.confirm_status_warning', {
+                  defaultValue: 'Setting status to offline will block new assignments. Active orders will not be reassigned automatically.',
+                })}
+              </p>
+            </div>
+            <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: 16 }}>
+              <button className="module-btn module-btn-outline" onClick={() => setConfirmStatus(null)}>
+                {t('common.cancel')}
+              </button>
+              <button className="module-btn module-btn-primary"
+                style={{ background: '#dc2626', borderColor: '#dc2626' }}
+                onClick={() => confirmStatusChange(true)}>
+                {t('drivers.confirm_status_proceed', { defaultValue: 'Proceed anyway' })}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

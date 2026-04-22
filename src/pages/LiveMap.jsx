@@ -339,11 +339,15 @@ export default function LiveMap() {
     });
   }, []);
 
+  /* P4 — socket pushes 'driver:location' events. We keep a low-frequency
+   * poll as a safety net (in case the socket reconnects mid-burst), but
+   * back off from 10 s to 60 s when the socket is connected. */
   useEffect(() => {
     fetchLocations();
-    const poll = setInterval(fetchLocations, 10000);
+    const interval = connected ? 60000 : 10000;
+    const poll = setInterval(fetchLocations, interval);
     return () => clearInterval(poll);
-  }, [fetchLocations]);
+  }, [fetchLocations, connected]);
 
   /* ── Optimize driver route (TSP) ───────────────────────────── */
   const handleOptimizeRoute = useCallback(async (driverId) => {
