@@ -3,7 +3,8 @@ import {
   Plus, MapPin, EditPencil, Trash, Refresh,
   Search, Xmark, NavArrowLeft, Gps,
   DollarCircle, Clock, Weight, Truck,
-  WarningTriangle, Globe, ShieldCheck, BoxIso, Map as MapIcon
+  WarningTriangle, Globe, ShieldCheck, BoxIso, Map as MapIcon,
+  HalfMoon, SunLight, PlanetSat,
 } from 'iconoir-react';
 import {
   MapContainer, TileLayer, Circle, Marker, Popup, useMap, useMapEvents
@@ -20,6 +21,36 @@ import { getRegions, getRegionLabel, getCountryCenter } from '../lib/regions';
 
 // EMIRATES removed — now using getRegions(tenant.country) from lib/regions.js
 const ZONE_COLORS = ['#3b82f6','#f97316','#22c55e','#8b5cf6','#ec4899','#14b8a6','#f43f5e','#eab308'];
+
+/* ── Tile providers (street / satellite / dark / light) ──── */
+const TILE_PROVIDERS = {
+  street:    { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',                                                 label: 'Street',    Icon: MapIcon },
+  satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',     label: 'Satellite', Icon: PlanetSat },
+  light:     { url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',                                     label: 'Light',     Icon: SunLight  },
+  dark:      { url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',                                      label: 'Dark',      Icon: HalfMoon  },
+};
+
+/* Floating tile-type switcher (top-right of each map) */
+function TileSwitcher({ value, onChange }) {
+  return (
+    <div className="zones-tile-switcher" onClick={e => e.stopPropagation()}>
+      {Object.entries(TILE_PROVIDERS).map(([key, t]) => (
+        <button
+          key={key}
+          type="button"
+          className={`zones-tile-btn ${value === key ? 'active' : ''}`}
+          onClick={() => onChange(key)}
+          title={t.label}
+          aria-pressed={value === key}
+        >
+          <t.Icon width={14} height={14} />
+          <span className="zones-tile-label">{t.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const EMPTY_FORM = {
   name:'', city:'', emirate:'', base_delivery_fee:'',
   extra_km_fee:'', max_weight_kg:'', estimated_minutes:'',
@@ -170,6 +201,8 @@ export default function Zones() {
   const [saving, setSaving]           = useState(false);
   const [myLocation, setMyLocation]   = useState(null);
   const [confirmDlg, setConfirmDlg]   = useState(null);
+  const [formTile, setFormTile]       = useState('street');
+  const [listTile, setListTile]       = useState('street');
   const { toasts, showToast }         = useToast();
 
   useEffect(() => {
@@ -417,7 +450,7 @@ export default function Zones() {
                 style={{ height:'100%', width:'100%', zIndex:1 }}
                 scrollWheelZoom={true} attributionControl={false}
               >
-                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                <TileLayer key={formTile} url={TILE_PROVIDERS[formTile].url} maxZoom={19} />
                 <ClickHandler onClick={handleFormMapClick} />
                 {formHasCenter && <FlyTo lat={formCenterLat} lng={formCenterLng} zoom={13} />}
 
@@ -447,6 +480,8 @@ export default function Zones() {
                 })}
                 {myLocation && <Marker position={myLocation} icon={myLocIcon}><Popup><strong>{t('zones.you')}</strong></Popup></Marker>}
               </MapContainer>
+
+              <TileSwitcher value={formTile} onChange={setFormTile} />
 
               {!formHasCenter && (
                 <div className="zf-map-hint">
@@ -717,7 +752,7 @@ export default function Zones() {
             <MapContainer center={myLocation || getCountryCenter(tenant?.country, tenant?.company_lat, tenant?.company_lng)} zoom={9}
               style={{ height:'100%', width:'100%', zIndex:1 }}
               scrollWheelZoom={true} attributionControl={false}>
-              <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+              <TileLayer key={listTile} url={TILE_PROVIDERS[listTile].url} maxZoom={19} />
               {flyTarget && <FlyTo lat={flyTarget.lat} lng={flyTarget.lng} zoom={flyTarget.zoom} />}
               <FitAllZones zones={zones} />
 
@@ -769,6 +804,8 @@ export default function Zones() {
 
               {myLocation && <Marker position={myLocation} icon={myLocIcon}><Popup><strong>{t("zones.your_location")}</strong></Popup></Marker>}
             </MapContainer>
+
+            <TileSwitcher value={listTile} onChange={setListTile} />
           </div>
         </div>
       )}

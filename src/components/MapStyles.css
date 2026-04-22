@@ -1432,3 +1432,69 @@
   .zf-radius-bar label { font-size: 0.72rem; }
   .zf-radius-val { font-size: 0.76rem; min-width: 42px; }
 }
+
+/* ════════════════════════════════════════════════════════
+   ZONES — Tile / map-type switcher (top-right floater)
+   Used on both the create/edit form map and the list map.
+   ════════════════════════════════════════════════════════ */
+.zones-tile-switcher {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 700;
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10),
+              0 1px 3px rgba(15, 23, 42, 0.06);
+}
+[dir="rtl"] .zones-tile-switcher { right: auto; left: 12px; }
+
+.zones-tile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+  white-space: nowrap;
+}
+.zones-tile-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.zones-tile-btn.active {
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .15);
+}
+.zones-tile-btn.active:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+.zones-tile-label { line-height: 1; }
+
+/* Tighter on small screens — show icons only */
+@media (max-width: 640px) {
+  .zones-tile-switcher { top: 8px; right: 8px; padding: 2px; gap: 1px; }
+  [dir="rtl"] .zones-tile-switcher { right: auto; left: 8px; }
+  .zones-tile-btn { padding: 6px 8px; }
+  .zones-tile-label { display: none; }
+}
+
+/* Push leaflet zoom controls down so the switcher doesn't clash visually
+   on the list map (where there's no top search bar) */
+.zones-map-panel .leaflet-control-zoom {
+  margin-top: 50px !important;
+}

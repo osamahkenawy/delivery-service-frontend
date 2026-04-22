@@ -1,10 +1,10 @@
 import { useState, useEffect, useContext, useRef, useMemo } from 'react';
 import {
   User, Phone, Mail, MapPin, Star, Package, DeliveryTruck, Check, Xmark,
-  Plus, Search, EditPencil, Eye, Refresh, NavArrowLeft, NavArrowRight,
+  Plus, Search, EditPencil, Eye, EyeClosed, Refresh, NavArrowLeft, NavArrowRight,
   StatsReport, Medal, Timer, TruckLength, Clock, Calendar, Bicycle, XmarkCircle,
   MoreHoriz, Prohibition, Gps, DollarCircle, ArrowRight, Copy,
-  Motorcycle, Car, Truck, Bus, Key as KeyIcon,
+  Motorcycle, Car, Truck, Bus, Key as KeyIcon, InfoCircle,
 } from 'iconoir-react';
 import { AuthContext } from '../App';
 import api from '../lib/api';
@@ -159,6 +159,7 @@ export default function Drivers() {
   const [selectedIds, setSelectedIds] = useState([]); /* F5 — multi-select for bulk actions */
   const [slowNetwork, setSlowNetwork] = useState(false); /* F11 */
   const [confirmStatus, setConfirmStatus] = useState(null); /* F1 — { driver, newStatus } */
+  const [showPwd,    setShowPwd]    = useState(false);
   const debounceRef = useRef(null);
   const searchInputRef = useRef(null); /* F8 — focus on '/' */
 
@@ -322,7 +323,7 @@ export default function Drivers() {
     });
     setError(''); setShowForm(true);
   };
-  const closeForm = () => { setShowForm(false); setSelected(null); setForm(EMPTY_FORM); setError(''); };
+  const closeForm = () => { setShowForm(false); setSelected(null); setForm(EMPTY_FORM); setError(''); setShowPwd(false); };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -943,9 +944,20 @@ export default function Drivers() {
          ══════════════════════════════════════════════════════════ */}
       {showForm && (
         <div className="modal-overlay" onClick={closeForm}>
-          <div className="modal-container large" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>{selected ? t('drivers.edit_title', { name: selected.full_name }) : t('drivers.add_driver_title')}</h3>
+          <div className="modal-container large drv-form-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header drv-form-header">
+              <div className="drv-form-header-icon">
+                {selected
+                  ? <EditPencil width={20} height={20} />
+                  : <User width={20} height={20} />}
+              </div>
+              <div className="drv-form-header-text">
+                <h3>{selected ? t('drivers.edit_title', { name: selected.full_name }) : t('drivers.add_driver_title')}</h3>
+                <p>{selected
+                  ? t('drivers.edit_subtitle', { defaultValue: 'Update profile, vehicle and assignment details.' })
+                  : t('drivers.add_subtitle', { defaultValue: 'Create a driver profile, login and vehicle in one step.' })}
+                </p>
+              </div>
               <button className="modal-close" onClick={closeForm}><Xmark width={18} height={18} /></button>
             </div>
             <form onSubmit={handleSubmit}>
@@ -957,6 +969,7 @@ export default function Drivers() {
                 )}
 
                 {/* Personal */}
+                <div className="drv-form-section">
                 <div className="form-section-title">
                   <User width={15} height={15} style={{ verticalAlign: 'middle', [isRTL?'marginLeft':'marginRight']: 6 }} />
                   {t('drivers.personal_info')}
@@ -1008,15 +1021,28 @@ export default function Drivers() {
                   {!selected && (
                     <div className="form-field">
                       <label>{t('common.password') || 'Password'}</label>
-                      <input type="password" value={form.password}
-                        onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-                        placeholder={t("drivers.password_placeholder")} />
+                      <div className="drv-pwd-wrap">
+                        <input type={showPwd ? 'text' : 'password'} value={form.password}
+                          onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+                          placeholder={t("drivers.password_placeholder")} autoComplete="new-password" />
+                        <button type="button" className="drv-pwd-toggle"
+                          onClick={() => setShowPwd(s => !s)}
+                          aria-label={showPwd ? 'Hide password' : 'Show password'}
+                          tabIndex={-1}>
+                          {showPwd ? <EyeClosed width={16} height={16} /> : <Eye width={16} height={16} />}
+                        </button>
+                      </div>
+                      <span className="drv-field-hint">
+                        <InfoCircle width={11} height={11} /> {t('drivers.password_hint', { defaultValue: 'Min 6 characters — driver will use this to log in.' })}
+                      </span>
                     </div>
                   )}
                 </div>
+                </div>
 
                 {/* Vehicle */}
-                <div className="form-section-title" style={{ marginTop: '1.5rem' }}>
+                <div className="drv-form-section">
+                <div className="form-section-title">
                   <Car width={15} height={15} style={{ verticalAlign: 'middle', [isRTL?'marginLeft':'marginRight']: 6 }} />
                   {t('drivers.vehicle_info')}
                 </div>
@@ -1068,6 +1094,7 @@ export default function Drivers() {
                       onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                       placeholder={t("drivers.notes_placeholder")} />
                   </div>
+                </div>
                 </div>
               </div>
 
