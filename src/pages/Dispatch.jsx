@@ -4,7 +4,7 @@ import {
   Package, DeliveryTruck, MapPin, Refresh, Check, Xmark, WarningTriangle, Map as MapIcon, ViewGrid,
   Weight, Wallet, CreditCard, Box3dPoint, Clock, Calendar, User, Phone, ArrowRight, HandBrake,
   Search, ScanBarcode, QrCode, Camera, Building, Notes, NavArrowDown, Filter as FilterIcon,
-  Eye, Copy, Printer, OpenNewWindow, DollarCircle, Prohibition, Download,
+  Eye, Copy, Printer, OpenNewWindow, DollarCircle, Prohibition, Download, Settings,
 } from 'iconoir-react';
 import JsBarcode from 'jsbarcode';
 import { BrowserMultiFormatReader } from '@zxing/browser';
@@ -503,6 +503,18 @@ export default function Dispatch() {
   const [autoAssignAll, setAutoAssignAll] = useState(false);   // batch in progress
   const [autoAssignResult, setAutoAssignResult] = useState(null); // { orderId, success, message }
 
+  /* ── Auto-assign configuration (per-tenant settings) ── */
+  const [showAutoAssignConfig, setShowAutoAssignConfig] = useState(false);
+  const [autoAssignCfg, setAutoAssignCfg] = useState({
+    max_orders_per_driver: 5,
+    min_driver_rating: 0,
+    max_assign_distance_km: 0,
+    enforce_vehicle_capacity: true,
+  });
+  const [autoAssignCfgLoaded, setAutoAssignCfgLoaded] = useState(false);
+  const [autoAssignCfgSaving, setAutoAssignCfgSaving] = useState(false);
+  const [autoAssignCfgSaved, setAutoAssignCfgSaved] = useState(false);
+
   /* ── Reassign state ── */
   const [reassigningOrder, setReassigningOrder] = useState(null);  // order id being reassigned
   const [reassignDriver, setReassignDriver] = useState('');        // selected new driver
@@ -562,9 +574,10 @@ export default function Dispatch() {
 
   useEffect(() => {
     fetchBoard();
+    loadAutoAssignConfig();
     const interval = setInterval(fetchBoard, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [loadAutoAssignConfig]);
 
   /* ── Auto-dismiss errors after 5s ── */
   useEffect(() => {
@@ -784,7 +797,11 @@ export default function Dispatch() {
     try {
       const res = await api.post('/dispatch/auto-assign-all');
       if (res.success) {
-        setAutoAssignResult({ orderId: 'all', success: true, message: t('dispatch.auto_assign_all_success', { count: res.assigned || 0 }) });
+        const skipped = res.skipped_count || 0;
+        const msg = skipped > 0
+          ? t('dispatch.auto_assign_all_partial', { count: res.assigned || 0, skipped })
+          : t('dispatch.auto_assign_all_success', { count: res.assigned || 0 });
+        setAutoAssignResult({ orderId: 'all', success: true, message: msg, skipped: res.skipped });
         fetchBoard();
       } else {
         setAutoAssignResult({ orderId: 'all', success: false, message: res.message || t('dispatch.auto_assign_failed') });
@@ -793,7 +810,40 @@ export default function Dispatch() {
       setAutoAssignResult({ orderId: 'all', success: false, message: t('dispatch.auto_assign_failed') });
     }
     setAutoAssignAll(false);
-    setTimeout(() => setAutoAssignResult(null), 5000);
+    setTimeout(() => setAutoAssignResult(null), 6000);
+  };
+
+  /* ── Auto-assign config: load + save ── */
+  const loadAutoAssignConfig = useCallback(async () => {
+    try {
+      const res = await api.get('/settings');
+      const s = res?.data?.settings || {};
+      setAutoAssignCfg({
+        max_orders_per_driver: Number.isFinite(Number(s.max_orders_per_driver)) ? Number(s.max_orders_per_driver) : 5,
+        min_driver_rating: Number.isFinite(Number(s.min_driver_rating)) ? Number(s.min_driver_rating) : 0,
+        max_assign_distance_km: Number.isFinite(Number(s.max_assign_distance_km)) ? Number(s.max_assign_distance_km) : 0,
+        enforce_vehicle_capacity: s.enforce_vehicle_capacity === false ? false : true,
+      });
+      setAutoAssignCfgLoaded(true);
+    } catch { /* ignore */ }
+  }, []);
+
+  const saveAutoAssignConfig = async () => {
+    setAutoAssignCfgSaving(true);
+    setAutoAssignCfgSaved(false);
+    try {
+      await api.put('/settings', {
+        settings: {
+          max_orders_per_driver: Math.max(1, parseInt(autoAssignCfg.max_orders_per_driver, 10) || 5),
+          min_driver_rating: Math.max(0, Math.min(5, parseFloat(autoAssignCfg.min_driver_rating) || 0)),
+          max_assign_distance_km: Math.max(0, parseFloat(autoAssignCfg.max_assign_distance_km) || 0),
+          enforce_vehicle_capacity: !!autoAssignCfg.enforce_vehicle_capacity,
+        },
+      });
+      setAutoAssignCfgSaved(true);
+      setTimeout(() => setAutoAssignCfgSaved(false), 2500);
+    } catch { /* ignore */ }
+    setAutoAssignCfgSaving(false);
   };
 
   /* ── Drag-and-drop assign ── */
@@ -2360,9 +2410,114 @@ export default function Dispatch() {
                     ? t('dispatch.auto_assign_all_running', { count: filteredUnassigned.length })
                     : t('dispatch.auto_assign_all')}
                 </button>
+                <button
+                  onClick={() => setShowAutoAssignConfig(v => !v)}
+                  title={t('dispatch.auto_assign_config', 'Auto-assign settings')}
+                  aria-label={t('dispatch.auto_assign_config', 'Auto-assign settings')}
+                  style={{
+                    padding: '5px 8px', borderRadius: 8,
+                    border: showAutoAssignConfig ? '1.5px solid #6366f1' : '1.5px solid #cbd5e1',
+                    background: showAutoAssignConfig ? '#eef2ff' : '#fff',
+                    color: showAutoAssignConfig ? '#4f46e5' : '#475569',
+                    cursor: 'pointer', display: 'flex', alignItems: 'center',
+                    transition: 'all .2s',
+                  }}
+                >
+                  <Settings width={13} height={13} />
+                </button>
                 </>
               )}
             </div>
+            {/* Auto-assign config panel */}
+            {showAutoAssignConfig && (
+              <div style={{
+                margin: '0 10px 8px', padding: '12px 14px', borderRadius: 10,
+                background: '#f8fafc', border: '1px solid #e2e8f0',
+                fontSize: 12, color: '#1e293b',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10, fontWeight: 700, fontSize: 12 }}>
+                  <Settings width={14} height={14} />
+                  {t('dispatch.auto_assign_config', 'Auto-assign settings')}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={{ fontWeight: 600, color: '#475569', fontSize: 11 }}>
+                      {t('dispatch.cfg.max_orders_per_driver', 'Max orders per driver')}
+                    </span>
+                    <input
+                      type="number" min={1} max={50}
+                      value={autoAssignCfg.max_orders_per_driver}
+                      onChange={e => setAutoAssignCfg(c => ({ ...c, max_orders_per_driver: e.target.value }))}
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={{ fontWeight: 600, color: '#475569', fontSize: 11 }}>
+                      {t('dispatch.cfg.min_driver_rating', 'Min driver rating (0 = off)')}
+                    </span>
+                    <input
+                      type="number" min={0} max={5} step={0.1}
+                      value={autoAssignCfg.min_driver_rating}
+                      onChange={e => setAutoAssignCfg(c => ({ ...c, min_driver_rating: e.target.value }))}
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={{ fontWeight: 600, color: '#475569', fontSize: 11 }}>
+                      {t('dispatch.cfg.max_assign_distance_km', 'Max distance to pickup (km, 0 = unlimited)')}
+                    </span>
+                    <input
+                      type="number" min={0} max={500} step={0.5}
+                      value={autoAssignCfg.max_assign_distance_km}
+                      onChange={e => setAutoAssignCfg(c => ({ ...c, max_assign_distance_km: e.target.value }))}
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12 }}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 18 }}>
+                    <input
+                      type="checkbox"
+                      checked={!!autoAssignCfg.enforce_vehicle_capacity}
+                      onChange={e => setAutoAssignCfg(c => ({ ...c, enforce_vehicle_capacity: e.target.checked }))}
+                      style={{ width: 16, height: 16 }}
+                    />
+                    <span style={{ fontWeight: 600, color: '#475569', fontSize: 11 }}>
+                      {t('dispatch.cfg.enforce_vehicle_capacity', 'Enforce vehicle capacity by weight')}
+                    </span>
+                  </label>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
+                  <button
+                    disabled={autoAssignCfgSaving || !autoAssignCfgLoaded}
+                    onClick={saveAutoAssignConfig}
+                    style={{
+                      padding: '6px 14px', borderRadius: 8, border: 'none',
+                      background: 'linear-gradient(135deg, #6366f1, #4f46e5)', color: '#fff',
+                      fontWeight: 700, fontSize: 11, cursor: autoAssignCfgSaving ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {autoAssignCfgSaving ? t('common.saving', 'Saving…') : t('common.save', 'Save')}
+                  </button>
+                  {autoAssignCfgSaved && (
+                    <span style={{ color: '#16a34a', fontSize: 11, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <Check width={12} height={12} /> {t('common.saved', 'Saved')}
+                    </span>
+                  )}
+                  <button
+                    onClick={() => setShowAutoAssignConfig(false)}
+                    style={{
+                      marginLeft: 'auto', padding: '6px 10px', borderRadius: 8,
+                      border: '1px solid #cbd5e1', background: '#fff', color: '#475569',
+                      fontWeight: 600, fontSize: 11, cursor: 'pointer',
+                    }}
+                  >
+                    {t('common.close', 'Close')}
+                  </button>
+                </div>
+                <div style={{ marginTop: 8, fontSize: 10, color: '#64748b', lineHeight: 1.4 }}>
+                  {t('dispatch.cfg.hint', 'These limits apply to both single auto-assign and batch auto-assign-all.')}
+                </div>
+              </div>
+            )}
             {/* Auto-assign-all result banner */}
             {autoAssignResult && autoAssignResult.orderId === 'all' && (
               <div style={{
@@ -2370,10 +2525,29 @@ export default function Dispatch() {
                 background: autoAssignResult.success ? '#dcfce7' : '#fef2f2',
                 color: autoAssignResult.success ? '#166534' : '#991b1b',
                 border: `1px solid ${autoAssignResult.success ? '#bbf7d0' : '#fecaca'}`,
-                display: 'flex', alignItems: 'center', gap: 6,
+                display: 'flex', flexDirection: 'column', gap: 6,
               }}>
-                {autoAssignResult.success ? <Check width={14} height={14} /> : <WarningTriangle width={14} height={14} />}
-                {autoAssignResult.message}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {autoAssignResult.success ? <Check width={14} height={14} /> : <WarningTriangle width={14} height={14} />}
+                  {autoAssignResult.message}
+                </div>
+                {Array.isArray(autoAssignResult.skipped) && autoAssignResult.skipped.length > 0 && (
+                  <details style={{ fontSize: 11, fontWeight: 500 }}>
+                    <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+                      {t('dispatch.auto_assign_skipped_details', 'View skipped orders')}
+                    </summary>
+                    <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                      {autoAssignResult.skipped.slice(0, 20).map(s => (
+                        <li key={s.order_id}>
+                          {s.order_number} — {t(`dispatch.skip_reason.${s.reason}`, s.reason)}
+                        </li>
+                      ))}
+                      {autoAssignResult.skipped.length > 20 && (
+                        <li>… +{autoAssignResult.skipped.length - 20} more</li>
+                      )}
+                    </ul>
+                  </details>
+                )}
               </div>
             )}
             {filteredUnassigned.length === 0

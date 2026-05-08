@@ -23,6 +23,18 @@ export default function TrialExpiredModal() {
   const isTrialBlock = subscriptionStatus === 'trial_expired';
   const isSuspendedBlock = subscriptionStatus === 'suspended';
 
+  // When the upgrade modal is open, hide this blocking overlay so the
+  // UpgradeModal (lower z-index) is fully interactive. Closing the upgrade
+  // modal brings this back automatically.
+  if (showUpgrade) {
+    return (
+      <UpgradeModal
+        onClose={() => setShowUpgrade(false)}
+        triggerReason={isTrialBlock ? 'Your free trial has ended. Choose a plan to continue.' : 'Reactivate your subscription.'}
+      />
+    );
+  }
+
   return (
     <>
       <div style={overlayStyle}>
@@ -86,13 +98,6 @@ export default function TrialExpiredModal() {
           </p>
         </div>
       </div>
-
-      {showUpgrade && (
-        <UpgradeModal
-          onClose={() => setShowUpgrade(false)}
-          triggerReason={isTrialBlock ? 'Your free trial has ended. Choose a plan to continue.' : 'Reactivate your subscription.'}
-        />
-      )}
     </>
   );
 }
