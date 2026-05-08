@@ -1161,3 +1161,144 @@
   .sa-user-row-tenant { min-width: auto; }
   .sa-user-row-contact { min-width: auto; }
 }
+
+/* ── Tenants page enhancements ───────────────────────────── */
+
+/* Stat chip color variants (orange/gray) for past_due/cancelled */
+.sa-stat-chip.orange { color: #ea580c; }
+.sa-stat-chip.orange.active { background: #fff7ed; border-color: #fed7aa; color: #c2410c; }
+.sa-stat-chip.gray { color: #6b7280; }
+.sa-stat-chip.gray.active { background: #f3f4f6; border-color: #d1d5db; color: #374151; }
+.sa-stat-chip.default { color: #244066; }
+
+/* Plan badges in tenant cards & table */
+.sa-card-plan {
+  display: flex; align-items: center; gap: 8px;
+  margin: 10px 0 6px; flex-wrap: wrap;
+}
+.sa-plan-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.sa-plan-cycle { font-size: 12px; color: #6b7280; text-transform: capitalize; }
+.sa-plan-price { font-size: 12px; color: #244066; font-weight: 600; margin-left: auto; }
+
+/* Billing info / past-due warnings on cards */
+.sa-card-billing-line {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e5e7eb;
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sa-billing-warn { color: #dc2626; font-weight: 600; }
+.sa-billing-info { color: #6b7280; }
+
+/* Past-due / suspended card visual cues */
+.sa-tenant-card.is-past-due { border-color: #fecaca; box-shadow: 0 0 0 1px #fecaca inset; }
+.sa-tenant-card.is-suspended { opacity: 0.85; }
+tr.row-past-due { background: #fffbfb; }
+
+/* Table rich cells */
+.sa-table-name-line { font-weight: 600; color: #1a2f4d; }
+.sa-table-sub-line { font-size: 12px; color: #6b7280; margin-top: 2px; }
+.sa-table-plan-cell { display: inline-flex; align-items: center; gap: 8px; }
+.sa-table-meta { font-size: 12px; color: #6b7280; }
+.sa-table-avatar-img {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #f3f4f6;
+  flex-shrink: 0;
+}
+
+/* Pagination */
+.sa-pagination {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.sa-page-indicator { font-size: 13px; color: #4b5563; }
+.sa-page-indicator strong { color: #1a2f4d; }
+.sa-select-sm { padding: 6px 10px; font-size: 13px; }
+
+/* Generic confirm modal (used by Tenants page) */
+.sa-modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 11000;
+  padding: 20px;
+  animation: saFadeIn 0.15s ease;
+}
+.sa-modal-card {
+  background: #fff;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  overflow: hidden;
+  animation: saScaleIn 0.18s ease;
+}
+.sa-modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.sa-modal-head h3 { margin: 0; font-size: 16px; color: #1a2f4d; }
+.sa-modal-close {
+  background: transparent; border: none; cursor: pointer;
+  color: #6b7280; padding: 4px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.sa-modal-close:hover { background: #f3f4f6; color: #1a2f4d; }
+.sa-modal-close:disabled { opacity: 0.5; cursor: not-allowed; }
+.sa-modal-body { padding: 18px 20px; color: #4b5563; font-size: 14px; line-height: 1.55; }
+.sa-modal-body p { margin: 0; }
+.sa-modal-foot {
+  display: flex; gap: 10px; justify-content: flex-end;
+  padding: 14px 20px;
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+}
+
+@keyframes saFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes saScaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+
+/* ── Billing history summary chips ───────────────────────── */
+.sa-billing-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.sa-billing-stat {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.sa-billing-stat-value { font-size: 22px; font-weight: 700; color: #1a2f4d; line-height: 1.1; }
+.sa-billing-stat-label { font-size: 12px; color: #6b7280; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+.sa-billing-stat-paid { background: #ecfdf5; border-color: #a7f3d0; }
+.sa-billing-stat-paid .sa-billing-stat-value { color: #047857; }
+.sa-billing-stat-unpaid { background: #fef2f2; border-color: #fecaca; }
+.sa-billing-stat-unpaid .sa-billing-stat-value { color: #b91c1c; }
+.sa-billing-stat-total { background: #eff6ff; border-color: #bfdbfe; }
+.sa-billing-stat-total .sa-billing-stat-value { color: #1d4ed8; font-size: 18px; }

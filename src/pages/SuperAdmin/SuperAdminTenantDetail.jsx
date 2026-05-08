@@ -4,7 +4,7 @@ import {
   NavArrowLeft, Building, User, Package, Settings, Eye, EditPencil,
   Copy, Trash, CheckCircle, WarningTriangle, Play, Pause, Key,
   Calendar, Globe, Mail, CreditCard, Palette, StatsReport, Shield,
-  OpenNewWindow, RefreshDouble
+  OpenNewWindow, RefreshDouble, Xmark, Clock
 } from 'iconoir-react';
 import avatarPlaceholder from '../../assets/images/TrasealloLogos/avatar-placeholder.png';
 import './SuperAdminModern.css';
@@ -40,6 +40,10 @@ const SuperAdminTenantDetail = () => {
   const [addingUser, setAddingUser] = useState(false);
   const [userLimitError, setUserLimitError] = useState(null);
   const [sendingWelcome, setSendingWelcome] = useState(false);
+
+  // Billing history
+  const [billing, setBilling] = useState(null);
+  const [billingLoading, setBillingLoading] = useState(false);
 
   const token = localStorage.getItem('superAdminToken');
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
@@ -88,6 +92,24 @@ const SuperAdminTenantDetail = () => {
   }, [id]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  // Fetch billing history when tab opened
+  const fetchBilling = useCallback(async () => {
+    setBillingLoading(true);
+    try {
+      const r = await fetch(`${API}/super-admin/tenants/${id}/billing-history`, { headers });
+      if (r.ok) {
+        const d = await r.json();
+        setBilling(d);
+      }
+    } catch (e) { /* ignore */ }
+    setBillingLoading(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  useEffect(() => {
+    if (activeTab === 'billing' && !billing && !billingLoading) fetchBilling();
+  }, [activeTab, billing, billingLoading, fetchBilling]);
 
   // Toggle status – backend uses POST /toggle-status
   const toggleStatus = async () => {
@@ -239,6 +261,7 @@ const SuperAdminTenantDetail = () => {
     { key: 'overview', label: 'Overview', icon: StatsReport },
     { key: 'users', label: 'Users', icon: User, count: users.length || tenant.user_count },
     { key: 'modules', label: 'Modules', icon: Package, count: allowedModules.length },
+    { key: 'billing', label: 'Billing', icon: CreditCard },
     { key: 'branding', label: 'Branding', icon: Palette },
     { key: 'settings', label: 'Settings', icon: Settings },
   ];
@@ -543,6 +566,120 @@ const SuperAdminTenantDetail = () => {
                   </form>
                 </div>
               </div>
+            )}
+          </div>
+        )}
+
+        {/* ---- BILLING HISTORY ---- */}
+        {activeTab === 'billing' && (
+          <div className="sa-modern-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
+              <h3 className="sa-card-heading" style={{ margin: 0 }}>
+                Payment History
+                {billing?.summary && (
+                  <span style={{ marginLeft: 12, fontSize: 13, fontWeight: 500, color: '#6b7280' }}>
+                    {billing.summary.cycle === 'yearly' ? 'Yearly' : 'Monthly'} cycle
+                  </span>
+                )}
+              </h3>
+              <button className="sa-btn sa-btn-outline" onClick={fetchBilling} disabled={billingLoading}>
+                <RefreshDouble size={14} /> {billingLoading ? 'Loading…' : 'Refresh'}
+              </button>
+            </div>
+
+            {billingLoading && !billing && (
+              <div className="sa-skeleton-grid">
+                <div className="sa-skeleton-card" style={{ height: 60 }} />
+                <div className="sa-skeleton-card" style={{ height: 60 }} />
+                <div className="sa-skeleton-card" style={{ height: 60 }} />
+              </div>
+            )}
+
+            {billing && (
+              <>
+                {/* Summary chips */}
+                <div className="sa-billing-summary">
+                  <div className="sa-billing-stat">
+                    <div className="sa-billing-stat-value">{billing.summary.total_periods}</div>
+                    <div className="sa-billing-stat-label">{billing.summary.cycle === 'yearly' ? 'Years' : 'Months'} billed</div>
+                  </div>
+                  <div className="sa-billing-stat sa-billing-stat-paid">
+                    <div className="sa-billing-stat-value">{billing.summary.paid_periods}</div>
+                    <div className="sa-billing-stat-label">Paid</div>
+                  </div>
+                  <div className="sa-billing-stat sa-billing-stat-unpaid">
+                    <div className="sa-billing-stat-value">{billing.summary.unpaid_periods}</div>
+                    <div className="sa-billing-stat-label">Unpaid</div>
+                  </div>
+                  <div className="sa-billing-stat sa-billing-stat-total">
+                    <div className="sa-billing-stat-value">
+                      {billing.summary.currency} {Number(billing.summary.total_paid_amount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                    </div>
+                    <div className="sa-billing-stat-label">Total received</div>
+                  </div>
+                </div>
+
+                {billing.periods.length === 0 ? (
+                  <div className="sa-empty" style={{ padding: 32 }}>
+                    <Clock size={36} />
+                    <h4 style={{ margin: '12px 0 4px' }}>No billing periods yet</h4>
+                    <p style={{ color: '#6b7280', fontSize: 13 }}>
+                      This tenant hasn't completed a paid billing cycle. They may still be on trial or recently activated.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="sa-table-wrapper" style={{ marginTop: 16 }}>
+                    <table className="sa-modern-table">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>{billing.summary.cycle === 'yearly' ? 'Year' : 'Month'}</th>
+                          <th>Status</th>
+                          <th>Amount</th>
+                          <th>Paid On</th>
+                          <th>Method</th>
+                          <th>Invoice</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {billing.periods.map((p, idx) => (
+                          <tr key={p.period_start} className={p.paid ? '' : (p.current ? '' : 'row-past-due')}>
+                            <td style={{ color: '#6b7280' }}>{idx + 1}</td>
+                            <td><strong>{p.label}</strong></td>
+                            <td>
+                              {p.paid ? (
+                                <span className="sa-status-pill" style={{ color: '#10b981', background: '#ecfdf5' }}>
+                                  <CheckCircle size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} /> Paid
+                                </span>
+                              ) : p.current ? (
+                                <span className="sa-status-pill" style={{ color: '#f59e0b', background: '#fffbeb' }}>
+                                  <Clock size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} /> Current
+                                </span>
+                              ) : (
+                                <span className="sa-status-pill" style={{ color: '#dc2626', background: '#fef2f2' }}>
+                                  <Xmark size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} /> Unpaid
+                                </span>
+                              )}
+                            </td>
+                            <td>
+                              {p.paid && p.invoice
+                                ? `${p.invoice.currency || p.currency} ${Number(p.invoice.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                                : p.expected_amount
+                                  ? <span style={{ color: '#6b7280' }}>{p.currency} {Number(p.expected_amount).toLocaleString(undefined, { maximumFractionDigits: 2 })} <small>(expected)</small></span>
+                                  : '—'}
+                            </td>
+                            <td>{p.invoice?.paid_at ? new Date(p.invoice.paid_at).toLocaleDateString() : '—'}</td>
+                            <td style={{ textTransform: 'capitalize' }}>{p.invoice?.payment_method?.replace(/_/g, ' ') || '—'}</td>
+                            <td className="sa-mono" style={{ fontSize: 12, color: '#6b7280' }}>
+                              {p.invoice?.invoice_number || '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
