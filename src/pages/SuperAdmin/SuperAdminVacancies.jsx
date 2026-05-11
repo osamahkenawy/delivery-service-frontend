@@ -7,6 +7,7 @@ import {
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
+import { useConfirm } from './components';
 const API = import.meta.env.VITE_API_URL || '/api';
 const hdrs = () => ({
   Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`,
@@ -39,6 +40,7 @@ const getDeptColor = (dept) => DEPT_COLORS[dept] || DEPT_COLORS.default;
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
 
 const SuperAdminVacancies = () => {
+  const askConfirm = useConfirm();
   const [tab, setTab] = useState('openings');
   const [openings, setOpenings] = useState([]);
   const [applications, setApplications] = useState([]);
@@ -91,7 +93,7 @@ const SuperAdminVacancies = () => {
   };
 
   const deleteOpening = async (id) => {
-    if (!confirm('Delete this vacancy and all its applications?')) return;
+    if (!(await askConfirm({ title: 'Delete vacancy?', message: 'This vacancy and ALL its applications will be deleted.', danger: true, confirmLabel: 'Delete' }))) return;
     await fetch(`${API}/super-admin/vacancies/${id}`, { method: 'DELETE', headers: hdrs() });
     fetchAll();
   };
@@ -121,7 +123,7 @@ const SuperAdminVacancies = () => {
   };
 
   const deleteApp = async (id) => {
-    if (!confirm('Delete this application?')) return;
+    if (!(await askConfirm({ title: 'Delete application?', message: 'This applicant record will be permanently removed.', danger: true, confirmLabel: 'Delete' }))) return;
     await fetch(`${API}/super-admin/applications/${id}`, { method: 'DELETE', headers: hdrs() });
     fetchAll(); if (showAppDetail?.id === id) setShowAppDetail(null);
   };

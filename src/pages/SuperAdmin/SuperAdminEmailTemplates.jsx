@@ -6,6 +6,7 @@ import {
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
+import { useConfirm } from './components';
 const API = import.meta.env.VITE_API_URL || '/api';
 const hdrs = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`, 'Content-Type': 'application/json' });
 
@@ -27,6 +28,7 @@ const SOURCE_LABELS = { tenants: 'Tenants', contacts: 'Contacts', trials: 'Trial
 const SOURCE_ICONS  = { tenants: Building, contacts: User, trials: Group };
 
 const SuperAdminEmailTemplates = () => {
+  const askConfirm = useConfirm();
   const [templates, setTemplates]     = useState([]);
   const [loading, setLoading]         = useState(true);
   const [search, setSearch]           = useState('');
@@ -113,7 +115,7 @@ const SuperAdminEmailTemplates = () => {
   };
 
   const remove = async (id) => {
-    if (!confirm('Delete this template? This cannot be undone.')) return;
+    if (!(await askConfirm({ title: 'Delete template?', message: 'This cannot be undone.', danger: true, confirmLabel: 'Delete' }))) return;
     try {
       const res = await fetch(`${API}/super-admin/email-templates/${id}`, { method: 'DELETE', headers: hdrs() });
       if (res.ok) { showToast('Template deleted', 'success'); fetchTemplates(); }

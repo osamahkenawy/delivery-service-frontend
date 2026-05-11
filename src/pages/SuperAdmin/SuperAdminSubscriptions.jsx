@@ -7,6 +7,7 @@ import {
 import './SuperAdmin.css';
 import { TableSkeleton } from '../../components/Loader';
 
+import { useConfirm } from './components';
 const API = import.meta.env.VITE_API_URL || '/api';
 const token = () => localStorage.getItem('superAdminToken');
 const headers = () => ({ Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' });
@@ -35,6 +36,7 @@ const ALL_PLAN_SLUGS = ['trial', 'starter', 'growth', 'professional', 'enterpris
 const ALL_SUB_STATUSES = ['active', 'trialing', 'trial_expired', 'past_due', 'cancelled', 'paused', 'suspended'];
 
 const SuperAdminSubscriptions = () => {
+  const askConfirm = useConfirm();
   const [tab, setTab] = useState('plans');
   const [plans, setPlans] = useState([]);
   const [subscriptions, setSubscriptions] = useState([]);
@@ -107,7 +109,7 @@ const SuperAdminSubscriptions = () => {
   };
 
   const deletePlan = async (id) => {
-    if (!confirm('Delete this plan? This cannot be undone.')) return;
+    if (!(await askConfirm({ title: 'Delete plan?', message: 'This cannot be undone. Existing subscriptions on this plan will not be affected.', danger: true, confirmLabel: 'Delete' }))) return;
     try {
       const res = await fetch(`${API}/super-admin/plans/${id}`, { method: 'DELETE', headers: headers() });
       if (res.ok) { fetchData(); showToast('Plan deleted'); }

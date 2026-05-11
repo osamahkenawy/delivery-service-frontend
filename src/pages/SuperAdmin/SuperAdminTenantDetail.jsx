@@ -10,12 +10,14 @@ import avatarPlaceholder from '../../assets/images/TrasealloLogos/avatar-placeho
 import './SuperAdminModern.css';
 import './SuperAdmin.css';
 
+import { useConfirm } from './components';
 const API = import.meta.env.VITE_API_URL || '/api';
 
 const statusColors = { active: '#10b981', inactive: '#6b7280', suspended: '#ef4444', trial: '#f59e0b', trialing: '#f59e0b', trial_expired: '#dc2626', past_due: '#ea580c', cancelled: '#6b7280' };
 const statusBg    = { active: '#ecfdf5', inactive: '#f3f4f6', suspended: '#fef2f2', trial: '#fffbeb', trialing: '#fffbeb', trial_expired: '#fef2f2', past_due: '#fff7ed', cancelled: '#f3f4f6' };
 
 const SuperAdminTenantDetail = () => {
+  const askConfirm = useConfirm();
   const { id } = useParams();
   const navigate = useNavigate();
   const [tenant, setTenant] = useState(null);
@@ -177,7 +179,7 @@ const SuperAdminTenantDetail = () => {
   };
 
   const handleStopTrial = async () => {
-    if (!confirm('Stop this tenant\'s trial? They will lose access immediately.')) return;
+    if (!(await askConfirm({ title: 'Stop trial now?', message: "This tenant will lose access immediately.", danger: true, confirmLabel: 'Stop Trial' }))) return;
     setTrialAction('stopping');
     try {
       const res = await fetch(`${API}/super-admin/tenants/${id}/stop-trial`, {

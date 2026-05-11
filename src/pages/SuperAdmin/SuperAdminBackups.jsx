@@ -5,11 +5,13 @@ import {
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
+import { useSAToast } from './SAToastContext';
 const API = import.meta.env.VITE_API_URL || '/api';
 const token = () => localStorage.getItem('superAdminToken');
 const headers = () => ({ Authorization: `Bearer ${token()}` });
 
 const SuperAdminBackups = () => {
+  const { showToast } = useSAToast();
   const [tenants, setTenants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(null);
@@ -37,7 +39,7 @@ const SuperAdminBackups = () => {
       a.click();
       URL.revokeObjectURL(a.href);
     } catch (e) {
-      alert('Export failed: ' + e.message);
+      showToast('Export failed: ' + e.message, 'error');
     } finally {
       setExporting(null);
     }

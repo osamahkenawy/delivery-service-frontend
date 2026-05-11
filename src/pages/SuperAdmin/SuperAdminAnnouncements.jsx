@@ -5,6 +5,7 @@ import {
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
+import { useConfirm } from './components';
 const API = import.meta.env.VITE_API_URL || '/api';
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`, 'Content-Type': 'application/json' });
 
@@ -17,6 +18,7 @@ const TYPE_CONFIG = {
 };
 
 const SuperAdminAnnouncements = () => {
+  const askConfirm = useConfirm();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -51,7 +53,7 @@ const SuperAdminAnnouncements = () => {
   };
 
   const remove = async (id) => {
-    if (!confirm('Delete this announcement?')) return;
+    if (!(await askConfirm({ title: 'Delete announcement?', message: 'This cannot be undone.', danger: true, confirmLabel: 'Delete' }))) return;
     await fetch(`${API}/super-admin/announcements/${id}`, { method: 'DELETE', headers: headers() });
     fetchAnnouncements();
   };

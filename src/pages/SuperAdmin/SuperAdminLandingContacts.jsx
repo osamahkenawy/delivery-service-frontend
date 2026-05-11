@@ -5,6 +5,7 @@ import {
 } from 'iconoir-react';
 import './SuperAdminModern.css';
 
+import { useConfirm } from './components';
 const API = import.meta.env.VITE_API_URL || '/api';
 
 const statusColors = { new: '#3b82f6', read: '#f59e0b', replied: '#10b981', archived: '#6b7280' };
@@ -12,6 +13,7 @@ const statusBg     = { new: '#eff6ff', read: '#fffbeb', replied: '#ecfdf5', arch
 const statusIcons  = { new: Mail, read: Eye, replied: CheckCircle, archived: Archive };
 
 const SuperAdminLandingContacts = () => {
+  const askConfirm = useConfirm();
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -79,7 +81,7 @@ const SuperAdminLandingContacts = () => {
   };
 
   const deleteContact = async (id) => {
-    if (!window.confirm('Delete this contact submission?')) return;
+    if (!(await askConfirm({ title: 'Delete contact?', message: 'Delete this contact submission permanently?', danger: true, confirmLabel: 'Delete' }))) return;
     try {
       await fetch(`${API}/super-admin/landing-contacts/${id}`, {
         method: 'DELETE', headers: headers(),

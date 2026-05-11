@@ -5,6 +5,7 @@ import {
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
+import { useConfirm } from './components';
 const API = import.meta.env.VITE_API_URL || '/api';
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`, 'Content-Type': 'application/json' });
 
@@ -23,6 +24,7 @@ const DEFAULT_BRANDING = {
 const FONT_OPTIONS = ['Inter', 'Roboto', 'Open Sans', 'Lato', 'Poppins', 'Nunito', 'Montserrat', 'Source Sans Pro'];
 
 const SuperAdminBranding = () => {
+  const askConfirm = useConfirm();
   const [brandings, setBrandings] = useState([]);
   const [unbrandedTenants, setUnbrandedTenants] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +68,7 @@ const SuperAdminBranding = () => {
   };
 
   const resetBranding = async (tenantId) => {
-    if (!confirm('Reset this tenant\'s branding to defaults?')) return;
+    if (!(await askConfirm({ title: 'Reset branding?', message: "Reset this tenant's branding to defaults? Custom colors, logo and CSS will be removed.", danger: true, confirmLabel: 'Reset' }))) return;
     await fetch(`${API}/super-admin/branding/${tenantId}`, { method: 'DELETE', headers: headers() });
     fetchBrandings();
   };

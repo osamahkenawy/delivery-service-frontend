@@ -5,10 +5,12 @@ import {
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
+import { useConfirm } from './components';
 const API = import.meta.env.VITE_API_URL || '/api';
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`, 'Content-Type': 'application/json' });
 
 const SuperAdminBulkOps = () => {
+  const askConfirm = useConfirm();
   const [tenants, setTenants] = useState([]);
   const [selected, setSelected] = useState([]);
   const [operation, setOperation] = useState('');
@@ -60,7 +62,7 @@ const SuperAdminBulkOps = () => {
         url = `${API}/super-admin/bulk/assign-plan`;
         body = { tenant_ids: selected, plan_id: parseInt(bulkPlanId) };
       } else if (operation === 'delete') {
-        if (!confirm(`Are you sure you want to DELETE ${selected.length} tenant(s)? This cannot be undone!`)) {
+        if (!(await askConfirm({ title: `Delete ${selected.length} tenant(s)?`, message: 'This is irreversible. All tenant data will be removed.', danger: true, confirmLabel: `Delete ${selected.length}` }))) {
           setExecuting(false);
           return;
         }

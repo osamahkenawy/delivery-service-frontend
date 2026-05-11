@@ -10,6 +10,7 @@ import {
 } from 'iconoir-react';
 import SEO from '../../components/SEO';
 import { SAToastProvider } from './SAToastContext';
+import { SAConfirmProvider } from './components';
 import { SABreadcrumb } from './components';
 import { formatRelative } from './utils/dateFormat';
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -484,7 +485,9 @@ const SuperAdminLayout = () => {
         {/* Page Content */}
         <main className="sa-content">
           <SAToastProvider>
-            <Outlet context={{ user }} />
+            <SAConfirmProvider>
+              <Outlet context={{ user }} />
+            </SAConfirmProvider>
           </SAToastProvider>
         </main>
       </div>

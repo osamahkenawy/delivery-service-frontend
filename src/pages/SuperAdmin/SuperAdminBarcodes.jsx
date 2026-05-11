@@ -7,6 +7,8 @@ import {
 import JsBarcode from 'jsbarcode';
 import './SuperAdmin.css';
 
+import { useConfirm } from './components';
+import { useSAToast } from './SAToastContext';
 const API = import.meta.env.VITE_API_URL || '/api';
 const headers = () => ({
   Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`,
@@ -14,6 +16,8 @@ const headers = () => ({
 });
 
 const SuperAdminBarcodes = () => {
+  const { showToast } = useSAToast();
+  const askConfirm = useConfirm();
   const { t } = useTranslation();
 
   // Overview state
@@ -109,16 +113,16 @@ const SuperAdminBarcodes = () => {
         }
         fetchOverview();
       } else {
-        alert(data.error || 'Generation failed');
+        showToast(data.error || 'Generation failed', 'error');
       }
     } catch (err) {
-      alert('Failed to generate tokens');
+      showToast('Failed to generate tokens', 'error');
     }
     setGenerating(false);
   };
 
   const handleDelete = async (tokenId) => {
-    if (!confirm('Delete this unused token?')) return;
+    if (!(await askConfirm({ title: 'Delete token?', message: 'Delete this unused token? This cannot be undone.', danger: true, confirmLabel: 'Delete' }))) return;
     try {
       const res = await fetch(`${API}/super-admin/barcodes/${tokenId}`, {
         method: 'DELETE',
@@ -129,10 +133,10 @@ const SuperAdminBarcodes = () => {
         setTenantTokens(prev => prev.filter(t => t.id !== tokenId));
         fetchOverview();
       } else {
-        alert(data.error || 'Delete failed');
+        showToast(data.error || 'Delete failed', 'error');
       }
     } catch (err) {
-      alert('Failed to delete token');
+      showToast('Failed to delete token', 'error');
     }
   };
 

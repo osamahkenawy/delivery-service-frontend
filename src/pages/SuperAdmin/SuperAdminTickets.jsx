@@ -7,6 +7,7 @@ import {
 import './SuperAdmin.css';
 import { useSAToast } from './SAToastContext';
 
+import { useConfirm } from './components';
 const API = import.meta.env.VITE_API_URL || '/api';
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`, 'Content-Type': 'application/json' });
 
@@ -26,6 +27,7 @@ const STATUS_CONFIG = {
 };
 
 const SuperAdminTickets = () => {
+  const askConfirm = useConfirm();
   const showToast = useSAToast();
   const [tickets, setTickets] = useState([]);
   const [stats, setStats] = useState({});
@@ -108,7 +110,7 @@ const SuperAdminTickets = () => {
   };
 
   const deleteTicket = async (id) => {
-    if (!confirm('Delete this ticket?')) return;
+    if (!(await askConfirm({ title: 'Delete ticket?', message: 'This will permanently remove the ticket and all its replies.', danger: true, confirmLabel: 'Delete' }))) return;
     await fetch(`${API}/super-admin/tickets/${id}`, { method: 'DELETE', headers: headers() });
     setSelectedTicket(null); fetchTickets();
   };
