@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useState, useEffect, createContext } from 'react';
+import { useState, useEffect } from 'react';
 import ErrorBoundary from './components/ErrorBoundary';
 import Loader from './components/Loader';
 import UpgradeListener from './components/dashboard/UpgradeListener';
@@ -86,8 +86,12 @@ import ClientSettings from './pages/ClientPortal/ClientSettings';
 // Components
 import Layout from './components/Layout';
 
-// Auth Context
-export const AuthContext = createContext(null);
+// Auth Context — defined in its own module to break the circular import
+// (pages import AuthContext from here, and we import the pages above).
+// The direct `export … from` form lets Rollup create a live binding that
+// resolves to the real definition without re-entering this module.
+export { AuthContext } from './context/AuthContext';
+import { AuthContext } from './context/AuthContext';
 
 function App() {
   const [user, setUser] = useState(null);
