@@ -4,7 +4,7 @@ import {
   User, Flash, Wallet, Building, Calendar, Search, Sparks, ArrowRight
 } from 'iconoir-react';
 import { Link } from 'react-router-dom';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import api from '../lib/api';
 import './AIChatbot.css';
 

@@ -12,7 +12,7 @@ import { shareViaWhatsApp, buildClientMessage } from '../lib/whatsapp';
 import Toast, { useToast } from '../components/Toast';
 import PhoneInputShared from '../components/PhoneInput';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 
 /* ── WhatsApp SVG Icon ── */
 const WhatsAppIcon = ({ width = 16, height = 16, color = 'currentColor' }) => (

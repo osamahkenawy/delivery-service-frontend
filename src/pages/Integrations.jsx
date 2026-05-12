@@ -7,7 +7,7 @@ import {
 import api from '../lib/api';
 import './Integrations.css';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 
 const fmtDate = d => d ? new Date(d).toLocaleDateString('en-AE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 const fmtTime = d => d ? new Date(d).toLocaleString('en-AE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';

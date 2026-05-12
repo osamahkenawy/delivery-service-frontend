@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useContext, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import {
   Settings as SettingsIcon, User, Building, DeliveryTruck, Mail, Bell,
   Label as Tag, Plus, Trash, CheckCircle, WarningCircle, Globe, Phone,

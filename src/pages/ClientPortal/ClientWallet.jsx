@@ -3,7 +3,7 @@
  * ══════════════════════════════════════════════════════════════ */
 import { useState, useEffect, useCallback, useContext } from 'react';
 import { Wallet, DollarCircle, ArrowDown, ArrowUp, Calendar, Refresh } from 'iconoir-react';
-import { AuthContext } from '../../App';
+import { AuthContext } from '../../context/AuthContext';
 import './ClientPages.css';
 import { StatCardSkeleton, TableSkeleton } from '../../components/Loader';
 const API_URL = import.meta.env.VITE_API_URL || '/api';

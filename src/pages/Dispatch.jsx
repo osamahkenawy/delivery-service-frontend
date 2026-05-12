@@ -12,7 +12,7 @@ import api from '../lib/api';
 import MapView from '../components/MapView';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import { getPhoneCodeForCountry } from '../components/PhoneInput';
 
 /* ── Barcode SVG ─────────────────────────────────────────── */

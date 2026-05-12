@@ -5,7 +5,7 @@
 import { useState, useEffect, useContext } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, Xmark, Copy, CheckCircle } from 'iconoir-react';
-import { AuthContext } from '../../App';
+import { AuthContext } from '../../context/AuthContext';
 import api from '../../lib/api';
 import { shareViaWhatsApp, buildOrderMessage } from '../../lib/whatsapp';
 import './ClientPages.css';

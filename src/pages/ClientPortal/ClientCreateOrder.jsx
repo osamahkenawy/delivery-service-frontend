@@ -5,7 +5,7 @@
 import { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../../App';
+import { AuthContext } from '../../context/AuthContext';
 import { Plus, ArrowLeft, QrCode, MapPin, Package, CreditCard, CheckCircle } from 'iconoir-react';
 import api from '../../lib/api';
 import { getRegions, getRegionLabel } from '../../lib/regions';

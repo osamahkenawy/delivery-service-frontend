@@ -13,7 +13,7 @@ import {
   Clock, MapPin, StatUp, StatDown, ArrowRight, Plus, Activity,
   Timer, Wallet, Refresh, CreditCard, Settings
 } from 'iconoir-react';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import api from '../lib/api';
 import { fmtCurrency } from '../utils/currency';
 import './Dashboard.css';

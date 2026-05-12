@@ -4,7 +4,7 @@
 import { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../../App';
+import { AuthContext } from '../../context/AuthContext';
 import { Search, Plus, Download, Eye, Xmark } from 'iconoir-react';
 import api from '../../lib/api';
 import { Skeleton } from '../../components/Loader';

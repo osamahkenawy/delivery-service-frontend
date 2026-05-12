@@ -8,7 +8,7 @@ import { api } from '../lib/api';
 import './CODReconciliation.css';
 import { useTranslation } from 'react-i18next';
 import Toast, { useToast } from '../components/Toast';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 
 function formatCurrency(amount, currency = 'AED') {
   return `${currency} ${parseFloat(amount || 0).toFixed(2)}`;

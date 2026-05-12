@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useContext } from 'react';
 import api from '../lib/api';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import { StatCardSkeleton, TableSkeleton } from '../components/Loader';
 import './Wallet.css';
 import { useTranslation } from 'react-i18next';

@@ -2,7 +2,7 @@ import { useState, useContext, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Eye, EyeClosed, WarningTriangle, Mail, ArrowLeft, CheckCircle, Language } from 'iconoir-react';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import './LoginPage.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';

@@ -20,7 +20,7 @@ import Toast, { useToast } from '../components/Toast';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import { fmtCurrency } from '../utils/currency';
 import { getRegions, getRegionLabel } from '../lib/regions';
 

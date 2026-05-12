@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Plus, EditPencil, Trash, Xmark, Calculator, Notes, Sparks, Flash, Copy, StatsReport,
          NavArrowDown, NavArrowUp, CheckCircle, WarningTriangle, Clock, Filter } from 'iconoir-react';
 import api from '../lib/api';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import './Pricing.css';
 
 /* ═══════════════════════════════════════════════════════════

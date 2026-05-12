@@ -7,7 +7,7 @@ import {
   Package as PackageIcon, CheckCircle,
 } from 'iconoir-react';
 import api from '../lib/api';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import './CRMPages.css';
 
 /* ── Status transition rules ─────────────────────────────────────── */

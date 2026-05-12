@@ -6,7 +6,7 @@ import { useState, useEffect, useRef, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Eye, EyeClosed, Mail, Language, WarningTriangle, Package, Label as Tag, StatsUpSquare, Wallet } from 'iconoir-react';
-import { AuthContext } from '../../App';
+import { AuthContext } from '../../context/AuthContext';
 import './ClientAuth.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';

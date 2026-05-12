@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useContext, useCallback } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap, Tooltip } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import { getCountryCenter } from '../lib/regions';
 import { connectSocket } from '../lib/socketClient';
 import api from '../lib/api';

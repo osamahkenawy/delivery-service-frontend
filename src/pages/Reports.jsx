@@ -10,7 +10,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { convertArabic } from 'arabic-reshaper';
 import api from '../lib/api';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import { fmtCurrency } from '../utils/currency';
 import './CRMPages.css';
 import './Reports.css';

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import api from '../lib/api';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 
 /* ── Inline SVG icons (no extra dependencies) ── */
 const Icon = ({ d, size = 20, color = 'currentColor' }) => (

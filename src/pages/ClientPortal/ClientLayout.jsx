@@ -5,7 +5,7 @@
 import { useState, useContext, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../../App';
+import { AuthContext } from '../../context/AuthContext';
 import {
   HomeSimple, Package, StatsUpSquare, Page, Wallet,
   Menu, LogOut, User, QrCode, Upload, Plus, Settings, Search,

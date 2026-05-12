@@ -12,7 +12,7 @@ import FailureReasonModal from '../components/FailureReasonModal';
 import './DriverPortal.css';
 import { CardListSkeleton } from '../components/Loader';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import { fmtCurrency } from '../utils/currency';
 
 /* ── Status meta ── */

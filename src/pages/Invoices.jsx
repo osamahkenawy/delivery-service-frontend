@@ -9,7 +9,7 @@ import api from '../lib/api';
 import { CardListSkeleton } from '../components/Loader';
 import { useTranslation } from 'react-i18next';
 import Toast, { useToast } from '../components/Toast';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import { fmtCurrency } from '../utils/currency';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';

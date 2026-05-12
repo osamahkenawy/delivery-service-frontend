@@ -16,7 +16,7 @@ import Toast, { useToast } from '../components/Toast';
 import 'leaflet/dist/leaflet.css';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import { getRegions, getRegionLabel, getCountryCenter } from '../lib/regions';
 
 // EMIRATES removed — now using getRegions(tenant.country) from lib/regions.js

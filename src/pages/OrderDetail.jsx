@@ -8,7 +8,7 @@ import {
   Plus, NavArrowUp, NavArrowDown, Trash, ScanBarcode, Eye,
   OpenNewWindow, Globe
 } from 'iconoir-react';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import api from '../lib/api';
 import { shareViaWhatsApp, buildOrderMessage } from '../lib/whatsapp';
 import MapView from '../components/MapView';

@@ -9,7 +9,7 @@ import {
 import { api } from '../lib/api';
 import './ShipmentTracking.css';
 import { useTranslation } from 'react-i18next';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 
 const STATUS_FLOW = ['pending','confirmed','assigned','picked_up','in_transit','delivered'];
 const STATUS_LABELS = {

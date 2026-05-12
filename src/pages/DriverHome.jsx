@@ -6,7 +6,7 @@ import {
   NavArrowRight, Calendar, Clock, QrCode, Phone,
 } from 'iconoir-react';
 import api from '../lib/api';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import Toast, { useToast } from '../components/Toast';
 import { useTranslation } from 'react-i18next';
 import './DriverPortal.css';

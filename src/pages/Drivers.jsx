@@ -6,7 +6,7 @@ import {
   MoreHoriz, Prohibition, Gps, DollarCircle, ArrowRight, Copy,
   Motorcycle, Car, Truck, Bus, Key as KeyIcon, InfoCircle,
 } from 'iconoir-react';
-import { AuthContext } from '../App';
+import { AuthContext } from '../context/AuthContext';
 import api from '../lib/api';
 import usePlanUsage from '../hooks/usePlanUsage';
 import { dispatchPlanUpdate } from '../hooks/usePlanUsage';
