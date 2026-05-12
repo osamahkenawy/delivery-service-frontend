@@ -577,7 +577,13 @@ export default function Dispatch() {
     loadAutoAssignConfig();
     const interval = setInterval(fetchBoard, 30000);
     return () => clearInterval(interval);
-  }, [loadAutoAssignConfig]);
+    // fetchBoard & loadAutoAssignConfig are stable useCallbacks declared
+    // later in this component. Including them in the dep array causes a
+    // production-only TDZ ("Cannot access 'X' before initialization")
+    // because the dep array is evaluated when this useEffect call runs,
+    // which is *before* their `const` initializers in render order.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* ── Auto-dismiss errors after 5s ── */
   useEffect(() => {
