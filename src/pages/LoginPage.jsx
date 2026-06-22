@@ -377,12 +377,6 @@ export default function LoginPage() {
               {t('auth.merchant_login', 'Merchant Portal Login')} &rarr;
             </a>
           </p>
-          <p style={{ textAlign: 'center', marginTop: '0.5rem', color: '#94a3b8', fontSize: '0.85rem' }}>
-            {t('auth.platform_admin')}{' '}
-            <a href="/super-admin/login" style={{ color: '#f2421b', fontWeight: 600 }}>
-              {t('auth.super_admin_login')} &rarr;
-            </a>
-          </p>
         </div>
       </div>
 
