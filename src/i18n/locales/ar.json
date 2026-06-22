@@ -692,12 +692,20 @@
     "toast": {
       "updated": "تم تحديث التاجر بنجاح!",
       "created": "تم إنشاء التاجر بنجاح!",
+      "created_invited": "تم إنشاء التاجر — أُرسلت الدعوة إلى {{email}}",
+      "invite_sent": "أُرسلت الدعوة إلى {{email}}",
+      "invite_failed": "فشل في إرسال الدعوة",
       "save_failed": "فشل في الحفظ",
       "status_update_failed": "فشل في تحديث الحالة",
       "export_failed": "فشل في التصدير",
       "deactivate_failed": "فشل في تعطيل التاجر",
       "activated": "تم تفعيل {{name}}",
       "deactivated": "تم تعطيل {{name}}"
+    },
+    "portal": {
+      "active": "البوابة مُفعّلة",
+      "invited": "أُرسلت الدعوة",
+      "none": "لا صلاحية"
     },
     "active_status": "نشط",
     "total_label": "الإجمالي",
@@ -714,6 +722,10 @@
       "exporting": "جاري التصدير…",
       "edit": "تعديل",
       "delete": "حذف",
+      "send_invite": "دعوة",
+      "resend_invite": "إعادة الإرسال",
+      "send_invite_full": "إرسال دعوة البوابة عبر البريد الإلكتروني",
+      "resend_invite_full": "إعادة إرسال دعوة البوابة عبر البريد الإلكتروني",
       "new_client": "تاجر جديد",
       "use_zone_center": "استخدم مركز المنطقة",
       "my_gps": "📍 موقعي GPS",

@@ -86,6 +86,25 @@ function StatusPill({ active }) {
   );
 }
 
+/* ── Merchant portal access badge ── */
+function PortalBadge({ status }) {
+  const { t } = useTranslation();
+  const meta = {
+    active:  { bg:'#dcfce7', color:'#16a34a', dot:'#16a34a', label: t('clients.portal.active') },
+    invited: { bg:'#fef3c7', color:'#d97706', dot:'#d97706', label: t('clients.portal.invited') },
+    none:    { bg:'#f1f5f9', color:'#94a3b8', dot:'#cbd5e1', label: t('clients.portal.none') },
+  }[status] || null;
+  if (!meta) return null;
+  return (
+    <span style={{ display:'inline-flex', alignItems:'center', gap:4,
+      background:meta.bg, color:meta.color, padding:'2px 8px', borderRadius:20,
+      fontSize:11, fontWeight:700 }}>
+      <span style={{ width:6, height:6, borderRadius:'50%', background:meta.dot, display:'inline-block' }} />
+      {meta.label}
+    </span>
+  );
+}
+
 /* ── Step indicator ── */
 function StepBar({ current, steps }) {
   return (
@@ -300,6 +319,7 @@ export default function Clients() {
   const [formError,     setFormError]     = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [invitingId, setInvitingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [phoneCode, setPhoneCode] = useState('+971');
   const [phoneAltCode, setPhoneAltCode] = useState('+971');
@@ -407,12 +427,33 @@ export default function Clients() {
       ? await api.put(`/clients/${selected.id}`, payload)
       : await api.post('/clients', payload);
     if (res.success) {
-      showToast(selected ? t('clients.toast.updated') : t('clients.toast.created'));
+      if (selected) {
+        showToast(t('clients.toast.updated'));
+      } else if (res.invite?.invited) {
+        showToast(t('clients.toast.created_invited', { email: payload.email }));
+      } else {
+        showToast(t('clients.toast.created'));
+      }
       setShowForm(false); setSelected(null);
       fetchClients();
       if (drawer && drawer.id === selected?.id) setDrawer(res.data);
     } else { setFormError(res.message || t('clients.toast.save_failed')); }
     setSaving(false);
+  };
+
+  const handleInvite = async (c, e) => {
+    e?.stopPropagation();
+    if (invitingId) return;
+    setInvitingId(c.id);
+    const res = await api.post(`/clients/${c.id}/invite`, {});
+    setInvitingId(null);
+    if (res.success) {
+      showToast(t('clients.toast.invite_sent', { email: c.email }));
+      fetchClients();
+      if (drawer?.id === c.id) setDrawer(d => ({ ...d, portal_status: 'invited' }));
+    } else {
+      showToast(res.message || t('clients.toast.invite_failed'), 'error');
+    }
   };
 
   const handleToggle = async (c, e) => {
@@ -631,6 +672,11 @@ export default function Clients() {
                               <Mail width={11} height={11} /> {client.email}
                             </div>
                           )}
+                          {client.email && (
+                            <div style={{ marginTop:5 }}>
+                              <PortalBadge status={client.portal_status} />
+                            </div>
+                          )}
                         </td>
                         <td style={{ padding:'13px 16px' }}>
                           <div style={{ display:'flex', alignItems:'center', gap:5, fontSize:13, color:'#475569' }}>
@@ -661,6 +707,16 @@ export default function Clients() {
                         <td style={{ padding:'13px 16px' }}><StatusPill active={isActive} /></td>
                         <td style={{ padding:'13px 16px' }} onClick={e=>e.stopPropagation()}>
                           <div style={{ display:'flex', gap:6 }}>
+                            {client.email && client.portal_status !== 'active' && (
+                              <button onClick={e=>handleInvite(client,e)} disabled={invitingId===client.id}
+                                title={client.portal_status==='invited' ? t('clients.button.resend_invite') : t('clients.button.send_invite')}
+                                style={{ padding:'6px 11px', borderRadius:8, border:'1px solid #fed7aa', background:'#fff7ed',
+                                  cursor:invitingId===client.id?'wait':'pointer', fontSize:13, fontWeight:600, color:'#c2410c',
+                                  display:'flex', alignItems:'center', gap:5, opacity:invitingId===client.id?0.6:1 }}>
+                                <Mail width={13} height={13} />
+                                {client.portal_status==='invited' ? t('clients.button.resend_invite') : t('clients.button.send_invite')}
+                              </button>
+                            )}
                             <button onClick={e=>openEdit(client,e)}
                               style={{ padding:'6px 11px', borderRadius:8, border:'1px solid #e2e8f0', background:'#fff',
                                 cursor:'pointer', fontSize:13, fontWeight:600, color:'#374151',
@@ -770,6 +826,7 @@ export default function Clients() {
                         {TYPE_META[drawer.type]?.label}
                       </span>
                     )}
+                    {drawer.email && <PortalBadge status={drawer.portal_status} />}
                   </div>
                 </div>
               </div>
@@ -794,6 +851,18 @@ export default function Clients() {
                   {!!drawer.is_active ? t('clients.button.deactivate') : t('clients.button.activate')}
                 </button>
               </div>
+              {drawer.email && drawer.portal_status !== 'active' && (
+                <div style={{ marginTop:10 }}>
+                  <button onClick={e=>handleInvite(drawer,e)} disabled={invitingId===drawer.id}
+                    style={{ width:'100%', padding:'11px', borderRadius:10, border:'none',
+                      background:'#fff', color:'#c2410c', cursor:invitingId===drawer.id?'wait':'pointer',
+                      fontWeight:700, fontSize:14, opacity:invitingId===drawer.id?0.6:1,
+                      display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+                    <Mail width={15} height={15} />
+                    {drawer.portal_status==='invited' ? t('clients.button.resend_invite_full') : t('clients.button.send_invite_full')}
+                  </button>
+                </div>
+              )}
               <div style={{ marginTop:10 }}>
                 <button onClick={() => {
                   const portalUrl = window.location.origin + '/merchant/login';

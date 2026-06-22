@@ -710,12 +710,20 @@
     "toast": {
       "updated": "Merchant updated successfully!",
       "created": "Merchant created successfully!",
+      "created_invited": "Merchant created — invite sent to {{email}}",
+      "invite_sent": "Invitation sent to {{email}}",
+      "invite_failed": "Failed to send invite",
       "save_failed": "Failed to save",
       "status_update_failed": "Failed to update status",
       "export_failed": "Failed to export",
       "deactivate_failed": "Failed to deactivate merchant",
       "activated": "{{name}} activated",
       "deactivated": "{{name}} deactivated"
+    },
+    "portal": {
+      "active": "Portal Active",
+      "invited": "Invite Sent",
+      "none": "No Access"
     },
     "empty": {
       "no_clients": "No merchants yet",
@@ -798,6 +806,10 @@
       "exporting": "Exporting…",
       "edit": "Edit",
       "delete": "Delete",
+      "send_invite": "Invite",
+      "resend_invite": "Resend",
+      "send_invite_full": "Send Portal Invite via Email",
+      "resend_invite_full": "Resend Portal Invite via Email",
       "new_client": "New Merchant",
       "use_zone_center": "Use Zone Center",
       "my_gps": "📍 My GPS",
