@@ -635,6 +635,193 @@ select.ca-input {
   font-weight: 500;
 }
 
+/* ══════════════════════════════════════════════════════
+ * New card-based login layout + truck scene + feat cards
+ * ══════════════════════════════════════════════════════ */
+
+/* Gray page background (login page variant) */
+.ca-page-gray { background: #f1f5f9; }
+
+/* Left panel — gray bg, centered, no white fill */
+.ca-left-gray {
+  background: transparent;
+  justify-content: center;
+  padding: 60px 40px;
+}
+.ca-left-gray::before { display: none; }
+.ca-left-gray .ca-logo-box { margin-bottom: 20px; }
+
+/* White card wrapping the form */
+.ca-card {
+  width: 100%;
+  max-width: 400px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 36px 36px 28px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.07), 0 1px 4px rgba(0,0,0,0.04);
+  animation: caFadeUp 0.45s ease-out;
+}
+.ca-card .ca-title { font-size: 24px; margin-bottom: 4px; }
+.ca-card .ca-subtitle { margin-bottom: 20px; }
+.ca-card .ca-label:first-of-type { margin-top: 0; }
+
+/* Hero orange word */
+.ca-hero-orange { color: #fb923c; }
+
+/* Truck scene container */
+.ca-truck-scene {
+  position: relative;
+  margin-bottom: 24px;
+}
+.ca-truck-svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 24px rgba(0,0,0,0.4));
+}
+
+/* Floating shipment card */
+.ca-shipment-card {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  background: rgba(255,255,255,0.07);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-width: 190px;
+  font-size: 11px;
+}
+.ca-shipment-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ca-shipment-id {
+  color: #e2e8f0;
+  font-weight: 700;
+  font-size: 11px;
+}
+.ca-shipment-badge {
+  background: rgba(249,115,22,0.2);
+  color: #fb923c;
+  border: 1px solid rgba(249,115,22,0.3);
+  border-radius: 20px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.ca-shipment-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  color: #94a3b8;
+  font-size: 11px;
+}
+.ca-shipment-row span:last-child { color: #cbd5e1; font-weight: 600; }
+
+/* Feature cards grid (2×2) */
+.ca-feat-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.ca-feat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 14px;
+  padding: 14px;
+  transition: all 0.25s;
+}
+.ca-feat-card:hover {
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(249,115,22,0.2);
+}
+.ca-feat-icon-wrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(249,115,22,0.12);
+  color: #fb923c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(249,115,22,0.15);
+}
+.ca-feat-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-bottom: 3px;
+}
+.ca-feat-desc {
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+/* Stat strip — icon + number + label + sub */
+.ca-hero-stats {
+  display: flex;
+  gap: 0;
+  margin-top: 0;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.ca-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 16px 0 0;
+  border-right: 1px solid rgba(255,255,255,0.06);
+}
+.ca-stat:last-child { border-right: none; padding-right: 0; padding-left: 16px; }
+.ca-stat:first-child { padding-left: 0; }
+.ca-stat-icon-wrap {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(249,115,22,0.12);
+  color: #fb923c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  border: 1px solid rgba(249,115,22,0.15);
+}
+.ca-stat-num {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+.ca-stat-num span { color: #fb923c; font-size: 14px; }
+.ca-stat-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-top: 4px;
+}
+.ca-stat-sub {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
 /* ── Responsive ─────────────────────────────────────── */
 @media (max-width: 1024px) {
   .ca-right { display: none; }
