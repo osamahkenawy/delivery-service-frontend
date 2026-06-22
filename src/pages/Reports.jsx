@@ -262,8 +262,9 @@ export default function Reports() {
       });
     }
 
-    // Client table
-    if (data.top_clients?.length) {
+    // Merchant table
+    const topMerchants = data.top_merchants ?? data.top_clients;
+    if (topMerchants?.length) {
       const cy = doc.lastAutoTable.finalY + 12;
       if (cy > 240) doc.addPage();
       const startY = cy > 240 ? 20 : cy;
@@ -273,7 +274,7 @@ export default function Reports() {
       autoTable(doc, {
         startY: startY + 4,
         head: [[ar(t('reports.pdf.client')), ar(t('reports.pdf.orders')), ar(t('reports.pdf.delivered')), ar(t('reports.pdf.revenue')), ar(t('reports.pdf.avg_value'))]],
-        body: data.top_clients.map(r => [ar(r.name), r.orders, r.delivered, fmtAED(r.revenue), fmtAED(r.avg_order_value)]),
+        body: topMerchants.map(r => [ar(r.name), r.orders, r.delivered, fmtAED(r.revenue), fmtAED(r.avg_order_value)]),
         theme: 'grid',
         headStyles,
         styles: { ...tableStyles, fontSize: 8 },
@@ -664,23 +665,23 @@ export default function Reports() {
             </div>
           )}
 
-          {/* CLIENTS (#46) */}
+          {/* MERCHANTS (#46) */}
           {activeSection === 'clients' && (
             <div className="rpt-section">
-              {data?.top_clients?.length > 0 && (
+              {(data?.top_merchants ?? data?.top_clients)?.length > 0 && (
                 <>
                   <div className="rpt-chart-row" style={{ marginBottom: 20 }}>
                     <div className="rpt-chart-card">
                       <div className="rpt-chart-header"><h4>{t('reports.chart.top_clients')}</h4></div>
                       <ReactApexChart type="bar" height={320}
                         series={[
-                          { name: t('reports.chart.orders_series'), data: data.top_clients.slice(0,10).map(c => c.orders || 0) },
-                          { name: t('reports.chart.delivered_label'), data: data.top_clients.slice(0,10).map(c => c.delivered || 0) },
+                          { name: t('reports.chart.orders_series'), data: (data.top_merchants ?? data.top_clients).slice(0,10).map(c => c.orders || 0) },
+                          { name: t('reports.chart.delivered_label'), data: (data.top_merchants ?? data.top_clients).slice(0,10).map(c => c.delivered || 0) },
                         ]}
                         options={{
                           chart: { ...CHART_BASE, stacked: false },
                           colors: ['#244066', '#22c55e'],
-                          xaxis: { categories: data.top_clients.slice(0,10).map(c => c.name?.split(' ')[0] || 'N/A') },
+                          xaxis: { categories: (data.top_merchants ?? data.top_clients).slice(0,10).map(c => c.name?.split(' ')[0] || 'N/A') },
                           plotOptions: { bar: { borderRadius: 6, columnWidth: '55%' } },
                           dataLabels: { enabled: false },
                           legend: { position: 'top' },
@@ -691,10 +692,10 @@ export default function Reports() {
                     <div className="rpt-chart-card">
                       <div className="rpt-chart-header"><h4>{t('reports.chart.revenue_by_client')}</h4></div>
                       <ReactApexChart type="donut" height={320}
-                        series={data.top_clients.slice(0,8).map(c => parseFloat(c.revenue) || 0)}
+                        series={(data.top_merchants ?? data.top_clients).slice(0,8).map(c => parseFloat(c.revenue) || 0)}
                         options={{
                           chart: CHART_BASE,
-                          labels: data.top_clients.slice(0,8).map(c => c.name || 'N/A'),
+                          labels: (data.top_merchants ?? data.top_clients).slice(0,8).map(c => c.name || 'N/A'),
                           colors: COLORS,
                           legend: { position: 'bottom' },
                           dataLabels: { formatter: v => v.toFixed(1) + '%' },
@@ -706,14 +707,14 @@ export default function Reports() {
                   <div className="rpt-table-card">
                     <div className="rpt-chart-header" style={{ marginBottom: 16 }}>
                       <h4>{t("reports.client_analytics")}</h4>
-                      <button className="rpt-export-btn" onClick={() => exportCSV(data?.top_clients, 'client-analytics')}>
+                      <button className="rpt-export-btn" onClick={() => exportCSV(data?.top_merchants ?? data?.top_clients, 'merchant-analytics')}>
                         <Download width={13} height={13} /> {t('reports.export_csv')}
                       </button>
                     </div>
                     <table className="od-items-table">
                       <thead><tr><th>{t('reports.col.client')}</th><th>{t('reports.col.company')}</th><th>{t('reports.col.orders')}</th><th>{t('reports.col.delivered')}</th><th>{t('reports.col.failed')}</th><th>{t('reports.col.success_pct')}</th><th>{t('reports.col.revenue')}</th><th>{t('reports.col.avg_value')}</th><th>{t('reports.cod_total')}</th></tr></thead>
                       <tbody>
-                        {data.top_clients.map((row, i) => (
+                        {(data.top_merchants ?? data.top_clients).map((row, i) => (
                           <tr key={i}>
                             <td><strong>{row.name}</strong></td>
                             <td>{row.company || '—'}</td>
@@ -731,7 +732,7 @@ export default function Reports() {
                   </div>
                 </>
               )}
-              {(!data?.top_clients || data.top_clients.length === 0) && (
+              {(!(data?.top_merchants ?? data?.top_clients) || (data?.top_merchants ?? data?.top_clients).length === 0) && (
                 <div className="rpt-empty">
                   <div className="rpt-empty-icon"><User width={36} height={36} /></div>
                   <h3>{t('reports.no_client_data')}</h3>
@@ -928,19 +929,19 @@ export default function Reports() {
                       )}
                     </div>
 
-                    {/* Top Clients by Revenue */}
-                    {finData.top_clients?.length > 0 && (
+                    {/* Top Merchants by Revenue */}
+                    {(finData.top_merchants ?? finData.top_clients)?.length > 0 && (
                       <div className="rpt-table-card" style={{ marginBottom: 20 }}>
                         <div className="rpt-chart-header" style={{ marginBottom: 16 }}>
                           <h4>{t('reports.chart.top_clients_revenue')}</h4>
-                          <button className="rpt-export-btn" onClick={() => exportCSV(finData.top_clients, 'top-clients-revenue')}>
+                          <button className="rpt-export-btn" onClick={() => exportCSV(finData.top_merchants ?? finData.top_clients, 'top-merchants-revenue')}>
                             <Download width={13} height={13} /> {t('reports.export_csv')}
                           </button>
                         </div>
                         <table className="od-items-table">
                           <thead><tr><th>{t('reports.col.client')}</th><th>{t('reports.col.company')}</th><th>{t('reports.col.orders')}</th><th>{t('reports.col.revenue')}</th><th>{t('reports.col.cod')}</th></tr></thead>
                           <tbody>
-                            {finData.top_clients.map((row, i) => (
+                            {(finData.top_merchants ?? finData.top_clients).map((row, i) => (
                               <tr key={i}>
                                 <td><strong>{row.name}</strong></td>
                                 <td>{row.company || '—'}</td>

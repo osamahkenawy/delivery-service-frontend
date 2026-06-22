@@ -225,6 +225,7 @@ const SuperAdminLayout = () => {
       label: 'Operations',
       items: [
         { path: '/super-admin/vacancies', icon: Suitcase, label: 'Vacancies' },
+        { path: '/super-admin/driver-applications', icon: User, label: 'Driver Applications' },
         { path: '/super-admin/bulk-operations', icon: CheckCircle, label: 'Bulk Operations' },
       ]
     },

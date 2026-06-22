@@ -1092,7 +1092,7 @@ export default function Orders() {
       const res = await api.get(`/orders?${p}`);
       const allOrders = res.success ? (res.data || []) : [];
       if (!allOrders.length) { setExporting(false); return; }
-      const headers = ['Order #','Status','Client','Recipient','Phone',getRegionLabel(tenant?.country, 'en'),'Zone','Type','Payment','COD Amount','Delivery Fee','Date'];
+      const headers = ['Order #','Status','Merchant','Recipient','Phone',getRegionLabel(tenant?.country, 'en'),'Zone','Type','Payment','COD Amount','Delivery Fee','Date'];
       const rows = allOrders.map(o => [
         o.order_number, o.status, o.client_name||'Walk-in', o.recipient_name, o.recipient_phone,
         o.recipient_emirate, o.zone_name||'', o.order_type, o.payment_method,

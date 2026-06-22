@@ -50,6 +50,7 @@ const SuperAdminEmailTemplates = () => {
   const [showTestModal, setShowTestModal] = useState(null);
   const [testEmail, setTestEmail]         = useState('');
   const [testSending, setTestSending]     = useState(false);
+  const [testLanguage, setTestLanguage]   = useState('en');
 
   // Send email modal (the real deal)
   const [showSendModal, setShowSendModal] = useState(null);
@@ -61,6 +62,8 @@ const SuperAdminEmailTemplates = () => {
   const [loadingRecipients, setLoadingRecipients] = useState(false);
   const [sending, setSending]             = useState(false);
   const [sendResult, setSendResult]       = useState(null);
+  const [sendLanguage, setSendLanguage]   = useState('en');
+  const [directEmailsInput, setDirectEmailsInput] = useState('');
   const searchTimeout = useRef(null);
 
   const showToast = useCallback((message, type = 'info') => {
@@ -170,7 +173,7 @@ const SuperAdminEmailTemplates = () => {
     setTestSending(true);
     try {
       const res = await fetch(`${API}/super-admin/email-templates/${id}/test`, {
-        method: 'POST', headers: hdrs(), body: JSON.stringify({ to: testEmail })
+        method: 'POST', headers: hdrs(), body: JSON.stringify({ to: testEmail, language: testLanguage })
       });
       if (res.ok) { showToast('Test email sent!', 'success'); setShowTestModal(null); setTestEmail(''); }
       else { const d = await res.json(); showToast(d.error || 'Failed to send', 'error'); }
@@ -186,6 +189,8 @@ const SuperAdminEmailTemplates = () => {
     setRecipientSource('all');
     setCustomVars({});
     setSendResult(null);
+    setSendLanguage('en');
+    setDirectEmailsInput('');
     fetchRecipients('');
   };
 
@@ -233,15 +238,25 @@ const SuperAdminEmailTemplates = () => {
 
   const deselectAll = () => setSelectedRecipients([]);
 
+  // Parse the free-text box of manually typed emails (comma / space / newline separated)
+  const parseDirectEmails = () => {
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return [...new Set(
+      directEmailsInput.split(/[\s,;]+/).map(s => s.trim()).filter(s => re.test(s))
+    )];
+  };
+
   const sendEmails = async () => {
-    if (selectedRecipients.length === 0) { showToast('Select at least one recipient', 'error'); return; }
-    if (selectedRecipients.length > 100) { showToast('Maximum 100 recipients per send', 'error'); return; }
+    const directEmails = parseDirectEmails();
+    const total = selectedRecipients.length + directEmails.length;
+    if (total === 0) { showToast('Select recipients or type at least one email', 'error'); return; }
+    if (total > 100) { showToast('Maximum 100 recipients per send', 'error'); return; }
     setSending(true);
     setSendResult(null);
     try {
       const res = await fetch(`${API}/super-admin/email-templates/${showSendModal.id}/send`, {
         method: 'POST', headers: hdrs(),
-        body: JSON.stringify({ recipients: selectedRecipients, customVariables: customVars })
+        body: JSON.stringify({ recipients: selectedRecipients, directEmails, customVariables: customVars, language: sendLanguage })
       });
       const d = await res.json();
       if (res.ok) {
@@ -575,6 +590,20 @@ const SuperAdminEmailTemplates = () => {
                 <input type="email" value={testEmail} onChange={e => setTestEmail(e.target.value)} placeholder="you@example.com" autoFocus
                   onKeyDown={e => e.key === 'Enter' && sendTest(showTestModal)} />
               </div>
+              <div className="sa-form-group" style={{ marginTop: 12 }}>
+                <label>Language</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {[['en', 'English'], ['ar', 'العربية']].map(([code, label]) => (
+                    <button key={code} type="button" onClick={() => setTestLanguage(code)}
+                      style={{ flex: 1, padding: '9px 12px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                        border: testLanguage === code ? '2px solid #244066' : '1px solid #e5e7eb',
+                        background: testLanguage === code ? '#f0f6ff' : '#fff',
+                        color: testLanguage === code ? '#244066' : '#6b7280' }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: 12, marginTop: 12 }}>
                 <p style={{ margin: 0, fontSize: 12, color: '#92400e' }}>
                   Variables will be replaced with <strong>[Sample: variable]</strong> placeholders. Subject will be prefixed with <strong>[TEST]</strong>.
@@ -607,6 +636,42 @@ const SuperAdminEmailTemplates = () => {
             <div className="sa-modal-body" style={{ overflowY: 'auto', flex: 1 }}>
               {!sendResult ? (
                 <>
+                  {/* Language toggle */}
+                  <div style={{ marginBottom: 16 }}>
+                    <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Send in language</label>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      {[['en', 'English'], ['ar', 'العربية']].map(([code, label]) => (
+                        <button key={code} type="button" onClick={() => setSendLanguage(code)}
+                          style={{ padding: '8px 20px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                            border: sendLanguage === code ? '2px solid #244066' : '1px solid #e5e7eb',
+                            background: sendLanguage === code ? '#f0f6ff' : '#fff',
+                            color: sendLanguage === code ? '#244066' : '#6b7280' }}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Send to specific email addresses */}
+                  <div style={{ marginBottom: 16 }}>
+                    <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
+                      Send to specific emails <span style={{ fontWeight: 400, color: '#9ca3af' }}>(optional — type addresses, separated by comma, space, or new line)</span>
+                    </label>
+                    <textarea value={directEmailsInput} onChange={e => setDirectEmailsInput(e.target.value)}
+                      placeholder="lead1@company.com, lead2@company.com"
+                      rows={2}
+                      style={{ width: '100%', padding: '10px 12px', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 13, resize: 'vertical', fontFamily: 'inherit' }} />
+                    {parseDirectEmails().length > 0 && (
+                      <p style={{ margin: '6px 0 0', fontSize: 12, color: '#16a34a' }}>
+                        {parseDirectEmails().length} valid email{parseDirectEmails().length !== 1 ? 's' : ''} detected
+                      </p>
+                    )}
+                  </div>
+
+                  <div style={{ textAlign: 'center', margin: '0 0 16px', fontSize: 12, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: 1 }}>
+                    — and / or select from your contacts —
+                  </div>
+
                   {/* Recipient Search & Source Filter */}
                   <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
                     <div className="sa-search-box" style={{ flex: 1, minWidth: 200 }}>
@@ -761,15 +826,20 @@ const SuperAdminEmailTemplates = () => {
               ) : (
                 <>
                   <button className="sa-secondary-btn" onClick={() => setShowSendModal(null)}>Cancel</button>
-                  <button className="sa-primary-btn" onClick={sendEmails}
-                    disabled={sending || selectedRecipients.length === 0}
-                    style={{ minWidth: 160 }}>
-                    {sending ? (
-                      <span>Sending...</span>
-                    ) : (
-                      <><Send size={16} /> Send to {selectedRecipients.length} Recipient{selectedRecipients.length !== 1 ? 's' : ''}</>
-                    )}
-                  </button>
+                  {(() => {
+                    const totalCount = selectedRecipients.length + parseDirectEmails().length;
+                    return (
+                      <button className="sa-primary-btn" onClick={sendEmails}
+                        disabled={sending || totalCount === 0}
+                        style={{ minWidth: 160 }}>
+                        {sending ? (
+                          <span>Sending...</span>
+                        ) : (
+                          <><Send size={16} /> Send to {totalCount} Recipient{totalCount !== 1 ? 's' : ''}</>
+                        )}
+                      </button>
+                    );
+                  })()}
                 </>
               )}
             </div>
