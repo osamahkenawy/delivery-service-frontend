@@ -270,53 +270,6 @@ export default function ClientLogin() {
         <div className="ca-right-grid" />
 
         <div className="ca-hero-content">
-          {/* Truck scene */}
-          <div className="ca-truck-scene">
-            <svg viewBox="0 0 300 130" fill="none" xmlns="http://www.w3.org/2000/svg" className="ca-truck-svg">
-              <rect x="0" y="100" width="300" height="30" rx="4" fill="rgba(255,255,255,0.03)" />
-              <rect x="20" y="113" width="50" height="3" rx="2" fill="rgba(255,255,255,0.08)" />
-              <rect x="120" y="113" width="50" height="3" rx="2" fill="rgba(255,255,255,0.08)" />
-              <rect x="220" y="113" width="50" height="3" rx="2" fill="rgba(255,255,255,0.08)" />
-              {/* Trailer */}
-              <rect x="8" y="52" width="180" height="52" rx="8" fill="#1a3555" stroke="rgba(249,115,22,0.35)" strokeWidth="1.5" />
-              <rect x="12" y="56" width="168" height="44" rx="6" fill="#132840" />
-              <rect x="12" y="80" width="168" height="16" rx="3" fill="rgba(249,115,22,0.12)" />
-              <text x="96" y="92" textAnchor="middle" fill="#fb923c" fontSize="8" fontWeight="700" fontFamily="Inter,sans-serif" letterSpacing="2">TRASEALLO</text>
-              {/* Cab */}
-              <rect x="190" y="64" width="84" height="40" rx="8" fill="#1a3555" stroke="rgba(249,115,22,0.35)" strokeWidth="1.5" />
-              {/* Windshield */}
-              <rect x="220" y="68" width="46" height="22" rx="5" fill="rgba(99,179,237,0.2)" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
-              {/* Door */}
-              <rect x="193" y="70" width="24" height="22" rx="3" fill="#132840" />
-              {/* Exhaust */}
-              <rect x="268" y="50" width="6" height="16" rx="3" fill="#1e3a5f" />
-              <ellipse cx="271" cy="49" rx="4" ry="3" fill="rgba(255,255,255,0.06)" />
-              {/* Headlight glow */}
-              <rect x="272" y="78" width="10" height="8" rx="2" fill="#fbbf24" />
-              <ellipse cx="284" cy="82" rx="6" ry="8" fill="rgba(251,191,36,0.15)" />
-              {/* Wheels */}
-              <circle cx="42" cy="104" r="13" fill="#0c1a2e" stroke="#2a4a6e" strokeWidth="2" />
-              <circle cx="42" cy="104" r="6" fill="#142033" stroke="rgba(249,115,22,0.5)" strokeWidth="1.5" />
-              <circle cx="130" cy="104" r="13" fill="#0c1a2e" stroke="#2a4a6e" strokeWidth="2" />
-              <circle cx="130" cy="104" r="6" fill="#142033" stroke="rgba(249,115,22,0.5)" strokeWidth="1.5" />
-              <circle cx="215" cy="104" r="13" fill="#0c1a2e" stroke="#2a4a6e" strokeWidth="2" />
-              <circle cx="215" cy="104" r="6" fill="#142033" stroke="rgba(249,115,22,0.5)" strokeWidth="1.5" />
-              <circle cx="255" cy="104" r="11" fill="#0c1a2e" stroke="#2a4a6e" strokeWidth="2" />
-              <circle cx="255" cy="104" r="5" fill="#142033" stroke="rgba(249,115,22,0.5)" strokeWidth="1.5" />
-            </svg>
-
-            {/* Floating shipment card */}
-            <div className="ca-shipment-card">
-              <div className="ca-shipment-header">
-                <span className="ca-shipment-id">Shipment #TR-78291</span>
-                <span className="ca-shipment-badge">In Transit</span>
-              </div>
-              <div className="ca-shipment-row"><span>Pickup</span><span>Dubai, UAE</span></div>
-              <div className="ca-shipment-row"><span>Destination</span><span>Riyadh, KSA</span></div>
-              <div className="ca-shipment-row"><span>ETA</span><span>May 25 · 10:30 AM</span></div>
-            </div>
-          </div>
-
           <div className="ca-hero-badge">{t('merchant.hero_badge', 'Merchant Portal')}</div>
           <h2 className="ca-hero-title">
             {t('merchant.hero_title_line1', 'Ship Smarter,')}<br />
