@@ -3306,6 +3306,11 @@
     "copyright": "© {{year}} تراسيلا للحلول — جميع الحقوق محفوظة"
   },
   "merchant": {
+    "remember_me": "تذكّرني",
+    "secure_login": "محمي بتشفير SSL بقوة 256 بت",
+    "stat_uptime": "جاهزية المنصة",
+    "stat_tracking": "تتبع مباشر",
+    "stat_setup": "إنشاء طلب سريع",
     "login": {
       "title": "بوابة التاجر",
       "subtitle": "سجّل دخولك لإدارة شحناتك",

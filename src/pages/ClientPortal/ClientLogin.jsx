@@ -5,7 +5,7 @@
 import { useState, useEffect, useRef, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeClosed, Mail, Language, WarningTriangle, Package, Label as Tag, StatsUpSquare, Wallet } from 'iconoir-react';
+import { Eye, EyeClosed, Mail, Lock, Language, WarningTriangle, ShieldCheck, Package, Label as Tag, StatsUpSquare, Wallet } from 'iconoir-react';
 import { AuthContext } from '../../context/AuthContext';
 import './ClientAuth.css';
 
@@ -19,9 +19,16 @@ export default function ClientLogin() {
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw]     = useState(false);
+  const [remember, setRemember] = useState(true);
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState('');
   const [unverified, setUnverified] = useState(false);
+
+  const toggleLang = () => {
+    const next = i18n.language === 'ar' ? 'en' : 'ar';
+    i18n.changeLanguage(next);
+    try { localStorage.setItem('i18nextLng', next); } catch { /* ignore */ }
+  };
 
   // Resend verification state
   const [resendLoading, setResendLoading] = useState(false);
@@ -128,6 +135,15 @@ export default function ClientLogin() {
   return (
     <div className="ca-page">
       <div className="ca-left">
+        {/* LANGUAGE SWITCH */}
+        <div className="ca-topbar">
+          <button type="button" className="ca-lang-switch" onClick={toggleLang}
+            title={i18n.language === 'ar' ? 'English' : 'العربية'}>
+            <Language width={15} height={15} />
+            {i18n.language === 'ar' ? 'EN' : 'عربي'}
+          </button>
+        </div>
+
         {/* LOGO */}
         <div className="ca-logo-box">
           <img src={logoUrl} alt={branding?.name || 'Trasealla'} className="ca-logo" />
@@ -171,32 +187,40 @@ export default function ClientLogin() {
             )}
 
             <label className="ca-label">{t('merchant.email', 'Email or Phone')}</label>
-            <input
-              className="ca-input"
-              type="text"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="merchant@company.com"
-              required
-              autoFocus
-            />
-
-            <label className="ca-label">{t('merchant.password', 'Password')}</label>
-            <div className="ca-input-group">
+            <div className="ca-input-wrap">
+              <Mail className="ca-input-icon" width={18} height={18} />
               <input
                 className="ca-input"
+                type="text"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="merchant@company.com"
+                required
+                autoFocus
+              />
+            </div>
+
+            <label className="ca-label">{t('merchant.password', 'Password')}</label>
+            <div className="ca-input-wrap">
+              <Lock className="ca-input-icon" width={18} height={18} />
+              <input
+                className="ca-input ca-input-eye"
                 type={showPw ? 'text' : 'password'}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
               />
-              <button type="button" className="ca-toggle-pw" onClick={() => setShowPw(p => !p)}>
+              <button type="button" className="ca-eye-btn" onClick={() => setShowPw(p => !p)}>
                 {showPw ? <EyeClosed width={18} height={18} /> : <Eye width={18} height={18} />}
               </button>
             </div>
 
-            <div className="ca-row" style={{ justifyContent: 'flex-end', marginBottom: 16 }}>
+            <div className="ca-options-row">
+              <label className="ca-checkbox">
+                <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                {t('merchant.remember_me', 'Remember me')}
+              </label>
               <button type="button" className="ca-link" onClick={() => { setView('forgot'); setFpEmail(email); }}>
                 {t('merchant.forgot_password', 'Forgot password?')}
               </button>
@@ -205,6 +229,11 @@ export default function ClientLogin() {
             <button type="submit" className="ca-btn ca-btn-primary" disabled={loading}>
               {loading ? <span className="ca-spinner" /> : t('merchant.sign_in', 'Sign In')}
             </button>
+
+            <div className="ca-trust">
+              <ShieldCheck width={14} height={14} />
+              {t('merchant.secure_login', 'Secured with 256-bit SSL encryption')}
+            </div>
 
             <p className="ca-footer-text">
               {t('merchant.no_account', "Don't have an account?")}{' '}
@@ -263,6 +292,21 @@ export default function ClientLogin() {
             <div className="ca-hero-feature"><span className="ca-feature-icon"><Tag width={18} height={18} /></span> Print shipping labels</div>
             <div className="ca-hero-feature"><span className="ca-feature-icon"><StatsUpSquare width={18} height={18} /></span> Real-time dashboard</div>
             <div className="ca-hero-feature"><span className="ca-feature-icon"><Wallet width={18} height={18} /></span> COD & invoice management</div>
+          </div>
+
+          <div className="ca-hero-stats">
+            <div className="ca-stat">
+              <span className="ca-stat-num">99.9<span>%</span></span>
+              <span className="ca-stat-label">{t('merchant.stat_uptime', 'Platform uptime')}</span>
+            </div>
+            <div className="ca-stat">
+              <span className="ca-stat-num">24<span>/7</span></span>
+              <span className="ca-stat-label">{t('merchant.stat_tracking', 'Live tracking')}</span>
+            </div>
+            <div className="ca-stat">
+              <span className="ca-stat-num">2<span>min</span></span>
+              <span className="ca-stat-label">{t('merchant.stat_setup', 'Quick order setup')}</span>
+            </div>
           </div>
         </div>
       </div>

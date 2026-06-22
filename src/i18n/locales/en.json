@@ -3376,6 +3376,11 @@
     "copyright": "© {{year}} Trasealla Solutions — All rights reserved"
   },
   "merchant": {
+    "remember_me": "Remember me",
+    "secure_login": "Secured with 256-bit SSL encryption",
+    "stat_uptime": "Platform uptime",
+    "stat_tracking": "Live tracking",
+    "stat_setup": "Quick order setup",
     "login": {
       "title": "Merchant Portal",
       "subtitle": "Sign in to manage your shipments",
