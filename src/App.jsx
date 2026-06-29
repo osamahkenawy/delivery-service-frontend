@@ -83,6 +83,7 @@ import ClientInvoices from './pages/ClientPortal/ClientInvoices';
 import ClientWallet from './pages/ClientPortal/ClientWallet';
 import ClientAddresses from './pages/ClientPortal/ClientAddresses';
 import ClientSettings from './pages/ClientPortal/ClientSettings';
+import ClientAnalytics from './pages/ClientPortal/ClientAnalytics';
 
 // Components
 import Layout from './components/Layout';
@@ -312,6 +313,7 @@ function App() {
         <Route path="/merchant/wallet"       element={<MerchantRoute><ClientWallet /></MerchantRoute>} />
         <Route path="/merchant/addresses"    element={<MerchantRoute><ClientAddresses /></MerchantRoute>} />
         <Route path="/merchant/settings"     element={<MerchantRoute><ClientSettings /></MerchantRoute>} />
+        <Route path="/merchant/analytics"    element={<MerchantRoute><ClientAnalytics /></MerchantRoute>} />
 
         {/* Super Admin Routes */}
         <Route path="/super-admin/login" element={<SuperAdminLogin />} />

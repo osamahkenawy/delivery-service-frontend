@@ -23,6 +23,7 @@ const navItems = [
   { divider: true, label: 'Finance' },
   { path: '/merchant/invoices',   label: 'Invoices',     icon: Page,          key: 'invoices' },
   { path: '/merchant/wallet',     label: 'Wallet / COD', icon: Wallet,        key: 'wallet' },
+  { path: '/merchant/analytics',  label: 'Analytics',    icon: StatsUpSquare, key: 'analytics' },
   { divider: true, label: 'Account' },
   { path: '/merchant/addresses',  label: 'Addresses',    icon: MapPin,        key: 'addresses' },
   { path: '/merchant/settings',   label: 'Settings',     icon: Settings,      key: 'settings' },

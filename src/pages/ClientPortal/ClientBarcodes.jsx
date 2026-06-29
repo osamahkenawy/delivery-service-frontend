@@ -2,7 +2,7 @@
  * ClientBarcodes.jsx — Pre-Generate Barcodes + Package Barcodes
  * ══════════════════════════════════════════════════════════════ */
 import { useState, useEffect, useCallback } from 'react';
-import { Barcode, Plus, Download, Copy, Check, Package, NavArrowDown, NavArrowRight } from 'iconoir-react';
+import { Barcode, Plus, Copy, Check, Package, NavArrowDown, NavArrowRight } from 'iconoir-react';
 import './ClientPages.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -14,13 +14,13 @@ const STATUS_COLORS = {
 };
 
 export default function ClientBarcodes() {
-  const [barcodes, setBarcodes]       = useState([]);
-  const [packages, setPackages]       = useState([]);
-  const [loading, setLoading]         = useState(true);
-  const [generating, setGenerating]   = useState(false);
-  const [count, setCount]             = useState(10);
-  const [copiedId, setCopiedId]       = useState(null);
-  const [tab, setTab]                 = useState('tokens');   // 'tokens' | 'packages'
+  const [barcodes, setBarcodes]           = useState([]);
+  const [packages, setPackages]           = useState([]);
+  const [loading, setLoading]             = useState(true);
+  const [generating, setGenerating]       = useState(false);
+  const [count, setCount]                 = useState(10);
+  const [copiedId, setCopiedId]           = useState(null);
+  const [tab, setTab]                     = useState('tokens');
   const [expandedOrder, setExpandedOrder] = useState(null);
 
   const token = localStorage.getItem('crm_token');
@@ -67,7 +67,6 @@ export default function ClientBarcodes() {
   const available = barcodes.filter(b => !b.is_used);
   const used      = barcodes.filter(b => b.is_used);
 
-  // Group packages by order
   const packagesByOrder = packages.reduce((acc, pkg) => {
     const key = pkg.order_number || 'unknown';
     if (!acc[key]) acc[key] = { order_number: key, order_tracking_token: pkg.order_tracking_token, packages: [] };
@@ -81,11 +80,11 @@ export default function ClientBarcodes() {
   return (
     <div className="cp-page">
       <div className="cp-page-header">
-        <h1 className="cp-page-title">Barcodes & Tokens</h1>
+        <h1 className="cp-page-title"><Barcode width={24} height={24} /> Barcodes & Tokens</h1>
       </div>
 
       {/* Tab Switcher */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+      <div className="cp-tab-bar">
         <button
           className={`cp-btn ${tab === 'tokens' ? 'cp-btn-primary' : 'cp-btn-outline'}`}
           onClick={() => setTab('tokens')}
@@ -98,7 +97,7 @@ export default function ClientBarcodes() {
         >
           <Package width={16} height={16} /> Package Barcodes
           {packages.length > 0 && (
-            <span style={{ marginLeft: 6, background: 'rgba(255,255,255,0.25)', padding: '1px 7px', borderRadius: 8, fontSize: 11, fontWeight: 700 }}>
+            <span className="cp-badge cp-badge-muted" style={{ marginLeft: 6 }}>
               {packages.length}
             </span>
           )}
@@ -109,22 +108,32 @@ export default function ClientBarcodes() {
       {tab === 'tokens' && (
         <>
           {/* Generator Card */}
-          <div className="cp-card" style={{ maxWidth: 500 }}>
+          <div className="cp-card" style={{ maxWidth: 520 }}>
             <h3 className="cp-card-title"><Barcode width={18} height={18} /> Generate Barcodes</h3>
             <p className="cp-detail-sub" style={{ marginBottom: 16 }}>
-              Pre-generate tracking tokens that you can print and attach to parcels before creating orders.
+              Pre-generate tracking tokens you can print and attach to parcels before creating orders.
             </p>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-              <input type="number" min="1" max="100" value={count} onChange={e => setCount(+e.target.value)}
-                className="cp-form-input" style={{ width: 100 }} />
+            <div className="cp-filters-bar" style={{ marginBottom: 0 }}>
+              <input
+                type="number"
+                min="1"
+                max="100"
+                value={count}
+                onChange={e => setCount(+e.target.value)}
+                className="cp-form-input"
+                style={{ width: 100 }}
+              />
               <button className="cp-btn cp-btn-primary" onClick={generate} disabled={generating}>
-                {generating ? <span className="cp-spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> : <><Plus width={16} height={16} /> Generate</>}
+                {generating
+                  ? <span className="cp-spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
+                  : <><Plus width={16} height={16} /> Generate</>
+                }
               </button>
             </div>
           </div>
 
-          {/* Available list */}
-          <div className="cp-card" style={{ marginTop: 24 }}>
+          {/* Available tokens */}
+          <div className="cp-card" style={{ marginTop: 20 }}>
             <h3 className="cp-card-title">
               Available Tokens
               <span className="cp-badge cp-badge-success" style={{ marginLeft: 8 }}>{available.length}</span>
@@ -137,7 +146,9 @@ export default function ClientBarcodes() {
                   <div key={b.id} className="cp-barcode-item">
                     <code className="cp-barcode-token">{b.tracking_token}</code>
                     <button className="cp-btn-icon" title="Copy" onClick={() => copyToClipboard(b.tracking_token, b.id)}>
-                      {copiedId === b.id ? <Check width={14} height={14} style={{ color: '#22c55e' }} /> : <Copy width={14} height={14} />}
+                      {copiedId === b.id
+                        ? <Check width={14} height={14} style={{ color: '#22c55e' }} />
+                        : <Copy width={14} height={14} />}
                     </button>
                   </div>
                 ))}
@@ -145,9 +156,9 @@ export default function ClientBarcodes() {
             )}
           </div>
 
-          {/* Used list */}
+          {/* Used tokens */}
           {used.length > 0 && (
-            <div className="cp-card" style={{ marginTop: 24 }}>
+            <div className="cp-card" style={{ marginTop: 20 }}>
               <h3 className="cp-card-title">
                 Used Tokens
                 <span className="cp-badge cp-badge-muted" style={{ marginLeft: 8 }}>{used.length}</span>
@@ -157,11 +168,11 @@ export default function ClientBarcodes() {
                   <div key={b.id} className="cp-barcode-item cp-barcode-used">
                     <code className="cp-barcode-token">{b.tracking_token}</code>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {b.order_number && <small style={{ color: '#94a3b8', fontSize: 11 }}>→ {b.order_number}</small>}
+                      {b.order_number && (
+                        <small className="cp-cell-sub">→ {b.order_number}</small>
+                      )}
                       {b.total_packages > 1 && (
-                        <span style={{ fontSize: 10, color: '#f97316', background: '#fff7ed', padding: '1px 6px', borderRadius: 6, fontWeight: 700 }}>
-                          {b.total_packages} pkgs
-                        </span>
+                        <span className="cp-badge cp-badge-warning">{b.total_packages} pkgs</span>
                       )}
                     </div>
                   </div>
@@ -174,77 +185,78 @@ export default function ClientBarcodes() {
 
       {/* ─── TAB: Package Barcodes ─── */}
       {tab === 'packages' && (
-        <>
-          {orderGroups.length === 0 ? (
-            <div className="cp-card">
-              <p className="cp-detail-sub">No package barcodes yet. Packages are auto-created when you create orders.</p>
+        orderGroups.length === 0 ? (
+          <div className="cp-card">
+            <div className="cp-empty">
+              <Package width={40} height={40} />
+              <p>No package barcodes yet. Packages are created automatically when you create orders.</p>
             </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {orderGroups.map(g => {
-                const isExpanded = expandedOrder === g.order_number;
-                const deliveredCount = g.packages.filter(p => p.status === 'delivered').length;
-                return (
-                  <div key={g.order_number} className="cp-card" style={{ padding: 0, overflow: 'hidden' }}>
-                    {/* Order header — click to expand */}
-                    <div
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', cursor: 'pointer', background: isExpanded ? '#f8fafc' : 'transparent' }}
-                      onClick={() => setExpandedOrder(isExpanded ? null : g.order_number)}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        {isExpanded ? <NavArrowDown width={16} height={16} /> : <NavArrowRight width={16} height={16} />}
-                        <span style={{ fontWeight: 700, fontSize: 14 }}>{g.order_number}</span>
-                        <span style={{ fontSize: 11, color: '#64748b' }}>{g.order_tracking_token}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontSize: 12, fontWeight: 700, color: '#f97316', background: '#fff7ed', padding: '2px 10px', borderRadius: 10 }}>
-                          {deliveredCount}/{g.packages.length} delivered
-                        </span>
-                      </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {orderGroups.map(g => {
+              const isExpanded    = expandedOrder === g.order_number;
+              const deliveredCount = g.packages.filter(p => p.status === 'delivered').length;
+              return (
+                <div key={g.order_number} className="cp-card" style={{ padding: 0, overflow: 'hidden' }}>
+                  <div
+                    className="cp-recent-header"
+                    style={{ cursor: 'pointer', background: isExpanded ? '#f8fafc' : 'transparent' }}
+                    onClick={() => setExpandedOrder(isExpanded ? null : g.order_number)}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      {isExpanded
+                        ? <NavArrowDown width={16} height={16} />
+                        : <NavArrowRight width={16} height={16} />}
+                      <span className="cp-order-num">{g.order_number}</span>
+                      <span className="cp-cell-sub">{g.order_tracking_token}</span>
                     </div>
-
-                    {/* Expanded: package list */}
-                    {isExpanded && (
-                      <div style={{ padding: '0 18px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {g.packages.map(pkg => {
-                          const pkgColor = STATUS_COLORS[pkg.status] || '#94a3b8';
-                          const copyKey = `pkg-${pkg.id}`;
-                          return (
-                            <div key={pkg.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: '#fff', borderRadius: 10, border: '1px solid #f1f5f9' }}>
-                              <div style={{ flex: 1 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                  <code style={{ fontWeight: 700, fontSize: 13, fontFamily: 'monospace', color: '#1e293b' }}>{pkg.barcode}</code>
-                                  <button
-                                    className="cp-btn-icon"
-                                    title="Copy barcode"
-                                    onClick={() => copyToClipboard(pkg.barcode, copyKey)}
-                                    style={{ padding: 2 }}
-                                  >
-                                    {copiedId === copyKey
-                                      ? <Check width={12} height={12} style={{ color: '#22c55e' }} />
-                                      : <Copy width={12} height={12} />}
-                                  </button>
-                                </div>
-                                <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                                  {pkg.description || `Package #${pkg.sequence}`}
-                                  {pkg.weight_kg ? ` · ${pkg.weight_kg} kg` : ''}
-                                  {pkg.recipient_name && pkg.recipient_name !== pkg.order_recipient ? ` · ${pkg.recipient_name}` : ''}
-                                </div>
-                              </div>
-                              <span style={{ padding: '3px 10px', borderRadius: 8, fontSize: 10, fontWeight: 700, textTransform: 'uppercase', color: '#fff', background: pkgColor, whiteSpace: 'nowrap' }}>
-                                {(pkg.status || 'pending').replace(/_/g, ' ')}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
+                    <span className="cp-badge cp-badge-warning">
+                      {deliveredCount}/{g.packages.length} delivered
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </>
+
+                  {isExpanded && (
+                    <div style={{ padding: '0 18px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      {g.packages.map(pkg => {
+                        const copyKey = `pkg-${pkg.id}`;
+                        const pkgColor = STATUS_COLORS[pkg.status] || '#94a3b8';
+                        return (
+                          <div key={pkg.id} className="cp-barcode-item" style={{ padding: '10px 14px', borderRadius: 10 }}>
+                            <div style={{ flex: 1 }}>
+                              <div className="cp-filters-bar" style={{ margin: 0, gap: 8 }}>
+                                <code className="cp-order-num">{pkg.barcode}</code>
+                                <button
+                                  className="cp-btn-icon"
+                                  title="Copy barcode"
+                                  onClick={() => copyToClipboard(pkg.barcode, copyKey)}
+                                >
+                                  {copiedId === copyKey
+                                    ? <Check width={12} height={12} style={{ color: '#22c55e' }} />
+                                    : <Copy width={12} height={12} />}
+                                </button>
+                              </div>
+                              <p className="cp-cell-sub" style={{ marginTop: 2 }}>
+                                {pkg.description || `Package #${pkg.sequence}`}
+                                {pkg.weight_kg ? ` · ${pkg.weight_kg} kg` : ''}
+                              </p>
+                            </div>
+                            <span
+                              className="cp-status-badge"
+                              style={{ background: pkgColor + '20', color: pkgColor, borderColor: pkgColor + '40' }}
+                            >
+                              {(pkg.status || 'pending').replace(/_/g, ' ')}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )
       )}
     </div>
   );
