@@ -930,6 +930,23 @@ export default function Orders() {
     if (err) { setFormError(err); return; }
     setFormError(''); setSaving(true);
     try {
+      // Re-validate barcode token before submit so invalid tokens surface at step 1, not step 4
+      if (form.pregenerated_token) {
+        const tokenRes = await api.post('/orders/validate-pregenerated', { tracking_token: form.pregenerated_token });
+        if (!tokenRes.success || !tokenRes.data?.valid) {
+          const reason = tokenRes.data?.reason;
+          setFormError(
+            reason === 'already_used'
+              ? `Barcode already linked to order ${tokenRes.data?.order_number || ''} — please clear the barcode field`
+              : reason === 'expired'
+              ? 'Barcode token has expired — please clear the barcode field'
+              : 'Barcode token not found — please go back and clear the barcode field'
+          );
+          setStep(1);
+          setSaving(false);
+          return;
+        }
+      }
       const first = stops[0];
       const firstPkg = first.packages[0] || {};
 
@@ -2236,6 +2253,10 @@ export default function Orders() {
                       <button key={m.key} type="button" onClick={() => {
                         if (m.locked) { setShowUpgradeModal(true); return; }
                         setOrderMode(m.key);
+                        if (m.key !== 'barcode') {
+                          set('pregenerated_token', '');
+                          setPreTokenValidation(null);
+                        }
                         if (m.key === 'single' && stops.length > 1) setStops(prev => [prev[0]]);
                       }}
                         style={{ flex:1, padding: _mob ? '8px 4px' : '10px 8px', borderRadius:10,
