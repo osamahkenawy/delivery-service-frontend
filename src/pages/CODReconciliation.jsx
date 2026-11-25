@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
+import { useSearchParams, Navigate } from 'react-router-dom';
 import {
   CreditCard, Search, Check, Xmark, Eye, Clock, Download,
   DeliveryTruck, User, Package, DollarCircle, Calendar,
@@ -9,18 +10,23 @@ import './CODReconciliation.css';
 import { useTranslation } from 'react-i18next';
 import Toast, { useToast } from '../components/Toast';
 import { AuthContext } from '../context/AuthContext';
+import { formatServerDate } from '../lib/dates';
 
 function formatCurrency(amount, currency = 'AED') {
   return `${currency} ${parseFloat(amount || 0).toFixed(2)}`;
 }
+// Server timestamps are UTC: shown in the company's time zone
 function formatDate(d) {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return formatServerDate(d, { month: 'short', day: 'numeric', year: 'numeric' }, 'en-US') || '—';
 }
 function formatDateTime(d) {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return formatServerDate(d, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }, 'en-US') || '—';
 }
+
+// The cash taken for a delivered order: what the driver typed (cod_collected_amount), else the
+// planned COD. Before delivery it's the planned COD (cod_amount, never changed by a delivery).
+const cashOf = (o) => parseFloat((o.status === 'delivered' && o.cod_collected_amount != null ? o.cod_collected_amount : o.cod_amount) || 0);
+const isShort = (o) => o.status === 'delivered' && o.cod_collected_amount != null && cashOf(o) < parseFloat(o.cod_amount || 0);
 
 export default function CODReconciliation() {
   const { t } = useTranslation();
@@ -31,7 +37,19 @@ export default function CODReconciliation() {
   const [driverFilter, setDriverFilter] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [activeTab, setActiveTab] = useState('overview');
+  // /cod?tab=orders opens that tab (links from Imports and Cashflow); the URL follows the tab. The Merchants tab is
+  // Cashflow › Merchant payouts now (release 1.6b): /cod?tab=merchants goes there (below)
+  const COD_TABS = ['overview', 'orders'];
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get('tab');
+  const [activeTab, setActiveTabState] = useState(COD_TABS.includes(tabFromUrl) ? tabFromUrl : 'overview');
+  const setActiveTab = (key) => {
+    setActiveTabState(key);
+    const next = new URLSearchParams(searchParams);
+    if (key === 'overview') next.delete('tab'); else next.set('tab', key);
+    setSearchParams(next, { replace: true });
+  };
+  useEffect(() => { if (COD_TABS.includes(tabFromUrl) && tabFromUrl !== activeTab) setActiveTabState(tabFromUrl); }, [tabFromUrl]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showSettleModal, setShowSettleModal] = useState(null);
   const [settling, setSettling] = useState(false);
   const { toasts, showToast } = useToast();
@@ -55,29 +73,6 @@ export default function CODReconciliation() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  // Calculate stats
-  const stats = useMemo(() => {
-    const s = {
-      total_cod: 0, collected: 0, pending: 0, settled: 0,
-      total_orders: orders.length, delivered_cod: 0
-    };
-    orders.forEach(o => {
-      const amt = parseFloat(o.cod_amount || 0);
-      s.total_cod += amt;
-      if (o.status === 'delivered') {
-        s.delivered_cod++;
-        if (o.cod_collected === 2) {
-          s.settled += amt;
-        } else {
-          s.collected += amt;
-        }
-      } else if (['pending','confirmed','assigned','picked_up','in_transit'].includes(o.status)) {
-        s.pending += amt;
-      }
-    });
-    return s;
-  }, [orders]);
-
   // Driver COD aggregation
   const driverCOD = useMemo(() => {
     const map = {};
@@ -100,12 +95,12 @@ export default function CODReconciliation() {
       d.order_count++;
       if (o.status === 'delivered') {
         d.delivered_count++;
-        if (o.cod_collected === 2) {
-          d.total_settled += amt;
+        if (Number(o.cod_collected) === 2) { // DECIMAL column: "2.00"
+          d.total_settled += cashOf(o);
         } else {
-          d.total_collected += amt;
+          d.total_collected += cashOf(o);
         }
-      } else if (['assigned','picked_up','in_transit'].includes(o.status)) {
+      } else if (['assigned','accepted','pickup_assigned','picked_up','in_transit','delivery_assigned','out_for_delivery'].includes(o.status)) {
         d.total_pending += amt;
       }
     });
@@ -148,8 +143,8 @@ export default function CODReconciliation() {
     const headers = [t('cod.col.order'), t('cod.col.recipient'), t('cod.col.driver'), t('cod.col.amount'), t('cod.col.status'), t('cod.col.date')];
     const rows = filtered.map(o => [
       o.order_number, o.recipient_name, o.driver_name || t('cod.unassigned'),
-      parseFloat(o.cod_amount || 0).toFixed(2), o.status,
-      o.created_at ? new Date(o.created_at).toLocaleDateString() : ''
+      cashOf(o).toFixed(2), o.status,
+      o.created_at ? formatServerDate(o.created_at, { year: 'numeric', month: '2-digit', day: '2-digit' }) : ''
     ]);
     const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -159,14 +154,10 @@ export default function CODReconciliation() {
     URL.revokeObjectURL(url);
   };
 
-  const { tenant } = useContext(AuthContext);
+  const { tenant, user } = useContext(AuthContext);
   const curr = tenant?.currency || 'AED';
-  const statCards = [
-    { label: t('cod.stats.total'), value: formatCurrency(stats.total_cod, curr), color: 'primary', bg: '#fff7ed', iconColor: '#f97316', icon: CreditCard },
-    { label: t('cod.stats.collected'), value: formatCurrency(stats.collected, curr), color: 'success', bg: '#dcfce7', iconColor: '#16a34a', icon: Check },
-    { label: t('cod.stats.pending'), value: formatCurrency(stats.pending, curr), color: 'warning', bg: '#fef3c7', iconColor: '#d97706', icon: Clock },
-    { label: t('cod.stats.orders'), value: orders.filter(o => o.payment_method === 'cod').length, color: 'info', bg: '#eff6ff', iconColor: '#2563eb', icon: Package },
-  ];
+  // The old Merchants tab: Cashflow › Merchant payouts (release 1.6b)
+  if (tabFromUrl === 'merchants') return <Navigate to="/payouts" replace />;
 
   return (
     <>
@@ -190,23 +181,6 @@ export default function CODReconciliation() {
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="cod-stats-grid">
-        {statCards.map((s, i) => (
-          <div key={i} className={`cod-stat-card ${s.color}`}>
-            <div className="cod-stat-card-row">
-              <div className="cod-stat-icon" style={{ background: s.bg }}>
-                <s.icon size={22} color={s.iconColor} />
-              </div>
-              <div className="cod-stat-body">
-                <span className="cod-stat-val">{s.value}</span>
-                <span className="cod-stat-lbl">{s.label}</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* Tabs */}
       <div className="cod-tabs">
         {[
@@ -219,7 +193,7 @@ export default function CODReconciliation() {
       </div>
 
       {/* Filters */}
-      <div className="cod-filters">
+      {<div className="cod-filters">
         <div className="cod-search-wrap">
           <Search size={16} className="cod-search-icon" />
           <input className="cod-search-input" placeholder={t('cod.search_placeholder')}
@@ -233,9 +207,9 @@ export default function CODReconciliation() {
                onChange={e => setDateFrom(e.target.value)} placeholder={t('cod.from')} />
         <input type="date" className="cod-date-input" value={dateTo}
                onChange={e => setDateTo(e.target.value)} placeholder={t('cod.to')} />
-      </div>
+      </div>}
 
-      {loading ? <div className="cod-spinner" /> : (
+      {(loading ? <div className="cod-spinner" /> : (
         <>
           {/* Tab: Driver Overview */}
           {activeTab === 'overview' && (
@@ -346,8 +320,11 @@ export default function CODReconciliation() {
                         </td>
                         <td>
                           <span className={`cod-amount ${order.status === 'delivered' ? 'collected' : 'pending'}`}>
-                            {formatCurrency(order.cod_amount, curr)}
+                            {formatCurrency(cashOf(order), curr)}
                           </span>
+                          {isShort(order) && (
+                            <s className="cod-amount-planned">{formatCurrency(order.cod_amount, curr)}</s>
+                          )}
                         </td>
                         <td style={{ color: '#64748b' }}>{formatCurrency(order.delivery_fee, curr)}</td>
                         <td>
@@ -374,7 +351,7 @@ export default function CODReconciliation() {
             )
           )}
         </>
-      )}
+      ))}
 
       {/* Settlement Modal */}
       {showSettleModal && (

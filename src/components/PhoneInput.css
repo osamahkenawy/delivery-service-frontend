@@ -121,19 +121,18 @@
   border-radius: 0 10px 10px 0;
 }
 
-/* RTL support */
+/* RTL support — the control is always laid out LTR (code on the left, digits
+   left-to-right), so only the global `[dir="rtl"] input` padding needs undoing. */
 [dir="rtl"] .phone-input-wrap {
   direction: ltr !important;
   unicode-bidi: isolate;
 }
-[dir="rtl"] .phone-code-btn {
-  border-right: none;
-  border-left: 1px solid #e2e8f0;
-  border-radius: 0 10px 10px 0;
-}
-[dir="rtl"] .phone-number-input {
-  border-radius: 10px 0 0 10px;
+.phone-input-wrap .phone-number-input {
+  padding: 10px 14px;
   text-align: left;
+}
+.phone-dropdown .phone-search {
+  padding: 10px 12px;
 }
 [dir="rtl"] .phone-dropdown {
   left: 0;

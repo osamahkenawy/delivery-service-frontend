@@ -1,0 +1,30 @@
+/* ═══════════════════════════════════════════════════════════
+   Imports — Operations › Import: tabs over BulkImport and ImportWizard
+   Prefix: imp-
+   ═══════════════════════════════════════════════════════════ */
+
+.imp-tabs {
+  display: flex; gap: 2px; margin: 4px 0 10px; border-bottom: 1px solid #e2e8f0;
+  overflow-x: auto; scrollbar-width: thin;
+}
+.imp-tab {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: -1px;
+  border: none; border-bottom: 2px solid transparent; background: none; font: inherit;
+  font-size: 14px; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;
+}
+.imp-tab:hover { color: #1e293b; }
+.imp-tab.is-active { color: #c2410c; border-bottom-color: #f97316; }
+.imp-tab:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; border-radius: 6px; }
+.imp-tab-sub { font-size: 13px; color: #64748b; margin: 0 0 18px; line-height: 1.5; }
+
+.imp-locked {
+  display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-radius: 12px;
+  background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; font-size: 14px;
+}
+
+/* The Open orders tab inside the page (BulkImport embedded) */
+.blk-embedded { padding: 0; }
+
+@media (max-width: 640px) {
+  .imp-tab { padding: 10px 10px; font-size: 13px; }
+}

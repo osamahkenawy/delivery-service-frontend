@@ -1,0 +1,75 @@
+/*
+ * Plan strip — Figma "Traseallo Admin Dashboard — Redesign" (Trial strip, 42px).
+ * Keeps the .trial-banner class: page layouts measure around it (MapStyles.css).
+ */
+.trial-banner.tb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 10px 12px 10px 16px;
+  padding-inline: 16px 12px;
+  border: 1px solid var(--ad-warning-border, #fef3c7);
+  border-radius: var(--ad-radius-md, 12px);
+  background: var(--ad-warning-bg, #fffbeb);
+  color: var(--ad-text-secondary, #475569);
+  font-family: var(--ad-font);
+  font-size: 14px;
+  line-height: 20px;
+}
+.tb-icon { flex-shrink: 0; color: var(--ad-warning-fg, #b45309); }
+.tb-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--ad-text-secondary, #475569);
+  font-weight: 400;
+}
+.tb-text strong { color: var(--ad-warning-fg, #b45309); font-weight: 500; }
+.tb-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ad-text-accent, #ab331f);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.tb-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+[dir="rtl"] .tb-arrow { transform: scaleX(-1); }
+.tb-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-inline-start: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ad-radius-xs, 4px);
+  background: none;
+  color: var(--ad-icon-secondary, #64748b);
+}
+.tb-close:hover { background: rgba(180, 83, 9, 0.08); color: var(--ad-text-primary, #0b1533); }
+
+.trial-banner.tb--danger {
+  border-color: #fecdd3;
+  background: var(--ad-danger-bg, #fff1f2);
+}
+.tb--danger .tb-icon,
+.tb--danger .tb-text strong { color: var(--ad-danger-fg, #be123c); }
+.tb--danger .tb-action { color: var(--ad-danger-fg, #be123c); }
+
+@media (max-width: 640px) {
+  .trial-banner.tb { flex-wrap: wrap; row-gap: 6px; }
+  .tb-text { flex-basis: calc(100% - 76px); }
+  .tb-close { order: 1; }
+  .tb-action { order: 2; margin-inline-start: 27px; }
+}

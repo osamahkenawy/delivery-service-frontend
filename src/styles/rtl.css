@@ -63,16 +63,6 @@
   margin-right: 0;
 }
 
-[dir="rtl"] .lang-switcher {
-  margin-left: 15px;
-  margin-right: 0;
-}
-
-[dir="rtl"] .lang-toggle svg {
-  margin-left: 6px;
-  margin-right: 0;
-}
-
 /* Form Elements RTL */
 [dir="rtl"] .form-group label {
   text-align: right;
@@ -230,12 +220,6 @@
 /* Charts RTL (for Chart.js) */
 [dir="rtl"] .chart-container {
   direction: ltr; /* Keep charts in LTR for proper rendering */
-}
-
-/* Language Switcher RTL */
-[dir="rtl"] .lang-dropdown {
-  left: 0;
-  right: auto;
 }
 
 /* Notification Bell RTL */

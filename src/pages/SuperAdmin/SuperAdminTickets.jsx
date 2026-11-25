@@ -1,366 +1,280 @@
-import { useState, useEffect } from 'react';
-import {
-  HeadsetHelp, Plus, Eye, EditPencil, Send, Trash,
-  WarningTriangle, CheckCircle, Clock, Filter, Search,
-  Refresh, ChatBubble
-} from 'iconoir-react';
-import './SuperAdmin.css';
+/*
+ * Super admin › Support tickets: every company's tickets, the driver app's, and support's own internal
+ * ones. Filters live in the address (?status=&priority=&category=&tenant_id=&assigned=&source=&q=&sort=
+ * &page=) so a view can be shared or bookmarked. One ticket: SuperAdminTicketDetail.jsx.
+ * Server: routes/support-tickets.js (/api/super-admin/support/...).
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { HeadsetHelp, Plus, Search, ChatBubble, Refresh, NavArrowLeft, NavArrowRight, Xmark, Lock } from 'iconoir-react';
 import { useSAToast } from './SAToastContext';
+import useModalA11y from '../../hooks/useModalA11y';
+import { isRtlLang } from '../../lib/rtl';
+import { fmtServerDateTime } from '../../lib/dates';
+import { StatusPill, PriorityTag, CategoryTag, sideStatus } from '../../components/support/TicketParts';
+import { TICKET_STATUSES, TICKET_PRIORITIES, ALL_CATEGORIES, saFetch, categoryLabel, priorityLabel } from '../../lib/supportTickets';
+import './SuperAdmin.css';
+import './SuperAdminTickets.css';
 
-import { useConfirm } from './components';
-const API = import.meta.env.VITE_API_URL || '/api';
-const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`, 'Content-Type': 'application/json' });
+const LIMIT = 25;
+const SOURCE_EN = { dashboard: 'Dashboard', driver_app: 'Driver app', support: 'Made by support' };
+const SORT_EN = { activity: 'Latest activity', priority: 'Priority first', newest: 'Newest first', oldest: 'Oldest first' };
+const DEFAULTS = { status: 'active', sort: 'activity' };
 
-const PRIORITY_CONFIG = {
-  low: { color: '#6b7280', bg: '#f9fafb', label: 'Low' },
-  medium: { color: '#3b82f6', bg: '#eff6ff', label: 'Medium' },
-  high: { color: '#f59e0b', bg: '#fffbeb', label: 'High' },
-  critical: { color: '#ef4444', bg: '#fef2f2', label: 'Critical' }
-};
-
-const STATUS_CONFIG = {
-  open: { color: '#3b82f6', label: 'Open' },
-  in_progress: { color: '#f59e0b', label: 'In Progress' },
-  waiting: { color: '#8b5cf6', label: 'Waiting' },
-  resolved: { color: '#10b981', label: 'Resolved' },
-  closed: { color: '#6b7280', label: 'Closed' }
-};
-
-const SuperAdminTickets = () => {
-  const askConfirm = useConfirm();
-  const showToast = useSAToast();
-  const [tickets, setTickets] = useState([]);
-  const [stats, setStats] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [selectedTicket, setSelectedTicket] = useState(null);
-  const [ticketDetail, setTicketDetail] = useState(null);
-  const [replies, setReplies] = useState([]);
-  const [replyText, setReplyText] = useState('');
-  const [showCreate, setShowCreate] = useState(false);
-  const [createForm, setCreateForm] = useState({ subject: '', description: '', category: 'other', priority: 'medium', tenant_id: '' });
+function NewTicketModal({ onClose, onCreated, t }) {
   const [tenants, setTenants] = useState([]);
-  const [filterStatus, setFilterStatus] = useState('');
-  const [filterPriority, setFilterPriority] = useState('');
-  const [search, setSearch] = useState('');
+  const [form, setForm] = useState({ tenant_id: '', subject: '', category: 'other', priority: 'medium', description: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const ref = useModalA11y(true, onClose, { closeOnEsc: !saving });
+  useEffect(() => {
+    saFetch('/super-admin/tenants?limit=100&sort_by=name&sort_dir=asc').then(r => setTenants(r.tenants || r.data || []));
+  }, []);
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+  const create = async (e) => {
+    e.preventDefault();
+    if (form.subject.trim().length < 3) { setError(t('supportDesk.new_subject_required', 'Add a subject.')); return; }
+    setSaving(true);
+    const r = await saFetch('/super-admin/tickets', { method: 'POST', body: { ...form, tenant_id: form.tenant_id || null } });
+    setSaving(false);
+    if (r.id) onCreated(r.id); else setError(t('supportDesk.save_failed', 'Couldn’t save the change. Try again.'));
+  };
+  return (
+    <div className="sa-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget && !saving) onClose(); }}>
+      <div ref={ref} className="sa-modal stk-modal" role="dialog" aria-modal="true" aria-labelledby="stk-new-title">
+        <form onSubmit={create}>
+          <div className="sa-modal-header">
+            <h2 id="stk-new-title">{t('supportDesk.new_ticket', 'New internal ticket')}</h2>
+            <button type="button" className="sa-modal-close" onClick={onClose} aria-label={t('support.close', 'Close')}><Xmark width={18} height={18} /></button>
+          </div>
+          <div className="sa-modal-body stk-form">
+            <p className="stk-muted"><Lock width={14} height={14} aria-hidden="true" /> {t('supportDesk.new_hint', 'For your team only: the company doesn’t see tickets made here.')}</p>
+            <label>{t('supportDesk.company', 'Company')}
+              <select value={form.tenant_id} onChange={set('tenant_id')}>
+                <option value="">{t('supportDesk.new_none', 'No company')}</option>
+                {tenants.map(tn => <option key={tn.id} value={tn.id}>{tn.name}</option>)}
+              </select>
+            </label>
+            <label>{t('support.form.subject', 'Subject')}<input value={form.subject} onChange={set('subject')} maxLength={150} data-autofocus /></label>
+            <div className="stk-two">
+              <label>{t('support.form.category', 'Topic')}
+                <select value={form.category} onChange={set('category')}>{ALL_CATEGORIES.map(c => <option key={c} value={c}>{categoryLabel(t, c)}</option>)}</select>
+              </label>
+              <label>{t('support.form.priority', 'Priority')}
+                <select value={form.priority} onChange={set('priority')}>{TICKET_PRIORITIES.map(p => <option key={p} value={p}>{priorityLabel(t, p)}</option>)}</select>
+              </label>
+            </div>
+            <label>{t('supportDesk.details', 'Details')}<textarea rows={5} value={form.description} onChange={set('description')} /></label>
+            {error && <p className="stk-error" role="alert">{error}</p>}
+          </div>
+          <div className="sa-modal-footer">
+            <button type="button" className="sa-secondary-btn" onClick={onClose} disabled={saving}>{t('support.form.cancel', 'Cancel')}</button>
+            <button type="submit" className="sa-primary-btn" disabled={saving}>{t('supportDesk.create', 'Create ticket')}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default function SuperAdminTickets() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage || i18n.language;
+  const navigate = useNavigate();
+  const showToast = useSAToast();
+  const [params, setParams] = useSearchParams();
+  const get = (k) => params.get(k) ?? DEFAULTS[k] ?? '';
+  const filters = { status: get('status'), priority: get('priority'), category: get('category'), tenant_id: get('tenant_id'),
+    assigned: get('assigned'), source: get('source'), sort: get('sort'), q: get('q') };
+  const page = Math.max(1, Number(params.get('page')) || 1);
+  const [search, setSearch] = useState(filters.q);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [companies, setCompanies] = useState([]);
   const [admins, setAdmins] = useState([]);
+  const [showNew, setShowNew] = useState(false);
+  const key = params.toString();
 
-  useEffect(() => { fetchTickets(); fetchTenants(); fetchAdmins(); }, [filterStatus, filterPriority]);
-
-  const fetchTickets = async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (filterStatus) params.set('status', filterStatus);
-      if (filterPriority) params.set('priority', filterPriority);
-      if (search) params.set('search', search);
-      const res = await fetch(`${API}/super-admin/tickets?${params}`, { headers: headers() });
-      if (res.ok) { const d = await res.json(); setTickets(d.tickets || []); setStats(d.stats || {}); }
-    } catch (_) {}
-    setLoading(false);
+  const setFilter = (patch) => {
+    const next = new URLSearchParams(params);
+    Object.entries(patch).forEach(([k, v]) => { if (v === '' || v === undefined || v === null || v === DEFAULTS[k]) next.delete(k); else next.set(k, v); });
+    if (!('page' in patch)) next.delete('page');
+    setParams(next, { replace: true });
   };
 
-  const fetchTenants = async () => {
-    try {
-      const res = await fetch(`${API}/super-admin/tenants?limit=999`, { headers: headers() });
-      if (res.ok) { const d = await res.json(); setTenants(d.tenants || []); }
-    } catch (_) {}
-  };
+  const load = useCallback(async (quiet) => {
+    if (!quiet) { setLoading(true); setError(''); }
+    const qs = new URLSearchParams(Object.entries({ ...filters, page, limit: LIMIT }).filter(([, v]) => v !== '' && v !== undefined));
+    const r = await saFetch(`/super-admin/support/tickets?${qs}`);
+    if (r.success) setData(r); else if (!quiet) setError(t('supportDesk.load_failed', 'Couldn’t load the tickets. Try again.'));
+    if (!quiet) setLoading(false);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const id = setInterval(() => { if (document.visibilityState === 'visible') load(true); }, 45000);
+    return () => clearInterval(id);
+  }, [load]);
+  useEffect(() => {
+    saFetch('/super-admin/support/companies').then(r => r.success && setCompanies(r.data));
+    saFetch('/super-admin/platform-users').then(r => Array.isArray(r) && setAdmins(r.filter(a => a.is_active)));
+  }, []);
+  useEffect(() => { setSearch(filters.q); }, [filters.q]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (search === filters.q) return undefined;
+    const id = setTimeout(() => setFilter({ q: search.trim() }), 400);
+    return () => clearTimeout(id);
+  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchAdmins = async () => {
-    try {
-      const res = await fetch(`${API}/super-admin/platform-users`, { headers: headers() });
-      if (res.ok) setAdmins(await res.json());
-    } catch (_) {}
-  };
-
-  const openTicket = async (id) => {
-    try {
-      const res = await fetch(`${API}/super-admin/tickets/${id}`, { headers: headers() });
-      if (res.ok) {
-        const d = await res.json();
-        setTicketDetail(d.ticket);
-        setReplies(d.replies || []);
-        setSelectedTicket(id);
-      }
-    } catch (_) {}
-  };
-
-  const createTicket = async () => {
-    const res = await fetch(`${API}/super-admin/tickets`, {
-      method: 'POST', headers: headers(), body: JSON.stringify(createForm)
-    });
-    if (res.ok) { setShowCreate(false); setCreateForm({ subject: '', description: '', category: 'other', priority: 'medium', tenant_id: '' }); fetchTickets(); }
-  };
-
-  const updateTicket = async (id, updates) => {
-    await fetch(`${API}/super-admin/tickets/${id}`, {
-      method: 'PUT', headers: headers(), body: JSON.stringify(updates)
-    });
-    fetchTickets();
-    if (selectedTicket === id) openTicket(id);
-  };
-
-  const addReply = async () => {
-    if (!replyText.trim()) return;
-    await fetch(`${API}/super-admin/tickets/${selectedTicket}/reply`, {
-      method: 'POST', headers: headers(), body: JSON.stringify({ message: replyText })
-    });
-    setReplyText('');
-    openTicket(selectedTicket);
-  };
-
-  const deleteTicket = async (id) => {
-    if (!(await askConfirm({ title: 'Delete ticket?', message: 'This will permanently remove the ticket and all its replies.', danger: true, confirmLabel: 'Delete' }))) return;
-    await fetch(`${API}/super-admin/tickets/${id}`, { method: 'DELETE', headers: headers() });
-    setSelectedTicket(null); fetchTickets();
-  };
-
-  const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+  const stats = data?.stats || {};
+  const tickets = data?.data || [];
+  const total = data?.pagination?.total || 0;
+  const pages = Math.max(1, Math.ceil(total / LIMIT));
+  const filtered = Object.entries(filters).some(([k, v]) => v !== (DEFAULTS[k] ?? ''));
+  const TILES = [
+    { key: 'new', label: t('supportDesk.stats.new_replies', 'New replies'), value: stats.new_replies, on: filters.status === 'new', apply: { status: 'new', assigned: '', priority: '' }, tone: 'coral' },
+    { key: 'open', label: t('supportDesk.status.open', 'Open'), value: stats.open, on: filters.status === 'open', apply: { status: 'open', assigned: '', priority: '' }, tone: 'blue' },
+    { key: 'in_progress', label: t('supportDesk.status.in_progress', 'In progress'), value: stats.in_progress, on: filters.status === 'in_progress', apply: { status: 'in_progress', assigned: '', priority: '' }, tone: 'orange' },
+    { key: 'waiting', label: t('supportDesk.status.waiting', 'Waiting on customer'), value: stats.waiting, on: filters.status === 'waiting', apply: { status: 'waiting', assigned: '', priority: '' }, tone: 'violet' },
+    { key: 'unassigned', label: t('supportDesk.stats.unassigned', 'Unassigned'), value: stats.unassigned, on: filters.assigned === 'none' && filters.status === 'active', apply: { status: 'active', assigned: 'none', priority: '' }, tone: 'slate' },
+    { key: 'urgent', label: t('supportDesk.stats.urgent', 'Urgent'), value: stats.urgent, on: filters.priority === 'critical' && filters.status === 'active', apply: { status: 'active', priority: 'critical', assigned: '' }, tone: 'red' },
+  ];
 
   return (
-    <div className="sa-page">
-      <div className="sa-page-header">
+    <div className="sa-page stk-page" dir={isRtlLang(lang) ? 'rtl' : 'ltr'}>
+      <div className="sa-page-header stk-head">
         <div>
-          <h1>Support Tickets</h1>
-          <p>Manage and resolve support requests from tenants</p>
+          <h1><HeadsetHelp width={24} height={24} aria-hidden="true" /> {t('supportDesk.title', 'Support tickets')}</h1>
+          <p>{t('supportDesk.subtitle', 'Tickets from every company and the driver app. Reply, add internal notes and move them to resolved.')}</p>
         </div>
-        <button className="sa-primary-btn" onClick={() => setShowCreate(true)}>
-          <Plus size={16} /> New Ticket
-        </button>
+        <div className="stk-head-actions">
+          <button type="button" className="sa-secondary-btn" onClick={() => load()} aria-label={t('supportDesk.refresh', 'Refresh')}><Refresh width={16} height={16} /></button>
+          <button type="button" className="sa-primary-btn" onClick={() => setShowNew(true)}><Plus width={16} height={16} /> {t('supportDesk.new_ticket', 'New internal ticket')}</button>
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="sa-stats-grid" style={{ gridTemplateColumns: 'repeat(5, 1fr)', marginBottom: 20 }}>
-        {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
-          <div key={key} className="sa-stat-card" onClick={() => setFilterStatus(filterStatus === key ? '' : key)} style={{ cursor: 'pointer', border: filterStatus === key ? `2px solid ${cfg.color}` : '2px solid transparent' }}>
-            <div className="sa-stat-icon" style={{ background: `${cfg.color}15`, color: cfg.color }}>
-              {key === 'open' ? <HeadsetHelp size={20} /> : key === 'resolved' ? <CheckCircle size={20} /> : <Clock size={20} />}
-            </div>
-            <div className="sa-stat-content">
-              <h3>{stats[`${key}_count`] || 0}</h3>
-              <p>{cfg.label}</p>
-            </div>
-          </div>
+      <div className="stk-tiles">
+        {TILES.map(tile => (
+          <button key={tile.key} type="button" className={`stk-tile stk-tone-${tile.tone}${tile.on ? ' is-on' : ''}`} aria-pressed={tile.on}
+            onClick={() => setFilter(tile.on ? { status: 'active', assigned: '', priority: '' } : tile.apply)}>
+            <span className="stk-tile-value">{tile.value ?? 0}</span>
+            <span className="stk-tile-label">{tile.label}</span>
+          </button>
         ))}
       </div>
 
-      {/* Filters */}
-      <div className="sa-card" style={{ padding: 12, marginBottom: 16, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div className="sa-search-input" style={{ flex: 1, minWidth: 200 }}>
-          <Search size={16} />
-          <input placeholder="Search tickets..." value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === 'Enter' && fetchTickets()} />
-        </div>
-        <select value={filterPriority} onChange={e => setFilterPriority(e.target.value)} className="sa-select">
-          <option value="">All Priorities</option>
-          {Object.entries(PRIORITY_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+      <div className="sa-card stk-filters">
+        <label className="sa-search-input stk-search">
+          <Search width={16} height={16} aria-hidden="true" />
+          <input type="search" value={search} onChange={e => setSearch(e.target.value)} aria-label={t('supportDesk.search_ph', 'Search subject, company, person, #number or order')}
+            placeholder={t('supportDesk.search_ph', 'Search subject, company, person, #number or order')} />
+        </label>
+        <select className="sa-select" value={filters.status} onChange={e => setFilter({ status: e.target.value })} aria-label={t('supportDesk.status_label', 'Status')}>
+          <option value="active">{t('supportDesk.filter.active', 'Active tickets')}</option>
+          <option value="new">{t('supportDesk.stats.new_replies', 'New replies')}</option>
+          {TICKET_STATUSES.map(s => <option key={s} value={s}>{sideStatus(t, s, 'support')}</option>)}
+          <option value="">{t('supportDesk.filter.all_statuses', 'All statuses')}</option>
         </select>
-        <button className="sa-secondary-btn" onClick={fetchTickets} style={{ padding: '8px 12px' }}>
-          <Filter size={16} /> Filter
-        </button>
+        <select className="sa-select" value={filters.priority} onChange={e => setFilter({ priority: e.target.value })} aria-label={t('support.form.priority', 'Priority')}>
+          <option value="">{t('supportDesk.filter.all_priorities', 'All priorities')}</option>
+          {TICKET_PRIORITIES.map(p => <option key={p} value={p}>{priorityLabel(t, p)}</option>)}
+        </select>
+        <select className="sa-select" value={filters.category} onChange={e => setFilter({ category: e.target.value })} aria-label={t('support.form.category', 'Topic')}>
+          <option value="">{t('supportDesk.filter.all_topics', 'All topics')}</option>
+          {ALL_CATEGORIES.map(c => <option key={c} value={c}>{categoryLabel(t, c)}</option>)}
+        </select>
+        <select className="sa-select" value={filters.tenant_id} onChange={e => setFilter({ tenant_id: e.target.value })} aria-label={t('supportDesk.company', 'Company')}>
+          <option value="">{t('supportDesk.filter.all_companies', 'All companies')}</option>
+          {companies.map(c => <option key={c.id} value={c.id}>{c.name || `#${c.id}`} ({c.tickets})</option>)}
+        </select>
+        <select className="sa-select" value={filters.assigned} onChange={e => setFilter({ assigned: e.target.value })} aria-label={t('supportDesk.assignee', 'Assignee')}>
+          <option value="">{t('supportDesk.filter.anyone', 'Anyone')}</option>
+          <option value="me">{t('supportDesk.filter.me', 'Assigned to me')}</option>
+          <option value="none">{t('supportDesk.unassigned', 'Unassigned')}</option>
+          {admins.map(a => <option key={a.id} value={a.id}>{a.full_name || a.username}</option>)}
+        </select>
+        <select className="sa-select" value={filters.source} onChange={e => setFilter({ source: e.target.value })} aria-label={t('supportDesk.source', 'Source')}>
+          <option value="">{t('supportDesk.filter.all_sources', 'All sources')}</option>
+          {Object.keys(SOURCE_EN).map(s => <option key={s} value={s}>{t(`supportDesk.source_${s}`, SOURCE_EN[s])}</option>)}
+        </select>
+        <select className="sa-select" value={filters.sort} onChange={e => setFilter({ sort: e.target.value })} aria-label={t('supportDesk.sort', 'Sort')}>
+          {Object.keys(SORT_EN).map(s => <option key={s} value={s}>{t(`supportDesk.sort_${s}`, SORT_EN[s])}</option>)}
+        </select>
+        {filtered && (
+          <button type="button" className="stk-clear" onClick={() => { setSearch(''); setParams(new URLSearchParams(), { replace: true }); }}>
+            {t('supportDesk.filter.clear', 'Clear filters')}
+          </button>
+        )}
       </div>
 
-      {/* Ticket List */}
-      {loading ? (
-        <div className="sa-loading-page"><div className="loading-spinner"></div></div>
-      ) : (
-        <div className="sa-card">
-          {tickets.length === 0 ? (
-            <div className="sa-empty-state">
-              <HeadsetHelp size={48} />
-              <h3>No tickets found</h3>
-              <p>Support tickets will appear here</p>
+      {error && <div className="stk-alert" role="alert">{error} <button type="button" onClick={() => load()}>{t('support.retry', 'Try again')}</button></div>}
+
+      <div className="sa-card stk-list-card" aria-busy={loading}>
+        {loading && !data ? (
+          <div className="sa-loading-page"><div className="loading-spinner" /></div>
+        ) : tickets.length === 0 ? (
+          <div className="sa-empty-state">
+            <HeadsetHelp width={44} height={44} aria-hidden="true" />
+            <h3>{t('supportDesk.empty', 'No tickets match these filters')}</h3>
+          </div>
+        ) : (
+          <>
+            <div className="stk-row stk-row--head" aria-hidden="true">
+              <span>{t('supportDesk.col.ticket', 'Ticket')}</span>
+              <span>{t('supportDesk.company', 'Company')}</span>
+              <span>{t('support.form.priority', 'Priority')}</span>
+              <span>{t('supportDesk.status_label', 'Status')}</span>
+              <span>{t('supportDesk.assignee', 'Assignee')}</span>
+              <span>{t('supportDesk.col.activity', 'Last activity')}</span>
             </div>
-          ) : (
-            <div className="sa-table-container">
-              <table className="sa-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: 50 }}>#</th>
-                    <th>Subject</th>
-                    <th>Tenant</th>
-                    <th>Priority</th>
-                    <th>Status</th>
-                    <th>Assigned</th>
-                    <th>Replies</th>
-                    <th>Created</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tickets.map(t => {
-                    const pri = PRIORITY_CONFIG[t.priority] || PRIORITY_CONFIG.medium;
-                    const st = STATUS_CONFIG[t.status] || STATUS_CONFIG.open;
-                    return (
-                      <tr key={t.id} style={{ cursor: 'pointer' }} onClick={() => openTicket(t.id)}>
-                        <td>{t.id}</td>
-                        <td>
-                          <div>
-                            <strong>{t.subject}</strong>
-                            <div style={{ fontSize: 12, color: '#6b7280' }}>{t.category}</div>
-                          </div>
-                        </td>
-                        <td>{t.tenant_name || '—'}</td>
-                        <td>
-                          <span className="sa-badge-pill" style={{ background: pri.bg, color: pri.color }}>{pri.label}</span>
-                        </td>
-                        <td>
-                          <span className="sa-badge-pill" style={{ background: `${st.color}15`, color: st.color }}>{st.label}</span>
-                        </td>
-                        <td>{t.assigned_name || '—'}</td>
-                        <td>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <ChatBubble size={14} /> {t.reply_count || 0}
-                          </span>
-                        </td>
-                        <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{fmtDate(t.created_at)}</td>
-                        <td>
-                          <div style={{ display: 'flex', gap: 4 }} onClick={e => e.stopPropagation()}>
-                            <button className="sa-icon-btn" onClick={() => openTicket(t.id)}><Eye size={16} /></button>
-                            <button className="sa-icon-btn danger" onClick={() => deleteTicket(t.id)}><Trash size={16} /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+            <ul className="stk-list">
+              {tickets.map(tk => (
+                <li key={tk.id}>
+                  <Link to={`/super-admin/tickets/${tk.id}`} className={`stk-row${tk.has_new ? ' is-new' : ''}`}>
+                    <span className="stk-cell-main">
+                      <span className="stk-subject-line">
+                        {tk.has_new && <span className="stk-dot" title={t('supportDesk.stats.new_replies', 'New replies')} aria-label={t('supportDesk.stats.new_replies', 'New replies')} />}
+                        <span className="stk-num">{tk.number}</span>
+                        <span className="stk-subject" dir="auto">{tk.subject}</span>
+                      </span>
+                      <span className="stk-sub">
+                        <CategoryTag category={tk.category} t={t} />
+                        <span className={`stk-source stk-source--${tk.source}`}>{t(`supportDesk.source_${tk.source}`, SOURCE_EN[tk.source] || tk.source)}</span>
+                        {tk.user_name && <span>{tk.user_name}</span>}
+                        <span className="stk-replies"><ChatBubble width={12} height={12} aria-hidden="true" /> {tk.reply_count}</span>
+                        {tk.note_count > 0 && <span className="stk-replies"><Lock width={12} height={12} aria-hidden="true" /> {tk.note_count}</span>}
+                      </span>
+                    </span>
+                    <span className="stk-cell stk-company" dir="auto">{tk.tenant_name || '·'}</span>
+                    <span className="stk-cell"><PriorityTag priority={tk.priority} t={t} /></span>
+                    <span className="stk-cell"><StatusPill status={tk.status} side="support" t={t} /></span>
+                    <span className="stk-cell stk-assignee">{tk.assigned_name || <em>{t('supportDesk.unassigned', 'Unassigned')}</em>}</span>
+                    <span className="stk-cell stk-time">{fmtServerDateTime(tk.last_message_at, lang)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
+      {pages > 1 && (
+        <div className="stk-pager">
+          <button type="button" className="sa-secondary-btn" disabled={page <= 1} onClick={() => setFilter({ page: page - 1 })} aria-label={t('support.prev', 'Previous page')}>
+            <NavArrowLeft width={16} height={16} className="stk-flip" />
+          </button>
+          <span>{t('support.page', 'Page {{page}} of {{pages}}', { page, pages })}</span>
+          <button type="button" className="sa-secondary-btn" disabled={page >= pages} onClick={() => setFilter({ page: page + 1 })} aria-label={t('support.next', 'Next page')}>
+            <NavArrowRight width={16} height={16} className="stk-flip" />
+          </button>
         </div>
       )}
 
-      {/* Ticket Detail Modal */}
-      {selectedTicket && ticketDetail && (
-        <div className="sa-modal-backdrop" onClick={() => setSelectedTicket(null)}>
-          <div className="sa-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 750 }}>
-            <div className="sa-modal-header">
-              <h2>Ticket #{ticketDetail.id}: {ticketDetail.subject}</h2>
-              <button className="sa-modal-close" onClick={() => setSelectedTicket(null)}>×</button>
-            </div>
-            <div className="sa-modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-              {/* Ticket info */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16, padding: 16, background: '#f8fafc', borderRadius: 12 }}>
-                <div>
-                  <label style={{ fontSize: 12, color: '#6b7280' }}>Status</label>
-                  <select value={ticketDetail.status} onChange={e => updateTicket(ticketDetail.id, { status: e.target.value })} className="sa-select" style={{ marginTop: 4 }}>
-                    {Object.entries(STATUS_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label style={{ fontSize: 12, color: '#6b7280' }}>Priority</label>
-                  <select value={ticketDetail.priority} onChange={e => updateTicket(ticketDetail.id, { priority: e.target.value })} className="sa-select" style={{ marginTop: 4 }}>
-                    {Object.entries(PRIORITY_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label style={{ fontSize: 12, color: '#6b7280' }}>Assigned To</label>
-                  <select value={ticketDetail.assigned_to || ''} onChange={e => updateTicket(ticketDetail.id, { assigned_to: parseInt(e.target.value) || null })} className="sa-select" style={{ marginTop: 4 }}>
-                    <option value="">Unassigned</option>
-                    {admins.map(a => <option key={a.id} value={a.id}>{a.full_name}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label style={{ fontSize: 12, color: '#6b7280' }}>Category</label>
-                  <span style={{ display: 'block', marginTop: 4, textTransform: 'capitalize' }}>{ticketDetail.category?.replace(/_/g, ' ')}</span>
-                </div>
-              </div>
-
-              {/* Description */}
-              {ticketDetail.description && (
-                <div style={{ padding: 16, background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, marginBottom: 16 }}>
-                  <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{ticketDetail.description}</p>
-                  <div style={{ fontSize: 12, color: '#6b7280', marginTop: 8 }}>
-                    {ticketDetail.user_name} — {fmtDate(ticketDetail.created_at)}
-                  </div>
-                </div>
-              )}
-
-              {/* Replies */}
-              <div style={{ marginBottom: 16 }}>
-                <h4 style={{ marginBottom: 8 }}>Conversation ({replies.length})</h4>
-                {replies.map(r => (
-                  <div key={r.id} style={{ padding: 12, background: r.sender_type === 'admin' ? '#eff6ff' : '#f8fafc', borderRadius: 8, marginBottom: 8, borderLeft: `3px solid ${r.sender_type === 'admin' ? '#3b82f6' : '#10b981'}` }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                      <strong style={{ fontSize: 13 }}>{r.sender_name} ({r.sender_type})</strong>
-                      <span style={{ fontSize: 12, color: '#6b7280' }}>{fmtDate(r.created_at)}</span>
-                    </div>
-                    <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{r.message}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Reply box */}
-              <div>
-                <textarea value={replyText} onChange={e => setReplyText(e.target.value)} placeholder="Type your reply..." rows={3} style={{ width: '100%', padding: 12, borderRadius: 8, border: '1px solid #d1d5db', resize: 'vertical' }} />
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
-                  <button className="sa-primary-btn" onClick={addReply} disabled={!replyText.trim()}>
-                    <Send size={16} /> Send Reply
-                  </button>
-                </div>
-              </div>
-
-              {/* Resolution */}
-              {ticketDetail.status === 'resolved' && ticketDetail.resolution && (
-                <div style={{ padding: 12, background: '#ecfdf5', borderRadius: 8, marginTop: 12 }}>
-                  <strong style={{ color: '#10b981' }}>Resolution:</strong>
-                  <p style={{ margin: '4px 0 0' }}>{ticketDetail.resolution}</p>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Create Ticket Modal */}
-      {showCreate && (
-        <div className="sa-modal-backdrop" onClick={() => setShowCreate(false)}>
-          <div className="sa-modal" onClick={e => e.stopPropagation()}>
-            <div className="sa-modal-header">
-              <h2>New Support Ticket</h2>
-              <button className="sa-modal-close" onClick={() => setShowCreate(false)}>×</button>
-            </div>
-            <div className="sa-modal-body">
-              <div className="sa-form-grid">
-                <div className="sa-form-group full-width">
-                  <label>Subject</label>
-                  <input value={createForm.subject} onChange={e => setCreateForm({ ...createForm, subject: e.target.value })} placeholder="Ticket subject..." />
-                </div>
-                <div className="sa-form-group">
-                  <label>Tenant (optional)</label>
-                  <select value={createForm.tenant_id} onChange={e => setCreateForm({ ...createForm, tenant_id: e.target.value })}>
-                    <option value="">No specific tenant</option>
-                    {tenants.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                  </select>
-                </div>
-                <div className="sa-form-group">
-                  <label>Category</label>
-                  <select value={createForm.category} onChange={e => setCreateForm({ ...createForm, category: e.target.value })}>
-                    <option value="bug">Bug</option><option value="feature_request">Feature Request</option>
-                    <option value="billing">Billing</option><option value="account">Account</option>
-                    <option value="technical">Technical</option><option value="other">Other</option>
-                  </select>
-                </div>
-                <div className="sa-form-group">
-                  <label>Priority</label>
-                  <select value={createForm.priority} onChange={e => setCreateForm({ ...createForm, priority: e.target.value })}>
-                    {Object.entries(PRIORITY_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                  </select>
-                </div>
-                <div className="sa-form-group full-width">
-                  <label>Description</label>
-                  <textarea value={createForm.description} onChange={e => setCreateForm({ ...createForm, description: e.target.value })} rows={5} placeholder="Describe the issue..." />
-                </div>
-              </div>
-            </div>
-            <div className="sa-modal-footer">
-              <button className="sa-secondary-btn" onClick={() => setShowCreate(false)}>Cancel</button>
-              <button className="sa-primary-btn" onClick={createTicket} disabled={!createForm.subject}>Create Ticket</button>
-            </div>
-          </div>
-        </div>
+      {showNew && (
+        <NewTicketModal t={t} onClose={() => setShowNew(false)}
+          onCreated={(id) => { setShowNew(false); showToast(t('supportDesk.created', 'Ticket created')); navigate(`/super-admin/tickets/${id}`); }} />
       )}
     </div>
   );
-};
-
-export default SuperAdminTickets;
+}

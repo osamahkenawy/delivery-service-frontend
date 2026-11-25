@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle, WarningTriangle, ArrowRight } from 'iconoir-react';
 import { useTranslation } from 'react-i18next';
+import { trackTrialStart } from '../lib/tracking';
 import './VerifyEmail.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -15,6 +16,11 @@ export default function VerifyEmail() {
   const verifiedRef = useRef(false);
 
   useEffect(() => {
+    // Back here after verifying (reload, back button): the token was taken out of the URL
+    if (!token && searchParams.get('verified') === '1') {
+      setStatus('already');
+      return;
+    }
     if (!token) {
       setStatus('error');
       setMessage(t('verify_email.no_token'));
@@ -31,6 +37,12 @@ export default function VerifyEmail() {
       const res = await fetch(`${API_URL}/public/verify-email?token=${encodeURIComponent(token)}`);
       const data = await res.json();
       if (data.success) {
+        if (!data.already_verified) {
+          // The token is spent: drop it from the address bar and history, so it never reaches
+          // the analytics tag, then report the trial start (lib/tracking.js)
+          window.history.replaceState(window.history.state, '', `${window.location.pathname}?verified=1`);
+          trackTrialStart({ verifiedBy: 'link' });
+        }
         setStatus(data.already_verified ? 'already' : 'success');
         setMessage(data.message);
       } else {
@@ -67,7 +79,7 @@ export default function VerifyEmail() {
             <h1>{t('verify_email.verified_title')}</h1>
             <p className="ve-message">
               {status === 'already'
-                ? t('verify_email.already_verified')
+                ? t('verify_email.already_verified_msg')
                 : t('verify_email.verified_msg')}
             </p>
             <Link to="/login" className="ve-btn-primary">
@@ -88,7 +100,7 @@ export default function VerifyEmail() {
                 {t('verify_email.back_to_login')}
               </Link>
               <Link to="/signup" className="ve-btn-link">
-                {t('verify_email.create_account')}
+                {t('verify_email.create_new_account')}
               </Link>
             </div>
           </div>

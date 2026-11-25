@@ -34,10 +34,19 @@ const STATUS_CONFIG = {
 
 const ALL_PLAN_SLUGS = ['trial', 'starter', 'growth', 'professional', 'enterprise', 'self_hosted'];
 const ALL_SUB_STATUSES = ['active', 'trialing', 'trial_expired', 'past_due', 'cancelled', 'paused', 'suspended'];
+const TAB_KEYS = ['plans', 'subscriptions', 'invoices'];
 
-const SuperAdminSubscriptions = () => {
+/**
+ * initialTab: 'plans' | 'subscriptions' | 'invoices' (default 'plans'); a new value switches the tab.
+ * embedded: shown inside a console page (console/Billing.jsx) that has its own title and tabs, so this page's
+ * title block and tab switcher are hidden and the summary cards no longer switch tabs.
+ */
+const SuperAdminSubscriptions = ({ initialTab, embedded = false }) => {
   const askConfirm = useConfirm();
-  const [tab, setTab] = useState('plans');
+  const [tab, setTab] = useState(TAB_KEYS.includes(initialTab) ? initialTab : 'plans');
+  useEffect(() => { if (TAB_KEYS.includes(initialTab)) setTab(initialTab); }, [initialTab]);
+  const cardPick = (key) => (embedded ? undefined : () => setTab(key));
+  const cardStyle = embedded ? { cursor: 'default' } : undefined;
   const [plans, setPlans] = useState([]);
   const [subscriptions, setSubscriptions] = useState([]);
   const [invoices, setInvoices] = useState([]);
@@ -153,7 +162,8 @@ const SuperAdminSubscriptions = () => {
     } catch { showToast('Failed to update', 'error'); }
   };
 
-  const fmtCur = (n) => `${currency} ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+  // A subscription's amounts are in its own billing currency (AED, SAR, USD, GBP or EUR)
+  const fmtCur = (n, cur = currency) => `${cur} ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
   const safeFeatures = (f) => { if (Array.isArray(f)) return f; if (typeof f === 'string') { try { const p = JSON.parse(f); return Array.isArray(p) ? p : []; } catch { return []; } } return []; };
 
@@ -163,7 +173,8 @@ const SuperAdminSubscriptions = () => {
   // Summary stats
   const activePlans = plans.filter(p => p.is_active).length;
   const activeSubs = subscriptions.filter(s => s.status === 'active').length;
-  const totalMRR = subscriptions.filter(s => s.status === 'active').reduce((sum, s) => sum + Number(s.price_monthly || 0), 0);
+  // In AED: price_monthly_aed converts other billing currencies at the report rates (backend billing-config.js)
+  const totalMRR = subscriptions.filter(s => s.status === 'active').reduce((sum, s) => sum + Number(s.price_monthly_aed ?? s.price_monthly ?? 0), 0);
   const paidInvoices = invoices.filter(i => i.status === 'paid').length;
 
   // Dynamic plan options for subscription edit (from actual plans loaded)
@@ -187,16 +198,19 @@ const SuperAdminSubscriptions = () => {
         </div>
       )}
 
-      <div className="sa-page-header">
-        <div>
-          <h1>Subscriptions & Billing</h1>
-          <p>Manage plans, subscriptions, and invoices</p>
+      {!embedded && (
+        <div className="sa-page-header">
+          <div>
+            <h1>Subscriptions & Billing</h1>
+            <p>Manage plans, subscriptions, and invoices</p>
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Summary Cards */}
+      {/* Summary Cards (not when embedded: the Billing overview has the real numbers, and these only count the open tab) */}
+      {!embedded && (
       <div className="sa-sub-stats">
-        <div className="sa-sub-stat-card" onClick={() => setTab('plans')}>
+        <div className="sa-sub-stat-card" onClick={cardPick('plans')} style={cardStyle}>
           <div className="sa-sub-stat-icon" style={{ background: 'linear-gradient(135deg, #3b82f6, #2563eb)' }}>
             <CreditCard width={20} height={20} />
           </div>
@@ -205,7 +219,7 @@ const SuperAdminSubscriptions = () => {
             <span className="sa-sub-stat-label">Active Plans</span>
           </div>
         </div>
-        <div className="sa-sub-stat-card" onClick={() => setTab('subscriptions')}>
+        <div className="sa-sub-stat-card" onClick={cardPick('subscriptions')} style={cardStyle}>
           <div className="sa-sub-stat-icon" style={{ background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)' }}>
             <Group width={20} height={20} />
           </div>
@@ -214,16 +228,16 @@ const SuperAdminSubscriptions = () => {
             <span className="sa-sub-stat-label">Active Subscriptions</span>
           </div>
         </div>
-        <div className="sa-sub-stat-card">
+        <div className="sa-sub-stat-card" style={cardStyle}>
           <div className="sa-sub-stat-icon" style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
             <span style={{ fontSize: 16, fontWeight: 700 }}>$</span>
           </div>
           <div className="sa-sub-stat-info">
-            <span className="sa-sub-stat-value">{fmtCur(totalMRR)}</span>
+            <span className="sa-sub-stat-value">{fmtCur(totalMRR, 'AED')}</span>
             <span className="sa-sub-stat-label">Monthly Recurring</span>
           </div>
         </div>
-        <div className="sa-sub-stat-card" onClick={() => setTab('invoices')}>
+        <div className="sa-sub-stat-card" onClick={cardPick('invoices')} style={cardStyle}>
           <div className="sa-sub-stat-icon" style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}>
             <CheckCircle width={20} height={20} />
           </div>
@@ -233,15 +247,18 @@ const SuperAdminSubscriptions = () => {
           </div>
         </div>
       </div>
+      )}
 
-      {/* Tabs */}
-      <div className="sa-sub-tabs">
-        {TAB_CONFIG.map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)} className={`sa-sub-tab ${tab === t.key ? 'active' : ''}`}>
-            {t.icon} {t.label}
-          </button>
-        ))}
-      </div>
+      {/* Tabs (the console page that embeds this one has its own) */}
+      {!embedded && (
+        <div className="sa-sub-tabs">
+          {TAB_CONFIG.map(t => (
+            <button key={t.key} onClick={() => setTab(t.key)} className={`sa-sub-tab ${tab === t.key ? 'active' : ''}`}>
+              {t.icon} {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {loading ? (
         <TableSkeleton rows={6} cols={5} />
@@ -296,6 +313,10 @@ const SuperAdminSubscriptions = () => {
                         <span className="sa-sub-plan-price" style={{ color: theme.accent }}>{fmtCur(plan.price_aed)}</span>
                         <span className="sa-sub-plan-period">/mo</span>
                       </div>
+                      {/* Pricing v2 (2026-11-10): this is the launch offer price; new accounts pay double from month 4 */}
+                      {plan.price_aed > 0 && (
+                        <div className="sa-sub-plan-setup">Launch offer price. Regular from month 4: {fmtCur(plan.price_aed * 2)}/mo</div>
+                      )}
                       {plan.setup_fee_aed > 0 && (
                         <div className="sa-sub-plan-setup">+{fmtCur(plan.setup_fee_aed)} setup fee</div>
                       )}
@@ -410,7 +431,7 @@ const SuperAdminSubscriptions = () => {
                             </td>
                             <td><span className="sa-sub-cell-num">{sub.max_users}</span></td>
                             <td><span className="sa-sub-cell-cycle">{sub.billing_cycle}</span></td>
-                            <td><span className="sa-sub-cell-price">{fmtCur(sub.price_monthly)}</span></td>
+                            <td><span className="sa-sub-cell-price">{fmtCur(sub.price_monthly, sub.currency || 'AED')}</span></td>
                             <td><span className="sa-sub-cell-date">{fmtDate(sub.current_period_end)}</span></td>
                             <td>
                               <button className="sa-sub-edit-btn" onClick={() => setEditSub({ ...sub })} title="Edit subscription">
@@ -533,7 +554,7 @@ const SuperAdminSubscriptions = () => {
                   <input value={editPlan.description || ''} onChange={e => setEditPlan({ ...editPlan, description: e.target.value })} placeholder="Brief plan description" />
                 </div>
                 <div className="sa-form-group">
-                  <label>Price ({currency}/mo)</label>
+                  <label>Launch offer price ({currency}/mo). New accounts pay double from month 4</label>
                   <input type="number" value={editPlan.price_aed} onChange={e => setEditPlan({ ...editPlan, price_aed: parseFloat(e.target.value) || 0 })} />
                 </div>
                 <div className="sa-form-group">

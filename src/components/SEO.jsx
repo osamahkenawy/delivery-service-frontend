@@ -11,10 +11,10 @@ import { Helmet } from 'react-helmet-async';
 
 const defaultSEO = {
   siteName: 'Traseallo',
-  siteUrl: 'https://app.traseallo.com',
+  siteUrl: 'https://dispatch.traseallo.com',
   defaultTitle: 'Traseallo - Smart Delivery Management System | Trasealla Solutions',
   defaultDescription: 'Traseallo is a powerful delivery management platform for courier, logistics, and last-mile delivery businesses. Real-time tracking, automated dispatch, driver management, COD handling, and multi-tenant support. Built by Trasealla Solutions in the UAE.',
-  defaultImage: 'https://app.traseallo.com/assets/images/traseallo-delivery-dashboard.png',
+  defaultImage: 'https://traseallo.com/images/og-home.png',
   twitterHandle: '@traseallo',
   author: 'Trasealla Solutions',
   keywords: 'Traseallo, Trasealla Solutions, delivery management system, courier management, last mile delivery, delivery tracking, dispatch management, driver management, logistics software, delivery UAE, fleet management, COD management'
@@ -30,7 +30,7 @@ export const seoConfig = {
     title: 'Traseallo - Smart Delivery Management System | Trasealla Solutions',
     description: 'Streamline your delivery operations with Traseallo. Real-time tracking, automated dispatch, driver management, COD handling, and powerful analytics for courier and logistics businesses in the UAE. Start today.',
     keywords: 'Traseallo, Trasealla Solutions, delivery management system, courier software, last mile delivery UAE, delivery tracking, dispatch management, driver management, COD management, logistics software Dubai, fleet management, shipment tracking, delivery analytics, multi-tenant delivery, e-commerce delivery, same day delivery, route optimization, delivery automation',
-    image: 'https://app.traseallo.com/assets/images/traseallo-delivery-dashboard.png',
+    image: 'https://traseallo.com/images/og-home.png',
     isPublic: true
   },
 

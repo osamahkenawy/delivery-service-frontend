@@ -1,19 +1,57 @@
-import { useState, useEffect, useRef, useCallback, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef, useCallback, useContext, useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import OrderDetail from './OrderDetail';
 import {
-  Package, DeliveryTruck, MapPin, Refresh, Check, Xmark, WarningTriangle, Map as MapIcon, ViewGrid,
+  Package, DeliveryTruck, MapPin, Check, Xmark, WarningTriangle, Map as MapIcon,
   Weight, Wallet, CreditCard, Box3dPoint, Clock, Calendar, User, Phone, ArrowRight, HandBrake,
   Search, ScanBarcode, QrCode, Camera, Building, Notes, NavArrowDown, Filter as FilterIcon,
-  Eye, Copy, Printer, OpenNewWindow, DollarCircle, Prohibition, Download, Settings,
+  Eye, Printer, Prohibition, Download, Settings, Drag, InfoCircle,
 } from 'iconoir-react';
 import JsBarcode from 'jsbarcode';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import api from '../lib/api';
 import MapView from '../components/MapView';
+import Toast, { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
+import { classifyDriver, compareByAvailability, noLocationHint } from '../lib/driverAvailability';
 import './CRMPages.css';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../context/AuthContext';
-import { getPhoneCodeForCountry } from '../components/PhoneInput';
+import { connectSocket } from '../lib/socketClient';
+import { isRtlLang } from '../lib/rtl';
+import { formatServerDate, parseServerDate, getDisplayTimeZone } from '../lib/dates';
+import DayField, { companyDay, dayLabel } from '../components/assign/DayField';
+import RunSheetDialog from '../components/run-sheet/RunSheetDialog';
+import DriverPanel from '../components/dispatch/DriverPanel';
+import MerchantPanel, { MerchantBar } from '../components/dispatch/MerchantPanel';
+import { holdErrorText } from '../components/merchants/MerchantCredit';
+import { ReceiveDialog, WarehousePanel } from '../components/dispatch/Warehouse';
+import BulkOrderBar from '../components/orders/BulkOrderBar';
+import DriverPickerModal, { confirmDriverPick } from '../components/orders/DriverPickerModal';
+import NewOrderSheet from '../components/orders/NewOrderSheet';
+import UploadOrdersWindow from '../components/imports/UploadOrdersWindow';
+import DispatchList from '../components/dispatch/DispatchList';
+import Returns from './Returns';
+import DispatchChats from '../components/dispatch/DispatchChats';
+import ClientSearchSelect from '../components/ClientSearchSelect';
+import SetupChecklist, { isChecklistDismissed, setChecklistDismissed, isSetupComplete } from '../components/onboarding/SetupChecklist';
+import useSetupStatus from '../components/onboarding/useSetupStatus';
+import DispatchHeader from '../components/dispatch/DispatchHeader';
+import { QuickFilters, TabsRow, FilterMenu, PickList, SearchBox } from '../components/dispatch/DispatchFilters';
+import { ZonePicker, useZones, zoneFilterText } from '../components/ZoneFilter';
+import DispatchMapView from '../components/dispatch/DispatchMapView';
+import { FailedList } from '../components/dispatch/OrderList';
+import { atWarehouse, companyNowWallMs, lateMinutes } from '../components/dispatch/orderBits';
+import { autoAssignable } from '../components/livemap/geo';
+import '../components/dispatch/DispatchV2.css';
+
+/* Remembers that the dispatcher dismissed the "drag an order onto a driver" tip */
+const DRAG_HINT_KEY = 'traseallo.dispatch.dragHintDismissed';
+// The quick filter chips (docs/pulse-2026-11): the filters the number cards set, also in the link as ?kpi=
+// (Dispatch v2, docs/dispatch-v2-2026-11: Late = open orders past their due time, Failed today)
+const KPI_FILTERS = ['unassigned', 'active', 'unpriced', 'held', 'late', 'failed'];
+const MAIN_TABS = ['pickups', 'returns', 'warehouse', 'chats']; // chats: customers' WhatsApp messages (release A)
+const kpiOf = (v) => (KPI_FILTERS.includes(v) ? v : '');
 
 /* ── Barcode SVG ─────────────────────────────────────────── */
 function BarcodeDisplay({ value, small }) {
@@ -58,154 +96,33 @@ const PKG_STATUS_STYLE = {
 const STATUS_STYLE = {
   pending:    { background: '#fef3c7', color: '#d97706', border: '#f59e0b' },
   confirmed:  { background: '#dbeafe', color: '#1d4ed8', border: '#3b82f6' },
+  pickup_assigned: { background: '#f3e8ff', color: '#7e22ce', border: '#a855f7' },
   assigned:   { background: '#ede9fe', color: '#7c3aed', border: '#8b5cf6' },
   accepted:   { background: '#e0e7ff', color: '#1565C0', border: '#3b82f6' },
   picked_up:  { background: '#fce7f3', color: '#be185d', border: '#ec4899' },
   in_transit: { background: '#e0f2fe', color: '#0369a1', border: '#0ea5e9' },
+  delivery_assigned: { background: '#e0e7ff', color: '#4338ca', border: '#6366f1' },
+  out_for_delivery: { background: '#ffedd5', color: '#c2410c', border: '#f97316' },
   delivered:  { background: '#dcfce7', color: '#16a34a', border: '#22c55e' },
   failed:     { background: '#fee2e2', color: '#dc2626', border: '#ef4444' },
   cancelled:  { background: '#f1f5f9', color: '#64748b', border: '#94a3b8' },
   returned:   { background: '#fff7ed', color: '#ea580c', border: '#f97316' },
 };
 
-/* ── Custom Driver Dropdown ─────────────────────────────── */
-const DRIVER_STATUS_META = {
-  available: { label: 'Available', bg: '#dcfce7', color: '#16a34a', dot: '#22c55e' },
-  busy:      { label: 'Busy',      bg: '#fee2e2', color: '#dc2626', dot: '#ef4444' },
-  on_break:  { label: 'On Break',  bg: '#fef3c7', color: '#d97706', dot: '#f59e0b' },
-  offline:   { label: 'Offline',   bg: '#f1f5f9', color: '#64748b', dot: '#94a3b8' },
-};
-const VEHICLE_ICONS = { motorcycle: '🏍️', car: '🚗', van: '🚐', truck: '🚛', bicycle: '🚲' };
-
-function DriverDropdown({ drivers, value, onChange, placeholder, t: translate }) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const ref = useRef(null);
-  const inputRef = useRef(null);
-
-  useEffect(() => {
-    const handle = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', handle);
-    return () => document.removeEventListener('mousedown', handle);
-  }, []);
-
-  useEffect(() => { if (open && inputRef.current) inputRef.current.focus(); }, [open]);
-
-  const selected = drivers?.find(d => String(d.id) === String(value));
-  const filtered = (drivers || []).filter(d => {
-    if (!search) return true;
-    const q = search.toLowerCase();
-    return d.full_name?.toLowerCase().includes(q) || d.phone?.includes(q) || d.vehicle_plate?.toLowerCase().includes(q);
-  });
-
-  const handleSelect = (d) => { onChange(String(d.id)); setOpen(false); setSearch(''); };
-
-  return (
-    <div className="drv-dd" ref={ref}>
-      <button type="button" className={`drv-dd-trigger ${open ? 'open' : ''} ${value ? 'has-value' : ''}`}
-        onClick={() => setOpen(o => !o)}>
-        {selected ? (
-          <span className="drv-dd-selected">
-            <span className="drv-dd-avatar" style={{ background: DRIVER_STATUS_META[selected.status]?.bg, color: DRIVER_STATUS_META[selected.status]?.color }}>
-              {selected.full_name?.charAt(0)}
-            </span>
-            <span className="drv-dd-sel-info">
-              <span className="drv-dd-sel-name">{selected.full_name}</span>
-              <span className="drv-dd-sel-meta">{selected.vehicle_type} • {selected.vehicle_plate}</span>
-            </span>
-            <span className="drv-dd-sel-status" style={{ background: DRIVER_STATUS_META[selected.status]?.bg, color: DRIVER_STATUS_META[selected.status]?.color }}>
-              <span className="drv-dd-dot" style={{ background: DRIVER_STATUS_META[selected.status]?.dot }} />
-              {DRIVER_STATUS_META[selected.status]?.label}
-            </span>
-          </span>
-        ) : (
-          <span className="drv-dd-placeholder">
-            <DeliveryTruck width={16} height={16} /> {placeholder || 'Select driver'}
-          </span>
-        )}
-        <NavArrowDown width={16} height={16} className={`drv-dd-chevron ${open ? 'flip' : ''}`} />
-      </button>
-
-      {open && (
-        <div className="drv-dd-menu">
-          <div className="drv-dd-search-wrap">
-            <Search width={14} height={14} />
-            <input ref={inputRef} className="drv-dd-search" placeholder={translate?.('dispatch.search_driver') || 'Search driver...'}
-              value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
-          <div className="drv-dd-list">
-            {filtered.length === 0 ? (
-              <div className="drv-dd-empty">{translate?.('dispatch.no_drivers') || 'No drivers found'}</div>
-            ) : filtered.map(d => {
-              const sm = DRIVER_STATUS_META[d.status] || DRIVER_STATUS_META.offline;
-              return (
-                <button key={d.id} type="button" className={`drv-dd-item ${String(d.id) === String(value) ? 'active' : ''}`}
-                  onClick={() => handleSelect(d)}>
-                  <span className="drv-dd-item-avatar" style={{ background: sm.bg, color: sm.color }}>
-                    {d.full_name?.charAt(0)}
-                  </span>
-                  <span className="drv-dd-item-body">
-                    <span className="drv-dd-item-row1">
-                      <span className="drv-dd-item-name">{d.full_name}</span>
-                      <span className="drv-dd-item-status" style={{ background: sm.bg, color: sm.color }}>
-                        <span className="drv-dd-dot" style={{ background: sm.dot }} />
-                        {sm.label}
-                      </span>
-                    </span>
-                    <span className="drv-dd-item-row2">
-                      <span>{VEHICLE_ICONS[d.vehicle_type] || '🚗'} {d.vehicle_type}</span>
-                      {d.vehicle_plate && <span>• {d.vehicle_plate}</span>}
-                      {d.active_orders > 0 && <span className="drv-dd-item-orders">{d.active_orders} active</span>}
-                      {d.zone_name && <span>• {d.zone_name}</span>}
-                    </span>
-                  </span>
-                  {String(d.id) === String(value) && <Check width={16} height={16} className="drv-dd-check" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ── WhatsApp helpers (Dispatch) ── */
-const WhatsAppIconSvg = ({ size = 14, color = '#25D366' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill={color} style={{ flexShrink:0 }}>
-    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-  </svg>
-);
-
-const _formatPhoneForWA = (phone, dialCode = '+971') => {
-  if (!phone) return '';
-  const code = dialCode.replace(/[^0-9]/g, '');
-  let digits = phone.replace(/[^0-9]/g, '');
-  if (digits.startsWith('0')) digits = code + digits.slice(1);
-  if (digits.length <= 10 && !digits.startsWith(code)) digits = code + digits;
-  return digits;
-};
-
-const _buildWAMsg = (o, isPickup, cur = 'AED') => {
-  const trackUrl = o.tracking_token ? `${window.location.origin}/track/${o.tracking_token}` : '';
-  const lines = [
-    `📦 *Delivery Update*`,
-    ``,
-    `Order: *#${o.order_number || o.id}*`,
-    isPickup && o.sender_name ? `Sender: ${o.sender_name}` : null,
-    !isPickup && o.recipient_name ? `Recipient: ${o.recipient_name}` : null,
-    !isPickup && o.recipient_address ? `📍 ${o.recipient_address}` : null,
-    isPickup && o.sender_address ? `📍 ${o.sender_address}` : null,
-    o.cod_amount > 0 ? `💰 COD: ${cur} ${parseFloat(o.cod_amount).toFixed(2)}` : null,
-    ``,
-    trackUrl ? `🔗 Track: ${trackUrl}` : null,
-    `Thank you! 🙏`,
-  ];
-  return lines.filter(l => l !== null).join('\n');
-};
-
-const _openWA = (phone, message, dialCode) => {
-  window.open(`https://wa.me/${_formatPhoneForWA(phone, dialCode)}?text=${encodeURIComponent(message)}`, '_blank');
+/* One driver collects an order and another delivers it when the team picks a pickup driver
+   (backend lib/pickup-assignment.js). Until that pickup the delivery driver doesn't see it. */
+const OPEN_STATUSES = ['pending', 'confirmed', 'pickup_assigned', 'assigned', 'accepted'];
+const hasOwnPickupDriver = (o) => Number(o?.pickup_driver_explicit) === 1 && !!o?.pickup_driver_id
+  && String(o.pickup_driver_id) !== String(o.driver_id || '');
+const waitsForOwnPickup = (o) => hasOwnPickupDriver(o) && o.pickup_status !== 'picked_up' && OPEN_STATUSES.includes(o.status);
+const needsDeliveryDriver = (o) => ['picked_up', 'in_transit', 'out_for_delivery'].includes(o?.status) && !o?.driver_id;
+/* Pickup card look per pickup status */
+const PICKUP_LOOK = {
+  pending_pickup:     { key: 'pickup.status_pending',   fb: 'Pending pickup',  fg: '#92400e', sub: '#b45309', bg: 'linear-gradient(135deg, #fef3c7, #fef9c3)', border: '#fde68a' },
+  pickup_scheduled:   { key: 'pickup.status_scheduled', fb: 'Scheduled',       fg: '#1d4ed8', sub: '#3b82f6', bg: 'linear-gradient(135deg, #dbeafe, #eff6ff)', border: '#bfdbfe' },
+  en_route_to_pickup: { key: 'pickup.status_en_route',  fb: 'On the way',      fg: '#166534', sub: '#15803d', bg: 'linear-gradient(135deg, #dcfce7, #f0fdf4)', border: '#bbf7d0' },
+  driver_arrived:     { key: 'pickup.status_arrived',   fb: 'At the merchant', fg: '#166534', sub: '#15803d', bg: 'linear-gradient(135deg, #dcfce7, #f0fdf4)', border: '#bbf7d0' },
+  pickup_failed:      { key: 'pickup.status_failed',    fb: 'Pickup failed',   fg: '#991b1b', sub: '#b91c1c', bg: 'linear-gradient(135deg, #fee2e2, #fef2f2)', border: '#fecaca' },
 };
 
 /* ── Barcode / QR Scanner Component (extracted outside render) ── */
@@ -332,7 +249,7 @@ function ScannerModal({ onScan, onClose, t, initialMode = 'barcode' }) {
               </div>
             </div>
           </div>
-          <button onClick={onClose} style={{
+          <button onClick={onClose} title={t('common.close')} aria-label={t('common.close')} style={{
             background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 8,
             width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
             cursor: 'pointer', color: '#fff',
@@ -460,19 +377,42 @@ function ScannerModal({ onScan, onClose, t, initialMode = 'barcode' }) {
 }
 
 export default function Dispatch() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRTL = isRtlLang(i18n.language);
   const navigate = useNavigate();
-  const { tenant } = useContext(AuthContext);
-  const cur = tenant?.currency || 'AED';
-  const dialCode = getPhoneCodeForCountry(tenant?.country);
+  const { tenant, user } = useContext(AuthContext);
+  // The setup checklist for a new company, here now that Home goes (release 1.5a, D1): admins, until done or hidden
+  const isAdminUser = user?.role === 'admin';
+  const { status: setupStatus } = useSetupStatus(isAdminUser);
+  const [setupHidden, setSetupHidden] = useState(() => isChecklistDismissed(tenant?.id));
+  const cur = tenant?.currency || '';
+  // The main address and pickup places on the map: admins and dispatchers (GET /warehouses/places)
+  const canPlaces = ['admin', 'super_admin', 'dispatcher'].includes(user?.role);
   const [board, setBoard]                 = useState({ unassigned: [], active_deliveries: [], available_drivers: [], all_drivers: [] });
+  // What the List view reloads on: the board's orders, their status and driver (a poll that changed nothing doesn't reload it)
+  const boardSig = useMemo(() => ['unassigned', 'awaiting_delivery', 'active_deliveries', 'completed_today']
+    .map(k => (board[k] || []).map(o => `${o.id}:${o.status}:${o.driver_id || ''}:${o.delivery_fee}`).join(',')).join('|'), [board]);
   const [loading, setLoading]             = useState(true);
   const [assigning, setAssigning]         = useState(null);
   const [selectedOrders, setSelectedOrders] = useState(new Set());
-  const [selectedDriver, setSelectedDriver] = useState('');
   const [error, setError]                 = useState('');
-  const [view, setView]                   = useState('map');            // 'board' | 'map'
-  const [mainTab, setMainTab]             = useState('deliveries');     // 'deliveries' | 'pickups'
+  // 'board' | 'map' | 'list' (release 1.4a: the List view, where /orders lands); ?view=list opens it
+  const [view, setView]                   = useState(() => (new URLSearchParams(window.location.search).get('view') === 'list' ? 'list' : 'map'));
+  // 'deliveries' | 'pickups' | 'returns' (release 1.5b: the Returns page inside Dispatch) | 'warehouse' (Dispatch v2: what
+  // waits at a warehouse now, on the map and the board); ?dtab= keeps it in the link
+  const [mainTab, setMainTab]             = useState(() => (MAIN_TABS.includes(new URLSearchParams(window.location.search).get('dtab')) ? new URLSearchParams(window.location.search).get('dtab') : 'deliveries'));
+  // Chats tab (release A): shown when customer replies are on or chats exist; its count is the chats waiting for a reply
+  const [chatInfo, setChatInfo]           = useState(null);
+  useEffect(() => {
+    let off = false; let timer = null;
+    const get = () => api.get('/whatsapp/inbox/chats?state=needs_reply&limit=1').then((r) => { if (!off && r?.success) setChatInfo({ on: !!r.data.replies_on, counts: r.data.counts }); }).catch(() => {});
+    get();
+    // The Chats tab count follows new messages and answers (WhatsApp release A); receipts don't change it
+    const s = tenant?.id ? connectSocket(tenant.id) : null;
+    const on = (e) => { if (e?.direction === 'status') return; clearTimeout(timer); timer = setTimeout(get, 1500); };
+    s?.on('whatsapp:chat', on);
+    return () => { off = true; clearTimeout(timer); s?.off('whatsapp:chat', on); };
+  }, [tenant?.id]);
 
   /* ── Pickup state ── */
   const [pickups, setPickups]             = useState([]);
@@ -483,18 +423,30 @@ export default function Dispatch() {
   const [pickupError, setPickupError]     = useState('');
 
   /* ── Search & Scanner state ── */
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
+  // Search and status are in the address bar (lq, status), shared by Map, Board and List (release 1.5a, ALIGN.md A3)
+  const [searchQuery, setSearchQuery] = useState(() => new URLSearchParams(window.location.search).get('lq') || '');
   const [showScanner, setShowScanner] = useState(false); // false | 'barcode' | 'qr'
 
   /* ── Filter state ── */
-  const [filterStatus, setFilterStatus] = useState('');         // '' = all
-  const [filterZone, setFilterZone] = useState('');             // '' = all
+  const [filterStatus, setFilterStatus] = useState(() => new URLSearchParams(window.location.search).get('status') || ''); // '' = all
+  // '' | 'unassigned' | 'active' | 'unpriced' | 'held': set by the quick filter chips (were the number cards: 1.2, 1.3, 1.8d-b2)
+  // and by ?kpi= (Pulse's links, docs/pulse-2026-11)
+  const [kpiFilter, setKpiFilter] = useState(() => kpiOf(new URLSearchParams(window.location.search).get('kpi')));
+  const [newOrder, setNewOrder] = useState(null);                // null | 'one' | 'many': the New order sheet (release 1.3)
+  const [newOrderClient, setNewOrderClient] = useState('');      // a merchant chosen before opening (release 1.5c)
+  const [uploadOpen, setUploadOpen] = useState(false);           // the Upload orders window (release 1.3)
+  const [uploadTab, setUploadTab] = useState('orders');          // its first tab (?import=merchants from the old Bulk import links)
+  // Unpriced: an open order whose delivery fee is 0 (no pricing rule or area price matched, or none typed).
+  // The server still saves them (build choice P2); Dispatch counts and filters them until a fee is set.
+  const isUnpriced = (o) => !(parseFloat(o?.delivery_fee) > 0) && o?.order_type !== 'return';
+  // Zones: several at once, by id, from every zone of the company (ZoneFilter, Nov 17 2026); [] = all
+  const [filterZones, setFilterZones] = useState([]);
+  const { zones: allZones, loading: zonesLoading } = useZones();
   const [filterPayment, setFilterPayment] = useState('');       // '' = all
   const [filterDate, setFilterDate] = useState('');             // '' | 'today' | 'week' | 'custom'
   const [filterDateFrom, setFilterDateFrom] = useState('');     // YYYY-MM-DD
   const [filterDateTo, setFilterDateTo] = useState('');         // YYYY-MM-DD
-  const [showFilters, setShowFilters] = useState(false);        // toggle filter bar
+  const [showFilters, setShowFilters] = useState(false);        // the Filters popover (status, payment, sort); F opens it
   const [sortBy, setSortBy] = useState('');                     // '' | 'date' | 'cod' | 'zone' | 'status'
   const [sortDir, setSortDir] = useState('asc');                // 'asc' | 'desc'
 
@@ -510,14 +462,17 @@ export default function Dispatch() {
     min_driver_rating: 0,
     max_assign_distance_km: 0,
     enforce_vehicle_capacity: true,
+    auto_assign_enabled: false, // Settings › Automation (shown here, changed there)
   });
   const [autoAssignCfgLoaded, setAutoAssignCfgLoaded] = useState(false);
   const [autoAssignCfgSaving, setAutoAssignCfgSaving] = useState(false);
   const [autoAssignCfgSaved, setAutoAssignCfgSaved] = useState(false);
 
-  /* ── Reassign state ── */
-  const [reassigningOrder, setReassigningOrder] = useState(null);  // order id being reassigned
-  const [reassignDriver, setReassignDriver] = useState('');        // selected new driver
+  // The day each assignment is for (run sheets): the driver picker (assign and reassign), the Pickups tab
+  // (the selection's is in BulkOrderBar)
+  const [assignDay, setAssignDay] = useState(() => companyDay(0));
+  const [pickupDay, setPickupDay] = useState(() => companyDay(0));
+  const [runSheet, setRunSheet] = useState(null); // { driverId, kind } while the run sheet dialog is open
 
   /* ── Drag-and-drop state ── */
   const [draggingOrder, setDraggingOrder] = useState(null);      // order id being dragged
@@ -528,16 +483,30 @@ export default function Dispatch() {
   const PAGE_SIZE = 20;
   const [visibleUnassigned, setVisibleUnassigned] = useState(PAGE_SIZE);
   const [visibleActive, setVisibleActive] = useState(PAGE_SIZE);
-  const [visibleMapUnassigned, setVisibleMapUnassigned] = useState(PAGE_SIZE);
-  const [visibleMapActive, setVisibleMapActive] = useState(PAGE_SIZE);
 
   /* ── Map sidebar state ── */
   const [mapSidebarTab, setMapSidebarTab] = useState('unassigned'); // 'unassigned' | 'active' | 'drivers'
+  // A quick filter chip (or a Dashboard link with ?kpi=) opens its list in the map's side panel too (owner Nov 13 2026:
+  // "once i click on in progress it should go inprogress filter here")
+  useEffect(() => {
+    if (kpiFilter === 'active') setMapSidebarTab('active');
+    else if (['unassigned', 'unpriced', 'held'].includes(kpiFilter)) setMapSidebarTab('unassigned');
+    else if (kpiFilter === 'late') {
+      // Late: the list with late orders in it, the waiting ones first
+      const now = companyNowWallMs();
+      const lateWaiting = [...(board.awaiting_delivery || []), ...(board.unassigned || [])].some(o => lateMinutes(o, now) > 0);
+      setMapSidebarTab(lateWaiting ? 'unassigned' : 'active');
+    }
+  }, [kpiFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The Pickups tab's own map (MapView) and its side list
   const [mapSidebarSearch, setMapSidebarSearch] = useState('');
   const [mapSidebarCollapsed, setMapSidebarCollapsed] = useState(false);
   const [flyTarget, setFlyTarget] = useState(null);
   const [highlightedCard, setHighlightedCard] = useState(null);
   const mapRef = useRef(null);
+  // Dispatch v2: the map view's socket is up (the header says Live), and the open order counts per tab (Returns)
+  const [mapLive, setMapLive] = useState(false);
+  const [openCounts, setOpenCounts] = useState(null);
 
   /* ── Completed Today section ── */
   const [showCompleted, setShowCompleted] = useState(false);
@@ -565,12 +534,171 @@ export default function Dispatch() {
   }, []);
 
   /* ── Order Detail Drawer state ── */
+  const [dispatchParams, setDispatchParams] = useSearchParams();
+  // The List view is in the address bar (?view=list), so a filtered list can be shared and /orders lands on it
+  useEffect(() => {
+    const inUrl = dispatchParams.get('view') === 'list';
+    if ((view === 'list') === inUrl) return;
+    setDispatchParams(prev => { const n = new URLSearchParams(prev); if (view === 'list') n.set('view', 'list'); else n.delete('view'); return n; }, { replace: true });
+  }, [view]);
+  useEffect(() => { if (dispatchParams.get('view') === 'list' && view !== 'list') setView('list'); }, [dispatchParams]);
+  // ?new=1 opens the New order sheet (?mode=many for many orders, ?merchant= with that merchant): the old order page's
+  // links land here now (release 1.5c, ALIGN.md step 3)
+  useEffect(() => {
+    if (dispatchParams.get('new') !== '1') return;
+    setNewOrderClient(dispatchParams.get('merchant') || '');
+    setNewOrder(dispatchParams.get('mode') === 'many' ? 'many' : 'one');
+    setDispatchParams(prev => { const n = new URLSearchParams(prev); ['new', 'mode', 'merchant'].forEach(k => n.delete(k)); return n; }, { replace: true });
+  }, [dispatchParams]);
+  // ?import=<tab> opens the Import window on that tab: the old Bulk import page's links land here (release 1.5d)
+  useEffect(() => {
+    const tab = dispatchParams.get('import');
+    if (!tab) return;
+    setUploadTab(['orders', 'merchants', 'drivers', 'history', 'balances'].includes(tab) ? tab : 'orders');
+    setUploadOpen(true);
+    setDispatchParams(prev => { const n = new URLSearchParams(prev); n.delete('import'); return n; }, { replace: true });
+  }, [dispatchParams]);
+  // Search and status follow the address bar both ways, so switching views keeps them (release 1.5a, A3)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const q = searchQuery.trim();
+      if ((dispatchParams.get('lq') || '') === q && (dispatchParams.get('status') || '') === filterStatus) return;
+      setDispatchParams(prev => {
+        const n = new URLSearchParams(prev);
+        if (q) n.set('lq', q); else n.delete('lq');
+        if (filterStatus) n.set('status', filterStatus); else n.delete('status');
+        n.delete('page');
+        return n;
+      }, { replace: true });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, filterStatus]);
+  // The Dispatch tab in the link (?dtab=), so Returns and Pickups can be opened and shared (release 1.5b)
+  useEffect(() => {
+    const want = mainTab === 'deliveries' ? '' : mainTab;
+    if ((dispatchParams.get('dtab') || '') === want) return;
+    setDispatchParams(prev => { const n = new URLSearchParams(prev); if (want) n.set('dtab', want); else n.delete('dtab'); return n; }, { replace: true });
+  }, [mainTab]);
+  // The quick filter in the link (?kpi=unassigned|active|unpriced|held), both ways: a Pulse card lands filtered, and a
+  // chip pressed here (or the upload window's 'unassigned') shows in the link. Replace, never a new history entry.
+  useEffect(() => {
+    if ((dispatchParams.get('kpi') || '') === kpiFilter) return;
+    setDispatchParams(prev => { const n = new URLSearchParams(prev); if (kpiFilter) n.set('kpi', kpiFilter); else n.delete('kpi'); return n; }, { replace: true });
+  }, [kpiFilter]);
+  // Link to state only when the link's own kpi changes (a Pulse link, Back): keyed on that one value, so a change to another
+  // part of the link in the same render (Clear all removing client_id) never puts the old kpi back (review Nov 13: the two
+  // effects could undo each other forever)
+  const kpiParam = dispatchParams.get('kpi') || '';
+  useEffect(() => {
+    const k = kpiOf(kpiParam);
+    if (k !== kpiFilter) setKpiFilter(k);
+  }, [kpiParam]);
+  // Merchant and driver: the same filters as the List view's (client_id, driver_id in the link; release 1.5b)
+  const filterClient = dispatchParams.get('client_id') || '';
+  const filterDriver = dispatchParams.get('driver_id') || '';
+  const [filterClientObj, setFilterClientObj] = useState(null);
+  const setLinkFilter = (patch) => setDispatchParams(prev => {
+    const n = new URLSearchParams(prev);
+    Object.entries(patch).forEach(([k, v]) => (v ? n.set(k, String(v)) : n.delete(k)));
+    n.delete('page');
+    return n;
+  }, { replace: true });
+  useEffect(() => {
+    const q = dispatchParams.get('lq') || '', st = dispatchParams.get('status') || '';
+    if (q !== searchQuery.trim()) setSearchQuery(q);
+    if (st !== filterStatus) setFilterStatus(st);
+  }, [dispatchParams]);
+
+  // ── Warehouse switcher (release 1.4b): shown once the company has two warehouses, or the person is limited to
+  // some (decision D14). Picking one scopes the board, the numbers, the List view and the map (?wh= in the link). ──
+  const [warehouses, setWarehouses] = useState({ list: [], limited: false });
+  const [whId, setWhId] = useState(() => new URLSearchParams(window.location.search).get('wh') || '');
+  const whRef = useRef(whId);
+  whRef.current = whId;
+  const loadWarehouses = useCallback(() => {
+    api.get('/dispatch/warehouses').then(r => { if (r?.success) setWarehouses({ list: r.data?.warehouses || [], limited: !!r.data?.limited, loaded: true }); }).catch(() => {});
+  }, []);
+  useEffect(() => { loadWarehouses(); }, [loadWarehouses]);
+  // ?dtab=warehouse for a company with no warehouse: back to Deliveries once the list has loaded
+  useEffect(() => {
+    if (mainTab === 'warehouse' && warehouses.loaded && !warehouses.list.length) setMainTab('deliveries');
+  }, [mainTab, warehouses.loaded, warehouses.list.length]);
+  // The hub (release 1.7b, Figma 01f): the warehouse panel, Scan to receive, and the camera for it
+  const [whPanel, setWhPanel] = useState(null);
+  const [receiveOpen, setReceiveOpen] = useState(false);
+  const [cameraFor, setCameraFor] = useState(null);
+  // A drawn area on the map (Dispatch v2: the Draw area tool in DispatchMapView): { points, summary }
+  const [area, setArea] = useState(null);
+  const showSwitcher = warehouses.list.length >= 2 || warehouses.limited;
+  const pickWarehouse = (id) => {
+    const v = id ? String(id) : '';
+    setWhId(v);
+    setDispatchParams(prev => { const n = new URLSearchParams(prev); if (v) n.set('wh', v); else n.delete('wh'); return n; }, { replace: true });
+  };
+  const firstWh = useRef(true);
+  useEffect(() => { if (firstWh.current) { firstWh.current = false; return; } fetchBoard(); }, [whId]);
+  // ── The city filter (owner, Nov 16 2026: "filter the city everywhere"): the emirate or city the orders go to. Like the
+  // warehouse switcher it scopes the board, the numbers, the List view, the map, Pickups and Auto assign all (?city= in the link) ──
+  const [city, setCity] = useState(() => new URLSearchParams(window.location.search).get('city') || '');
+  const cityRef = useRef(city);
+  cityRef.current = city;
+  const pickCity = (v) => {
+    const c = v ? String(v) : '';
+    setCity(c);
+    setDispatchParams(prev => { const n = new URLSearchParams(prev); if (c) n.set('city', c); else n.delete('city'); n.delete('page'); return n; }, { replace: true });
+  };
+  const firstCity = useRef(true);
+  useEffect(() => {
+    if (firstCity.current) { firstCity.current = false; return; }
+    fetchBoard();
+    if (mainTab === 'pickups') fetchPickups();
+    else api.get(`/pickup/stats${cityRef.current ? `?city=${encodeURIComponent(cityRef.current)}` : ''}`).then(r => { if (r?.success && r.data) setPickupStats(r.data); }).catch(() => {});
+  }, [city]);
   const [drawer, setDrawer] = useState(null);           // order summary (clicked)
+  const [driverPanel, setDriverPanel] = useState(null); // the driver whose panel is open (release 1.7a, Figma 05)
+  const [merchantPanel, setMerchantPanel] = useState(null); // the merchant whose panel is open (release 1.7d, Figma 01h)
   const [drawerFull, setDrawerFull] = useState(null);    // full order detail from API
   const [drawerPackages, setDrawerPackages] = useState([]);
   const [drawerStops, setDrawerStops] = useState([]);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [copiedToken, setCopiedToken] = useState(null);
+
+  /* ── Feedback, first-load and assign-picker state ── */
+  const { toasts, showToast } = useToast();
+  const { confirm, confirmDialog } = useConfirm();
+  const [boardLoaded, setBoardLoaded] = useState(false);          // skeleton only before the first load
+  const [boardRefreshFailed, setBoardRefreshFailed] = useState(false);
+  const [pickupsLoaded, setPickupsLoaded] = useState(false);
+  const [assignPicker, setAssignPicker] = useState(null);         // { order, reassign } open in the driver picker
+  const [assignPickerError, setAssignPickerError] = useState('');
+  const [assigningDriver, setAssigningDriver] = useState(null);   // driver id the picker is assigning to
+  const [dragHintDismissed, setDragHintDismissed] = useState(() => {
+    try { return localStorage.getItem(DRAG_HINT_KEY) === '1'; } catch { return false; }
+  });
+  const dismissDragHint = () => {
+    setDragHintDismissed(true);
+    try { localStorage.setItem(DRAG_HINT_KEY, '1'); } catch { /* storage unavailable */ }
+  };
+
+  /* Every active driver, classified by the shared rule so Drivers, Dispatch and Live Map agree.
+     `all_drivers` has every active driver; `available_drivers` adds their last location. */
+  const driverPool = useMemo(() => {
+    const withLoc = new Map((board.available_drivers || []).map(d => [d.id, d]));
+    const base = board.all_drivers?.length ? board.all_drivers : (board.available_drivers || []);
+    return base
+      .map(d => {
+        const merged = withLoc.has(d.id) ? { ...withLoc.get(d.id), ...d } : d;
+        return { ...merged, _av: classifyDriver(merged, t) };
+      })
+      .sort(compareByAvailability);
+  }, [board.all_drivers, board.available_drivers, t]);
+  const assignableDrivers = driverPool.filter(d => d._av.assignable);
+
+  /* OrderCard is declared inside this component; rendering it through a stable wrapper keeps
+     React from remounting every card on each render (which dropped the drag source mid-drag
+     and reset the expanded package list on every auto-refresh). */
+  const orderCardImplRef = useRef(null);
+  const StableOrderCard = useMemo(() => function DispatchOrderCard(props) { return orderCardImplRef.current(props); }, []);
 
   useEffect(() => {
     fetchBoard();
@@ -598,6 +726,7 @@ export default function Dispatch() {
       // Skip when typing in inputs, textareas, selects, or contentEditable
       const tag = e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
+      if (assignPicker) return; // the assign picker handles its own keys (Esc closes it)
 
       switch (e.key.toLowerCase()) {
         case 'r':
@@ -628,7 +757,7 @@ export default function Dispatch() {
           setMainTab('pickups');
           break;
         case 'escape':
-          if (drawer) { setDrawer(null); setDrawerFull(null); }
+          if (drawer) { closeDrawer(); }
           else if (showScanner) setShowScanner(false);
           else if (showFilters) setShowFilters(false);
           break;
@@ -638,16 +767,21 @@ export default function Dispatch() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [drawer, showScanner, showFilters]);
+  }, [drawer, showScanner, showFilters, assignPicker]);
 
   useEffect(() => {
     if (mainTab === 'pickups') fetchPickups();
   }, [mainTab]);
 
+  /* Refreshes keep the last loaded board on screen (no skeleton, no reset to empty) so
+     counts don't flicker; a failed refresh keeps the old data and says so. */
   const fetchBoard = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/dispatch');
+      const q = new URLSearchParams();
+      if (whRef.current) q.set('warehouse_id', whRef.current);
+      if (cityRef.current) q.set('city', cityRef.current);
+      const res = await api.get(q.toString() ? `/dispatch?${q}` : '/dispatch');
       if (res.success) {
         const data = res.data || { unassigned: [], active_deliveries: [], available_drivers: [] };
         // Play notification sound if new unassigned orders arrived
@@ -657,121 +791,104 @@ export default function Dispatch() {
         }
         prevUnassignedCount.current = newCount;
         setBoard(data);
+        setBoardRefreshFailed(false);
+      } else {
+        setBoardRefreshFailed(true);
       }
-    } catch (e) { console.error('Dispatch fetch error:', e); }
-    finally { setLoading(false); }
+    } catch (e) { console.error('Dispatch fetch error:', e); setBoardRefreshFailed(true); }
+    finally { setLoading(false); setBoardLoaded(true); }
   };
 
   const fetchPickups = async () => {
     setPickupLoading(true);
     try {
       const [pendingRes, statsRes] = await Promise.all([
-        api.get('/pickup/pending'),
-        api.get('/pickup/stats'),
+        api.get(`/pickup/pending${cityRef.current ? `?city=${encodeURIComponent(cityRef.current)}` : ''}`),
+        api.get(`/pickup/stats${cityRef.current ? `?city=${encodeURIComponent(cityRef.current)}` : ''}`),
       ]);
       if (pendingRes.success) setPickups(pendingRes.data || []);
+      else setPickupError(pendingRes.message || t('pickup.error_load', 'Could not load pickups. Please try again.'));
       if (statsRes.success) setPickupStats(statsRes.data || {});
-    } catch (e) { console.error('Pickup fetch error:', e); }
-    finally { setPickupLoading(false); }
+    } catch (e) {
+      console.error('Pickup fetch error:', e);
+      setPickupError(t('pickup.error_load', 'Could not load pickups. Please try again.'));
+    }
+    finally { setPickupLoading(false); setPickupsLoaded(true); }
   };
 
   /* ── Order Detail Drawer ── */
+  // The order panel loads its own data (OrderDetail embedded); the address keeps ?order=<id> so a link opens it
   const openDrawer = (order) => {
     setDrawer(order);
-    setDrawerFull(null);
-    setDrawerPackages([]);
-    setDrawerStops([]);
-    setDrawerLoading(true);
-    (async () => {
-      try {
-        const res = await api.get(`/orders/${order.id}`);
-        if (res.success) setDrawerFull(res.data);
-      } catch {}
-      let pkgs = [];
-      try {
-        const pRes = await api.get(`/packages/order/${order.id}`);
-        if (pRes.success) { pkgs = pRes.data?.packages || []; setDrawerPackages(pkgs); }
-      } catch {}
-      try {
-        const sRes = await api.get(`/multi-stop/orders/${order.id}/stops`);
-        let stops = sRes.success ? (sRes.data?.stops || []) : [];
-        if (stops.length === 0 && pkgs.length > 0) {
-          try {
-            const ar = await api.post(`/packages/order/${order.id}/auto-stops`);
-            if (ar.success) {
-              const s2 = await api.get(`/multi-stop/orders/${order.id}/stops`);
-              if (s2.success) stops = s2.data?.stops || [];
-            }
-          } catch {}
-        }
-        setDrawerStops(stops);
-      } catch {}
-      setDrawerLoading(false);
-    })();
+    setDispatchParams(prev => { const next = new URLSearchParams(prev); next.set('order', String(order.id)); return next; }, { replace: true });
   };
-  const closeDrawer = () => { setDrawer(null); setDrawerFull(null); setDrawerPackages([]); setDrawerStops([]); };
+  const closeDrawer = () => {
+    setDrawer(null); setDrawerFull(null); setDrawerPackages([]); setDrawerStops([]);
+    setDispatchParams(prev => { const next = new URLSearchParams(prev); next.delete('order'); return next; }, { replace: true });
+  };
+  // /dispatch?order=<id> (old order links redirect here) opens that order's panel
+  const orderFromUrl = dispatchParams.get('order');
+  useEffect(() => {
+    if (orderFromUrl && /^\d+$/.test(orderFromUrl) && String(drawer?.id) !== orderFromUrl) setDrawer({ id: Number(orderFromUrl) });
+  }, [orderFromUrl]); // eslint-disable-line react-hooks/exhaustive-deps
   const copyToken = (val) => { navigator.clipboard?.writeText(val); setCopiedToken(val); setTimeout(() => setCopiedToken(null), 1500); };
 
   const handleRequestPickup = async (orderId) => {
     try {
       const res = await api.post(`/pickup/${orderId}/request`, {});
-      if (res.success) { fetchPickups(); fetchBoard(); }
-      else setPickupError(res.message);
-    } catch { setPickupError(t('pickup.error_request')); }
+      if (res.success) { showToast(t('pickup.request_success', 'Pickup requested')); fetchPickups(); fetchBoard(); }
+      else setPickupError(res.message || t('pickup.error_request', 'Failed to request pickup'));
+    } catch { setPickupError(t('pickup.error_request', 'Failed to request pickup')); }
   };
 
   const handleSchedulePickup = async () => {
     if (!scheduleModal || !scheduleForm.scheduled_at) return;
     try {
       const res = await api.post(`/pickup/${scheduleModal.id}/schedule`, scheduleForm);
-      if (res.success) { setScheduleModal(null); setScheduleForm({ scheduled_at: '', scheduled_end: '', driver_id: '', notes: '' }); fetchPickups(); }
-      else setPickupError(res.message);
-    } catch { setPickupError(t('pickup.error_schedule')); }
+      if (res.success) {
+        setScheduleModal(null); setScheduleForm({ scheduled_at: '', scheduled_end: '', driver_id: '', notes: '' });
+        showToast(t('pickup.schedule_success', 'Pickup scheduled'));
+        fetchPickups();
+      }
+      else setPickupError(res.message || t('pickup.error_schedule', 'Failed to schedule pickup'));
+    } catch { setPickupError(t('pickup.error_schedule', 'Failed to schedule pickup')); }
   };
 
+  // driverId null removes the pickup driver (the delivery driver collects the order again)
   const handleAssignPickupDriver = async (orderId, driverId) => {
     try {
-      const res = await api.post(`/pickup/${orderId}/assign-driver`, { driver_id: driverId });
-      if (res.success) fetchPickups();
-      else setPickupError(res.message);
-    } catch { setPickupError(t('pickup.error_assign')); }
+      const res = await api.post(`/pickup/${orderId}/assign-driver`, { driver_id: driverId || null, ...(driverId ? { pickup_date: pickupDay } : {}) });
+      if (res.success) {
+        showToast(driverId ? `${t('pickup.assign_success', 'Pickup driver assigned')} · ${dayLabel(pickupDay, t, i18n.language)}` : t('pickup.clear_success', 'Pickup driver removed: the delivery driver collects it'));
+        fetchPickups(); fetchBoard();
+      }
+      else setPickupError(res.message || t('pickup.error_assign', 'Failed to assign pickup driver'));
+    } catch { setPickupError(t('pickup.error_assign', 'Failed to assign pickup driver')); }
   };
 
 
-  const handleAssign = async () => {
-    if (selectedOrders.size === 0 || !selectedDriver) return;
-    const ids = [...selectedOrders];
-    setAssigning('batch');
-    setError('');
-    let successCount = 0;
-    let lastError = '';
-    for (const orderId of ids) {
-      try {
-        const res = await api.post('/dispatch/assign', { order_id: orderId, driver_id: selectedDriver });
-        if (res.success) successCount++;
-        else lastError = res.message || t('dispatch.error.assignment_failed');
-      } catch { lastError = t('dispatch.error.assign_failed'); }
-    }
-    if (successCount > 0) { setSelectedOrders(new Set()); setSelectedDriver(''); fetchBoard(); }
-    if (lastError && successCount < ids.length) setError(lastError);
-    setAssigning(null);
+  /* Select / unselect one order (the bar above the board acts on the selection) */
+  const toggleOrder = (id) => setSelectedOrders(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  /* Select all of a list, or unselect them when they are all selected already */
+  const toggleAll = (list) => {
+    const ids = list.map(o => o.id);
+    const all = ids.length > 0 && ids.every(id => selectedOrders.has(id));
+    setSelectedOrders(prev => { const next = new Set(prev); ids.forEach(id => (all ? next.delete(id) : next.add(id))); return next; });
   };
-
-  const handleReassign = async (orderId) => {
-    if (!reassignDriver) return;
-    setAssigning(orderId);
-    try {
-      const res = await api.post('/dispatch/assign', { order_id: orderId, driver_id: reassignDriver });
-      if (res.success) { setReassigningOrder(null); setReassignDriver(''); fetchBoard(); }
-      else { setError(res.message || t('dispatch.error.reassign_failed')); }
-    } catch { setError(t('dispatch.error.reassign_failed')); }
-    finally { setAssigning(null); }
-  };
+  const allSelected = (list) => list.length > 0 && list.every(o => selectedOrders.has(o.id));
 
   const handleUnassign = async (orderId) => {
-    if (!window.confirm(t('dispatch.confirm_unassign'))) return;
-    try { await api.post('/dispatch/unassign', { order_id: orderId }); fetchBoard(); }
-    catch { /* ignore */ }
+    if (!(await confirm({ message: t('dispatch.confirm_unassign'), tone: 'danger' }))) return;
+    try {
+      const res = await api.post('/dispatch/unassign', { order_id: orderId });
+      if (res.success) { showToast(t('dispatch.unassign_success', 'Driver unassigned — the order is back in Unassigned')); fetchBoard(); }
+      else showToast(res.message || t('dispatch.error.unassign_failed', 'Failed to unassign. Please try again.'), 'error');
+    }
+    catch { showToast(t('dispatch.error.unassign_failed', 'Failed to unassign. Please try again.'), 'error'); }
   };
 
   /* ── Auto-assign single order ── */
@@ -784,7 +901,8 @@ export default function Dispatch() {
         setAutoAssignResult({ orderId, success: true, message: t('dispatch.auto_assign_success', { driver: res.data?.driver_name || '' }) });
         fetchBoard();
       } else {
-        setAutoAssignResult({ orderId, success: false, message: res.message || t('dispatch.auto_assign_failed') });
+        const message = res.code === 'NO_DRIVER_IN_ZONE' ? t('dispatch.zone.no_driver', 'No free driver in this zone') : res.message;
+        setAutoAssignResult({ orderId, success: false, message: message || t('dispatch.auto_assign_failed') });
       }
     } catch {
       setAutoAssignResult({ orderId, success: false, message: t('dispatch.auto_assign_failed') });
@@ -797,15 +915,15 @@ export default function Dispatch() {
   const handleAutoAssignAll = async () => {
     const count = board.unassigned?.length || 0;
     if (!count) return;
-    if (!window.confirm(t('dispatch.auto_assign_all_confirm', { count }))) return;
+    if (!(await confirm({ message: t('dispatch.auto_assign_all_confirm', { count }), tone: 'primary' }))) return;
     setAutoAssignAll(true);
     setAutoAssignResult(null);
     try {
-      const res = await api.post('/dispatch/auto-assign-all');
+      const res = await api.post('/dispatch/auto-assign-all', { ...(whRef.current ? { warehouse_id: Number(whRef.current) } : {}), ...(cityRef.current ? { city: cityRef.current } : {}) });
       if (res.success) {
         const skipped = res.skipped_count || 0;
         const msg = skipped > 0
-          ? t('dispatch.auto_assign_all_partial', { count: res.assigned || 0, skipped })
+          ? t('dispatch.auto_assign_all_partial', { count: res.assigned || 0, skipped, defaultValue: '{{count}} orders auto-assigned, {{skipped}} skipped' })
           : t('dispatch.auto_assign_all_success', { count: res.assigned || 0 });
         setAutoAssignResult({ orderId: 'all', success: true, message: msg, skipped: res.skipped });
         fetchBoard();
@@ -829,6 +947,7 @@ export default function Dispatch() {
         min_driver_rating: Number.isFinite(Number(s.min_driver_rating)) ? Number(s.min_driver_rating) : 0,
         max_assign_distance_km: Number.isFinite(Number(s.max_assign_distance_km)) ? Number(s.max_assign_distance_km) : 0,
         enforce_vehicle_capacity: s.enforce_vehicle_capacity === false ? false : true,
+        auto_assign_enabled: s.auto_assign_enabled === true || s.auto_assign_enabled === 'true',
       });
       setAutoAssignCfgLoaded(true);
     } catch { /* ignore */ }
@@ -838,7 +957,7 @@ export default function Dispatch() {
     setAutoAssignCfgSaving(true);
     setAutoAssignCfgSaved(false);
     try {
-      await api.put('/settings', {
+      const res = await api.put('/settings', {
         settings: {
           max_orders_per_driver: Math.max(1, parseInt(autoAssignCfg.max_orders_per_driver, 10) || 5),
           min_driver_rating: Math.max(0, Math.min(5, parseFloat(autoAssignCfg.min_driver_rating) || 0)),
@@ -846,42 +965,99 @@ export default function Dispatch() {
           enforce_vehicle_capacity: !!autoAssignCfg.enforce_vehicle_capacity,
         },
       });
-      setAutoAssignCfgSaved(true);
-      setTimeout(() => setAutoAssignCfgSaved(false), 2500);
-    } catch { /* ignore */ }
+      if (res && res.success === false) {
+        showToast(res.message || t('dispatch.cfg.save_failed', 'Could not save auto-assign settings. Please try again.'), 'error');
+      } else {
+        setAutoAssignCfgSaved(true);
+        setTimeout(() => setAutoAssignCfgSaved(false), 2500);
+        showToast(t('dispatch.cfg.saved', 'Auto-assign settings saved'));
+      }
+    } catch { showToast(t('dispatch.cfg.save_failed', 'Could not save auto-assign settings. Please try again.'), 'error'); }
     setAutoAssignCfgSaving(false);
   };
 
-  /* ── Drag-and-drop assign ── */
-  const handleDragAssign = async (orderId, driverId) => {
-    if (!orderId || !driverId) return;
+  /* ── Assign one order to one driver (drag-and-drop and the driver picker share this). The picker sends the
+     day of the leg, says when it is a reassign, and has already asked about an offline or on break driver
+     (confirmed); a drag has no such step, so it still refuses a driver who can't take orders. ── */
+  const assignOrderToDriver = async (orderId, driver, { day = null, reassign = false, confirmed = false } = {}) => {
+    if (!orderId || !driver) return false;
+    const order = [...(board.awaiting_delivery || []), ...(board.unassigned || [])].find(o => o.id === orderId);
+    const orderLabel = order?.order_number || orderId;
+    if (!confirmed && driver._av && !driver._av.assignable) {
+      const msg = t('dispatch.assign_blocked', { driver: driver.full_name, reason: driver._av.reason, defaultValue: "{{driver}} can't take orders right now: {{reason}}" });
+      showToast(msg, 'warning');
+      return false;
+    }
     setAssigning(orderId);
+    setAssigningDriver(driver.id);
+    setAssignPickerError('');
     setError('');
     try {
-      const res = await api.post('/dispatch/assign', { order_id: orderId, driver_id: driverId });
-      if (res.success) { fetchBoard(); }
-      else { setError(res.message || t('dispatch.error.assignment_failed')); }
-    } catch { setError(t('dispatch.error.assign_failed')); }
-    finally { setAssigning(null); setDraggingOrder(null); setDragOverDriver(null); }
+      const res = await api.post('/dispatch/assign', { order_id: orderId, driver_id: driver.id, ...(day ? { delivery_date: day } : {}) });
+      if (res.success) {
+        const onDay = day ? ` · ${dayLabel(day, t, i18n.language)}` : '';
+        showToast((reassign
+          ? t('dispatch.reassign_success', { driver: driver.full_name, defaultValue: 'Order reassigned to {{driver}}' })
+          : res.waits_for_pickup
+            ? t('dispatch.assign_success_waits', { order: orderLabel, driver: driver.full_name, defaultValue: 'Order #{{order}} assigned to {{driver}}. They are told once it is picked up.' })
+            : t('dispatch.assign_success', { order: orderLabel, driver: driver.full_name, defaultValue: 'Order #{{order}} assigned to {{driver}}' })) + onDay);
+        setAssignPicker(null);
+        setSelectedOrders(prev => { if (!prev.has(orderId)) return prev; const n = new Set(prev); n.delete(orderId); return n; });
+        fetchBoard();
+        return true;
+      }
+      const msg = res.code === 'BAD_DATE'
+        ? t('assignDay.bad_date', 'Choose a day within a year from today')
+        : holdErrorText(t, res) || res.message || t(reassign ? 'dispatch.error.reassign_failed' : 'dispatch.error.assignment_failed');
+      setAssignPickerError(msg);
+      showToast(msg, 'error');
+    } catch {
+      setAssignPickerError(t('dispatch.error.assign_failed'));
+      showToast(t('dispatch.error.assign_failed'), 'error');
+    } finally {
+      setAssigning(null); setAssigningDriver(null); setDraggingOrder(null); setDragOverDriver(null);
+    }
+    return false;
   };
 
+  /* ── Drag-and-drop assign ── */
+  const handleDragAssign = (orderId, driverId) => {
+    const driver = driverPool.find(d => d.id === driverId);
+    return assignOrderToDriver(orderId, driver);
+  };
+
+  const openAssignPicker = (order, reassign = false) => { setAssignPickerError(''); setAssignDay(companyDay(0)); setAssignPicker({ order, reassign }); };
+  // A driver picked in the picker: the offline / on break question first, then the assign with the chosen day
+  const pickDriverForOrder = async (driverId) => {
+    if (!assignPicker) return;
+    const driver = driverPool.find(d => String(d.id) === String(driverId));
+    if (!driver || !(await confirmDriverPick(driver, t, confirm))) return;
+    assignOrderToDriver(assignPicker.order.id, driver, { day: assignDay, reassign: assignPicker.reassign, confirmed: true });
+  };
+  const closeAssignPicker = useCallback(() => { setAssignPicker(null); setAssignPickerError(''); }, []);
+
   /* ── Filter logic ── */
-  const hasActiveFilters = filterStatus || filterZone || filterPayment || filterDate || sortBy || searchQuery.trim();
-  const activeFilterCount = [filterStatus, filterZone, filterPayment, filterDate, sortBy].filter(Boolean).length;
+  const hasActiveFilters = filterStatus || kpiFilter || filterZones.length > 0 || filterPayment || filterDate || sortBy || searchQuery.trim() || filterClient || filterDriver;
+  const activeFilterCount = [filterStatus, filterZones.length ? 'zones' : '', filterPayment, filterDate, sortBy, filterClient, filterDriver].filter(Boolean).length;
 
   const clearAllFilters = () => {
-    setFilterStatus(''); setFilterZone(''); setFilterPayment('');
+    setFilterStatus(''); setKpiFilter(''); setFilterZones([]); setFilterPayment('');
     setFilterDate(''); setFilterDateFrom(''); setFilterDateTo('');
     setSortBy(''); setSortDir('asc');
     setSearchQuery('');
+    // The link at once too (search, status and the quick filter), so no effect reads the old values back from it
+    setFilterClientObj(null); setLinkFilter({ client_id: '', driver_id: '', lq: '', status: '', kpi: '' });
   };
 
-  // Compute unique zones from board data for the zone dropdown
-  const availableZones = [...new Set(
-    [...(board.unassigned || []), ...(board.active_deliveries || [])]
-      .map(o => o.zone_name).filter(Boolean)
-  )].sort();
+  // Open orders per zone (unassigned + on the way), shown next to each zone in the zone filter.
+  // The zones themselves are every zone of the company (useZones), not only those on the open orders.
+  const zoneCounts = {};
+  for (const o of [...(board.unassigned || []), ...(board.active_deliveries || [])]) {
+    if (o.zone_id != null) zoneCounts[String(o.zone_id)] = (zoneCounts[String(o.zone_id)] || 0) + 1;
+  }
 
+  // The company's clock now (to the minute): due times are its wall clock (components/dispatch/orderBits.js)
+  const nowWall = Math.floor(companyNowWallMs() / 60000) * 60000;
   const filterOrders = (orders) => {
     let out = orders;
 
@@ -890,6 +1066,7 @@ export default function Dispatch() {
       const q = searchQuery.trim().toLowerCase();
       out = out.filter(o =>
         String(o.order_number || o.id).toLowerCase().includes(q) ||
+        (o.reference_id || '').toLowerCase().includes(q) ||
         (o.recipient_name || '').toLowerCase().includes(q) ||
         (o.sender_name || '').toLowerCase().includes(q) ||
         (o.recipient_phone || '').toLowerCase().includes(q) ||
@@ -905,9 +1082,36 @@ export default function Dispatch() {
       out = out.filter(o => o.status === filterStatus);
     }
 
+    // Number card filter: only the orders waiting for a driver, or only those on the way
+    if (kpiFilter === 'unassigned') {
+      const ids = new Set([...(board.unassigned || []), ...(board.awaiting_delivery || [])].map(o => o.id));
+      out = out.filter(o => ids.has(o.id));
+    } else if (kpiFilter === 'active') {
+      const ids = new Set((board.active_deliveries || []).map(o => o.id));
+      out = out.filter(o => ids.has(o.id));
+    } else if (kpiFilter === 'unpriced') {
+      out = out.filter(isUnpriced);
+    } else if (kpiFilter === 'held') {
+      // Waiting for an OK over the merchant's credit limit (release 1.8d-b2)
+      out = out.filter(o => o.hold?.waiting);
+    } else if (kpiFilter === 'late') {
+      // Late (Dispatch v2): open orders past their due time
+      out = out.filter(o => lateMinutes(o, nowWall) > 0);
+    } else if (kpiFilter === 'failed') {
+      // Failed today (Dispatch v2): no open order is failed; the list shows today's failed orders instead
+      out = [];
+    }
+
+    // At warehouse (Dispatch v2): what waits at a warehouse now (the backend's at warehouse rule)
+    if (mainTab === 'warehouse') out = out.filter(atWarehouse);
+
+    // Merchant and driver (shared with the List view)
+    if (filterClient) out = out.filter(o => String(o.client_id) === String(filterClient));
+    if (filterDriver) out = out.filter(o => String(o.driver_id) === String(filterDriver));
+
     // Zone filter
-    if (filterZone) {
-      out = out.filter(o => o.zone_name === filterZone);
+    if (filterZones.length) {
+      out = out.filter(o => o.zone_id != null && filterZones.includes(String(o.zone_id)));
     }
 
     // Payment method filter
@@ -920,14 +1124,14 @@ export default function Dispatch() {
       const now = new Date();
       const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       if (filterDate === 'today') {
-        out = out.filter(o => o.created_at && new Date(o.created_at) >= startOfDay);
+        out = out.filter(o => o.created_at && parseServerDate(o.created_at) >= startOfDay);
       } else if (filterDate === 'week') {
         const weekAgo = new Date(startOfDay); weekAgo.setDate(weekAgo.getDate() - 7);
-        out = out.filter(o => o.created_at && new Date(o.created_at) >= weekAgo);
+        out = out.filter(o => o.created_at && parseServerDate(o.created_at) >= weekAgo);
       } else if (filterDate === 'custom' && (filterDateFrom || filterDateTo)) {
         out = out.filter(o => {
           if (!o.created_at) return false;
-          const d = new Date(o.created_at);
+          const d = parseServerDate(o.created_at);
           if (filterDateFrom && d < new Date(filterDateFrom)) return false;
           if (filterDateTo && d > new Date(filterDateTo + 'T23:59:59')) return false;
           return true;
@@ -940,7 +1144,7 @@ export default function Dispatch() {
       const dir = sortDir === 'desc' ? -1 : 1;
       out = [...out].sort((a, b) => {
         if (sortBy === 'date') {
-          return dir * (new Date(a.created_at || 0) - new Date(b.created_at || 0));
+          return dir * ((parseServerDate(a.created_at)?.getTime() || 0) - (parseServerDate(b.created_at)?.getTime() || 0));
         } else if (sortBy === 'cod') {
           return dir * ((parseFloat(a.cod_amount) || 0) - (parseFloat(b.cod_amount) || 0));
         } else if (sortBy === 'zone') {
@@ -971,309 +1175,28 @@ export default function Dispatch() {
     } catch { /* not a package barcode — leave search as-is */ }
   };
 
-  const filteredUnassigned = filterOrders(board.unassigned || []);
+  // (orders a pickup driver collected that still need a delivery driver come first)
+  const filteredUnassigned = filterOrders([...(board.awaiting_delivery || []), ...(board.unassigned || [])]);
   const filteredActive = filterOrders(board.active_deliveries || []);
+  // The merchant filter applies to pickups too (release 1.7d: the merchant panel's "Open in Pickups")
+  const clientPickups = filterClient ? pickups.filter(p => String(p.client_id) === String(filterClient)) : pickups;
   const filteredPickups = searchQuery.trim()
-    ? pickups.filter(p => {
+    ? clientPickups.filter(p => {
         const q = searchQuery.trim().toLowerCase();
         return String(p.order_number || p.id).toLowerCase().includes(q) ||
           (p.sender_name || '').toLowerCase().includes(q) ||
           (p.recipient_name || '').toLowerCase().includes(q) ||
           (p.barcode || '').toLowerCase().includes(q);
       })
-    : pickups;
+    : clientPickups;
 
-  /* ── Map sidebar filter by local search ── */
-  const mapSidebarFilter = useCallback((list) => {
-    if (!mapSidebarSearch.trim()) return list;
-    const q = mapSidebarSearch.trim().toLowerCase();
-    return list.filter(o =>
-      String(o.order_number || o.id).toLowerCase().includes(q) ||
-      (o.recipient_name || '').toLowerCase().includes(q) ||
-      (o.recipient_address || '').toLowerCase().includes(q) ||
-      (o.zone_name || '').toLowerCase().includes(q) ||
-      (o.stops || []).some(s => (s.contact_name || '').toLowerCase().includes(q))
-    );
-  }, [mapSidebarSearch]);
-
-  const mapFilteredUnassigned = mapSidebarFilter(filteredUnassigned);
-  const mapFilteredActive = mapSidebarFilter(filteredActive);
-  const mapFilteredDrivers = mapSidebarSearch.trim()
-    ? (board.available_drivers || []).filter(d => {
-        const q = mapSidebarSearch.trim().toLowerCase();
-        return (d.full_name || '').toLowerCase().includes(q) ||
-          (d.vehicle_plate || '').toLowerCase().includes(q) ||
-          (d.zone_name || '').toLowerCase().includes(q);
-      })
-    : (board.available_drivers || []);
-
-  /* ── Map marker click → highlight sidebar card ── */
-  const handleMapMarkerClick = useCallback((marker) => {
-    if (marker.id) {
-      setHighlightedCard(marker.id);
-      // Determine category and extract order ID from marker IDs like:
-      // "unassigned-stop-123-0", "unassigned-sender-123", "unassigned-123",
-      // "active-stop-456-1", "active-456", "driver-789"
-      let category = '';
-      let cardId = '';
-      const m = marker.id.match(/^(unassigned|active|driver)(?:-(?:stop|sender)-(\d+)|-(\d+))/);
-      if (m) {
-        category = m[1];
-        const orderId = m[2] || m[3];
-        cardId = `map-card-${category}-${orderId}`;
-      } else {
-        cardId = `map-card-${marker.id}`;
-      }
-      // auto-switch to correct tab
-      if (marker.id.startsWith('unassigned-')) setMapSidebarTab('unassigned');
-      else if (marker.id.startsWith('active-')) setMapSidebarTab('active');
-      else if (marker.id.startsWith('driver-')) setMapSidebarTab('drivers');
-      // scroll sidebar to card
-      setTimeout(() => {
-        const el = document.getElementById(cardId);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
-    }
-  }, []);
-
-  /* ── Sidebar card click → fly to marker on map ── */
-  const handleSidebarCardClick = useCallback((order, prefix) => {
-    const stops = order.stops || [];
-    if (stops.length > 0 && stops[0].lat && stops[0].lng) {
-      // Fly to first stop (or could fitBounds for all stops)
-      setFlyTarget({ lat: stops[0].lat, lng: stops[0].lng });
-      setHighlightedCard(`${prefix}-stop-${order.id}-0`);
-    } else if (order.recipient_lat && order.recipient_lng) {
-      setFlyTarget({ lat: order.recipient_lat, lng: order.recipient_lng });
-      setHighlightedCard(`${prefix}-${order.id}`);
-    }
-  }, []);
-
-  const handleDriverCardClick = useCallback((driver) => {
-    if (driver.last_lat && driver.last_lng) {
-      setFlyTarget({ lat: driver.last_lat, lng: driver.last_lng });
-      setHighlightedCard(`driver-${driver.id}`);
-    }
-  }, []);
-
-  /* ── Popup styles ── */
-  const popupStyles = {
-    card: { minWidth: 240, fontFamily: 'Inter, system-ui, sans-serif', fontSize: '0.82rem', lineHeight: 1.5 },
-    header: (bg, color) => ({
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      padding: '8px 12px', borderRadius: '8px 8px 0 0',
-      background: bg, color, fontWeight: 700, fontSize: '0.85rem',
-    }),
-    body: { padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 },
-    row: { display: 'flex', alignItems: 'center', gap: 6, color: '#374151' },
-    icon: { width: 14, height: 14, flexShrink: 0, opacity: 0.6 },
-    label: { fontSize: '0.72rem', color: '#9ca3af', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' },
-    value: { fontWeight: 500 },
-    badge: (bg, color) => ({
-      display: 'inline-flex', padding: '2px 8px', borderRadius: 12,
-      fontSize: '0.72rem', fontWeight: 700, background: bg, color, textTransform: 'capitalize',
-    }),
-    divider: { borderTop: '1px solid #f3f4f6', margin: '2px 0' },
-    driverTag: {
-      display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px',
-      background: '#f0fdf4', borderRadius: 8, border: '1px solid #bbf7d0',
-    },
-    codTag: {
-      display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px',
-      background: '#fef3c7', borderRadius: 6, fontWeight: 700, color: '#92400e', fontSize: '0.78rem',
-    },
-  };
-
-  const statusBadgeInfo = (status) => {
-    const map = {
-      pending:    { bg: '#fef3c7', color: '#d97706', label: t('dispatch.status.pending') },
-      confirmed:  { bg: '#dbeafe', color: '#1d4ed8', label: t('dispatch.status.confirmed') },
-      assigned:   { bg: '#ede9fe', color: '#7c3aed', label: t('dispatch.status.assigned') },
-      accepted:   { bg: '#e0e7ff', color: '#1565C0', label: t('dispatch.status.accepted', 'Accepted') },
-      picked_up:  { bg: '#fce7f3', color: '#be185d', label: t('dispatch.status.picked_up') },
-      in_transit: { bg: '#e0f2fe', color: '#0369a1', label: t('dispatch.status.in_transit') },
-      delivered:  { bg: '#dcfce7', color: '#16a34a', label: t('dispatch.status.delivered') },
-    };
-    return map[status] || map.pending;
-  };
-
-  /* ── Order Popup (rich JSX) ── */
-  const OrderPopup = ({ o, variant, isPickup, stopPkgs, stopName }) => {
-    const si = statusBadgeInfo(o.status);
-    const headerBg = isPickup ? 'linear-gradient(135deg, #244066, #1e3a5f)'
-      : variant === 'unassigned' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #3b82f6, #2563eb)';
-    const displayName = isPickup ? (o.sender_name || o.client_name || '—') : (stopName || o.recipient_name || '—');
-    const displayPhone = isPickup ? o.sender_phone : o.recipient_phone;
-    const displayAddr = isPickup ? o.sender_address : o.recipient_address;
-    return (
-      <div style={popupStyles.card}>
-        <div style={{ ...popupStyles.header('#fff', '#fff'), background: headerBg }}>
-          <span>{isPickup ? 'Pickup' : t('dispatch.order_label')} #{o.order_number || o.id}</span>
-          <span style={popupStyles.badge(si.bg, si.color)}>{si.label}</span>
-        </div>
-        <div style={popupStyles.body}>
-          {/* Recipient / Sender */}
-          <div>
-            <div style={popupStyles.label}>{isPickup ? t('dispatch.popup.sender', 'Sender') : t('dispatch.popup.recipient')}</div>
-            <div style={{ ...popupStyles.row, fontWeight: 600, fontSize: '0.88rem' }}>
-              <User width={13} height={13} /> {displayName}
-            </div>
-            {displayPhone && (
-              <div style={{ ...popupStyles.row, gap: 6 }}>
-                <Phone width={13} height={13} /> <span style={popupStyles.value}>{displayPhone}</span>
-                <button
-                  onClick={(e) => { e.stopPropagation(); _openWA(displayPhone, _buildWAMsg(o, isPickup, cur), dialCode); }}
-                  title="Share via WhatsApp"
-                  style={{
-                    padding: '2px 7px', borderRadius: 6, border: '1px solid #25D366',
-                    background: '#f0fdf4', color: '#25D366', cursor: 'pointer',
-                    display: 'inline-flex', alignItems: 'center', gap: 3,
-                    fontSize: '0.7rem', fontWeight: 700, marginLeft: 4,
-                  }}
-                  onMouseOver={e => { e.currentTarget.style.background = '#25D366'; e.currentTarget.style.color = '#fff'; }}
-                  onMouseOut={e => { e.currentTarget.style.background = '#f0fdf4'; e.currentTarget.style.color = '#25D366'; }}
-                >
-                  <WhatsAppIconSvg size={11} color="currentColor" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div style={popupStyles.divider} />
-
-          {/* Address */}
-          <div>
-            <div style={popupStyles.label}>{isPickup ? t('dispatch.popup.pickup_address', 'Pickup Address') : t('dispatch.popup.delivery_address')}</div>
-            <div style={popupStyles.row}>
-              <MapPin width={13} height={13} /> <span style={popupStyles.value}>{displayAddr || '—'}</span>
-            </div>
-            {!isPickup && (o.recipient_area || o.recipient_emirate) && (
-              <div style={{ ...popupStyles.row, fontSize: '0.78rem', color: '#6b7280' }}>
-                <Building width={13} height={13} /> {[o.recipient_area, o.recipient_emirate].filter(Boolean).join(', ')}
-              </div>
-            )}
-            {o.zone_name && (
-              <div style={{ ...popupStyles.row, fontSize: '0.78rem', color: '#6b7280' }}>
-                <MapIcon width={13} height={13} /> {t('dispatch.popup.zone')} {o.zone_name}
-              </div>
-            )}
-          </div>
-
-          {/* Stop packages summary */}
-          {stopPkgs && stopPkgs.length > 0 && (
-            <>
-              <div style={popupStyles.divider} />
-              <div>
-                <div style={popupStyles.label}>{t('dispatch.popup.packages', 'Packages')} ({stopPkgs.length})</div>
-                {stopPkgs.slice(0, 3).map((p, i) => (
-                  <div key={i} style={{ ...popupStyles.row, fontSize: '0.76rem', color: '#475569' }}>
-                    <Package width={11} height={11} /> {p.recipient_name || '—'} {p.cod_amount > 0 ? `· COD ${parseFloat(p.cod_amount).toFixed(0)}` : ''}
-                  </div>
-                ))}
-                {stopPkgs.length > 3 && <div style={{ fontSize: '0.72rem', color: '#94a3b8', paddingLeft: 18 }}>+{stopPkgs.length - 3} more</div>}
-              </div>
-            </>
-          )}
-
-          {/* Driver (if assigned) */}
-          {o.driver_name && (
-            <>
-              <div style={popupStyles.divider} />
-              <div>
-                <div style={popupStyles.label}>{t('dispatch.popup.driver')}</div>
-                <div style={popupStyles.driverTag}>
-                  <span style={{ width: 24, height: 24, borderRadius: '50%', background: '#16a34a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.7rem' }}>
-                    {o.driver_name.charAt(0)}
-                  </span>
-                  <span style={{ fontWeight: 600 }}>{o.driver_name}</span>
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Payment / COD */}
-          {(o.payment_method || o.cod_amount > 0) && (
-            <>
-              <div style={popupStyles.divider} />
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {o.payment_method && (
-                  <span style={popupStyles.badge('#f3f4f6', '#374151')}>
-                    {o.payment_method === 'cod' ? <><Wallet width={12} height={12} /> {t('dispatch.popup.cod')}</> : o.payment_method === 'prepaid' ? <><CreditCard width={12} height={12} /> {t('dispatch.popup.prepaid')}</> : o.payment_method}
-                  </span>
-                )}
-                {o.cod_amount > 0 && (
-                  <span style={popupStyles.codTag}>{cur} {parseFloat(o.cod_amount).toFixed(0)}</span>
-                )}
-                {o.delivery_fee > 0 && (
-                  <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>{t('dispatch.popup.fee')} {cur} {parseFloat(o.delivery_fee).toFixed(0)}</span>
-                )}
-              </div>
-            </>
-          )}
-
-          {/* Description / Instructions */}
-          {(o.description || o.special_instructions) && (
-            <>
-              <div style={popupStyles.divider} />
-              <div style={{ fontSize: '0.76rem', color: '#6b7280', fontStyle: 'italic', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                <Notes width={12} height={12} /> {o.special_instructions || o.description}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  /* ── Driver Popup (rich JSX) ── */
-  const DriverPopup = ({ d }) => (
-    <div style={popupStyles.card}>
-      <div style={{ ...popupStyles.header('#fff', '#fff'), background: 'linear-gradient(135deg, #22c55e, #16a34a)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgba(255,255,255,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.8rem' }}>
-            {d.full_name?.charAt(0)}
-          </span>
-          <span>{d.full_name}</span>
-        </div>
-        <span style={popupStyles.badge('#dcfce7', '#16a34a')}>{t('dispatch.status.available')}</span>
-      </div>
-      <div style={popupStyles.body}>
-        <div>
-          <div style={popupStyles.label}>{t('dispatch.popup.vehicle')}</div>
-          <div style={popupStyles.row}>
-            <DeliveryTruck width={13} height={13} />
-            <span style={{ ...popupStyles.value, textTransform: 'capitalize' }}>{d.vehicle_type || '—'}</span>
-            <span style={{ color: '#9ca3af' }}>•</span>
-            <span style={{ fontFamily: 'monospace', fontWeight: 600, background: '#f3f4f6', padding: '1px 6px', borderRadius: 4 }}>{d.vehicle_plate || '—'}</span>
-          </div>
-        </div>
-        {d.phone && (
-          <>
-            <div style={popupStyles.divider} />
-            <div style={popupStyles.row}>
-              <Phone width={13} height={13} /> <span style={popupStyles.value}>{d.phone}</span>
-            </div>
-          </>
-        )}
-        {d.zone_name && (
-          <>
-            <div style={popupStyles.divider} />
-            <div style={popupStyles.row}>
-              <MapIcon width={13} height={13} /> <span style={popupStyles.value}>{t('dispatch.popup.zone')} {d.zone_name}</span>
-            </div>
-          </>
-        )}
-        {d.active_orders > 0 && (
-          <>
-            <div style={popupStyles.divider} />
-            <div style={popupStyles.row}>
-              <Package width={13} height={13} /> <span style={popupStyles.value}>{t('dispatch.popup.active_orders', { count: d.active_orders })}</span>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
+  /* Today's failed orders (Failed today): the board's closed list, with the merchant filter and the search */
+  const failedToday = (board.completed_today || []).filter(o => {
+    if (o.status !== 'failed') return false;
+    if (filterClient && String(o.client_id) !== String(filterClient)) return false;
+    const q = searchQuery.trim().toLowerCase();
+    return !q || [o.order_number, o.recipient_name, o.recipient_area, o.driver_name].some(v => String(v || '').toLowerCase().includes(q));
+  });
 
   /* ── Export CSV ── */
   const handleExportCSV = useCallback(() => {
@@ -1282,7 +1205,7 @@ export default function Dispatch() {
       ...(board.active_deliveries || []).map(o => ({ ...o, _section: 'In Progress' })),
       ...(board.completed_today || []).map(o => ({ ...o, _section: 'Completed' })),
     ];
-    if (!allOrders.length) return;
+    if (!allOrders.length) { showToast(t('dispatch.export_empty', 'Nothing to export yet — there are no orders on the board.'), 'warning'); return; }
     const esc = (v) => {
       const s = String(v ?? '').replace(/"/g, '""');
       return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s}"` : s;
@@ -1301,8 +1224,8 @@ export default function Dispatch() {
       o.cod_amount || 0,
       o.delivery_fee || 0,
       `${o.delivered_packages || 0}/${o.total_packages || 0}`,
-      o.created_at ? new Date(o.created_at).toLocaleString() : '',
-      o.updated_at ? new Date(o.updated_at).toLocaleString() : '',
+      o.created_at ? formatServerDate(o.created_at) : '',
+      o.updated_at ? formatServerDate(o.updated_at) : '',
     ]);
     const csv = [headers.join(','), ...rows.map(r => r.map(esc).join(','))].join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -1312,7 +1235,7 @@ export default function Dispatch() {
     a.download = `dispatch-report-${new Date().toISOString().slice(0,10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [board]);
+  }, [board, showToast, t]);
 
   /* ── Print dispatch board ── */
   const handlePrint = useCallback(() => {
@@ -1321,7 +1244,7 @@ export default function Dispatch() {
       ...(board.active_deliveries || []).map(o => ({ ...o, _section: 'In Progress' })),
       ...(board.completed_today || []).map(o => ({ ...o, _section: 'Completed' })),
     ];
-    const statusColor = { pending: '#f59e0b', confirmed: '#f59e0b', assigned: '#3b82f6', accepted: '#3b82f6', picked_up: '#8b5cf6', in_transit: '#8b5cf6', delivered: '#16a34a', completed: '#16a34a', failed: '#dc2626', cancelled: '#9333ea', returned: '#f59e0b' };
+    const statusColor = { pending: '#f59e0b', confirmed: '#f59e0b', pickup_assigned: '#a855f7', assigned: '#3b82f6', accepted: '#3b82f6', picked_up: '#8b5cf6', in_transit: '#8b5cf6', delivery_assigned: '#6366f1', out_for_delivery: '#f97316', delivered: '#16a34a', completed: '#16a34a', failed: '#dc2626', cancelled: '#9333ea', returned: '#f59e0b' };
     const grouped = {};
     allOrders.forEach(o => {
       if (!grouped[o._section]) grouped[o._section] = [];
@@ -1368,127 +1291,6 @@ export default function Dispatch() {
     win.print();
   }, [board]);
 
-  /* ── Build map data ── */
-  const buildMapMarkers = () => {
-    const markers = [];
-    const addOrderMarkers = (o, variant) => {
-      const type = variant === 'unassigned' ? 'delivery' : 'order';
-      const stops = o.stops || [];
-      const pkgs = o.packages || [];
-
-      /* — Sender / pickup location — */
-      if (o.sender_lat && o.sender_lng) {
-        markers.push({
-          lat: parseFloat(o.sender_lat), lng: parseFloat(o.sender_lng),
-          type: 'pickup', label: `P #${o.id}`,
-          popup: <OrderPopup o={o} variant={variant} isPickup />,
-          id: `${variant}-sender-${o.id}`,
-        });
-      }
-
-      /* — Use order_stops as the primary source for delivery markers — */
-      if (stops.length > 0) {
-        stops.forEach((stop, idx) => {
-          const sLat = parseFloat(stop.lat);
-          const sLng = parseFloat(stop.lng);
-          if (!sLat || !sLng) return;
-          // Find packages linked to this stop
-          const stopPkgs = stop.package_id
-            ? pkgs.filter(p => p.id === stop.package_id)
-            : pkgs.filter(p => (p.recipient_name || '').trim() === (stop.contact_name || '').trim());
-          markers.push({
-            lat: sLat, lng: sLng,
-            type, label: `#${o.id}${stops.length > 1 ? `-${idx + 1}` : ''}`,
-            popup: <OrderPopup o={o} variant={variant} stopPkgs={stopPkgs} stopName={stop.contact_name} />,
-            id: `${variant}-stop-${o.id}-${idx}`,
-          });
-        });
-      } else if (pkgs.length > 0) {
-        /* — Fallback: derive stops from packages — */
-        const stopMap = {};
-        pkgs.forEach(p => {
-          const rName  = (p.recipient_name  || '').trim();
-          const rPhone = (p.recipient_phone || '').trim();
-          const rAddr  = (p.address         || '').trim();
-          const key = `${rName}|${rPhone}|${rAddr}`;
-          if (!stopMap[key]) {
-            stopMap[key] = {
-              lat:  parseFloat(p.lat) || null,
-              lng:  parseFloat(p.lng) || null,
-              name: rName || o.recipient_name,
-              pkgs: [],
-            };
-          }
-          if (p.lat && p.lng) {
-            stopMap[key].lat = parseFloat(p.lat);
-            stopMap[key].lng = parseFloat(p.lng);
-          }
-          stopMap[key].pkgs.push(p);
-        });
-        Object.values(stopMap).forEach((stop, idx, arr) => {
-          if (!stop.lat || !stop.lng) return;
-          markers.push({
-            lat: stop.lat, lng: stop.lng,
-            type, label: `#${o.id}${arr.length > 1 ? `-${idx + 1}` : ''}`,
-            popup: <OrderPopup o={o} variant={variant} stopPkgs={stop.pkgs} stopName={stop.name} />,
-            id: `${variant}-stop-${o.id}-${idx}`,
-          });
-        });
-      } else if (o.recipient_lat && o.recipient_lng) {
-        /* — Fallback: single delivery point from the order itself — */
-        markers.push({
-          lat: parseFloat(o.recipient_lat), lng: parseFloat(o.recipient_lng),
-          type, label: `#${o.id}`,
-          popup: <OrderPopup o={o} variant={variant} />,
-          id: `${variant}-${o.id}`,
-        });
-      }
-    };
-
-    (board.unassigned || []).forEach(o => addOrderMarkers(o, 'unassigned'));
-    (board.active_deliveries || []).forEach(o => addOrderMarkers(o, 'active'));
-    (board.available_drivers || []).forEach(d => {
-      if (d.last_lat && d.last_lng) {
-        markers.push({
-          lat: parseFloat(d.last_lat), lng: parseFloat(d.last_lng),
-          type: 'driver', label: d.full_name?.split(' ')[0],
-          popup: <DriverPopup d={d} />,
-          id: `driver-${d.id}`,
-        });
-      }
-    });
-    return markers;
-  };
-
-  /* ── Build route polylines from active orders ── */
-  const ROUTE_COLORS = ['#6366f1','#0ea5e9','#f59e0b','#22c55e','#ef4444','#ec4899','#8b5cf6','#14b8a6'];
-  const buildRoutePolylines = () => {
-    if (view !== 'map') return [];
-    const lines = [];
-    const driverColorMap = {};
-    let colorIdx = 0;
-    (board.active_deliveries || []).forEach(o => {
-      let poly = o.route_polyline;
-      if (!poly) return;
-      if (typeof poly === 'string') { try { poly = JSON.parse(poly); } catch { return; } }
-      if (!Array.isArray(poly) || poly.length < 2) return;
-      // Assign consistent color per driver
-      const dId = o.driver_id || 'unknown';
-      if (!driverColorMap[dId]) {
-        driverColorMap[dId] = ROUTE_COLORS[colorIdx % ROUTE_COLORS.length];
-        colorIdx++;
-      }
-      lines.push({
-        positions: poly,
-        color: driverColorMap[dId],
-        weight: 4,
-        opacity: 0.75,
-        popup: `#${o.order_number || o.id} — ${o.driver_name || 'Driver'}`,
-      });
-    });
-    return lines;
-  };
-
   /* ── Order Card (used in board & sidebar) ── */
   const OrderCard = ({ order, showUnassign, mini }) => {
     const sc = STATUS_STYLE[order.status] || STATUS_STYLE.pending;
@@ -1502,6 +1304,9 @@ export default function Dispatch() {
       prepaid: t('dispatch.payment.prepaid'),
       credit: t('dispatch.payment.credit'),
       wallet: t('dispatch.payment.wallet'),
+      card: t('dispatch.payment.card', 'Credit card'),
+      payment_link: t('dispatch.payment.payment_link', 'Payment link'),
+      bank_transfer: t('dispatch.payment.bank_transfer', 'Bank transfer'),
     }[order.payment_method] || order.payment_method;
 
     /* ── Mini card (sidebar map view) ── */
@@ -1509,7 +1314,11 @@ export default function Dispatch() {
       <div className="dispatch-mini-card">
         <div className="dispatch-card-header">
           <div>
-            <div className="dispatch-order-id">#{order.order_number || order.id}</div>
+            <div className="dispatch-order-id"><span dir="ltr" style={{ unicodeBidi: 'isolate' }}>#{order.order_number || order.id}</span>{order.order_type === 'return' && (
+                  <span style={{ marginInlineStart:6, fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:12, background:'#f5f3ff', color:'#7c3aed', whiteSpace:'nowrap' }}>
+                    {t('dispatch.return_pickup', 'Return pickup')}
+                  </span>
+                )}</div>
             <div className="dispatch-recipient">
               {stops.length > 1
                 ? stops.map(s => s.contact_name).filter(Boolean).join(' → ')
@@ -1531,13 +1340,14 @@ export default function Dispatch() {
     /* ── Full card ── */
     return (
       <div
-        className={`dispatch-card${!showUnassign && draggingOrder === order.id ? ' dragging' : ''}`}
+        className={`dispatch-card${!showUnassign && draggingOrder === order.id ? ' dragging' : ''}${isSelected ? ' is-selected' : ''}`}
         style={{ borderColor: isSelected ? sc.border : undefined }}
         draggable={!showUnassign}
         onDragStart={!showUnassign ? (e) => {
-          setDraggingOrder(order.id);
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', String(order.id));
+          // Defer the state change so the browser captures the drag image first
+          setTimeout(() => setDraggingOrder(order.id), 0);
         } : undefined}
         onDragEnd={!showUnassign ? () => { setDraggingOrder(null); setDragOverDriver(null); } : undefined}
       >
@@ -1549,7 +1359,26 @@ export default function Dispatch() {
           <div className="dispatch-card-header">
             <div style={{ flex:1, minWidth:0 }}>
               <div className="dispatch-order-id">
-                #{order.order_number || order.id}
+                <input type="checkbox" className="dsp-select" checked={isSelected} onChange={() => toggleOrder(order.id)}
+                  onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()} draggable={false}
+                  aria-label={t('orders.table.select_order', 'Select {{number}}', { number: order.order_number || order.id })} />
+                {!showUnassign && (
+                  <span className="dsp-drag-handle" aria-hidden="true" title={t('dispatch.drag_handle_hint', 'Drag onto a driver to assign')}>
+                    <Drag width={14} height={14} />
+                  </span>
+                )}
+                <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>#{order.order_number || order.id}</span>
+                {order.reference_id && (
+                  <span dir="ltr" title={t('orders.sheet.reference', 'Reference number')} style={{ marginInlineStart: 6, fontSize: 11, fontWeight: 600, padding: '1px 7px', borderRadius: 6, background: '#f1f5f9', color: '#475569', unicodeBidi: 'isolate' }}>{order.reference_id}</span>
+                )}
+                {isUnpriced(order) && !['delivered', 'completed', 'cancelled', 'failed', 'returned'].includes(order.status) && (
+                  <span style={{ marginInlineStart: 6, fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 12, background: '#fffbeb', color: '#b45309', whiteSpace: 'nowrap' }}>{t('dispatch.stats_unpriced', 'Unpriced')}</span>
+                )}
+                {order.order_type === 'return' && (
+                  <span style={{ marginInlineStart:6, fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:12, background:'#f5f3ff', color:'#7c3aed', whiteSpace:'nowrap' }}>
+                    {t('dispatch.return_pickup', 'Return pickup')}
+                  </span>
+                )}
                 {order.total_packages > 0 && (
                   <span style={{ display:'inline-flex', alignItems:'center', gap:3, fontSize:10, fontWeight:700,
                     padding:'2px 8px', borderRadius:12,
@@ -1586,7 +1415,7 @@ export default function Dispatch() {
                       </span>
                     ))}
                     {stops.length > 3 && (
-                      <span style={{ fontSize:10, color:'#94a3b8', fontWeight:600, background:'#f1f5f9',
+                      <span style={{ fontSize:10, color:'var(--gray-500)', fontWeight:600, background:'#f1f5f9',
                         padding:'1px 6px', borderRadius:8 }}>+{stops.length - 3}</span>
                     )}
                   </span>
@@ -1613,7 +1442,7 @@ export default function Dispatch() {
                           </span>
                         ))}
                         {uniqs.length > 2 && (
-                          <span style={{ fontSize:10, color:'#94a3b8', fontWeight:600, background:'#f1f5f9',
+                          <span style={{ fontSize:10, color:'var(--gray-500)', fontWeight:600, background:'#f1f5f9',
                             padding:'1px 6px', borderRadius:8 }}>+{uniqs.length - 2}</span>
                         )}
                       </span>
@@ -1642,7 +1471,7 @@ export default function Dispatch() {
                   <Package width={13} height={13} color="#6366f1" />
                   {pkgs.length} Package{pkgs.length !== 1 ? 's' : ''}
                 </span>
-                <span style={{ fontSize:10, color:'#94a3b8', fontWeight:600, display:'flex', alignItems:'center', gap:2 }}>
+                <span style={{ fontSize:10, color:'var(--gray-500)', fontWeight:600, display:'flex', alignItems:'center', gap:2 }}>
                   {expanded ? '▲ Collapse' : '▼ Expand'}
                 </span>
               </div>
@@ -1722,7 +1551,7 @@ export default function Dispatch() {
                   fontSize: 7, fontWeight: 800 }}>{s.sequence_number}</span>
                 <MapPin width={11} height={11} color="#94a3b8" />
                 {(s.address || '').length > 38 ? s.address.slice(0, 38) + '…' : (s.address || '—')}
-                {s.area && <span style={{ color: '#94a3b8', fontSize: '0.8em' }}>({s.area})</span>}
+                {s.area && <span style={{ color: 'var(--gray-500)', fontSize: '0.8em' }}>({s.area})</span>}
               </span>
             )) : (
               <>
@@ -1745,9 +1574,29 @@ export default function Dispatch() {
                 <MapPin width={13} height={13} style={{ color:'#7c3aed' }} /> {order.zone_name}
               </span>
             )}
+            {order.waits_for_zone_driver && (
+              <span style={{ color:'#b45309', fontWeight:600 }}>
+                <WarningTriangle width={13} height={13} style={{ color:'#b45309' }} /> {t('dispatch.zone.no_driver', 'No free driver in this zone')}
+              </span>
+            )}
             {order.driver_name && (
               <span style={{ color:'#16a34a', fontWeight:600 }}>
                 <DeliveryTruck width={13} height={13} style={{ color:'#16a34a' }} /> {order.driver_name}
+              </span>
+            )}
+            {hasOwnPickupDriver(order) && order.pickup_driver_name && (
+              <span style={{ color:'#b45309', fontWeight:600 }} title={t('dispatch.pickup_by_hint', 'Collects the order from the merchant')}>
+                <Package width={13} height={13} style={{ color:'#b45309' }} /> {t('dispatch.pickup_by', { name: order.pickup_driver_name, defaultValue: 'Pickup: {{name}}' })}
+              </span>
+            )}
+            {needsDeliveryDriver(order) && (
+              <span style={{ color:'#b91c1c', fontWeight:700 }}>
+                <WarningTriangle width={12} height={12} style={{ color:'#b91c1c' }} /> {t('dispatch.needs_delivery_driver', 'Picked up, needs a delivery driver')}
+              </span>
+            )}
+            {waitsForOwnPickup(order) && order.driver_name && (
+              <span style={{ color:'#64748b', fontWeight:600 }}>
+                <Clock width={12} height={12} style={{ color:'#64748b' }} /> {t('dispatch.waits_for_pickup', 'Delivery starts after the pickup')}
               </span>
             )}
           </div>
@@ -1780,6 +1629,12 @@ export default function Dispatch() {
 
           {/* Chips: COD / fee / weight / category */}
           <div className="dispatch-chips">
+            {/* Waiting for an OK over the merchant's credit limit (release 1.8d-b2) */}
+            {order.hold?.waiting && (
+              <span className="dispatch-chip" style={{ background:'#fff7ed', color:'#9a3412', fontWeight:700 }} title={t('merchantCredit.chip_hint', 'Over the merchant’s credit limit: open it to OK or cancel')}>
+                <WarningTriangle width={11} height={11} /> {t('merchantCredit.chip', 'Waiting for your OK')}
+              </span>
+            )}
             {order.payment_method && (
               <span className="dispatch-chip" style={{
                 background: order.payment_method === 'cod' ? '#fef3c7' : '#dbeafe',
@@ -1816,6 +1671,7 @@ export default function Dispatch() {
               className="btn-sm"
               onClick={(e) => { e.stopPropagation(); openDrawer(order); }}
               title={t('dispatch.view_details', 'View Details')}
+              aria-label={t('dispatch.view_details', 'View Details')}
               style={{
                 background:'linear-gradient(135deg,#244066,#1e293b)', color:'#fff',
                 border:'none', fontWeight:700, fontSize:12, borderRadius:8,
@@ -1828,14 +1684,13 @@ export default function Dispatch() {
             {!showUnassign && (
               <>
                 <button
-                  className={`btn-sm ${isSelected ? 'btn-sm-primary' : 'btn-sm-outline'}`}
-                  onClick={() => setSelectedOrders(prev => {
-                    const next = new Set(prev);
-                    if (next.has(order.id)) next.delete(order.id); else next.add(order.id);
-                    return next;
-                  })}
+                  className="btn-sm btn-sm-primary"
+                  disabled={assigning === order.id}
+                  onClick={(e) => { e.stopPropagation(); openAssignPicker(order); }}
+                  title={t('dispatch.assign_picker.button_hint', 'Choose a driver for this order')}
                 >
-                  {isSelected ? <><Check width={14} height={14} /> {t('dispatch.selected')}</> : t('dispatch.select')}
+                  <User width={13} height={13} />
+                  {assigning === order.id ? t('dispatch.assigning') : t('dispatch.assign_picker.assign', 'Assign')}
                 </button>
                 <button
                   className="btn-sm"
@@ -1858,10 +1713,11 @@ export default function Dispatch() {
               <>
                 <button
                   className="btn-sm"
-                  onClick={() => { setReassigningOrder(reassigningOrder === order.id ? null : order.id); setReassignDriver(''); }}
+                  disabled={assigning === order.id}
+                  onClick={(e) => { e.stopPropagation(); openAssignPicker(order, true); }}
                   style={{
-                    background: reassigningOrder === order.id ? '#e0e7ff' : 'linear-gradient(135deg, #3b82f6, #2563eb)',
-                    color: reassigningOrder === order.id ? '#3b82f6' : '#fff',
+                    background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
+                    color: '#fff',
                     border: 'none', fontWeight: 700, fontSize: 12, borderRadius: 8,
                     padding: '6px 12px', cursor: 'pointer',
                     display: 'flex', alignItems: 'center', gap: 5, transition: 'all .2s',
@@ -1876,42 +1732,6 @@ export default function Dispatch() {
               </>
             )}
           </div>
-          {/* Reassign driver picker */}
-          {reassigningOrder === order.id && (
-            <div style={{
-              marginTop: 6, padding: '8px 10px', borderRadius: 10,
-              background: '#eff6ff', border: '1px solid #bfdbfe',
-              display: 'flex', flexDirection: 'column', gap: 6,
-            }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: '#1e40af' }}>
-                {t('dispatch.reassign_to')}
-              </span>
-              <DriverDropdown
-                drivers={board.all_drivers || board.available_drivers || []}
-                value={reassignDriver}
-                onChange={setReassignDriver}
-                placeholder={t('dispatch.select_driver')}
-                t={t}
-              />
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button
-                  className="btn-sm btn-sm-primary"
-                  disabled={!reassignDriver || assigning === order.id}
-                  onClick={() => handleReassign(order.id)}
-                  style={{ flex: 1, opacity: !reassignDriver ? 0.5 : 1 }}
-                >
-                  <Check width={13} height={13} />
-                  {assigning === order.id ? t('dispatch.reassigning') : t('dispatch.confirm_reassign')}
-                </button>
-                <button
-                  className="btn-sm btn-sm-outline"
-                  onClick={() => { setReassigningOrder(null); setReassignDriver(''); }}
-                >
-                  {t('dispatch.cancel')}
-                </button>
-              </div>
-            </div>
-          )}
           {/* Auto-assign result feedback */}
           {autoAssignResult && autoAssignResult.orderId === order.id && (
             <div style={{
@@ -1929,6 +1749,8 @@ export default function Dispatch() {
       </div>
     );
   };
+
+  orderCardImplRef.current = OrderCard;
 
   /* ── Build pickup-specific map markers ── */
   const buildPickupMapMarkers = () => {
@@ -1955,7 +1777,7 @@ export default function Dispatch() {
               </div>
               <div style={{ padding: '8px 12px' }}>
                 {p.sender_name && <div style={{ fontWeight: 600 }}>{p.sender_name}</div>}
-                {p.sender_phone && <div style={{ color: '#64748b', fontSize: '0.78rem' }}>{p.sender_phone}</div>}
+                {p.sender_phone && <div style={{ color: '#64748b', fontSize: '0.78rem' }}><bdi dir="ltr">{p.sender_phone}</bdi></div>}
                 {p.sender_address && <div style={{ color: '#64748b', fontSize: '0.78rem', marginTop: 4 }}>{p.sender_address}</div>}
                 {p.pickup_driver_name && (
                   <div style={{ marginTop: 6, color: '#16a34a', fontWeight: 600, fontSize: '0.78rem' }}>
@@ -1972,361 +1794,353 @@ export default function Dispatch() {
     return markers;
   };
 
-  const mapMarkers = view === 'map' ? buildMapMarkers() : [];
-  const routePolylines = view === 'map' ? buildRoutePolylines() : [];
   const pickupMapMarkers = view === 'map' && mainTab === 'pickups' ? buildPickupMapMarkers() : [];
 
-  return (
-    <div className="page-container">
-      {/* ── Header ── */}
-      <div className="module-hero">
-        <div className="module-hero-left">
-          <h2 className="module-hero-title">{t('dispatch.title')}</h2>
-          <p className="module-hero-sub">{t('dispatch.subtitle')}</p>
-        </div>
-        <div className="module-hero-actions">
-          <button onClick={() => navigate('/orders')} style={{
-            padding: '8px 14px', borderRadius: 10, border: '1px solid #e2e8f0', background: '#fff',
-            cursor: 'pointer', fontWeight: 600, fontSize: 13, color: '#475569',
-            display: 'flex', alignItems: 'center', gap: 5,
-          }}>
-            <Package width={14} height={14} /> {t('dispatch.orders')}
-          </button>
-          <button onClick={() => navigate('/live-map')} style={{
-            padding: '8px 14px', borderRadius: 10, border: '1px solid #bfdbfe', background: '#eff6ff',
-            cursor: 'pointer', fontWeight: 600, fontSize: 13, color: '#2563eb',
-            display: 'flex', alignItems: 'center', gap: 5,
-          }}>
-            <MapIcon width={14} height={14} /> {t('dispatch.live_map')}
-          </button>
-          <button onClick={() => navigate('/shipment-tracking')} style={{
-            padding: '8px 14px', borderRadius: 10, border: '1px solid #bbf7d0', background: '#f0fdf4',
-            cursor: 'pointer', fontWeight: 600, fontSize: 13, color: '#16a34a',
-            display: 'flex', alignItems: 'center', gap: 5,
-          }}>
-            <MapPin width={14} height={14} /> {t('dispatch.track')}
-          </button>
-          <div className="view-toggle">
-            <button className={`view-toggle-btn ${view === 'board' ? 'active' : ''}`} onClick={() => setView('board')} title="Board view (M)">
-              <ViewGrid width={15} height={15} /> {t('dispatch.view.board')}
-            </button>
-            <button className={`view-toggle-btn ${view === 'map' ? 'active' : ''}`} onClick={() => setView('map')} title="Map view (M)">
-              <MapIcon width={15} height={15} /> {t('dispatch.view.map')}
-            </button>
-          </div>
-          <button className="module-btn module-btn-outline" onClick={handleExportCSV} title={t('dispatch.export_csv', 'Export CSV')}>
-            <Download width={16} height={16} />
-          </button>
-          <button className="module-btn module-btn-outline" onClick={handlePrint} title={t('dispatch.print', 'Print Report')}>
-            <Printer width={16} height={16} />
-          </button>
-          <button className="module-btn module-btn-outline" onClick={mainTab === 'pickups' ? fetchPickups : fetchBoard} title="Refresh (R)">
-            <Refresh width={16} height={16} /> {t('dispatch.refresh')}
-          </button>
-        </div>
-      </div>
+  /* ═══════ Dispatch v2 (docs/dispatch-v2-2026-11/SPEC.md, Figma RMbN 122:870): the header, the chips, the tabs row, the
+     Map view's three columns (list, the Live map, the panel) ═══════ */
+  // The map view's body: the order list, the map and the panel column (Deliveries and At warehouse)
+  const inMapBody = view === 'map' && (mainTab === 'deliveries' || mainTab === 'warehouse');
 
-      {/* ── Stats Strip ── */}
-      <div style={{
-        display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12, marginBottom: 16,
-      }}>
-        {[
-          { label: t('dispatch.stats_total'), value: (board.unassigned?.length || 0) + (board.active_deliveries?.length || 0), color: '#6366f1', bg: 'linear-gradient(135deg, #eef2ff, #e0e7ff)', icon: <Package width={20} height={20} color="#6366f1" /> },
-          { label: t('dispatch.stats_unassigned'), value: board.unassigned?.length || 0, color: '#f59e0b', bg: 'linear-gradient(135deg, #fffbeb, #fef3c7)', icon: <Clock width={20} height={20} color="#f59e0b" /> },
-          { label: t('dispatch.stats_active'), value: board.active_deliveries?.length || 0, color: '#3b82f6', bg: 'linear-gradient(135deg, #eff6ff, #dbeafe)', icon: <DeliveryTruck width={20} height={20} color="#3b82f6" /> },
-          { label: t('dispatch.stats_drivers'), value: board.available_drivers?.length || 0, color: '#22c55e', bg: 'linear-gradient(135deg, #f0fdf4, #dcfce7)', icon: <User width={20} height={20} color="#22c55e" /> },
-          { label: t('dispatch.stats_completed', 'Completed'), value: board.completed_today?.length || 0, color: '#16a34a', bg: 'linear-gradient(135deg, #f0fdf4, #bbf7d0)', icon: <Check width={20} height={20} color="#16a34a" /> },
-        ].map(s => (
-          <div key={s.label} style={{
-            background: s.bg, borderRadius: 14, padding: '14px 16px',
-            display: 'flex', alignItems: 'center', gap: 12,
-            border: '1px solid rgba(0,0,0,0.04)',
-            transition: 'transform 0.15s, box-shadow 0.15s',
-          }}>
-            <div style={{
-              width: 44, height: 44, borderRadius: 12,
-              background: 'rgba(255,255,255,0.8)', backdropFilter: 'blur(8px)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-            }}>{s.icon}</div>
-            <div>
-              <div style={{ fontSize: 24, fontWeight: 800, color: s.color, lineHeight: 1 }}>{s.value}</div>
-              <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginTop: 2 }}>{s.label}</div>
-            </div>
-          </div>
-        ))}
-      </div>
+  // Returns N (open return orders) for the tabs row; follows the board and the warehouse switcher
+  useEffect(() => {
+    let alive = true;
+    const p = new URLSearchParams({ kind: 'open' });
+    if (whId) p.set('warehouse_id', whId);
+    if (city) p.set('city', city);
+    api.get(`/orders/list-counts?${p}`).then(r => { if (alive && r?.success) setOpenCounts(r.data || null); }).catch(() => {});
+    return () => { alive = false; };
+  }, [boardSig, whId, city]);
+  // Pickups N before the Pickups tab is opened
+  useEffect(() => {
+    api.get(`/pickup/stats${cityRef.current ? `?city=${encodeURIComponent(cityRef.current)}` : ''}`).then(r => { if (r?.success && r.data) setPickupStats(r.data); }).catch(() => {});
+  }, []);
 
-      {/* ── Main Tab Switcher: Deliveries | Pickups ── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 0, marginBottom: 0,
-        background: '#f1f5f9', borderRadius: '14px 14px 0 0', padding: 4,
-      }}>
-        <button
-          onClick={() => setMainTab('deliveries')}
-          style={{
-            flex: 1, padding: '11px 20px', fontWeight: 700, fontSize: 14, cursor: 'pointer',
-            border: 'none', borderRadius: 10,
-            background: mainTab === 'deliveries' ? '#fff' : 'transparent',
-            color: mainTab === 'deliveries' ? '#1e40af' : '#64748b',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            transition: 'all 0.25s ease',
-            boxShadow: mainTab === 'deliveries' ? '0 2px 8px rgba(0,0,0,0.08)' : 'none',
-          }}
-        >
-          <DeliveryTruck width={17} height={17} /> {t('dispatch.tab_deliveries')}
-          <span style={{
-            background: mainTab === 'deliveries' ? '#dbeafe' : '#e2e8f0',
-            color: mainTab === 'deliveries' ? '#1d4ed8' : '#64748b',
-            padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 800,
-            minWidth: 28, textAlign: 'center',
-          }}>{(board.unassigned?.length || 0) + (board.active_deliveries?.length || 0)}</span>
-        </button>
-        <button
-          onClick={() => setMainTab('pickups')}
-          style={{
-            flex: 1, padding: '11px 20px', fontWeight: 700, fontSize: 14, cursor: 'pointer',
-            border: 'none', borderRadius: 10,
-            background: mainTab === 'pickups' ? '#fff' : 'transparent',
-            color: mainTab === 'pickups' ? '#92400e' : '#64748b',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            transition: 'all 0.25s ease',
-            boxShadow: mainTab === 'pickups' ? '0 2px 8px rgba(0,0,0,0.08)' : 'none',
-          }}
-        >
-          <Package width={17} height={17} /> {t('dispatch.tab_pickups')}
-          <span style={{
-            background: mainTab === 'pickups' ? '#fef3c7' : '#e2e8f0',
-            color: mainTab === 'pickups' ? '#92400e' : '#64748b',
-            padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 800,
-            minWidth: 28, textAlign: 'center',
-          }}>{pickupStats.total_awaiting || 0}</span>
-        </button>
-      </div>
+  // One panel at a time in the map view's column: opening one closes the others
+  const openPanelOrder = (o) => { setDriverPanel(null); setMerchantPanel(null); setWhPanel(null); openDrawer(o); };
+  const openPanelDriver = (d) => { if (drawer) closeDrawer(); setMerchantPanel(null); setWhPanel(null); setDriverPanel(d.id); };
+  const openPanelMerchant = (id) => {
+    if (inMapBody) { if (drawer) closeDrawer(); setDriverPanel(null); setWhPanel(null); }
+    setMerchantPanel(id);
+  };
+  const openWarehousePanel = (id) => {
+    if (inMapBody) { if (drawer) closeDrawer(); setDriverPanel(null); setMerchantPanel(null); }
+    setWhPanel(id);
+  };
+  // A warehouse pin: the board shows that warehouse and its panel opens (release 1.4b, 1.7b)
+  const openWarehousePin = (id) => { pickWarehouse(id); openWarehousePanel(id); };
 
-      {/* ── Search / Filter Bar ── */}
-      <div style={{
-        display: 'flex', gap: 10, padding: '14px 16px', marginBottom: 16,
-        background: '#fff', borderRadius: '0 0 14px 14px',
-        border: '1px solid #e2e8f0', borderTop: 'none',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.04)',
-      }}>
-        <div style={{ flex: 1, position: 'relative' }}>
-          <Search width={16} height={16} style={{
-            position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)',
-            color: '#94a3b8', pointerEvents: 'none',
-          }} />
-          <input
-            type="text"
-            placeholder={t('dispatch.search_placeholder') + ' (or scan package barcode)'}
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter' && searchQuery.trim()) {
-                // Try to look up as package barcode
-                handlePackageScan(searchQuery.trim());
-              }
-            }}
-            style={{
-              width: '100%', padding: '11px 40px 11px 40px', borderRadius: 12,
-              border: `2px solid ${searchFocused ? '#3b82f6' : '#e2e8f0'}`, fontSize: 14, fontWeight: 500,
-              outline: 'none', transition: 'border-color 0.2s, box-shadow 0.2s',
-              background: searchFocused ? '#fff' : '#f8fafc',
-              boxShadow: searchFocused ? '0 0 0 3px rgba(59,130,246,0.1)' : 'none',
-            }}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-          />
-          {searchQuery && (
-            <button onClick={() => setSearchQuery('')} style={{
-              position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-              background: '#f1f5f9', border: 'none', borderRadius: 6, width: 22, height: 22,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer', color: '#64748b',
-            }}>
-              <Xmark width={14} height={14} />
-            </button>
+  /* The header's line: the company's day, open now, closed today */
+  const openCount = (board.unassigned?.length || 0) + (board.awaiting_delivery?.length || 0) + (board.active_deliveries?.length || 0);
+  let todayDate = '';
+  try {
+    todayDate = new Intl.DateTimeFormat(i18n.language || 'en', { weekday: 'long', day: 'numeric', month: 'short', timeZone: getDisplayTimeZone() || undefined }).format(new Date());
+  } catch {
+    todayDate = new Date().toLocaleDateString(i18n.language || 'en', { weekday: 'long', day: 'numeric', month: 'short' });
+  }
+  const todayLine = t('dispatch.today_line', { date: todayDate, open: openCount, closed: board.completed_today?.length || 0,
+    defaultValue: '{{date}} · {{open}} open · {{closed}} done today' });
+
+  /* Quick filters (no number cards): All, Unassigned, In progress always; the rest while above 0 or pressed */
+  const openOrders = [...(board.unassigned || []), ...(board.awaiting_delivery || []), ...(board.active_deliveries || [])];
+  const waitingN = (board.unassigned?.length || 0) + (board.awaiting_delivery?.length || 0);
+  const onTheWayN = board.active_deliveries?.length || 0;
+  const unpricedN = openOrders.filter(isUnpriced).length;
+  const heldN = (board.unassigned || []).filter(o => o.hold?.waiting).length;
+  const toReturnN = board.to_return?.length || 0;
+  const lateN = openOrders.filter(o => lateMinutes(o, nowWall) > 0).length;
+  const failedN = (board.completed_today || []).filter(o => o.status === 'failed').length;
+  const chips = [
+    // All = waiting for a driver + on the way (the Open orders card)
+    { key: '', label: t('dispatch.filter.all', 'All'), n: waitingN + onTheWayN },
+    { key: 'unassigned', label: t('dispatch.stats_unassigned', 'Unassigned'), n: waitingN },
+    { key: 'active', label: t('dispatch.stats_active', 'In progress'), n: onTheWayN },
+    // Unpriced (release 1.3) and Waiting for your OK (release 1.8d-b2, D133)
+    ...(unpricedN || kpiFilter === 'unpriced' ? [{ key: 'unpriced', label: t('dispatch.stats_unpriced', 'Unpriced'), n: unpricedN, tone: unpricedN ? 'attn' : '',
+      title: t('dispatch.stats_unpriced_hint', 'Open orders with no delivery fee: no pricing rule or area price matched. Open one and set the fee.') }] : []),
+    ...(heldN || kpiFilter === 'held' ? [{ key: 'held', label: t('merchantCredit.stats_waiting', 'Waiting for your OK'), n: heldN, tone: heldN ? 'attn' : '',
+      title: t('merchantCredit.stats_waiting_hint', 'Orders merchants sent that take them over their credit limit. Open one to OK it or cancel it.') }] : []),
+    // To return (release 1.8d-c, D138 to D140): failed orders going back to merchants; opens the List view's failed orders
+    ...(toReturnN ? [{ key: 'to_return', label: t('deliveryTries.stats_to_return', 'To return'), n: toReturnN, tone: 'attn',
+      title: t('deliveryTries.stats_to_return_hint', { status: t('orderDetail.status.returned', 'Returned'), defaultValue: 'Failed orders that used their tries or were kept too long. Give them to a driver to take back, then mark them {{status}}.' }),
+      onClick: () => navigate('/dispatch?view=list&status=failed') }] : []),
+    // Late and Failed today (Dispatch v2, Figma 01)
+    ...(lateN || kpiFilter === 'late' ? [{ key: 'late', label: t('dispatch.v2.late_word', 'Late'), n: lateN, tone: lateN ? 'late' : '',
+      title: t('dispatch.v2.late_hint', 'Open orders past their due time') }] : []),
+    ...(failedN || kpiFilter === 'failed' ? [{ key: 'failed', label: t('dispatch.v2.failed_today', 'Failed today'), n: failedN, tone: failedN ? 'fail' : '',
+      title: t('dispatch.v2.failed_hint', 'Orders that failed today. Open one to try again or send it back.') }] : []),
+  ];
+  // A chip filters the live board: from the List view it opens the map, from Pickups or Returns the deliveries
+  const BOARD_STATUSES = ['pending', 'confirmed', 'pickup_assigned', 'assigned', 'accepted', 'picked_up', 'in_transit', 'delivery_assigned', 'out_for_delivery'];
+  const pickChip = (k) => {
+    setKpiFilter(k);
+    if (view === 'list') {
+      setView('map');
+      // A closed status from the List view (Failed, Delivered) would empty the live board
+      if (filterStatus && !BOARD_STATUSES.includes(filterStatus)) setFilterStatus('');
+    }
+    if (mainTab === 'pickups' || mainTab === 'returns') setMainTab('deliveries');
+  };
+
+  /* The hub line (was the full width hub bar): in the At warehouse tab, the List view's At warehouse tab and the list */
+  const hubs = warehouses.list.filter(w => w.is_hub !== false);
+  const chosenWh = whId ? warehouses.list.find(w => String(w.id) === String(whId)) : null;
+  const hubNow = chosenWh ? (chosenWh.now_count || 0) : hubs.reduce((a, w) => a + (w.now_count || 0), 0);
+  const atWarehouseN = warehouses.list.reduce((a, w) => a + (w.now_count || 0), 0);
+  const hubLine = hubs.length > 0 ? (
+    <div className="dv-hubline" role="region" aria-label={t('hub.bar_label', 'Warehouses')}>
+      <span className="dv-hubline-text">
+        <Building width={16} height={16} aria-hidden="true" />
+        <b>{chosenWh ? t('hub.in_now', { name: chosenWh.name, defaultValue: 'In {{name}} now' }) : t('hub.in_all_now', 'In your warehouses now')} · {hubNow.toLocaleString('en-US')}</b>
+      </span>
+      {chosenWh && <button type="button" className="dv-link" onClick={() => openWarehousePanel(chosenWh.id)}>{t('hub.open', { name: chosenWh.name, defaultValue: 'Open {{name}}' })}</button>}
+      <button type="button" className="dv-btn dv-btn-sm" onClick={() => setReceiveOpen(true)}>
+        <ScanBarcode width={15} height={15} aria-hidden="true" /><span>{t('hub.scan', 'Scan to receive here')}</span>
+      </button>
+    </div>
+  ) : null;
+
+  /* Tabs row: Deliveries · Pickups · Returns · At warehouse, and the filters on the other side */
+  const mainTabs = [
+    { key: 'deliveries', label: t('dispatch.tab_deliveries', 'Deliveries'), n: openCount },
+    { key: 'pickups', label: t('dispatch.tab_pickups', 'Pickups'), n: pickupStats.total_awaiting || 0 },
+    { key: 'returns', label: t('dispatch.tabs.returns', 'Returns'), n: openCounts ? (openCounts.returns || 0) : null },
+    ...(warehouses.list.length > 0 ? [{ key: 'warehouse', label: t('dispatch.tabs.at_warehouse', 'At warehouse'), n: atWarehouseN, badge: atWarehouseN > 0 }] : []),
+    ...(chatInfo && (chatInfo.on || chatInfo.counts?.all > 0) ? [{ key: 'chats', label: t('dispatch.tabs.chats', 'Chats'), n: chatInfo.counts?.needs_reply || 0, badge: (chatInfo.counts?.needs_reply || 0) > 0 }] : []),
+  ];
+  const orderFiltersOn = mainTab === 'deliveries' || mainTab === 'warehouse';
+  const allWord = t('dispatch.filter.all', 'All');
+  const merchantName = !filterClient ? allWord
+    : filterClientObj ? (filterClientObj.company_name || filterClientObj.full_name || allWord)
+      : (openOrders.find(o => String(o.client_id) === String(filterClient))?.client_name || t('dispatch.v2.one_merchant', 'One merchant'));
+  const driverName = !filterDriver ? allWord : (driverPool.find(d => String(d.id) === String(filterDriver))?.full_name || t('dispatch.v2.one_driver', 'One driver'));
+  const dateWord = { today: t('dispatch.filter.today', 'Today'), week: t('dispatch.filter.this_week', 'This Week'), custom: t('dispatch.filter.custom_range', 'Custom Range') }[filterDate] || allWord;
+  const moreCount = [filterStatus, filterPayment, sortBy].filter(Boolean).length;
+  const tabsEnd = mainTab === 'returns' || mainTab === 'chats' ? null : (
+    <>
+      {(view === 'board' || mainTab === 'pickups') && (
+        <SearchBox compact value={searchQuery} onChange={setSearchQuery} onEnter={handlePackageScan}
+          placeholder={t('dispatch.v2.search', 'Order number, barcode, phone or name')} />
+      )}
+      {orderFiltersOn && (
+        <FilterMenu label={t('dispatch.filter.zone', 'Zone')} value={zoneFilterText(t, allZones, filterZones)} active={filterZones.length > 0} width={340}
+          icon={<MapPin width={14} height={14} aria-hidden="true" />}>
+          {(close) => (
+            <ZonePicker zones={allZones} loading={zonesLoading} value={filterZones} onChange={setFilterZones} counts={zoneCounts} onDone={close} live />
           )}
-        </div>
-        <button onClick={() => setShowScanner('barcode')} style={{
-          padding: '11px 18px', borderRadius: 12, border: '2px solid #e2e8f0',
-          background: 'linear-gradient(135deg, #f8fafc, #fff)', cursor: 'pointer',
-          fontWeight: 700, fontSize: 13, color: '#475569',
-          display: 'flex', alignItems: 'center', gap: 7, transition: 'all 0.2s',
-          whiteSpace: 'nowrap',
-        }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = '#3b82f6'; e.currentTarget.style.color = '#2563eb'; }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.color = '#475569'; }}
-        >
-          <ScanBarcode width={18} height={18} /> {t('dispatch.scan_barcode')}
-        </button>
-        <button onClick={() => setShowScanner('qr')} style={{
-          padding: '11px 16px', borderRadius: 12, border: '2px solid #e2e8f0',
-          background: 'linear-gradient(135deg, #f8fafc, #fff)', cursor: 'pointer',
-          fontWeight: 700, fontSize: 13, color: '#475569',
-          display: 'flex', alignItems: 'center', gap: 7, transition: 'all 0.2s',
-          whiteSpace: 'nowrap',
-        }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = '#7c3aed'; e.currentTarget.style.color = '#7c3aed'; }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.color = '#475569'; }}
-        >
-          <QrCode width={18} height={18} /> {t('dispatch.scan_qr')}
-        </button>
-        <button
-          onClick={() => setShowFilters(!showFilters)}
-          className={`dispatch-filter-toggle${showFilters || activeFilterCount > 0 ? ' active' : ''}`}
-          title="Toggle filters (F)"
-        >
-          <FilterIcon width={16} height={16} />
-          {t('dispatch.filters', 'Filters')}
-          {activeFilterCount > 0 && <span className="dispatch-filter-badge">{activeFilterCount}</span>}
-        </button>
-      </div>
-
-      {/* ── Filter Bar (collapsible) ── */}
-      {showFilters && (
-        <div className="dispatch-filter-bar">
-          {/* Status */}
-          <div className="dispatch-filter-group">
-            <label>{t('dispatch.filter.status', 'Status')}</label>
-            <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
-              <option value="">{t('dispatch.filter.all', 'All')}</option>
-              <option value="pending">{t('dispatch.status.pending', 'Pending')}</option>
-              <option value="confirmed">{t('dispatch.status.confirmed', 'Confirmed')}</option>
-              <option value="assigned">{t('dispatch.status.assigned', 'Assigned')}</option>
-              <option value="accepted">{t('dispatch.status.accepted', 'Accepted')}</option>
-              <option value="picked_up">{t('dispatch.status.picked_up', 'Picked Up')}</option>
-              <option value="in_transit">{t('dispatch.status.in_transit', 'In Transit')}</option>
-            </select>
-          </div>
-
-          {/* Zone */}
-          <div className="dispatch-filter-group">
-            <label>{t('dispatch.filter.zone', 'Zone')}</label>
-            <select value={filterZone} onChange={e => setFilterZone(e.target.value)}>
-              <option value="">{t('dispatch.filter.all', 'All')}</option>
-              {availableZones.map(z => <option key={z} value={z}>{z}</option>)}
-            </select>
-          </div>
-
-          {/* Payment */}
-          <div className="dispatch-filter-group">
-            <label>{t('dispatch.filter.payment', 'Payment')}</label>
-            <select value={filterPayment} onChange={e => setFilterPayment(e.target.value)}>
-              <option value="">{t('dispatch.filter.all', 'All')}</option>
-              <option value="cod">{t('dispatch.payment.cod', 'COD')}</option>
-              <option value="prepaid">{t('dispatch.payment.prepaid', 'Prepaid')}</option>
-              <option value="credit">{t('dispatch.payment.credit', 'Credit')}</option>
-              <option value="wallet">{t('dispatch.payment.wallet', 'Wallet')}</option>
-            </select>
-          </div>
-
-          {/* Date */}
-          <div className="dispatch-filter-group">
-            <label>{t('dispatch.filter.date', 'Date')}</label>
-            <select value={filterDate} onChange={e => { setFilterDate(e.target.value); if (e.target.value !== 'custom') { setFilterDateFrom(''); setFilterDateTo(''); } }}>
-              <option value="">{t('dispatch.filter.all', 'All')}</option>
-              <option value="today">{t('dispatch.filter.today', 'Today')}</option>
-              <option value="week">{t('dispatch.filter.this_week', 'This Week')}</option>
-              <option value="custom">{t('dispatch.filter.custom_range', 'Custom Range')}</option>
-            </select>
-          </div>
-
-          {/* Sort */}
-          <div className="dispatch-filter-group">
-            <label>{t('dispatch.filter.sort_by', 'Sort By')}</label>
-            <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
-              <option value="">{t('dispatch.filter.default', 'Default')}</option>
-              <option value="date">{t('dispatch.filter.sort.date', 'Created Date')}</option>
-              <option value="cod">{t('dispatch.filter.sort.cod', 'COD Amount')}</option>
-              <option value="zone">{t('dispatch.filter.sort.zone', 'Zone')}</option>
-              <option value="status">{t('dispatch.filter.sort.status', 'Status')}</option>
-              <option value="recipient">{t('dispatch.filter.sort.recipient', 'Recipient')}</option>
-            </select>
-          </div>
-
-          {/* Sort direction */}
-          {sortBy && (
-            <div className="dispatch-filter-group">
-              <label>{t('dispatch.filter.direction', 'Direction')}</label>
-              <select value={sortDir} onChange={e => setSortDir(e.target.value)}>
-                <option value="asc">↑ {t('dispatch.filter.sort.asc', 'Ascending')}</option>
-                <option value="desc">↓ {t('dispatch.filter.sort.desc', 'Descending')}</option>
-              </select>
+        </FilterMenu>
+      )}
+      {mainTab !== 'returns' && (
+        <FilterMenu label={t('orders.sheet.merchant', 'Merchant')} value={merchantName} active={!!filterClient} width={320} icon={<Building width={14} height={14} aria-hidden="true" />}>
+          {(close) => (
+            <div className="dv-pop-pad">
+              <ClientSearchSelect value={filterClient} selected={filterClientObj} size="sm" autoFocus
+                onChange={(id, c) => { setFilterClientObj(c || null); setLinkFilter({ client_id: id }); if (id) openPanelMerchant(String(id)); close(); }}
+                emptyLabel={t('dispatch.list.any_merchant', 'Any merchant')} ariaLabel={t('orders.sheet.merchant', 'Merchant')} />
             </div>
           )}
-
-          {/* Custom date range */}
-          {filterDate === 'custom' && (
+        </FilterMenu>
+      )}
+      {orderFiltersOn && (
+        <FilterMenu label={t('dispatch.list.driver', 'Driver')} value={driverName} active={!!filterDriver} icon={<User width={14} height={14} aria-hidden="true" />}>
+          {(close) => (
+            // Search by name, phone or plate (Nov 17 2026, owner: "i want to search by driver")
+            <PickList close={close} value={filterDriver} onPick={(v) => setLinkFilter({ driver_id: v })} emptyText={t('dispatch.v2.no_drivers', 'No drivers yet. Add them in Drivers.')}
+              search={t('dispatch.search_drivers', 'Search drivers...')} noMatchText={t('dispatch.no_drivers_match', 'No drivers match')}
+              options={[{ value: '', label: t('dispatch.list.any_driver', 'Any driver') },
+                ...driverPool.map(d => ({ value: String(d.id), label: d.full_name, sub: d._av?.label, keys: [d.phone, d.vehicle_plate].filter(Boolean).join(' ') }))]} />
+          )}
+        </FilterMenu>
+      )}
+      {orderFiltersOn && (
+        <FilterMenu label={t('dispatch.filter.date', 'Date')} value={dateWord} active={!!filterDate} icon={<Calendar width={14} height={14} aria-hidden="true" />}>
+          {(close) => (
             <>
-              <div className="dispatch-filter-group">
-                <label>{t('dispatch.filter.from', 'From')}</label>
-                <input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} />
-              </div>
-              <div className="dispatch-filter-group">
-                <label>{t('dispatch.filter.to', 'To')}</label>
-                <input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} />
-              </div>
+              <PickList value={filterDate}
+                onPick={(v) => { setFilterDate(v); if (v !== 'custom') { setFilterDateFrom(''); setFilterDateTo(''); close(); } }}
+                options={[{ value: '', label: allWord }, { value: 'today', label: t('dispatch.filter.today', 'Today') },
+                  { value: 'week', label: t('dispatch.filter.this_week', 'This Week') }, { value: 'custom', label: t('dispatch.filter.custom_range', 'Custom Range') }]} />
+              {filterDate === 'custom' && (
+                <div className="dv-pop-form">
+                  <label><span>{t('dispatch.filter.from', 'From')}</span><input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} /></label>
+                  <label><span>{t('dispatch.filter.to', 'To')}</span><input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} /></label>
+                </div>
+              )}
             </>
           )}
-
-          {/* Clear all */}
-          {activeFilterCount > 0 && (
-            <button className="dispatch-filter-clear" onClick={clearAllFilters}>
-              <Xmark width={13} height={13} /> {t('dispatch.filter.clear_all', 'Clear All')}
-            </button>
+        </FilterMenu>
+      )}
+      {orderFiltersOn && (
+        <FilterMenu label={t('dispatch.filters', 'Filters')} value={moreCount ? String(moreCount) : ''} active={moreCount > 0} width={280}
+          open={showFilters} onOpenChange={setShowFilters} icon={<FilterIcon width={14} height={14} aria-hidden="true" />}>
+          {() => (
+            <div className="dv-pop-form">
+              <label><span>{t('dispatch.filter.status', 'Status')}</span>
+                <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                  <option value="">{allWord}</option>
+                  {BOARD_STATUSES.map(st => (
+                    <option key={st} value={st}>{t(`dispatch.status.${st}`, st)}</option>
+                  ))}
+                </select>
+              </label>
+              <label><span>{t('dispatch.filter.payment', 'Payment')}</span>
+                <select value={filterPayment} onChange={e => setFilterPayment(e.target.value)}>
+                  <option value="">{allWord}</option>
+                  <option value="cod">{t('dispatch.payment.cod', 'COD')}</option>
+                  <option value="prepaid">{t('dispatch.payment.prepaid', 'Prepaid')}</option>
+                  <option value="credit">{t('dispatch.payment.credit', 'Credit')}</option>
+                  <option value="wallet">{t('dispatch.payment.wallet', 'Wallet')}</option>
+                  <option value="card">{t('dispatch.payment.card', 'Credit card')}</option>
+                  <option value="payment_link">{t('dispatch.payment.payment_link', 'Payment link')}</option>
+                  <option value="bank_transfer">{t('dispatch.payment.bank_transfer', 'Bank transfer')}</option>
+                </select>
+              </label>
+              <label><span>{t('dispatch.filter.sort_by', 'Sort By')}</span>
+                <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
+                  <option value="">{t('dispatch.filter.default', 'Default')}</option>
+                  <option value="date">{t('dispatch.filter.sort.date', 'Created Date')}</option>
+                  <option value="cod">{t('dispatch.filter.sort.cod', 'COD Amount')}</option>
+                  <option value="zone">{t('dispatch.filter.sort.zone', 'Zone')}</option>
+                  <option value="status">{t('dispatch.filter.sort.status', 'Status')}</option>
+                  <option value="recipient">{t('dispatch.filter.sort.recipient', 'Recipient')}</option>
+                </select>
+              </label>
+              {sortBy && (
+                <label><span>{t('dispatch.filter.direction', 'Direction')}</span>
+                  <select value={sortDir} onChange={e => setSortDir(e.target.value)}>
+                    <option value="asc">{t('dispatch.filter.sort.asc', 'Ascending')}</option>
+                    <option value="desc">{t('dispatch.filter.sort.desc', 'Descending')}</option>
+                  </select>
+                </label>
+              )}
+            </div>
           )}
-        </div>
+        </FilterMenu>
       )}
-
-      {/* ── Active filter indicator ── */}
       {hasActiveFilters && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', marginBottom: 12,
-          background: 'linear-gradient(135deg, #eff6ff, #dbeafe)', borderRadius: 10,
-          border: '1px solid #bfdbfe', fontSize: 12, fontWeight: 600, color: '#1d4ed8',
-          flexWrap: 'wrap',
-        }}>
-          <FilterIcon width={14} height={14} />
-          {searchQuery.trim() && <span className="dispatch-active-tag">{t('dispatch.filter_results')} &ldquo;{searchQuery}&rdquo;</span>}
-          {filterStatus && <span className="dispatch-active-tag">{t('dispatch.filter.status', 'Status')}: {filterStatus}</span>}
-          {filterZone && <span className="dispatch-active-tag">{t('dispatch.filter.zone', 'Zone')}: {filterZone}</span>}
-          {filterPayment && <span className="dispatch-active-tag">{t('dispatch.filter.payment', 'Payment')}: {filterPayment.toUpperCase()}</span>}
-          {filterDate && <span className="dispatch-active-tag">{t('dispatch.filter.date', 'Date')}: {filterDate === 'custom' ? `${filterDateFrom || '…'} → ${filterDateTo || '…'}` : filterDate}</span>}
-          {sortBy && <span className="dispatch-active-tag">{t('dispatch.filter.sort_by', 'Sort')}: {sortBy} {sortDir === 'desc' ? '↓' : '↑'}</span>}
-          <span style={{ color: '#64748b', fontWeight: 500 }}>
-            — {mainTab === 'deliveries'
-              ? `${filteredUnassigned.length + filteredActive.length} ${t('dispatch.results_found')}`
-              : `${filteredPickups.length} ${t('dispatch.results_found')}`
-            }
-          </span>
-          <button onClick={clearAllFilters} style={{
-            marginLeft: 'auto', padding: '3px 10px', borderRadius: 6,
-            border: '1px solid #93c5fd', background: '#fff', color: '#1d4ed8',
-            fontWeight: 700, fontSize: 11, cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: 4,
-          }}>
-            <Xmark width={12} height={12} /> {t('dispatch.filter.clear_all', 'Clear All')}
-          </button>
+        <button type="button" className="dv-link dv-clear" onClick={clearAllFilters}>
+          <Xmark width={13} height={13} aria-hidden="true" />{t('dispatch.filter.clear_all', 'Clear All')}
+        </button>
+      )}
+    </>
+  );
+
+  /* The setup checklist for a new company (Figma 09): a column beside the map; above the board and the list */
+  const showSetup = isAdminUser && !!setupStatus && !setupHidden && !isSetupComplete(setupStatus);
+  const hideSetup = () => { setChecklistDismissed(tenant?.id, true); setSetupHidden(true); };
+
+  /* The panels: in the map view's column (one at a time), elsewhere over the page as before */
+  const driverPanelEl = driverPanel ? (
+    <DriverPanel driverId={driverPanel} onClose={() => setDriverPanel(null)} onChanged={fetchBoard}
+      onOpenOrder={(id) => { setDriverPanel(null); openDrawer({ id }); }}
+      onRunSheet={(id) => { setDriverPanel(null); setRunSheet({ driverId: id, kind: 'delivery' }); }} />
+  ) : null;
+  const merchantPanelEl = merchantPanel ? (
+    <MerchantPanel clientId={merchantPanel} reloadKey={boardSig} onClose={() => setMerchantPanel(null)} onChanged={fetchBoard}
+      onOpenOrder={(id) => { setMerchantPanel(null); openDrawer({ id }); }}
+      onNewOrder={(id) => { setMerchantPanel(null); setNewOrderClient(String(id)); setNewOrder('one'); }}
+      onPickups={(id) => {
+        setMerchantPanel(null);
+        if (String(filterClient) !== String(id)) setLinkFilter({ client_id: id });
+        if (view === 'list') setView('board');
+        setMainTab('pickups');
+      }} />
+  ) : null;
+  const whPanelEl = whPanel ? (
+    <WarehousePanel warehouseId={whPanel} reloadKey={boardSig} onClose={() => setWhPanel(null)}
+      onScan={() => setReceiveOpen(true)}
+      onSendOut={() => {
+        const id = whPanel;
+        setWhPanel(null);
+        pickWarehouse(id);
+        setView('list');
+        setDispatchParams(prev => { const n = new URLSearchParams(prev); n.set('view', 'list'); n.set('tab', 'at_warehouse'); n.set('wh', String(id)); n.delete('page'); return n; }, { replace: true });
+      }}
+      onOpenDriver={(id) => { setWhPanel(null); setDriverPanel(id); }} />
+  ) : null;
+  const dockEl = !inMapBody ? null
+    : drawer ? (
+      <div className="dv-dock-order" role="region" aria-label={drawer.order_number || `#${drawer.id}`}>
+        <OrderDetail key={drawer.id} orderId={drawer.id} embedded onClose={closeDrawer} onChanged={fetchBoard} initialTab={drawer.tab || null} />
+      </div>
+    ) : driverPanelEl || merchantPanelEl || whPanelEl;
+
+  const moreItems = [
+    { key: 'runsheet', icon: <Notes width={15} height={15} aria-hidden="true" />, label: t('runSheet.button', 'Run sheet'),
+      onClick: () => setRunSheet({ driverId: null, kind: mainTab === 'pickups' ? 'pickup' : 'delivery' }) },
+    view !== 'list' ? { key: 'export', icon: <Download width={15} height={15} aria-hidden="true" />, label: t('dispatch.more_export_board', 'Export the board (CSV)'), onClick: handleExportCSV } : null,
+    view !== 'list' ? { key: 'print', icon: <Printer width={15} height={15} aria-hidden="true" />, label: t('dispatch.print', 'Print Report'), onClick: handlePrint } : null,
+    { key: 'room', icon: <MapIcon width={15} height={15} aria-hidden="true" />, label: t('dispatch.more_control_room', 'Full screen map (control room)'), onClick: () => navigate('/live-map') },
+  ].filter(Boolean);
+
+  return (
+    <div className={`page-container dsp-page dv-page${view === 'map' ? ' is-map' : ''}`}>
+      {/* ── Header (Dispatch v2): the title and today's line; the warehouse switcher, Map | Board | List, Scan, More,
+           Import, New order. R still refreshes, M switches Map and Board, F opens the filters. ── */}
+      <DispatchHeader
+        title={t('shell.nav.dispatch', 'Dispatch')} line={todayLine} live={inMapBody && mapLive}
+        view={view} onView={setView}
+        showSwitcher={showSwitcher} warehouses={warehouses.list} whId={whId} limited={warehouses.limited} onWarehouse={pickWarehouse}
+        city={city} onCity={pickCity}
+        onScan={(mode) => setShowScanner(mode)} onReceive={hubs.length ? () => setReceiveOpen(true) : null}
+        more={moreItems}
+        onImport={() => { setUploadTab('orders'); setUploadOpen(true); }}
+        onNewOrder={() => setNewOrder('one')}
+      />
+
+      {/* ── Quick filters (docs/pulse-2026-11, Dispatch v2): chips, never number cards ── */}
+      <QuickFilters chips={chips} value={kpiFilter} onPick={pickChip} label={t('dispatch.quick_filters', 'Quick filters')} />
+
+      {/* Refresh failed: the last loaded board stays on screen */}
+      {boardLoaded && boardRefreshFailed && view !== 'list' && (
+        <div className="dsp-refresh-warn" role="status">
+          <WarningTriangle width={15} height={15} />
+          <span>{t('dispatch.v2.refresh_failed', 'The board did not refresh. You see the last loaded orders.')}</span>
+          <button type="button" onClick={fetchBoard} disabled={loading}>{t('common.retry', 'Retry')}</button>
         </div>
       )}
 
-      {/* Scanner Modal */}
-      {showScanner && <ScannerModal
-        initialMode={showScanner}
-        onScan={(val) => { setSearchQuery(val); setShowScanner(false); }}
-        onClose={() => setShowScanner(false)}
-        t={t}
-      />}
+      {/* The merchant bar (release 1.7d, Figma 01h): while Dispatch shows one merchant, with their panel */}
+      {filterClient && (
+        <MerchantBar clientId={filterClient} reloadKey={boardSig} onOpen={() => openPanelMerchant(filterClient)}
+          onClear={() => { setFilterClientObj(null); setLinkFilter({ client_id: '' }); }} />
+      )}
 
-      {/* ═══════════════ DELIVERIES TAB ═══════════════ */}
-      {mainTab === 'deliveries' && (<>
+      {showSetup && !inMapBody && (
+        <div style={{ marginBottom: 16 }}>
+          <SetupChecklist status={setupStatus} onDismiss={hideSetup} />
+        </div>
+      )}
+
+      {view === 'list' ? (
+        <>
+          {dispatchParams.get('tab') === 'at_warehouse' && hubLine}
+          <DispatchList onOpen={openDrawer} onAssign={(o) => openAssignPicker(o)} selectedIds={selectedOrders} setSelectedIds={setSelectedOrders}
+            drivers={driverPool} showToast={showToast} isAdmin={user?.role === 'admin'} reloadKey={boardSig} warehouseId={whId} city={city} />
+        </>
+      ) : (<>
+
+      {/* ── Tabs row: Deliveries · Pickups · Returns · At warehouse, and the filters (Zone, Merchant, Driver, Date) ── */}
+      <TabsRow tabs={mainTabs} value={mainTab} onTab={setMainTab} label={t('dispatch.v2.tabs_label', 'What to show')}>
+        {tabsEnd}
+      </TabsRow>
+
+      {mainTab === 'chats' ? (
+        <DispatchChats onCounts={(counts) => setChatInfo((c) => ({ ...(c || {}), counts }))}
+          onOpenOrder={(o) => openPanelOrder({ id: o.id, order_number: o.order_number, tab: 'chat' })} />
+      ) : mainTab === 'returns' ? (
+        <div className="dsp-returns-tab dv-returns">
+          <Returns embedded />
+        </div>
+      ) : (<>
+
+      {/* ═══════════════ DELIVERIES and AT WAREHOUSE ═══════════════ */}
+      {(mainTab === 'deliveries' || mainTab === 'warehouse') && (<>
       {error && (
         <div className="alert-error" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <WarningTriangle width={16} height={16} /> {error}
           </span>
-          <button onClick={() => setError('')} style={{
+          <button onClick={() => setError('')} title={t('common.close')} aria-label={t('common.close')} style={{
             background: 'none', border: 'none', cursor: 'pointer', color: 'inherit',
             padding: '2px 6px', borderRadius: 4, opacity: 0.7,
           }}>
@@ -2335,40 +2149,55 @@ export default function Dispatch() {
         </div>
       )}
 
-      {/* ── Assignment Panel (bulk) ── */}
-      {selectedOrders.size > 0 && (
-        <div className="assign-panel">
-          <div className="assign-panel-label">
-            <Package width={16} height={16} />
-            <strong>{selectedOrders.size}</strong> {selectedOrders.size === 1 ? t('dispatch.order_selected_suffix') : t('dispatch.orders_selected', 'orders selected')}
-          </div>
-          <button className="btn-sm btn-sm-outline" style={{ fontSize: 11, padding: '4px 10px' }}
-            onClick={() => { const ids = (filteredUnassigned || []).map(o => o.id); setSelectedOrders(new Set(ids)); }}>
-            {t('dispatch.select_all', 'Select All')}
-          </button>
-          <DriverDropdown
-            drivers={board.all_drivers || board.available_drivers || []}
-            value={selectedDriver}
-            onChange={setSelectedDriver}
-            placeholder={t('dispatch.select_driver')}
-            t={t}
-          />
-          <button className="module-btn module-btn-primary" onClick={handleAssign}
-            disabled={!selectedDriver || assigning}>
-            {assigning ? t('dispatch.assigning') : `${t('dispatch.assign_driver')} (${selectedOrders.size})`}
-          </button>
-          <button className="module-btn module-btn-outline"
-            onClick={() => { setSelectedOrders(new Set()); setSelectedDriver(''); }}>
-            {t('dispatch.cancel')}
+      {/* ── Selected orders: the same bar as Orders (assign, pickup driver, status, labels, run sheet, WhatsApp) ── */}
+      <BulkOrderBar selectedIds={selectedOrders} setSelectedIds={setSelectedOrders}
+        orders={[...(board.unassigned || []), ...(board.awaiting_delivery || []), ...(board.active_deliveries || [])]}
+        drivers={driverPool} onChanged={() => { fetchBoard(); fetchPickups(); }} showToast={showToast} isAdmin={user?.role === 'admin'} />
+
+      {/* How to assign on the board: a tip that can be dismissed (drag and drop, or Assign on the card) */}
+      {view === 'board' && boardLoaded && !dragHintDismissed && (board.unassigned?.length || 0) > 0 && (
+        <div className="dsp-hint" role="note">
+          <Drag width={16} height={16} />
+          <span>
+            <strong>{t('dispatch.drag_hint', 'Drag an order onto a driver to assign it')}</strong>
+            {'. '}{t('dispatch.v2.drag_hint_alt', 'Or click Assign on the order to pick a driver from a list.')}
+          </span>
+          <button type="button" className="dsp-icon-btn" onClick={dismissDragHint}
+            title={t('dispatch.drag_hint_dismiss', 'Dismiss tip')} aria-label={t('dispatch.drag_hint_dismiss', 'Dismiss tip')}>
+            <Xmark width={14} height={14} />
           </button>
         </div>
       )}
 
-      {loading ? (
+      {view === 'board' && mainTab === 'warehouse' && hubLine}
+
+      {view === 'map' ? (
+        /* ═══════ MAP VIEW (Dispatch v2): the order list, the Live map, the panel ═══════ */
+        <DispatchMapView
+          tenant={tenant} canAssign canPlaces={canPlaces} cur={cur}
+          waiting={filteredUnassigned} moving={filteredActive} done={board.completed_today || []} failedToday={failedToday} kpi={kpiFilter}
+          listTab={mapSidebarTab} onListTab={setMapSidebarTab}
+          drivers={driverPool} warehouses={warehouses.list} whId={whId} onWarehousePin={openWarehousePin}
+          selectedIds={selectedOrders} setSelectedIds={setSelectedOrders} onToggle={toggleOrder} onToggleAll={toggleAll}
+          openOrderId={drawer?.id ?? null} onOpenOrder={openPanelOrder} onAssign={(o) => openAssignPicker(o)} assigningId={assigning}
+          driverId={driverPanel} onOpenDriver={openPanelDriver} onCloseDriver={() => setDriverPanel(null)}
+          search={searchQuery} onSearch={setSearchQuery} onSearchEnter={handlePackageScan}
+          onAutoAssignAll={handleAutoAssignAll} autoAllBusy={autoAssignAll} autoAllCount={(board.unassigned || []).filter(autoAssignable).length}
+          onRefresh={fetchBoard} onLive={setMapLive} boardLoaded={boardLoaded}
+          hubLine={mainTab === 'warehouse' ? hubLine : null}
+          dock={dockEl}
+          side={showSetup ? <SetupChecklist status={setupStatus} onDismiss={hideSetup} /> : null}
+          area={area} setArea={setArea}
+        />
+      ) : loading && !boardLoaded ? (
+        /* Skeleton only before the first load: refreshes keep the current board on screen */
         <div className="loading-rows">
           {[1,2,3].map(i => <div key={i} className="skeleton-card" />)}
         </div>
-      ) : view === 'board' ? (
+      ) : kpiFilter === 'failed' ? (
+        /* Failed today on the board: today's failed orders, each opens its panel */
+        <FailedList orders={failedToday} openId={drawer?.id} onOpen={(o) => openPanelOrder(o)} />
+      ) : (
         /* ═══════ BOARD VIEW ═══════ */
         <div className="dispatch-board">
           {/* Unassigned */}
@@ -2379,31 +2208,16 @@ export default function Dispatch() {
               <span className="col-count amber">{filteredUnassigned.length}</span>
               {filteredUnassigned.length > 0 && (
                 <>
-                <button
-                  onClick={() => {
-                    const allIds = filteredUnassigned.map(o => o.id);
-                    const allSelected = allIds.every(id => selectedOrders.has(id));
-                    setSelectedOrders(allSelected ? new Set() : new Set(allIds));
-                  }}
-                  style={{
-                    marginLeft: 'auto', padding: '4px 10px', borderRadius: 8,
-                    border: '1.5px solid #cbd5e1', background: '#fff',
-                    fontWeight: 700, fontSize: 10, cursor: 'pointer', color: '#475569',
-                    display: 'flex', alignItems: 'center', gap: 4, transition: 'all .2s',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  <Check width={12} height={12} />
-                  {filteredUnassigned.length > 0 && filteredUnassigned.every(o => selectedOrders.has(o.id))
-                    ? t('dispatch.deselect_all', 'Deselect All')
-                    : t('dispatch.select_all', 'Select All')}
-                </button>
+                <label className="dsp-select-all" style={{ marginInlineStart: 'auto' }} title={`${t('dispatch.select_all', 'Select All')} · ${t('dispatch.col.unassigned')}`}>
+                  <input type="checkbox" checked={allSelected(filteredUnassigned)} onChange={() => toggleAll(filteredUnassigned)} aria-label={`${t('dispatch.select_all', 'Select All')} · ${t('dispatch.col.unassigned')}`} />
+                  {t('dispatch.select_all', 'Select All')}
+                </label>
                 <button
                   disabled={autoAssignAll}
                   onClick={handleAutoAssignAll}
                   title="Auto-assign all unassigned orders (Shift+A)"
                   style={{
-                    marginLeft: 'auto', padding: '5px 12px', borderRadius: 8, border: 'none',
+                    marginInlineStart: 'auto', padding: '5px 12px', borderRadius: 8, border: 'none',
                     background: autoAssignAll ? '#e0e7ff' : 'linear-gradient(135deg, #6366f1, #4f46e5)',
                     color: autoAssignAll ? '#6366f1' : '#fff',
                     fontWeight: 700, fontSize: 11, cursor: autoAssignAll ? 'wait' : 'pointer',
@@ -2511,7 +2325,7 @@ export default function Dispatch() {
                   <button
                     onClick={() => setShowAutoAssignConfig(false)}
                     style={{
-                      marginLeft: 'auto', padding: '6px 10px', borderRadius: 8,
+                      marginInlineStart: 'auto', padding: '6px 10px', borderRadius: 8,
                       border: '1px solid #cbd5e1', background: '#fff', color: '#475569',
                       fontWeight: 600, fontSize: 11, cursor: 'pointer',
                     }}
@@ -2522,6 +2336,20 @@ export default function Dispatch() {
                 <div style={{ marginTop: 8, fontSize: 10, color: '#64748b', lineHeight: 1.4 }}>
                   {t('dispatch.cfg.hint', 'These limits apply to both single auto-assign and batch auto-assign-all.')}
                 </div>
+                {autoAssignCfgLoaded && (
+                  <div style={{ marginTop: 8, display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 11, lineHeight: 1.45, color: '#334155' }}>
+                    <span style={{ width: 8, height: 8, marginTop: 4, borderRadius: '50%', flexShrink: 0, background: autoAssignCfg.auto_assign_enabled ? '#16a34a' : '#94a3b8' }} aria-hidden="true" />
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      {autoAssignCfg.auto_assign_enabled
+                        ? t('dispatch.cfg.automatic_on', 'Automatic assignment is on: new orders get a driver every minute.')
+                        : t('dispatch.cfg.automatic_off', 'Automatic assignment is off.')}{' '}
+                      <button type="button" onClick={() => navigate('/settings?tab=automation')}
+                        style={{ border: 'none', background: 'none', padding: 0, color: '#4f46e5', fontWeight: 700, fontSize: 11, cursor: 'pointer', textDecoration: 'underline' }}>
+                        {t('dispatch.cfg.automatic_change', 'Change in Settings')}
+                      </button>
+                    </span>
+                  </div>
+                )}
               </div>
             )}
             {/* Auto-assign-all result banner */}
@@ -2542,7 +2370,7 @@ export default function Dispatch() {
                     <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
                       {t('dispatch.auto_assign_skipped_details', 'View skipped orders')}
                     </summary>
-                    <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                    <ul style={{ margin: '6px 0 0', paddingInlineStart: 18 }}>
                       {autoAssignResult.skipped.slice(0, 20).map(s => (
                         <li key={s.order_id}>
                           {s.order_number} — {t(`dispatch.skip_reason.${s.reason}`, s.reason)}
@@ -2559,7 +2387,7 @@ export default function Dispatch() {
             {filteredUnassigned.length === 0
               ? <div className="empty-col">{searchQuery ? t('dispatch.no_results') : t("dispatch.no_pending")}</div>
               : <>
-                  {filteredUnassigned.slice(0, visibleUnassigned).map(o => <OrderCard key={o.id} order={o} showUnassign={false} />)}
+                  {filteredUnassigned.slice(0, visibleUnassigned).map(o => <StableOrderCard key={o.id} order={o} showUnassign={false} />)}
                   {filteredUnassigned.length > visibleUnassigned && (
                     <button onClick={() => setVisibleUnassigned(v => v + PAGE_SIZE)} style={{
                       display:'flex', alignItems:'center', justifyContent:'center', gap:6,
@@ -2581,11 +2409,17 @@ export default function Dispatch() {
               <div className="col-dot" style={{ background: '#3b82f6' }} />
               <h3>{t('dispatch.col.in_progress')}</h3>
               <span className="col-count blue">{filteredActive.length}</span>
+              {filteredActive.length > 0 && (
+                <label className="dsp-select-all" style={{ marginInlineStart: 'auto' }} title={`${t('dispatch.select_all', 'Select All')} · ${t('dispatch.col.in_progress')}`}>
+                  <input type="checkbox" checked={allSelected(filteredActive)} onChange={() => toggleAll(filteredActive)} aria-label={`${t('dispatch.select_all', 'Select All')} · ${t('dispatch.col.in_progress')}`} />
+                  {t('dispatch.select_all', 'Select All')}
+                </label>
+              )}
             </div>
             {filteredActive.length === 0
               ? <div className="empty-col">{searchQuery ? t('dispatch.no_results') : t('dispatch.no_active')}</div>
               : <>
-                  {filteredActive.slice(0, visibleActive).map(o => <OrderCard key={o.id} order={o} showUnassign={true} />)}
+                  {filteredActive.slice(0, visibleActive).map(o => <StableOrderCard key={o.id} order={o} showUnassign={true} />)}
                   {filteredActive.length > visibleActive && (
                     <button onClick={() => setVisibleActive(v => v + PAGE_SIZE)} style={{
                       display:'flex', alignItems:'center', justifyContent:'center', gap:6,
@@ -2601,487 +2435,108 @@ export default function Dispatch() {
             }
           </div>
 
-          {/* Available Drivers */}
-          <div className="dispatch-col">
+          {/* Drivers — every active driver; the ones who can't take orders stay visible (greyed) with the reason */}
+          <div className={`dispatch-col${draggingOrder ? ' dsp-drop-col' : ''}`}>
             <div className="dispatch-col-header">
               <div className="col-dot" style={{ background: '#22c55e' }} />
-              <h3>{t("dispatch.available_drivers")}</h3>
-              <span className="col-count green">{board.available_drivers?.length || 0}</span>
+              <h3>{t('dispatch.drivers_col', 'Drivers')}</h3>
+              <span className="col-count green"
+                title={t('dispatch.drivers_col_count_hint', { ready: assignableDrivers.length, total: driverPool.length, defaultValue: '{{ready}} of {{total}} drivers can take orders now' })}>
+                {assignableDrivers.length}/{driverPool.length}
+              </span>
             </div>
+            {draggingOrder && (
+              <div className="dsp-drop-banner" role="status">
+                <Drag width={13} height={13} /> {t('dispatch.drop_here_hint', 'Drop the order on a highlighted driver')}
+              </div>
+            )}
             <div style={{ padding:'0 8px 8px' }}>
               <div style={{ position:'relative' }}>
-                <Search width={14} height={14} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'#94a3b8', pointerEvents:'none' }} />
+                <Search width={14} height={14} style={{ position:'absolute', insetInlineStart:10, top:'50%', transform:'translateY(-50%)', color:'#94a3b8', pointerEvents:'none' }} />
                 <input
                   type="text"
                   value={driverSearch}
                   onChange={e => setDriverSearch(e.target.value)}
                   placeholder={t('dispatch.search_drivers', 'Search drivers...')}
-                  style={{ width:'100%', padding:'7px 10px 7px 30px', borderRadius:8, border:'1px solid #e2e8f0', fontSize:12, outline:'none', background:'#f8fafc', transition:'border-color .2s' }}
+                  aria-label={t('dispatch.search_drivers', 'Search drivers...')}
+                  style={{ width:'100%', padding:'7px 10px', paddingInlineStart:30, borderRadius:8, border:'1px solid #e2e8f0', fontSize:12, outline:'none', background:'#f8fafc', transition:'border-color .2s' }}
                   onFocus={e => e.target.style.borderColor = '#244066'}
                   onBlur={e => e.target.style.borderColor = '#e2e8f0'}
                 />
                 {driverSearch && (
-                  <button onClick={() => setDriverSearch('')} style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', padding:0, color:'#94a3b8', display:'flex' }}>
+                  <button onClick={() => setDriverSearch('')} title={t('common.clear', 'Clear')} aria-label={t('common.clear', 'Clear')} style={{ position:'absolute', insetInlineEnd:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', padding:0, color:'#94a3b8', display:'flex' }}>
                     <Xmark width={14} height={14} />
                   </button>
                 )}
               </div>
             </div>
             {(() => {
-              const filteredDrivers = driverSearch.trim()
-                ? (board.available_drivers || []).filter(d => {
-                    const q = driverSearch.toLowerCase();
-                    return (d.full_name || '').toLowerCase().includes(q)
-                      || (d.vehicle_type || '').toLowerCase().includes(q)
-                      || (d.vehicle_plate || '').toLowerCase().includes(q)
-                      || (d.zone_name || '').toLowerCase().includes(q)
-                      || (d.phone || '').includes(q);
-                  })
-                : (board.available_drivers || []);
+              const q = driverSearch.trim().toLowerCase();
+              const filteredDrivers = q
+                ? driverPool.filter(d => (d.full_name || '').toLowerCase().includes(q)
+                    || (d.vehicle_type || '').toLowerCase().includes(q)
+                    || (d.vehicle_plate || '').toLowerCase().includes(q)
+                    || (d.zone_name || '').toLowerCase().includes(q)
+                    || (d.phone || '').includes(q))
+                : driverPool;
               if (filteredDrivers.length === 0) {
-                return <div className="empty-col">{driverSearch ? t('dispatch.no_drivers_match', 'No drivers match') : t('dispatch.no_drivers')}</div>;
+                return <div className="empty-col">{driverSearch ? t('dispatch.no_drivers_match', 'No drivers match') : t('dispatch.no_drivers_yet', 'No active drivers yet — add drivers in Drivers.')}</div>;
               }
-              return filteredDrivers.map(driver => (
-                <div
-                  key={driver.id}
-                  className={`driver-card${dragOverDriver === driver.id ? ' drag-over' : ''}${draggingOrder ? ' drop-ready' : ''}`}
-                  onDragOver={draggingOrder ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } : undefined}
-                  onDragEnter={draggingOrder ? () => setDragOverDriver(driver.id) : undefined}
-                  onDragLeave={draggingOrder ? (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOverDriver(null); } : undefined}
-                  onDrop={draggingOrder ? (e) => { e.preventDefault(); const oid = parseInt(e.dataTransfer.getData('text/plain'), 10); if (oid) handleDragAssign(oid, driver.id); } : undefined}
-                >
-                  <div className="driver-avatar">{driver.full_name?.charAt(0)}</div>
-                  <div className="driver-info">
-                    <div className="driver-name">{driver.full_name}</div>
-                    <div className="driver-meta">{driver.vehicle_type} &bull; {driver.vehicle_plate}</div>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                    <span className="status-badge" style={{ background: '#f0fdf4', color: '#16a34a' }}>{t('dispatch.online')}</span>
-                    <span className="driver-workload" style={{
-                      background: driver.active_orders >= 5 ? '#fef2f2' : driver.active_orders >= 3 ? '#fef3c7' : '#f0fdf4',
-                      color: driver.active_orders >= 5 ? '#991b1b' : driver.active_orders >= 3 ? '#92400e' : '#166534',
-                      border: `1px solid ${driver.active_orders >= 5 ? '#fecaca' : driver.active_orders >= 3 ? '#fde68a' : '#bbf7d0'}`,
-                      fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 10,
-                      display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
-                    }}>
-                      <Package width={10} height={10} />
-                      {driver.active_orders || 0} {t('dispatch.active', 'active')}
-                    </span>
-                  </div>
-                </div>
-              ));
+              const showNoLocNote = filteredDrivers.some(d => d._av.state === 'no_location');
+              return (
+                <>
+                  {filteredDrivers.map(driver => {
+                    const av = driver._av;
+                    const droppable = !!draggingOrder && av.assignable;
+                    return (
+                      <div
+                        key={driver.id}
+                        className={`driver-card${av.assignable ? '' : ' dsp-driver-blocked'}${droppable && dragOverDriver === driver.id ? ' drag-over' : ''}${droppable ? ' drop-ready' : ''}`}
+                        title={av.assignable ? undefined : av.reason}
+                        onDragOver={droppable ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } : undefined}
+                        onDragEnter={droppable ? () => setDragOverDriver(driver.id) : undefined}
+                        onDragLeave={droppable ? (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDragOverDriver(null); } : undefined}
+                        onDrop={droppable ? (e) => { e.preventDefault(); const oid = parseInt(e.dataTransfer.getData('text/plain'), 10); if (oid) handleDragAssign(oid, driver.id); } : undefined}
+                      >
+                        <div className="driver-avatar" style={av.assignable ? undefined : { background: '#cbd5e1' }}>{driver.full_name?.charAt(0)}</div>
+                        <div className="driver-info">
+                          <div className="driver-name">{driver.full_name}</div>
+                          <div className="driver-meta">{driver.vehicle_type} &bull; {driver.vehicle_plate}</div>
+                          {av.state !== 'available' && (
+                            <div className="dsp-driver-reason" style={{ color: av.color }}>{av.reason}</div>
+                          )}
+                          {droppable && dragOverDriver === driver.id && (
+                            <div className="dsp-driver-reason" style={{ color: '#244066' }}>
+                              {t('dispatch.drop_to_assign', { driver: driver.full_name, defaultValue: 'Release to assign to {{driver}}' })}
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                          <span className="status-badge" style={{ background: av.bg, color: av.color }}>{av.label}</span>
+                          {av.assignable && (
+                            <span className="driver-workload" style={{
+                              background: driver.active_orders >= 5 ? '#fef2f2' : driver.active_orders >= 3 ? '#fef3c7' : '#f0fdf4',
+                              color: driver.active_orders >= 5 ? '#991b1b' : driver.active_orders >= 3 ? '#92400e' : '#166534',
+                              border: `1px solid ${driver.active_orders >= 5 ? '#fecaca' : driver.active_orders >= 3 ? '#fde68a' : '#bbf7d0'}`,
+                              fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 10,
+                              display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
+                            }}>
+                              <Package width={10} height={10} />
+                              {t('dispatch.active_count', { count: driver.active_orders || 0, defaultValue: '{{count}} active' })}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {showNoLocNote && (
+                    <div className="dsp-col-note">
+                      <InfoCircle width={13} height={13} /> {noLocationHint(t)}
+                    </div>
+                  )}
+                </>
+              );
             })()}
-          </div>
-        </div>
-      ) : (
-        /* ═══════ MAP VIEW ═══════ */
-        <div className={`dispatch-map-layout ${mapSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-          <div className="dispatch-map-main">
-            {mapMarkers.length === 0 ? (
-              <div className="empty-state-mini" style={{ padding: '4rem 0', textAlign: 'center' }}>
-                <MapPin width={48} height={48} />
-                <p style={{ fontWeight: 600, marginTop: 12 }}>{t('dispatch.map.no_locations')}</p>
-                <p style={{ color: 'var(--gray-400)', fontSize: '0.85rem' }}>
-                  {t('dispatch.map.no_coords')}
-                </p>
-              </div>
-            ) : (
-              <MapView
-                ref={mapRef}
-                markers={mapMarkers}
-                polylines={routePolylines}
-                height="100%"
-                onMarkerClick={handleMapMarkerClick}
-                flyTarget={flyTarget}
-                stats={{
-                  unassigned: filteredUnassigned.length,
-                  active: filteredActive.length,
-                  drivers: board.available_drivers?.length || 0,
-                }}
-              />
-            )}
-          </div>
-
-          {/* ── Enhanced Map Sidebar ── */}
-          <div className={`dispatch-map-sidebar-v2 ${mapSidebarCollapsed ? 'collapsed' : ''}`}>
-            {/* Collapse toggle */}
-            <button
-              className="map-sidebar-collapse-btn"
-              onClick={() => setMapSidebarCollapsed(c => !c)}
-              title={mapSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              <NavArrowDown width={14} height={14} style={{ transform: mapSidebarCollapsed ? 'rotate(90deg)' : 'rotate(-90deg)', transition: 'transform 0.2s' }} />
-            </button>
-
-            {!mapSidebarCollapsed && (
-              <>
-                {/* Sidebar Search */}
-                <div className="map-sidebar-search">
-                  <Search width={14} height={14} style={{ color: '#94a3b8', flexShrink: 0 }} />
-                  <input
-                    type="text"
-                    placeholder={t('dispatch.map.search_placeholder') || 'Search orders, drivers...'}
-                    value={mapSidebarSearch}
-                    onChange={e => setMapSidebarSearch(e.target.value)}
-                  />
-                  {mapSidebarSearch && (
-                    <button onClick={() => setMapSidebarSearch('')} style={{ background:'none', border:'none', cursor:'pointer', padding:2 }}>
-                      <Xmark width={12} height={12} color="#94a3b8" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Sidebar Tabs */}
-                <div className="map-sidebar-tabs">
-                  {[
-                    { key: 'unassigned', label: t('dispatch.col.unassigned') || 'Unassigned', count: mapFilteredUnassigned.length, color: '#f59e0b' },
-                    { key: 'active',     label: t('dispatch.col.in_progress') || 'Active',    count: mapFilteredActive.length,      color: '#3b82f6' },
-                    { key: 'drivers',    label: t('dispatch.available_drivers') || 'Drivers',  count: mapFilteredDrivers.length,     color: '#22c55e' },
-                  ].map(tab => (
-                    <button
-                      key={tab.key}
-                      className={`map-sidebar-tab ${mapSidebarTab === tab.key ? 'active' : ''}`}
-                      onClick={() => setMapSidebarTab(tab.key)}
-                    >
-                      <span className="map-sidebar-tab-dot" style={{ background: tab.color }} />
-                      <span className="map-sidebar-tab-label">{tab.label}</span>
-                      <span className="map-sidebar-tab-count" style={{ background: `${tab.color}18`, color: tab.color }}>{tab.count}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Sidebar Tab Content */}
-                <div className="map-sidebar-content">
-                  {/* ── Unassigned Orders ── */}
-                  {mapSidebarTab === 'unassigned' && (
-                    mapFilteredUnassigned.length === 0 ? (
-                      <div className="map-sidebar-empty">
-                        <Package width={28} height={28} color="#cbd5e1" />
-                        <span>{mapSidebarSearch ? 'No matching orders' : 'No unassigned orders'}</span>
-                      </div>
-                    ) : <>
-                      {mapFilteredUnassigned.slice(0, visibleMapUnassigned).map(o => (
-                      <div
-                        key={o.id}
-                        id={`map-card-unassigned-${o.id}`}
-                        className={`map-mini-card ${highlightedCard && highlightedCard.match(new RegExp(`^unassigned-(?:stop-|sender-)?${o.id}(?:-|$)`)) ? 'highlighted' : ''} ${selectedOrders.has(o.id) ? 'selected' : ''}`}
-                        onClick={() => handleSidebarCardClick(o, 'unassigned')}
-                      >
-                        <div className="map-mini-card-accent" style={{ background: '#f59e0b' }} />
-                        <div className="map-mini-card-body">
-                          <div className="map-mini-card-top">
-                            <span className="map-mini-card-id">#{o.order_number || o.id}</span>
-                            <span className="map-mini-card-status" style={{ background: '#fef3c7', color: '#d97706' }}>
-                              {t(`dispatch.status.${o.status}`, o.status)}
-                            </span>
-                          </div>
-                          {/* Show all stops, not just order-level recipient */}
-                          {(o.stops || []).length > 0 ? (
-                            <div style={{ margin: '4px 0 2px' }}>
-                              {o.stops.map((stop, si) => (
-                                <div key={stop.id || si} style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}>
-                                  <span style={{
-                                    width: 16, height: 16, borderRadius: '50%', flexShrink: 0,
-                                    background: stop.status === 'completed' ? '#dcfce7' : '#fef3c7',
-                                    color: stop.status === 'completed' ? '#16a34a' : '#d97706',
-                                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                    fontSize: 8, fontWeight: 800,
-                                  }}>{stop.sequence_number}</span>
-                                  <span style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 160 }}>
-                                    {stop.contact_name || '—'}
-                                  </span>
-                                  {stop.cod_amount > 0 && (
-                                    <span style={{ fontSize: 9, fontWeight: 700, color: '#92400e', background: '#fef3c7', padding: '1px 5px', borderRadius: 4 }}>
-                                      COD {parseFloat(stop.cod_amount).toFixed(0)}
-                                    </span>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="map-mini-card-name">{o.recipient_name || '—'}</div>
-                          )}
-                          {(o.stops || []).length === 0 && o.recipient_address && (
-                            <div className="map-mini-card-address">
-                              <MapPin width={10} height={10} /> {o.recipient_address.length > 40 ? o.recipient_address.slice(0, 40) + '…' : o.recipient_address}
-                            </div>
-                          )}
-                          <div className="map-mini-card-chips">
-                            {o.payment_method && (
-                              <span className="map-mini-chip" style={{ background: o.payment_method === 'cod' ? '#fef3c7' : '#dbeafe', color: o.payment_method === 'cod' ? '#92400e' : '#1d4ed8' }}>
-                                {o.payment_method.toUpperCase()}
-                              </span>
-                            )}
-                            {o.cod_amount > 0 && (
-                              <span className="map-mini-chip" style={{ background: '#fef9c3', color: '#713f12' }}>
-                                {cur} {parseFloat(o.cod_amount).toFixed(0)}
-                              </span>
-                            )}
-                            {o.zone_name && (
-                              <span className="map-mini-chip" style={{ background: '#ede9fe', color: '#5b21b6' }}>
-                                {o.zone_name}
-                              </span>
-                            )}
-                            {(o.stops || []).length > 0 && (
-                              <span className="map-mini-chip" style={{ background: '#dbeafe', color: '#1d4ed8' }}>
-                                <MapPin width={9} height={9} /> {o.stops.filter(s => s.status === 'completed').length}/{o.stops.length} stops
-                              </span>
-                            )}
-                            {o.total_packages > 0 && (
-                              <span className="map-mini-chip" style={{ background: '#f1f5f9', color: '#64748b' }}>
-                                <Package width={9} height={9} /> {o.total_packages} pkg
-                              </span>
-                            )}
-                          </div>
-                          {/* Quick select button */}
-                          <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:4 }}>
-                            <button
-                              className={`map-mini-select ${selectedOrders.has(o.id) ? 'active' : ''}`}
-                              style={{ flex: 1 }}
-                              onClick={(e) => { e.stopPropagation(); setSelectedOrders(prev => { const n = new Set(prev); if (n.has(o.id)) n.delete(o.id); else n.add(o.id); return n; }); }}
-                            >
-                              {selectedOrders.has(o.id) ? <><Check width={11} height={11} /> Selected</> : 'Select for assign'}
-                            </button>
-                            <button
-                              className="map-mini-wa"
-                              onClick={(e) => { e.stopPropagation(); openDrawer(o); }}
-                              title={t('dispatch.view_details', 'View Details')}
-                              style={{ background:'#244066', color:'#fff' }}
-                            >
-                              <Eye width={11} height={11} />
-                            </button>
-                            {o.recipient_phone && (
-                              <button
-                                className="map-mini-wa"
-                                onClick={(e) => { e.stopPropagation(); _openWA(o.recipient_phone, _buildWAMsg(o, false, cur), dialCode); }}
-                                title="WhatsApp"
-                              >
-                                <WhatsAppIconSvg size={11} color="currentColor" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                    {mapFilteredUnassigned.length > visibleMapUnassigned && (
-                      <button onClick={() => setVisibleMapUnassigned(v => v + PAGE_SIZE)} style={{
-                        display:'flex', alignItems:'center', justifyContent:'center', gap:4,
-                        width:'100%', padding:'8px 0', borderRadius:8,
-                        border:'1.5px dashed #cbd5e1', background:'#fff', color:'#475569',
-                        fontWeight:700, fontSize:11, cursor:'pointer', margin:'6px 0',
-                      }}>
-                        <NavArrowDown width={12} height={12} />
-                        {t('dispatch.show_more', 'Show More')} ({visibleMapUnassigned}/{mapFilteredUnassigned.length})
-                      </button>
-                    )}
-                    </>
-                  )}
-
-                  {/* ── Active Orders ── */}
-                  {mapSidebarTab === 'active' && (
-                    mapFilteredActive.length === 0 ? (
-                      <div className="map-sidebar-empty">
-                        <DeliveryTruck width={28} height={28} color="#cbd5e1" />
-                        <span>{mapSidebarSearch ? 'No matching orders' : 'No active deliveries'}</span>
-                      </div>
-                    ) : <>
-                      {mapFilteredActive.slice(0, visibleMapActive).map(o => {
-                      const sc = STATUS_STYLE[o.status] || STATUS_STYLE.pending;
-                      return (
-                        <div
-                          key={o.id}
-                          id={`map-card-active-${o.id}`}
-                          className={`map-mini-card ${highlightedCard && highlightedCard.match(new RegExp(`^active-(?:stop-|sender-)?${o.id}(?:-|$)`)) ? 'highlighted' : ''}`}
-                          onClick={() => handleSidebarCardClick(o, 'active')}
-                        >
-                          <div className="map-mini-card-accent" style={{ background: sc.border || sc.color }} />
-                          <div className="map-mini-card-body">
-                            <div className="map-mini-card-top">
-                              <span className="map-mini-card-id">#{o.order_number || o.id}</span>
-                              <span className="map-mini-card-status" style={{ background: sc.background, color: sc.color }}>
-                                {t(`dispatch.status.${o.status}`, o.status)}
-                              </span>
-                            </div>
-                            {/* Show all stops, not just order-level recipient */}
-                            {(o.stops || []).length > 0 ? (
-                              <div style={{ margin: '4px 0 2px' }}>
-                                {o.stops.map((stop, si) => (
-                                  <div key={stop.id || si} style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}>
-                                    <span style={{
-                                      width: 16, height: 16, borderRadius: '50%', flexShrink: 0,
-                                      background: stop.status === 'completed' ? '#dcfce7' : stop.status === 'arrived' ? '#dbeafe' : '#fef3c7',
-                                      color: stop.status === 'completed' ? '#16a34a' : stop.status === 'arrived' ? '#1d4ed8' : '#d97706',
-                                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                      fontSize: 8, fontWeight: 800,
-                                    }}>{stop.sequence_number}</span>
-                                    <span style={{ fontSize: 12, fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>
-                                      {stop.contact_name || '—'}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            ) : (
-                              <div className="map-mini-card-name">{o.recipient_name || '—'}</div>
-                            )}
-                            {o.driver_name && (
-                              <div className="map-mini-card-driver">
-                                <span className="map-mini-driver-avatar">{o.driver_name.charAt(0)}</span>
-                                {o.driver_name}
-                              </div>
-                            )}
-                            {(o.stops || []).length === 0 && o.recipient_address && (
-                              <div className="map-mini-card-address">
-                                <MapPin width={10} height={10} /> {o.recipient_address.length > 40 ? o.recipient_address.slice(0, 40) + '…' : o.recipient_address}
-                              </div>
-                            )}
-                            <div className="map-mini-card-chips">
-                              {o.payment_method && (
-                                <span className="map-mini-chip" style={{ background: o.payment_method === 'cod' ? '#fef3c7' : '#dbeafe', color: o.payment_method === 'cod' ? '#92400e' : '#1d4ed8' }}>
-                                  {o.payment_method.toUpperCase()}
-                                </span>
-                              )}
-                              {o.cod_amount > 0 && (
-                                <span className="map-mini-chip" style={{ background: '#fef9c3', color: '#713f12' }}>
-                                  {cur} {parseFloat(o.cod_amount).toFixed(0)}
-                                </span>
-                              )}
-                              {(o.stops || []).length > 0 && (
-                                <span className="map-mini-chip" style={{ background: '#dbeafe', color: '#1d4ed8' }}>
-                                  <MapPin width={9} height={9} /> {o.stops.filter(s => s.status === 'completed').length}/{o.stops.length} stops
-                                </span>
-                              )}
-                              {o.total_packages > 0 && (
-                                <span className="map-mini-chip" style={{ background: '#f1f5f9', color: '#64748b' }}>
-                                  <Package width={9} height={9} /> {o.total_packages} pkg
-                                </span>
-                              )}
-                            </div>
-                            {/* Action buttons: View + Reassign + Unassign */}
-                            <div className="map-mini-actions">
-                              <button
-                                className="btn-reassign"
-                                onClick={(e) => { e.stopPropagation(); openDrawer(o); }}
-                                style={{ background:'#244066', color:'#fff' }}
-                                title={t('dispatch.view_details', 'View Details')}
-                              >
-                                <Eye width={11} height={11} />
-                              </button>
-                              <button
-                                className={`btn-reassign ${reassigningOrder === o.id ? 'open' : ''}`}
-                                onClick={(e) => { e.stopPropagation(); setReassigningOrder(reassigningOrder === o.id ? null : o.id); setReassignDriver(''); }}
-                              >
-                                <DeliveryTruck width={11} height={11} /> {t('dispatch.reassign')}
-                              </button>
-                              <button
-                                className="btn-unassign"
-                                onClick={(e) => { e.stopPropagation(); handleUnassign(o.id); }}
-                              >
-                                <Xmark width={11} height={11} /> {t('dispatch.unassign')}
-                              </button>
-                            </div>
-                            {/* Inline reassign driver picker */}
-                            {reassigningOrder === o.id && (
-                              <div className="map-mini-reassign-picker">
-                                <span className="picker-label">
-                                  {t('dispatch.reassign_to')}
-                                </span>
-                                <DriverDropdown
-                                  drivers={board.all_drivers || board.available_drivers || []}
-                                  value={reassignDriver}
-                                  onChange={setReassignDriver}
-                                  placeholder={t('dispatch.select_driver')}
-                                  t={t}
-                                />
-                                <div className="picker-actions">
-                                  <button
-                                    className="btn-confirm"
-                                    disabled={!reassignDriver || assigning === o.id}
-                                    onClick={(e) => { e.stopPropagation(); handleReassign(o.id); }}
-                                  >
-                                    <Check width={11} height={11} />
-                                    {assigning === o.id ? t('dispatch.reassigning') : t('dispatch.confirm_reassign')}
-                                  </button>
-                                  <button
-                                    className="btn-cancel"
-                                    onClick={(e) => { e.stopPropagation(); setReassigningOrder(null); setReassignDriver(''); }}
-                                  >
-                                    {t('dispatch.cancel')}
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                    {mapFilteredActive.length > visibleMapActive && (
-                      <button onClick={() => setVisibleMapActive(v => v + PAGE_SIZE)} style={{
-                        display:'flex', alignItems:'center', justifyContent:'center', gap:4,
-                        width:'100%', padding:'8px 0', borderRadius:8,
-                        border:'1.5px dashed #cbd5e1', background:'#fff', color:'#475569',
-                        fontWeight:700, fontSize:11, cursor:'pointer', margin:'6px 0',
-                      }}>
-                        <NavArrowDown width={12} height={12} />
-                        {t('dispatch.show_more', 'Show More')} ({visibleMapActive}/{mapFilteredActive.length})
-                      </button>
-                    )}
-                    </>
-                  )}
-
-                  {/* ── Drivers ── */}
-                  {mapSidebarTab === 'drivers' && (
-                    mapFilteredDrivers.length === 0 ? (
-                      <div className="map-sidebar-empty">
-                        <User width={28} height={28} color="#cbd5e1" />
-                        <span>{mapSidebarSearch ? 'No matching drivers' : 'No available drivers'}</span>
-                      </div>
-                    ) : mapFilteredDrivers.map(d => (
-                      <div
-                        key={d.id}
-                        id={`map-card-driver-${d.id}`}
-                        className={`map-mini-card driver-variant ${highlightedCard === `driver-${d.id}` ? 'highlighted' : ''}`}
-                        onClick={() => handleDriverCardClick(d)}
-                      >
-                        <div className="map-mini-card-accent" style={{ background: '#22c55e' }} />
-                        <div className="map-mini-card-body">
-                          <div className="map-mini-card-top">
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <span className="map-mini-driver-badge">{d.full_name?.charAt(0)}</span>
-                              <div>
-                                <div className="map-mini-card-name" style={{ marginTop: 0 }}>{d.full_name}</div>
-                                <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>
-                                  {d.vehicle_type || '—'} · {d.vehicle_plate || '—'}
-                                </div>
-                              </div>
-                            </div>
-                            <span className="map-mini-card-status" style={{ background: '#dcfce7', color: '#16a34a' }}>
-                              {t('dispatch.online') || 'Online'}
-                            </span>
-                          </div>
-                          <div className="map-mini-card-chips" style={{ marginTop: 6 }}>
-                            {d.zone_name && (
-                              <span className="map-mini-chip" style={{ background: '#ede9fe', color: '#5b21b6' }}>
-                                <MapPin width={9} height={9} /> {d.zone_name}
-                              </span>
-                            )}
-                            {d.active_orders > 0 && (
-                              <span className="map-mini-chip" style={{ background: '#dbeafe', color: '#1d4ed8' }}>
-                                <Package width={9} height={9} /> {d.active_orders} active
-                              </span>
-                            )}
-                            {d.phone && (
-                              <span className="map-mini-chip" style={{ background: '#f1f5f9', color: '#475569' }}>
-                                <Phone width={9} height={9} /> {d.phone}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </>
-            )}
           </div>
         </div>
       )}
@@ -3104,25 +2559,26 @@ export default function Dispatch() {
               transition: 'transform 0.2s',
             }} />
             <Check width={16} height={16} color="#16a34a" />
-            {t('dispatch.completed_today', 'Completed Today')}
+            {t('dispatch.stats_closed_today', 'Done today')}
             <span style={{
               padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 800,
-              background: '#dcfce7', color: '#166534', marginLeft: 4,
+              background: '#dcfce7', color: '#166534', marginInlineStart: 4,
             }}>
               {board.completed_today.length}
             </span>
-            <span style={{ marginLeft: 'auto', fontSize: 11, color: '#94a3b8', fontWeight: 500 }}>
+            <span style={{ marginInlineStart: 'auto', fontSize: 11, color: 'var(--gray-500)', fontWeight: 500 }}>
               {(() => {
                 const ct = board.completed_today;
                 const delivered = ct.filter(o => o.status === 'delivered' || o.status === 'completed').length;
                 const failed = ct.filter(o => o.status === 'failed').length;
                 const cancelled = ct.filter(o => o.status === 'cancelled').length;
                 const returned = ct.filter(o => o.status === 'returned').length;
+                // In the reader's language (it read "1 delivered · 1 cancelled" on the Arabic page)
                 const parts = [];
-                if (delivered) parts.push(`${delivered} delivered`);
-                if (failed) parts.push(`${failed} failed`);
-                if (cancelled) parts.push(`${cancelled} cancelled`);
-                if (returned) parts.push(`${returned} returned`);
+                if (delivered) parts.push(`${t('orders.status.delivered', 'Delivered')} ${delivered}`);
+                if (failed) parts.push(`${t('orders.status.failed', 'Failed')} ${failed}`);
+                if (cancelled) parts.push(`${t('orders.status.cancelled', 'Cancelled')} ${cancelled}`);
+                if (returned) parts.push(`${t('orders.status.returned', 'Returned')} ${returned}`);
                 return parts.join(' · ');
               })()}
             </span>
@@ -3141,7 +2597,7 @@ export default function Dispatch() {
                   const isCancelled = o.status === 'cancelled';
                   const statusColor = isDelivered ? '#16a34a' : isFailed ? '#dc2626' : isCancelled ? '#9333ea' : '#f59e0b';
                   const statusBg = isDelivered ? '#dcfce7' : isFailed ? '#fef2f2' : isCancelled ? '#faf5ff' : '#fef3c7';
-                  const completedAt = o.updated_at ? new Date(o.updated_at) : null;
+                  const completedAt = parseServerDate(o.updated_at);
                   return (
                     <div key={o.id} style={{
                       display: 'flex', alignItems: 'center', gap: 12,
@@ -3176,13 +2632,13 @@ export default function Dispatch() {
                         </div>
                       </div>
                       {/* Driver & time */}
-                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ textAlign: 'end', flexShrink: 0 }}>
                         {o.driver_name && (
                           <div style={{ fontSize: 11, fontWeight: 600, color: '#475569' }}>{o.driver_name}</div>
                         )}
                         {completedAt && (
-                          <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 1 }}>
-                            {completedAt.toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' })}
+                          <div style={{ fontSize: 10, color: 'var(--gray-500)', marginTop: 1 }}>
+                            {formatServerDate(o.updated_at, { hour: '2-digit', minute: '2-digit' }, 'en-AE')}
                           </div>
                         )}
                         {o.payment_method === 'cod' && o.cod_amount > 0 && (
@@ -3207,32 +2663,31 @@ export default function Dispatch() {
           {pickupError && (
             <div className="alert-error" style={{ marginBottom: 16 }}>
               <WarningTriangle width={16} height={16} /> {pickupError}
-              <button onClick={() => setPickupError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
+              <button onClick={() => setPickupError('')} title={t('common.close')} aria-label={t('common.close')} style={{ marginInlineStart: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626' }}>
                 <Xmark width={14} height={14} />
               </button>
             </div>
           )}
 
-          {/* Pickup Stats Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 20 }}>
+          {/* The day a pickup driver chosen below is given for (their pickup run sheet) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14, padding: '10px 14px',
+            background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12 }}>
+            <span style={{ fontSize: 12.5, color: '#475569', fontWeight: 600 }}>{t('pickup.day_hint', 'Pickup drivers you choose below collect on:')}</span>
+            <DayField value={pickupDay} onChange={setPickupDay} kind="pickup" />
+          </div>
+
+          {/* Pickups in numbers: a calm chip row (Dispatch v2: no number cards) */}
+          <div className="dv-chips is-static" role="list" aria-label={t('dispatch.tab_pickups', 'Pickups')}>
             {[
-              { label: t('pickup.stat_pending'), value: pickupStats.pending_pickup || 0, color: '#f59e0b', bg: '#fef3c7', icon: <Clock width={20} height={20} color="#f59e0b" /> },
-              { label: t('pickup.stat_scheduled'), value: pickupStats.scheduled || 0, color: '#3b82f6', bg: '#dbeafe', icon: <Calendar width={20} height={20} color="#3b82f6" /> },
-              { label: t('pickup.stat_picked_today'), value: pickupStats.picked_up_today || 0, color: '#16a34a', bg: '#dcfce7', icon: <Check width={20} height={20} color="#16a34a" /> },
-              { label: t('pickup.stat_total_awaiting'), value: pickupStats.total_awaiting || 0, color: '#7c3aed', bg: '#ede9fe', icon: <Package width={20} height={20} color="#7c3aed" /> },
-            ].map(s => (
-              <div key={s.label} style={{
-                background: '#fff', borderRadius: 12, padding: '16px 18px',
-                border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: 14,
-              }}>
-                <div style={{ width: 42, height: 42, borderRadius: 10, background: s.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {s.icon}
-                </div>
-                <div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: s.color }}>{s.value}</div>
-                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{s.label}</div>
-                </div>
-              </div>
+              { key: 'p', label: t('pickup.stat_pending'), n: pickupStats.pending_pickup || 0, tone: (pickupStats.pending_pickup || 0) > 0 ? 'attn' : '' },
+              { key: 's', label: t('pickup.stat_scheduled'), n: pickupStats.scheduled || 0 },
+              { key: 'd', label: t('pickup.stat_picked_today'), n: pickupStats.picked_up_today || 0 },
+              { key: 'f', label: t('pickup.stat_failed', 'Failed pickups'), n: pickupStats.failed || 0, tone: (pickupStats.failed || 0) > 0 ? 'fail' : '' },
+              { key: 'a', label: t('pickup.stat_total_awaiting'), n: pickupStats.total_awaiting || 0 },
+            ].map(c => (
+              <span key={c.key} role="listitem" className={`dv-chip is-static${c.tone ? ` is-${c.tone}` : ''}`}>
+                <span>{c.label}</span><span className="dv-chip-n">{Number(c.n).toLocaleString('en-US')}</span>
+              </span>
             ))}
           </div>
 
@@ -3249,7 +2704,7 @@ export default function Dispatch() {
                     cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#92400e',
                     display: 'flex', alignItems: 'center', gap: 4, transition: 'all 0.2s',
                   }}>
-                    <ArrowRight width={12} height={12} /> #{o.order_number}
+                    <ArrowRight width={12} height={12} className="arrow-right" /> #{o.order_number}
                     {o.sender_name && <span style={{ color: '#b45309', fontWeight: 400 }}>· {o.sender_name}</span>}
                   </button>
                 ))}
@@ -3258,7 +2713,7 @@ export default function Dispatch() {
           )}
 
           {/* Pickup Cards / Map View */}
-          {pickupLoading ? (
+          {pickupLoading && !pickupsLoaded ? (
             <div className="loading-rows">
               {[1,2,3].map(i => <div key={i} className="skeleton-card" />)}
             </div>
@@ -3268,38 +2723,41 @@ export default function Dispatch() {
               <div className="empty-state-mini" style={{ padding: '3rem 0', textAlign: 'center' }}>
                 <HandBrake width={48} height={48} style={{ color: '#cbd5e1' }} />
                 <p style={{ fontWeight: 600, marginTop: 12, color: '#64748b' }}>{searchQuery ? t('dispatch.no_results') : t('pickup.no_pending')}</p>
-                <p style={{ color: '#94a3b8', fontSize: 13 }}>{searchQuery ? '' : t('pickup.no_pending_hint')}</p>
+                <p style={{ color: 'var(--gray-500)', fontSize: 13 }}>{searchQuery ? '' : t('pickup.no_pending_hint')}</p>
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 14 }}>
               {filteredPickups.map(p => {
                 const isPending = p.pickup_status === 'pending_pickup';
                 const isScheduled = p.pickup_status === 'pickup_scheduled';
+                const isFailed = p.pickup_status === 'pickup_failed';
+                const onTheWay = ['en_route_to_pickup', 'driver_arrived'].includes(p.pickup_status);
+                const look = PICKUP_LOOK[p.pickup_status] || PICKUP_LOOK.pending_pickup;
+                const ownPickup = Number(p.pickup_driver_explicit) === 1 && p.pickup_driver_id;
+                const multiStop = Number(p.is_multi_stop) === 1;
                 const scheduleTime = p.pickup_scheduled_at ? new Date(p.pickup_scheduled_at) : null;
                 const scheduleEnd = p.pickup_scheduled_end ? new Date(p.pickup_scheduled_end) : null;
                 return (
                   <div key={p.id} style={{
-                    background: '#fff', borderRadius: 14, border: `1px solid ${isPending ? '#fde68a' : '#bfdbfe'}`,
+                    background: '#fff', borderRadius: 14, border: `1px solid ${look.border}`,
                     overflow: 'hidden', transition: 'box-shadow 0.2s',
                   }}>
                     {/* Card header */}
                     <div style={{
                       padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      background: isPending ? 'linear-gradient(135deg, #fef3c7, #fef9c3)' : 'linear-gradient(135deg, #dbeafe, #eff6ff)',
+                      background: look.bg,
                     }}>
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: 14, color: isPending ? '#92400e' : '#1d4ed8' }}>
+                        <div style={{ fontWeight: 700, fontSize: 14, color: look.fg }}>
                           #{p.order_number}
                         </div>
-                        <div style={{ fontSize: 11, color: isPending ? '#b45309' : '#3b82f6', fontWeight: 600 }}>
-                          {isPending ? t('pickup.status_pending') : t('pickup.status_scheduled')}
+                        <div style={{ fontSize: 11, color: look.sub, fontWeight: 600 }}>
+                          {t(look.key, look.fb)}
                         </div>
                       </div>
                       <span style={{
                         padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 700,
-                        background: isPending ? '#fef3c7' : '#dbeafe',
-                        color: isPending ? '#d97706' : '#1d4ed8',
-                        border: `1px solid ${isPending ? '#fcd34d' : '#93c5fd'}`,
+                        background: '#fff', color: look.fg, border: `1px solid ${look.border}`,
                       }}>
                         {t(`dispatch.status.${p.status}`)}
                       </span>
@@ -3309,7 +2767,7 @@ export default function Dispatch() {
                     <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
                       {/* Sender / Pickup From */}
                       <div>
-                        <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
                           {t('pickup.from_label')}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 13, color: '#1e293b' }}>
@@ -3318,7 +2776,7 @@ export default function Dispatch() {
                         </div>
                         {p.sender_phone && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                            <Phone width={11} height={11} style={{ opacity: 0.5 }} /> {p.sender_phone}
+                            <Phone width={11} height={11} style={{ opacity: 0.5 }} /> <bdi dir="ltr">{p.sender_phone}</bdi>
                           </div>
                         )}
                         {p.sender_address && (
@@ -3331,7 +2789,7 @@ export default function Dispatch() {
 
                       {/* Deliver to (brief) */}
                       <div style={{ background: '#f8fafc', borderRadius: 8, padding: '8px 10px' }}>
-                        <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>
                           {t('pickup.deliver_to')}
                         </div>
                         <div style={{ fontSize: 12, fontWeight: 600, color: '#334155' }}>
@@ -3352,20 +2810,41 @@ export default function Dispatch() {
                         </div>
                       )}
 
-                      {/* Pickup driver */}
-                      {p.pickup_driver_name && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#f0fdf4', borderRadius: 8, padding: '8px 10px', border: '1px solid #bbf7d0' }}>
-                          <div style={{ width: 24, height: 24, borderRadius: '50%', background: '#16a34a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 10 }}>
+                      {/* Pickup driver (their own, or the delivery driver collects it) */}
+                      {ownPickup && p.pickup_driver_name ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: isFailed ? '#fef2f2' : '#f0fdf4', borderRadius: 8, padding: '8px 10px', border: `1px solid ${isFailed ? '#fecaca' : '#bbf7d0'}` }}>
+                          <div style={{ width: 24, height: 24, borderRadius: '50%', background: isFailed ? '#dc2626' : '#16a34a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 10 }}>
                             {p.pickup_driver_name.charAt(0)}
                           </div>
-                          <div>
-                            <div style={{ fontSize: 12, fontWeight: 600, color: '#166534' }}>{p.pickup_driver_name}</div>
-                            <div style={{ fontSize: 10, color: '#16a34a' }}>{t('pickup.pickup_driver')}</div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: 12, fontWeight: 600, color: isFailed ? '#991b1b' : '#166534' }}>{p.pickup_driver_name}</div>
+                            <div style={{ fontSize: 10, color: isFailed ? '#b91c1c' : '#16a34a' }}>{t('pickup.pickup_driver')}{p.pickup_date ? ` · ${dayLabel(p.pickup_date, t, i18n.language)}` : ''}</div>
                           </div>
+                          <button type="button" onClick={() => handleAssignPickupDriver(p.id, null)}
+                            title={t('pickup.clear_hint', 'Remove the pickup driver: the delivery driver collects the order')}
+                            style={{ border: 'none', background: 'none', color: '#64748b', fontSize: 11, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}>
+                            {t('pickup.clear_driver', 'Remove')}
+                          </button>
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: 11, color: '#64748b' }}>
+                          {p.delivery_driver_name
+                            ? t('pickup.collected_by_delivery', { name: p.delivery_driver_name, defaultValue: 'Collected by the delivery driver, {{name}}' })
+                            : t('pickup.no_driver_yet', 'No driver yet')}
                         </div>
                       )}
 
-                      {/* Notes */}
+                      {/* Delivery driver, when another driver collects it */}
+                      {ownPickup && (
+                        <div style={{ fontSize: 11, color: '#475569', display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <DeliveryTruck width={12} height={12} style={{ opacity: 0.6 }} />
+                          {p.delivery_driver_name
+                            ? t('pickup.delivery_by', { name: p.delivery_driver_name, defaultValue: 'Delivery: {{name}} (told after the pickup)' })
+                            : t('pickup.delivery_none', 'Delivery driver: not chosen yet')}
+                        </div>
+                      )}
+
+                      {/* Notes (a failed pickup's reason) */}
                       {p.pickup_notes && (
                         <div style={{ fontSize: 11, color: '#64748b', fontStyle: 'italic', padding: '0 2px' }}>
                           <Notes width={12} height={12} /> {p.pickup_notes}
@@ -3374,7 +2853,7 @@ export default function Dispatch() {
 
                       {/* Actions */}
                       <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                        {isPending && (
+                        {(isPending || isScheduled || isFailed) && (
                           <button
                             onClick={() => { setScheduleModal(p); setScheduleForm({ scheduled_at: '', scheduled_end: '', driver_id: '', notes: '' }); }}
                             style={{
@@ -3383,21 +2862,23 @@ export default function Dispatch() {
                               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
                             }}
                           >
-                            <Calendar width={13} height={13} /> {t('pickup.schedule')}
+                            <Calendar width={13} height={13} /> {isPending ? t('pickup.schedule') : t('pickup.reschedule', 'Reschedule')}
                           </button>
                         )}
-                        {!p.pickup_driver_name && (
+                        {!multiStop && (
                           <select
+                            key={`${p.id}-${p.pickup_driver_id || ''}`}
                             onChange={e => { if (e.target.value) handleAssignPickupDriver(p.id, e.target.value); }}
                             defaultValue=""
+                            aria-label={ownPickup ? t('pickup.change_driver', 'Change pickup driver') : t('pickup.assign_driver')}
                             style={{
                               flex: 1, padding: '8px 6px', borderRadius: 8, border: '1px solid #e2e8f0',
                               background: '#fff', fontWeight: 600, fontSize: 12, color: '#475569', cursor: 'pointer',
                             }}
                           >
-                            <option value="">{t('pickup.assign_driver')}</option>
-                            {board.available_drivers?.map(d => (
-                              <option key={d.id} value={d.id}>{d.full_name}</option>
+                            <option value="">{ownPickup ? t('pickup.change_driver', 'Change pickup driver') : t('pickup.assign_driver')}</option>
+                            {driverPool.filter(d => String(d.id) !== String(ownPickup ? p.pickup_driver_id : '')).map(d => (
+                              <option key={d.id} value={d.id}>{d.full_name}{d._av?.label ? ` · ${d._av.label}` : ''}</option>
                             ))}
                           </select>
                         )}
@@ -3450,7 +2931,8 @@ export default function Dispatch() {
                 <button
                   className="map-sidebar-collapse-btn"
                   onClick={() => setMapSidebarCollapsed(c => !c)}
-                  title={mapSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                  title={mapSidebarCollapsed ? t('dispatch.sidebar_expand', 'Expand sidebar') : t('dispatch.sidebar_collapse', 'Collapse sidebar')}
+                  aria-label={mapSidebarCollapsed ? t('dispatch.sidebar_expand', 'Expand sidebar') : t('dispatch.sidebar_collapse', 'Collapse sidebar')}
                 >
                   <NavArrowDown width={14} height={14} style={{ transform: mapSidebarCollapsed ? 'rotate(90deg)' : 'rotate(-90deg)', transition: 'transform 0.2s' }} />
                 </button>
@@ -3461,7 +2943,7 @@ export default function Dispatch() {
                       <Search width={14} height={14} style={{ color: '#94a3b8', flexShrink: 0 }} />
                       <input
                         type="text"
-                        placeholder={t('dispatch.map.search_placeholder') || 'Search pickups...'}
+                        placeholder={t('dispatch.map.search_pickups_placeholder', 'Search pickups...')}
                         value={mapSidebarSearch}
                         onChange={e => setMapSidebarSearch(e.target.value)}
                       />
@@ -3518,13 +3000,13 @@ export default function Dispatch() {
                                 <div className="map-mini-card-name">{p.sender_name || p.client_name || '—'}</div>
                                 {p.sender_address && (
                                   <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                                    <MapPin width={10} height={10} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                                    <MapPin width={10} height={10} style={{ verticalAlign: 'middle', marginInlineEnd: 3 }} />
                                     {p.sender_address.length > 50 ? p.sender_address.slice(0, 50) + '…' : p.sender_address}
                                   </div>
                                 )}
                                 {p.pickup_driver_name && (
                                   <div style={{ fontSize: 11, color: '#16a34a', fontWeight: 600, marginTop: 3 }}>
-                                    <User width={10} height={10} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                                    <User width={10} height={10} style={{ verticalAlign: 'middle', marginInlineEnd: 3 }} />
                                     {p.pickup_driver_name}
                                   </div>
                                 )}
@@ -3585,10 +3067,14 @@ export default function Dispatch() {
                       onChange={e => setScheduleForm(f => ({ ...f, driver_id: e.target.value }))}
                       style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #d1d5db', fontSize: 14 }}
                     >
-                      <option value="">{t('pickup.optional_driver')}</option>
-                      {board.available_drivers?.map(d => (
-                        <option key={d.id} value={d.id}>{d.full_name} — {d.vehicle_type}</option>
-                      ))}
+                      <option value="">{scheduleModal?.pickup_driver_explicit && scheduleModal?.pickup_driver_name
+                        ? t('pickup.keep_driver', { name: scheduleModal.pickup_driver_name, defaultValue: 'Keep {{name}}' })
+                        : t('pickup.optional_driver')}</option>
+                      {driverPool
+                        .filter(d => !(Number(scheduleModal?.pickup_driver_explicit) === 1 && String(d.id) === String(scheduleModal?.pickup_driver_id)))
+                        .map(d => (
+                          <option key={d.id} value={d.id}>{d.full_name}{d.vehicle_type ? ` — ${d.vehicle_type}` : ''}</option>
+                        ))}
                     </select>
                   </div>
                   <div>
@@ -3614,7 +3100,7 @@ export default function Dispatch() {
                     background: scheduleForm.scheduled_at ? 'linear-gradient(135deg, #3b82f6, #2563eb)' : '#e2e8f0',
                     color: scheduleForm.scheduled_at ? '#fff' : '#94a3b8', fontWeight: 700, fontSize: 13, cursor: scheduleForm.scheduled_at ? 'pointer' : 'default',
                   }}>
-                    <Calendar width={14} height={14} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+                    <Calendar width={14} height={14} style={{ marginInlineEnd: 4, verticalAlign: 'middle' }} />
                     {t('pickup.confirm_schedule')}
                   </button>
                 </div>
@@ -3623,342 +3109,155 @@ export default function Dispatch() {
           )}
         </div>
       )}
+      </>)}
+      </>)}
 
-      {/* ═══════════ ORDER DETAIL DRAWER ═══════════ */}
-      {drawer && (
+      {/* ═══════════ THE PANELS over the page (Board, List, Pickups): in the map view they sit in its column ═══════════ */}
+      {!inMapBody && drawer && (
         <>
           <div onClick={closeDrawer}
             style={{ position:'fixed', inset:0, background:'rgba(15,23,42,0.5)', zIndex:9990, backdropFilter:'blur(4px)' }} />
-          <div style={{ position:'fixed', top:0, right:0, bottom:0, width:520, maxWidth:'96vw',
-            background:'#ffffff', zIndex:9991, overflowY:'auto',
-            boxShadow:'-8px 0 50px rgba(0,0,0,0.18)', display:'flex', flexDirection:'column' }}>
-
-            {/* ── Header ── */}
-            <div style={{ background:'linear-gradient(135deg,#0f172a,#1e293b)', padding:'22px 24px 20px', position:'relative' }}>
-              <button onClick={closeDrawer}
-                style={{ position:'absolute', top:16, right:16, background:'rgba(255,255,255,0.12)',
-                  border:'none', color:'#fff', width:32, height:32, borderRadius:10,
-                  cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center',
-                  transition:'background 0.2s' }}
-                onMouseOver={e => e.currentTarget.style.background='rgba(255,255,255,0.2)'}
-                onMouseOut={e => e.currentTarget.style.background='rgba(255,255,255,0.12)'}>
-                <Xmark width={16} height={16} />
-              </button>
-
-              {/* Order # + tracking */}
-              <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:14 }}>
-                <div style={{ width:44, height:44, borderRadius:12,
-                  background:'linear-gradient(135deg,#3b82f6,#2563eb)',
-                  display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0,
-                  boxShadow:'0 4px 12px rgba(59,130,246,0.3)' }}>
-                  <Package width={22} height={22} color="#fff" />
-                </div>
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ color:'#fff', fontWeight:800, fontSize:18, letterSpacing:'-0.3px' }}>
-                    {drawer.order_number || `#${drawer.id}`}
-                  </div>
-                  {(drawerFull?.tracking_token || drawer.tracking_token) && (
-                    <div style={{ display:'flex', alignItems:'center', gap:6, marginTop:3 }}>
-                      <span style={{ color:'#64748b', fontSize:11, fontFamily:'monospace' }}>
-                        {drawerFull?.tracking_token || drawer.tracking_token}
-                      </span>
-                      <button onClick={() => copyToken(drawerFull?.tracking_token || drawer.tracking_token)} style={{
-                        background:'rgba(255,255,255,0.1)', border:'none', borderRadius:4,
-                        padding:'2px 6px', cursor:'pointer', color:'#94a3b8', fontSize:10, fontWeight:600,
-                        display:'flex', alignItems:'center', gap:3,
-                      }}>
-                        <Copy width={10} height={10} /> {copiedToken ? t('orders.drawer.copied', 'Copied!') : t('orders.drawer.copy', 'Copy')}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Status pill */}
-              {(() => {
-                const s = drawerFull?.status || drawer.status;
-                const sc = STATUS_STYLE[s] || STATUS_STYLE.pending;
-                return (
-                  <span style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'4px 12px', borderRadius:20,
-                    background:sc.background, color:sc.color, fontWeight:700, fontSize:12 }}>
-                    <Check width={12} height={12} /> {t(`dispatch.status.${s}`, s)}
-                  </span>
-                );
-              })()}
-
-              {/* Action icon buttons */}
-              <div style={{ display:'flex', gap:8, alignItems:'center', marginTop:12 }}>
-                {[
-                  { label: t('orders.drawer.label', 'Print Label'), icon: Printer, bg:'#8b5cf6', onClick:() => window.open(`/api/orders/${drawer.id}/label`, '_blank') },
-                  ...(drawerFull?.tracking_token ? [{ label: t('orders.drawer.track', 'Track'), icon: OpenNewWindow, bg:'#0369a1', onClick:() => window.open(`/track/${drawerFull.tracking_token}`, '_blank') }] : []),
-                  { label: t('orders.drawer.details', 'Full Details'), icon: ArrowRight, bg:'#244066', onClick:() => { closeDrawer(); navigate(`/orders/${drawer.id}`); }},
-                ].map((btn, i) => (
-                  <div key={i} style={{ position:'relative', flexShrink:0 }}
-                    onMouseOver={e => {
-                      const tip = e.currentTarget.querySelector('.dtip');
-                      if (tip) tip.style.opacity='1';
-                      const b = e.currentTarget.querySelector('button');
-                      if (b) { b.style.opacity='0.85'; b.style.transform='scale(1.1)'; }
-                    }}
-                    onMouseOut={e => {
-                      const tip = e.currentTarget.querySelector('.dtip');
-                      if (tip) tip.style.opacity='0';
-                      const b = e.currentTarget.querySelector('button');
-                      if (b) { b.style.opacity='1'; b.style.transform='scale(1)'; }
-                    }}>
-                    <button onClick={btn.onClick} style={{
-                      width:38, height:38, borderRadius:12, border:'none',
-                      background:btn.bg, color:'#fff', cursor:'pointer',
-                      display:'flex', alignItems:'center', justifyContent:'center', transition:'all 0.2s',
-                    }}>
-                      <btn.icon width={17} height={17} />
-                    </button>
-                    <span className="dtip" style={{
-                      position:'absolute', left:'50%', top:'100%', transform:'translateX(-50%)',
-                      marginTop:6, background:'#0f172a', color:'#fff', fontSize:10, fontWeight:600,
-                      padding:'4px 10px', borderRadius:6, whiteSpace:'nowrap', pointerEvents:'none',
-                      opacity:0, transition:'opacity 0.15s', zIndex:10, boxShadow:'0 4px 12px rgba(0,0,0,0.25)',
-                    }}>{btn.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* ── Body ── */}
-            <div style={{ padding:'18px 20px', flex:1 }}>
-              {drawerLoading ? (
-                <div style={{ textAlign:'center', padding:60, color:'#94a3b8' }}>
-                  <div style={{ width:32, height:32, border:'3px solid #e2e8f0', borderTopColor:'#3b82f6',
-                    borderRadius:'50%', margin:'0 auto 12px', animation:'spin 0.8s linear infinite' }} />
-                  {t('dispatch.loading', 'Loading...')}
-                </div>
-              ) : drawerFull ? (
-                <>
-                  {/* Quick Stats */}
-                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:18 }}>
-                    {[
-                      { label: t('orders.drawer.delivery_fee', 'Delivery Fee'), value: `${cur} ${parseFloat(drawerFull.delivery_fee || 0).toFixed(2)}`, color:'#16a34a', bg:'#f0fdf4', Icon:DollarCircle },
-                      { label: t('orders.drawer.cod_amount', 'COD Amount'), value: `${cur} ${parseFloat(drawerFull.cod_amount || 0).toFixed(2)}`, color:'#d97706', bg:'#fffbeb', Icon:Wallet },
-                      { label: t('orders.drawer.weight_label', 'Weight'), value: drawerFull.weight_kg ? `${parseFloat(drawerFull.weight_kg).toFixed(1)} kg` : '\u2014', color:'#0369a1', bg:'#f0f9ff', Icon:Weight },
-                      { label: t('orders.drawer.type', 'Type'), value: drawerFull.order_type?.replace(/_/g,' ') || '\u2014', color:'#7c3aed', bg:'#faf5ff', Icon:Package },
-                    ].map(s => (
-                      <div key={s.label} style={{
-                        background:s.bg, borderRadius:14, padding:'14px 14px',
-                        border:`1px solid ${s.color}20`, borderLeft:`3px solid ${s.color}`,
-                        transition:'transform 0.15s', cursor:'default',
-                      }}
-                        onMouseOver={e => e.currentTarget.style.transform='translateY(-1px)'}
-                        onMouseOut={e => e.currentTarget.style.transform='translateY(0)'}>
-                        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                          <div style={{ width:36, height:36, borderRadius:10, background:`${s.color}15`,
-                            display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                            <s.Icon width={18} height={18} color={s.color} />
-                          </div>
-                          <div>
-                            <div style={{ fontWeight:800, fontSize:16, color:'#0f172a', lineHeight:1.1 }}>{s.value}</div>
-                            <div style={{ fontSize:9, color:'#64748b', fontWeight:700, marginTop:3, textTransform:'uppercase', letterSpacing:'0.05em' }}>{s.label}</div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Packages */}
-                  {drawerPackages.length > 0 && (
-                    <div style={{ background:'#fff', borderRadius:12, marginBottom:14, border:'1px solid #e2e8f0', overflow:'hidden' }}>
-                      <div style={{ padding:'12px 14px', borderBottom:'1px solid #f1f5f9',
-                        display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-                        <span style={{ fontWeight:700, fontSize:12, color:'#0f172a',
-                          display:'flex', alignItems:'center', gap:6, textTransform:'uppercase', letterSpacing:'0.04em' }}>
-                          <Package width={14} height={14} color="#6366f1" /> {t('orders.drawer.packages', 'Packages')}
-                        </span>
-                        <span style={{ fontSize:10, fontWeight:700, color:'#6366f1',
-                          background:'#eef2ff', padding:'2px 8px', borderRadius:10 }}>
-                          {drawerPackages.filter(p => p.status === 'delivered').length}/{drawerPackages.length} delivered
-                        </span>
-                      </div>
-                      <div style={{ padding:'8px 12px' }}>
-                        {drawerPackages.map((pkg, i) => {
-                          const ps = PKG_STATUS_STYLE[pkg.status] || PKG_STATUS_STYLE.created;
-                          return (
-                            <div key={pkg.id || i} style={{
-                              display:'flex', alignItems:'center', gap:10, padding:'8px 0',
-                              borderBottom: i < drawerPackages.length - 1 ? '1px solid #f8fafc' : 'none',
-                            }}>
-                              <div style={{ width:28, height:28, borderRadius:8, background:ps.bg, flexShrink:0,
-                                display:'flex', alignItems:'center', justifyContent:'center',
-                                fontWeight:800, fontSize:10, color:ps.color }}>
-                                {pkg.sequence}
-                              </div>
-                              <div style={{ flex:1, minWidth:0 }}>
-                                <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:2 }}>
-                                  <span style={{ fontWeight:600, fontSize:12, color:'#1e293b' }}>
-                                    {pkg.recipient_name || `Package ${pkg.sequence}`}
-                                  </span>
-                                  <span style={{ fontSize:9, fontWeight:700, padding:'1px 6px', borderRadius:8,
-                                    background:ps.bg, color:ps.color }}>{ps.label}</span>
-                                </div>
-                                {pkg.barcode && <BarcodeDisplay value={pkg.barcode} small />}
-                                <div style={{ display:'flex', gap:6, marginTop:2, fontSize:10, color:'#94a3b8', flexWrap:'wrap' }}>
-                                  {pkg.payment_method && (
-                                    <span style={{ fontWeight:700, padding:'1px 5px', borderRadius:4,
-                                      background: pkg.payment_method === 'cod' ? '#fef3c7' : '#eff6ff',
-                                      color: pkg.payment_method === 'cod' ? '#b45309' : '#2563eb' }}>
-                                      {pkg.payment_method === 'cod' ? 'COD' : pkg.payment_method.toUpperCase()}
-                                    </span>
-                                  )}
-                                  {pkg.address && (
-                                    <span style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:200 }}>
-                                      {pkg.address}
-                                    </span>
-                                  )}
-                                  {pkg.cod_amount > 0 && (
-                                    <span style={{ fontWeight:700, color:'#d97706' }}>COD: {parseFloat(pkg.cod_amount).toFixed(0)}</span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Sender + Recipient */}
-                  <div style={{ display:'grid', gridTemplateColumns: drawerStops.length > 1 ? '1fr' : '1fr 1fr', gap:10, marginBottom:14 }}>
-                    {/* Client / Sender */}
-                    <div style={{ background:'#fff', borderRadius:12, padding:'12px 14px', border:'1px solid #e2e8f0' }}>
-                      <div style={{ fontWeight:700, fontSize:10, marginBottom:8, color:'#64748b',
-                        display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
-                        <Building width={12} height={12} color="#3b82f6" /> {t('orders.drawer.client_sender', 'Client / Sender')}
-                      </div>
-                      <div style={{ fontWeight:700, fontSize:13, color:'#0f172a' }}>
-                        {drawerFull.client_name || drawerFull.sender_name || t('orders.walk_in', 'Walk-in')}
-                      </div>
-                      {drawerFull.company_name && <div style={{ fontSize:10, color:'#64748b' }}>{drawerFull.company_name}</div>}
-                      {(drawerFull.client_phone || drawerFull.sender_phone) && (
-                        <div style={{ fontSize:11, color:'#3b82f6', marginTop:2 }}>
-                          <a href={`tel:${drawerFull.client_phone || drawerFull.sender_phone}`} style={{ color:'inherit', textDecoration:'none' }}>
-                            {drawerFull.client_phone || drawerFull.sender_phone}
-                          </a>
-                        </div>
-                      )}
-                      {drawerFull.sender_address && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2, lineHeight:'1.3' }}>{drawerFull.sender_address}</div>}
-                    </div>
-
-                    {/* Recipient (single) */}
-                    {drawerStops.length <= 1 && (
-                      <div style={{ background:'#fff', borderRadius:12, padding:'12px 14px', border:'1px solid #e2e8f0' }}>
-                        <div style={{ fontWeight:700, fontSize:10, marginBottom:8, color:'#64748b',
-                          display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
-                          <User width={12} height={12} color="#f97316" /> {t('orders.drawer.recipient', 'Recipient')}
-                        </div>
-                        <div style={{ fontWeight:700, fontSize:13, color:'#0f172a' }}>{drawerFull.recipient_name || '\u2014'}</div>
-                        {drawerFull.recipient_phone && (
-                          <a href={`tel:${drawerFull.recipient_phone}`} style={{ fontSize:11, color:'#3b82f6', textDecoration:'none', fontWeight:600 }}>
-                            {drawerFull.recipient_phone}
-                          </a>
-                        )}
-                        {drawerFull.recipient_address && <div style={{ fontSize:10, color:'#94a3b8', marginTop:2, lineHeight:'1.3' }}>{drawerFull.recipient_address}</div>}
-                        {(drawerFull.recipient_area || drawerFull.recipient_emirate) && (
-                          <div style={{ fontSize:10, color:'#64748b', marginTop:1 }}>
-                            {[drawerFull.recipient_area, drawerFull.recipient_emirate].filter(Boolean).join(', ')}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Multi-stop recipients */}
-                  {drawerStops.length > 1 && (
-                    <div style={{ background:'#fff', borderRadius:12, border:'1px solid #e2e8f0', overflow:'hidden', marginBottom:14 }}>
-                      <div style={{ padding:'10px 14px', borderBottom:'1px solid #f1f5f9',
-                        display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-                        <span style={{ fontWeight:700, fontSize:10, color:'#64748b',
-                          display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
-                          <MapPin width={12} height={12} color="#f97316" /> {t('orders.drawer.recipients', 'Stops')}
-                        </span>
-                        <span style={{ fontSize:10, fontWeight:700, color:'#f97316',
-                          background:'#fff7ed', padding:'2px 8px', borderRadius:10 }}>
-                          {drawerStops.length} stops
-                        </span>
-                      </div>
-                      <div style={{ padding:'6px 10px' }}>
-                        {drawerStops.map((stop, i) => (
-                          <div key={stop.id || i} style={{
-                            display:'flex', gap:10, padding:'8px 4px',
-                            borderBottom: i < drawerStops.length - 1 ? '1px solid #f1f5f9' : 'none',
-                          }}>
-                            <div style={{
-                              width:26, height:26, borderRadius:'50%', flexShrink:0,
-                              background: stop.status === 'completed' ? '#dcfce7' : 'linear-gradient(135deg,#f97316,#fb923c)',
-                              color: stop.status === 'completed' ? '#16a34a' : '#fff',
-                              display:'flex', alignItems:'center', justifyContent:'center',
-                              fontWeight:800, fontSize:10,
-                            }}>{stop.sequence_number || i + 1}</div>
-                            <div style={{ flex:1, minWidth:0 }}>
-                              <div style={{ fontWeight:700, fontSize:12, color:'#0f172a' }}>{stop.contact_name || `Stop ${i+1}`}</div>
-                              {stop.contact_phone && (
-                                <a href={`tel:${stop.contact_phone}`} style={{ fontSize:10, color:'#3b82f6', textDecoration:'none', fontWeight:600 }}>
-                                  {stop.contact_phone}
-                                </a>
-                              )}
-                              {stop.address && <div style={{ fontSize:10, color:'#94a3b8', marginTop:1, lineHeight:'1.3' }}>{stop.address}</div>}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Delivery Details */}
-                  <div style={{ background:'#fff', borderRadius:12, padding:'12px 14px', border:'1px solid #e2e8f0', marginBottom:14 }}>
-                    <div style={{ fontWeight:700, fontSize:10, marginBottom:8, color:'#64748b',
-                      display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
-                      <DeliveryTruck width={12} height={12} color="#8b5cf6" /> {t('orders.drawer.delivery_details', 'Delivery Details')}
-                    </div>
-                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'6px 16px' }}>
-                      {[
-                        { label: t('orders.drawer.zone', 'Zone'), value: drawerFull.zone_name },
-                        { label: t('orders.drawer.driver', 'Driver'), value: drawerFull.driver_name },
-                        { label: t('orders.drawer.category', 'Category'), value: drawerFull.category?.replace(/_/g,' ') },
-                        { label: t('orders.drawer.payment', 'Payment'), value: drawerFull.payment_method?.toUpperCase() },
-                        { label: t('orders.drawer.dimensions', 'Dimensions'), value: drawerFull.dimensions },
-                        { label: t('orders.drawer.scheduled', 'Scheduled'), value: drawerFull.scheduled_at ? new Date(drawerFull.scheduled_at).toLocaleString() : null },
-                      ].filter(r => r.value).map(row => (
-                        <div key={row.label} style={{ padding:'4px 0' }}>
-                          <div style={{ fontSize:9, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.04em', marginBottom:2 }}>{row.label}</div>
-                          <div style={{ fontSize:12, fontWeight:600, color:'#1e293b' }}>{row.value}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Notes */}
-                  {(drawerFull.description || drawerFull.special_instructions || drawerFull.notes) && (
-                    <div style={{ background:'#fffbeb', borderRadius:12, padding:'12px 14px', border:'1px solid #fef3c7', marginBottom:14 }}>
-                      <div style={{ fontWeight:700, fontSize:10, marginBottom:6, color:'#92400e',
-                        display:'flex', alignItems:'center', gap:5, textTransform:'uppercase', letterSpacing:'0.06em' }}>
-                        <Notes width={12} height={12} color="#d97706" /> {t('orders.drawer.notes_instructions', 'Notes & Instructions')}
-                      </div>
-                      {[
-                        { label: t('orders.drawer.description', 'Description'), text: drawerFull.description },
-                        { label: t('orders.drawer.special_instructions', 'Special Instructions'), text: drawerFull.special_instructions },
-                        { label: t('orders.drawer.internal_notes', 'Internal Notes'), text: drawerFull.notes },
-                      ].filter(n => n.text).map(n => (
-                        <div key={n.label} style={{ marginBottom:4 }}>
-                          <div style={{ fontSize:9, fontWeight:700, color:'#b45309', textTransform:'uppercase', marginBottom:1 }}>{n.label}</div>
-                          <div style={{ fontSize:12, color:'#78350f', whiteSpace:'pre-wrap', lineHeight:'1.4' }}>{n.text}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              ) : null}
-            </div>
+          {/* The order panel (release 1.2): every action of the old full order page, here in Dispatch.
+              Slides in from the inline-end edge: right in LTR, left in RTL (shadow follows). */}
+          <div role="dialog" aria-modal="true" aria-label={drawer.order_number || `#${drawer.id}`}
+            style={{ position:'fixed', top:0, insetInlineEnd:0, bottom:0, width:600, maxWidth:'96vw',
+            background:'#f8fafc', zIndex:9991, overflowY:'auto',
+            boxShadow:`${isRTL ? 8 : -8}px 0 50px rgba(0,0,0,0.18)` }}>
+            <OrderDetail key={drawer.id} orderId={drawer.id} embedded onClose={closeDrawer} onChanged={fetchBoard} initialTab={drawer.tab || null} />
           </div>
         </>
       )}
+      {/* The driver panel (release 1.7a, Figma 05), the merchant panel (1.7d, Figma 01h), the warehouse panel (1.7b, 01f) */}
+      {!inMapBody && driverPanelEl}
+      {!inMapBody && merchantPanelEl}
+      {!inMapBody && whPanelEl}
+
+      {/* The header's Scan: a barcode or a QR code fills the search (and selects a package's order) */}
+      {showScanner && <ScannerModal
+        initialMode={showScanner}
+        onScan={(val) => { setSearchQuery(val); setShowScanner(false); handlePackageScan(val); }}
+        onClose={() => setShowScanner(false)}
+        t={t}
+      />}
+
+      {/* Scan to receive here (release 1.7b) and its camera */}
+      {receiveOpen && (
+        <ReceiveDialog warehouses={warehouses.list} whId={whPanel || whId} onClose={() => setReceiveOpen(false)}
+          onChanged={() => { fetchBoard(); loadWarehouses(); }} onCamera={(cb) => setCameraFor(() => cb)} />
+      )}
+      {cameraFor && <ScannerModal t={t} initialMode="barcode" onClose={() => setCameraFor(null)}
+        onScan={(val) => { const cb = cameraFor; setCameraFor(null); cb(val); }} />}
+
+      {/* ═══════════ DRIVER PICKER: Assign and Reassign (the shared one the bulk bar, Orders and the panel use) ═══════════ */}
+      <NewOrderSheet open={!!newOrder} initialMode={newOrder || 'one'} initialClientId={newOrderClient} onClose={() => { setNewOrder(null); setNewOrderClient(''); }}
+        onCreated={(made, { assign } = {}) => {
+          fetchBoard();
+          if (!made?.length) return;
+          showToast(made.length === 1
+            ? t('dispatch.created_one', { number: made[0].order_number, defaultValue: 'Order {{number}} created' })
+            : t('dispatch.created_many', { count: made.length, defaultValue: '{{count}} orders created' }));
+          if (!assign) return;
+          if (made.length === 1) openAssignPicker(made[0]);
+          else setSelectedOrders(new Set(made.map(o => o.id)));
+        }} />
+      <UploadOrdersWindow open={uploadOpen} initialTab={uploadTab} onClose={() => setUploadOpen(false)} isAdmin={user?.role === 'admin'}
+        onDone={(made) => { fetchBoard(); setKpiFilter('unassigned'); setSelectedOrders(new Set(made.map(o => o.id)));
+          showToast(t('dispatch.uploaded_selected', { count: made.length, defaultValue: '{{count}} new orders selected: assign, print or message them from the bar' })); }} />
+      <DriverPickerModal
+        open={!!assignPicker}
+        onClose={closeAssignPicker}
+        drivers={driverPool}
+        order={assignPicker?.order || null}
+        zoneRule={board.zone_rule}
+        day={assignDay}
+        onDayChange={setAssignDay}
+        onPick={pickDriverForOrder}
+        assigningId={assigningDriver}
+        busy={assigningDriver != null}
+        error={assignPickerError}
+      />
+
+      {/* A driver's run sheet for a day */}
+      {runSheet && (
+        <RunSheetDialog open drivers={driverPool.length ? driverPool : null} initialDriverId={runSheet.driverId} initialKind={runSheet.kind} onClose={() => setRunSheet(null)} />
+      )}
+      {confirmDialog}
+      <Toast toasts={toasts} />
+
+      <style>{`
+        .dsp-page .dispatch-actions { flex-wrap: wrap; }
+        .dsp-spin { animation: dspSpin 0.9s linear infinite; }
+        @keyframes dspSpin { to { transform: rotate(360deg); } }
+        .dsp-drag-handle {
+          display: inline-flex; align-items: center; justify-content: center;
+          width: 20px; height: 20px; border-radius: 6px; color: #94a3b8;
+          background: #f1f5f9; cursor: grab; flex-shrink: 0;
+        }
+        .dispatch-card:hover .dsp-drag-handle { color: #244066; background: #e2e8f0; }
+        .dsp-hint {
+          display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+          padding: 10px 14px; border-radius: 12px; font-size: 13px; color: #1e3a5f;
+          background: linear-gradient(135deg, #eff6ff, #f8fafc); border: 1px solid #bfdbfe;
+        }
+        .dsp-hint > span { flex: 1; min-width: 0; line-height: 1.45; }
+        .dsp-icon-btn {
+          display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+          width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent;
+          background: transparent; color: #64748b; cursor: pointer;
+        }
+        .dsp-icon-btn:hover { background: #e2e8f0; color: #1e293b; }
+        .dsp-icon-btn:focus-visible { outline: 2px solid #244066; outline-offset: 2px; }
+        .dsp-refresh-warn {
+          display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px;
+          border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+          font-size: 12.5px; font-weight: 600;
+        }
+        .dsp-refresh-warn > span { flex: 1; }
+        .dsp-refresh-warn button {
+          padding: 4px 12px; border-radius: 8px; border: 1px solid #f59e0b; background: #fff;
+          color: #92400e; font-weight: 700; font-size: 12px; cursor: pointer;
+        }
+        .dsp-drop-col { border-color: #93b4d4; box-shadow: 0 0 0 3px rgba(36,64,102,0.08); }
+        .dsp-drop-banner {
+          display: flex; align-items: center; gap: 6px; margin: 8px 8px 0; padding: 6px 10px;
+          border-radius: 8px; background: #edf2f8; color: #244066; font-size: 11.5px; font-weight: 700;
+        }
+        .driver-card.dsp-driver-blocked, .map-mini-card.dsp-driver-blocked { opacity: 0.6; background: #f8fafc; }
+        .dispatch-col .driver-card.dsp-driver-blocked { cursor: not-allowed; }
+        .dsp-driver-reason { font-size: 11px; font-weight: 600; line-height: 1.35; margin-top: 2px; }
+        .dsp-col-note {
+          display: flex; gap: 6px; align-items: flex-start; margin: 4px 10px 12px; padding: 8px 10px;
+          border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 11px; line-height: 1.45;
+        }
+        .dsp-col-note svg { flex-shrink: 0; margin-top: 1px; }
+        .dsp-mini-assign { background: #244066 !important; color: #fff !important; border-color: #244066 !important; }
+        /* Selecting orders for the bar above the board (as the Orders table) */
+        .dsp-select { width: 15px; height: 15px; margin: 0; margin-inline-end: 6px; accent-color: #f97316; cursor: pointer; flex-shrink: 0; vertical-align: -2px; }
+        .dsp-select-all {
+          display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px;
+          border: 1.5px solid #cbd5e1; background: #fff; font-weight: 700; font-size: 11px; color: #475569;
+          cursor: pointer; white-space: nowrap; user-select: none;
+        }
+        .dsp-select-all input { width: 14px; height: 14px; margin: 0; accent-color: #f97316; cursor: pointer; }
+        .dsp-select-all.map { display: flex; width: fit-content; margin: 2px 0 8px; }
+        .dispatch-card.is-selected { background: #fff7ed; box-shadow: 0 0 0 2px #fdba74; }
+        /* Quick filter chips (docs/pulse-2026-11, Figma 435:1397): small pills with a count, the active one in navy */
+        .dsp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+        .dsp-chip {
+          display: inline-flex; align-items: center; gap: 8px; height: 32px; padding-block: 0; padding-inline: 14px 6px;
+          border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 500;
+          color: #334155; cursor: pointer; white-space: nowrap; transition: border-color 0.15s, background 0.15s;
+        }
+        .dsp-chip:hover { border-color: #b9c8dc; }
+        .dsp-chip:focus-visible { outline: 2px solid #244066; outline-offset: 2px; }
+        .dsp-chip-n {
+          min-width: 22px; padding-block: 1px; padding-inline: 7px; border-radius: 999px; background: #f1f5f9;
+          color: #475569; font-size: 11.5px; font-weight: 700; line-height: 18px; text-align: center;
+        }
+        .dsp-chip.is-attn .dsp-chip-n { background: #fffbeb; color: #b45309; }
+        .dsp-chip.on { border-color: #244066; background: #eef3fa; color: #244066; font-weight: 600; }
+        .dsp-chip.on .dsp-chip-n { background: #244066; color: #fff; }
+      `}</style>
     </div>
   );
 }

@@ -1,0 +1,240 @@
+/* New order side sheet and Many orders grid (release 1.3). Traseallo colours: navy #244066 for
+   structure, coral #cf3f26 for the main action. Sides use logical properties, so Arabic mirrors. */
+.nos-overlay {
+  position: fixed; inset: 0; z-index: 9990; display: flex; justify-content: flex-end;
+  background: rgba(11, 21, 51, 0.32);
+}
+.nos {
+  --nos-navy: #244066; --nos-coral: #cf3f26; --nos-coral-hover: #b9381f; --nos-ink: #0b1533;
+  --nos-text: #334155; --nos-muted: #64748b; --nos-line: #e2e8f0; --nos-soft: #f7f9fc;
+  /* Owner, Nov 10: wider. Half the screen, at least 640 px, at most 860 px (the whole width on a phone) */
+  width: min(860px, max(640px, 50vw), 100vw); height: 100%; display: flex; flex-direction: column; background: #fff; color: var(--nos-ink);
+  box-shadow: -18px 0 48px rgba(11, 21, 51, 0.18); animation: nos-in 0.2s ease-out; font-size: 14px;
+}
+.nos.is-wide { width: min(1180px, 100vw); }
+[dir="rtl"] .nos { box-shadow: 18px 0 48px rgba(11, 21, 51, 0.18); animation-name: nos-in-rtl; }
+@keyframes nos-in { from { transform: translateX(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@keyframes nos-in-rtl { from { transform: translateX(-24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+
+.nos-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 22px 14px; border-bottom: 1px solid var(--nos-line); }
+.nos-head h2 { margin: 0; font-size: 19px; font-weight: 700; color: var(--nos-ink); }
+.nos-head p { margin: 3px 0 0; font-size: 13px; color: var(--nos-muted); }
+.nos-head-end { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.nos-seg { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--nos-soft); border: 1px solid var(--nos-line); }
+.nos-seg button { border: 0; background: transparent; padding: 7px 12px; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--nos-muted); cursor: pointer; }
+.nos-seg button.on { background: #fff; color: var(--nos-ink); box-shadow: 0 1px 3px rgba(11, 21, 51, 0.12); }
+.nos-x { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--nos-line); background: #fff; color: var(--nos-muted); cursor: pointer; }
+.nos-x:hover { color: var(--nos-ink); border-color: #cbd5e1; }
+
+.nos-body { flex: 1; overflow-y: auto; padding: 16px 22px 22px; }
+.nos-sec { margin-top: 18px; }
+.nos-sec h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--nos-navy); }
+.nos-row { display: flex; gap: 12px; }
+.nos-row.three > * { flex: 1 1 0; min-width: 0; }
+.nos-row.three > .nos-span2 { flex: 2 1 0; } /* a person's item price (release 2.1s-a) */
+.nos-row > .grow { flex: 1 1 0; min-width: 0; }
+.nos-field { margin-bottom: 10px; }
+.nos-field > label { display: block; margin-bottom: 5px; font-size: 12.5px; font-weight: 600; color: var(--nos-text); }
+.nos .nos-input {
+  width: 100%; height: 42px; box-sizing: border-box; padding: 0 12px; margin: 0;
+  border: 1px solid var(--nos-line); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; color: var(--nos-ink); outline: none;
+}
+.nos .nos-input:focus { border-color: var(--nos-navy); box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.nos .nos-input:disabled { background: var(--nos-soft); color: var(--nos-muted); }
+.nos .nos-area { height: auto; min-height: 64px; padding: 9px 12px; resize: vertical; line-height: 1.45; }
+.nos-ref { padding: 12px; border-radius: 12px; background: var(--nos-soft); border: 1px dashed #cbd5e1; margin-top: 4px; }
+.nos-ref .nos-input { background: #fff; }
+
+.nos-known { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -2px 0 10px; }
+.nos-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.nos-chip.ok { background: #f0fdf4; color: #15803d; }
+.nos-chip.info { background: #eff6ff; color: #1d4ed8; }
+.nos-chip.warn { background: #fffbeb; color: #b45309; }
+.nos-chip.bad { background: #fff1f2; color: #be123c; }
+.nos-chip.muted { background: #f1f5f9; color: #475569; }
+.nos-note { margin: 0; font-size: 12.5px; color: var(--nos-muted); }
+.nos-link { display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; border: 0; background: none; color: var(--nos-navy); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.nos-link:hover { text-decoration: underline; }
+.nos-switch { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--nos-text); cursor: pointer; }
+.nos-switch input { width: 16px; height: 16px; accent-color: var(--nos-navy); }
+.nos-map { margin: 2px 0 8px; border-radius: 12px; overflow: hidden; border: 1px solid var(--nos-line); }
+.nos-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.nos-chips button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--nos-line); background: #fff; font: inherit; font-size: 13px; color: var(--nos-text); cursor: pointer; }
+.nos-chips button.on { border-color: var(--nos-navy); background: #eef3fa; color: var(--nos-navy); font-weight: 600; }
+.nos .nos-when { margin-top: 10px; max-width: 280px; }
+
+.nos-fee { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--nos-navy); }
+.nos-fee.is-unpriced { border-color: #f59e0b; background: #fffbeb; }
+.nos-fee-label { font-weight: 700; color: var(--nos-ink); }
+.nos-fee-end { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.nos .nos-fee-input { width: 110px; text-align: end; font-size: 18px; font-weight: 700; }
+.nos-cur { font-weight: 700; color: var(--nos-muted); }
+.nos-total { display: flex; justify-content: space-between; margin-top: 8px; padding: 0 4px; font-size: 13px; color: var(--nos-muted); }
+.nos-total strong { color: var(--nos-ink); font-size: 14px; }
+/* Extra charges (release 1.6c): chips under the fee, each picked one a line, then the fee with them */
+.nos-extras { margin-top: 12px; padding: 0 4px; }
+.nos-extras-label { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--nos-ink); }
+.nos-extras .nos-chips button { display: inline-flex; align-items: center; gap: 4px; }
+.nos-extra-amt { color: var(--nos-muted); font-weight: 500; }
+.nos-chips button.on .nos-extra-amt { color: var(--nos-navy); }
+.nos-total.is-fee { color: var(--nos-ink); font-weight: 600; }
+/* Order total (owner, Nov 13): under a rule, below the cash the driver collects */
+.nos-total.is-grand { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--nos-line); color: var(--nos-ink); font-weight: 700; }
+.nos-total.is-grand strong { font-size: 15px; }
+.nos-adv { margin-top: 12px; }
+.nos-done, .nos-error { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.nos-done { background: #f0fdf4; color: #15803d; }
+.nos-error { background: #fff1f2; color: #be123c; }
+
+.nos-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--nos-line); background: #fff; }
+.nos-foot-end { display: flex; gap: 10px; align-items: center; }
+.nos-btn { height: 42px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--nos-line); background: #fff; color: var(--nos-ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.nos-btn:hover:not(:disabled) { border-color: #cbd5e1; background: var(--nos-soft); }
+.nos-btn.ghost { border-color: transparent; color: var(--nos-navy); }
+.nos-btn.primary { background: var(--nos-coral); border-color: var(--nos-coral); color: #fff; }
+.nos-btn.primary:hover:not(:disabled) { background: var(--nos-coral-hover); }
+.nos-btn:disabled { opacity: 0.55; cursor: default; }
+
+/* The address search reuses the order wizard's look (OrderWizard.css rules sit under .ow) */
+.ow.nos-ow { position: relative; width: auto; max-width: none; min-height: 0; max-height: none; margin: 0 0 10px; display: block; overflow: visible;
+  background: transparent; border-radius: 0; box-shadow: none; animation: none; }
+
+/* ── Many orders ── */
+.mo { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.mo-every { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 22px 0; padding: 12px 14px; border-radius: 12px; background: var(--nos-soft); border: 1px solid var(--nos-line); }
+.mo-every > b { font-size: 13px; color: var(--nos-text); }
+.mo-every .mo-pick { display: flex; flex-direction: column; gap: 4px; min-width: 170px; flex: 1 1 170px; }
+.mo-every .mo-pick > span { font-size: 11.5px; font-weight: 600; color: var(--nos-muted); }
+.mo-every .nos-input { height: 38px; }
+.mo-wrap { flex: 1; overflow: auto; margin: 12px 22px 0; border: 1px solid var(--nos-line); border-radius: 12px; }
+.mo-grid { width: 100%; border-collapse: collapse; min-width: 1120px; }
+.mo-grid th { position: sticky; top: 0; z-index: 1; background: #fff; padding: 9px 8px; text-align: start; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--nos-muted); border-bottom: 1px solid var(--nos-line); }
+.mo-grid td { padding: 6px 6px; border-bottom: 1px solid #eef2f6; vertical-align: top; }
+.mo-grid td.n { width: 30px; padding-top: 16px; color: var(--nos-muted); font-size: 12px; text-align: center; }
+.mo-grid .nos-input { height: 36px; font-size: 13px; padding: 0 9px; border-radius: 8px; }
+.mo-grid .mo-sub { margin-top: 3px; font-size: 11.5px; color: var(--nos-muted); }
+.mo-grid .mo-sub.ok { color: #15803d; }
+.mo-grid .mo-sub.warn { color: #b45309; }
+.mo-grid .mo-sub.bad { color: #be123c; }
+.mo-grid td.st { width: 34px; padding-top: 14px; text-align: center; }
+.mo-grid tr.done td { background: #f6fef9; }
+.mo-grid tr.failed td { background: #fff7f7; }
+.mo-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; }
+.mo-dot.ok { background: #22c55e; color: #fff; }
+.mo-dot.warn { background: #f59e0b; color: #fff; }
+.mo-dot.bad { background: #e11d48; color: #fff; }
+.mo-addr { position: relative; }
+.mo-hints { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 22px 0; font-size: 12px; color: var(--nos-muted); }
+.mo-foot-sum { font-size: 13px; color: var(--nos-text); }
+.mo-foot-sum b { color: var(--nos-ink); }
+.mo-foot-sum .nos-note { margin-top: 2px; }
+.mo-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--nos-text); }
+.mo-toggle input { width: 16px; height: 16px; accent-color: var(--nos-navy); }
+
+@media (max-width: 640px) {
+  .nos-head { flex-direction: column; }
+  .nos-row { flex-direction: column; gap: 0; }
+  .nos-foot { flex-direction: column-reverse; align-items: stretch; }
+  .nos-foot-end { justify-content: stretch; }
+  .nos-foot-end .nos-btn { flex: 1; }
+}
+
+/* More stops in one order (release 1.5c) */
+.nos-stop { margin: 14px 0 10px; padding: 12px; border: 1px solid var(--nos-line); border-radius: 12px; background: var(--nos-soft); }
+.nos-stop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.nos-stop-head b { font-size: 13px; color: var(--nos-navy); }
+.nos-stop-head .nos-x { width: 30px; height: 30px; }
+.nos-stop .nos-input { background: #fff; }
+.nos-ref > label + .nos-input + label { display: block; margin: 10px 0 5px; font-size: 12.5px; font-weight: 600; color: var(--nos-text); }
+
+/* New merchant card, inside the sheet (QuickMerchant.jsx, Nov 10 2026) */
+.qm-card { margin-top: 12px; padding: 16px 16px 14px; border: 1px solid #f5d0c8; border-radius: 16px; background: linear-gradient(180deg, #fff8f6 0%, #ffffff 70%); box-shadow: 0 8px 24px rgba(207, 63, 38, 0.08); animation: qm-in 0.18s ease-out; }
+@keyframes qm-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .qm-card { animation: none; } }
+.qm-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.qm-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: #cf3f26; color: #fff; box-shadow: 0 4px 12px rgba(207, 63, 38, 0.25); }
+.qm-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.qm-head-text b { font-size: 15px; color: var(--nos-ink); }
+.qm-head-text span { font-size: 12.5px; line-height: 1.45; color: var(--nos-muted); }
+.qm-opt { font-weight: 500; color: var(--nos-muted); }
+.qm-card .nos-input.is-bad, .qm-bad-phone .phone-input-wrap { border-color: #e11d48; box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.1); }
+.qm-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding: 9px 12px; border-radius: 10px; background: #fff1f2; color: #be123c; font-size: 13px; font-weight: 600; }
+.qm-use { margin-inline-start: auto; padding: 5px 10px; border: 1px solid #be123c; border-radius: 8px; background: #fff; color: #be123c; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.qm-use:hover { background: #be123c; color: #fff; }
+.qm-pin { margin-top: -2px; }
+.qm-pin .nos-chip { gap: 5px; }
+.qm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.qm-actions .nos-btn { display: inline-flex; align-items: center; gap: 6px; }
+.qm-added { margin-top: 10px; }
+@media (max-width: 560px) { .qm-card .nos-row { flex-direction: column; gap: 0; } .qm-card .nos-row .nos-field[style] { width: auto !important; } }
+
+/* Many orders fixes (Nov 10 2026): column widths, typed fee, pins, missing cells, remove, notices */
+.mo-grid td.mo-c-ref { width: 110px; }
+.mo-grid td.mo-c-phone { width: 140px; }
+.mo-grid td.mo-c-name { width: 160px; }
+.mo-grid td.mo-addr { min-width: 220px; }
+.mo-grid td.mo-c-area { width: 130px; }
+.mo-grid td.mo-c-price { width: 150px; }
+.mo-grid td.mo-c-cod { width: 90px; }
+.mo-grid td.mo-c-note { min-width: 130px; }
+.mo-grid td.st { width: 58px; }
+.mo-grid input[dir="ltr"] { text-align: left; }
+.mo-grid .nos-input.mo-missing { border-color: #f59e0b; background: #fffbeb; }
+.mo-pinline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.mo-link { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--nos-navy); text-decoration: underline; cursor: pointer; }
+.mo-link.strong { color: var(--nos-coral); }
+.mo-fee { position: relative; }
+.mo-fee-cur { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 10.5px; font-weight: 700; color: var(--nos-muted); pointer-events: none; }
+.mo-grid .mo-fee .nos-input { padding-left: 40px; }
+.mo-grid .mo-fee .nos-input.is-manual { border-color: var(--nos-navy); background: #f3f7fe; }
+.mo-manual { color: var(--nos-navy); font-weight: 600; }
+.mo-wait { padding-top: 10px; color: #94a3b8; }
+.mo-dot.need { background: #fef3c7; color: #b45309; font-size: 12px; font-weight: 800; }
+.mo-del { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-inline-start: 4px; padding: 0; border: 0; border-radius: 6px; background: none; color: #94a3b8; cursor: pointer; vertical-align: middle; }
+.mo-del:hover, .mo-del:focus-visible { background: #fff1f2; color: #be123c; outline: none; }
+.mo-notice { margin: 8px 22px 0; padding: 8px 12px; border-radius: 10px; background: #eff6ff; color: #1d4ed8; font-size: 12.5px; font-weight: 600; }
+.mo-notice.bad { background: #fff1f2; color: #be123c; }
+.mo-quickwin { width: min(620px, 100%); padding: 0; background: none; box-shadow: none; overflow: visible; }
+.mo-quickwin .qm-card { margin-top: 0; background: #fff; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3); }
+.mo-every .mo-code { flex: 0 1 210px; min-width: 150px; }
+.mo-pinwin-back { position: fixed; inset: 0; z-index: 10060; display: grid; place-items: center; padding: 16px; background: rgba(11, 21, 51, 0.45); }
+.mo-pinwin { display: flex; flex-direction: column; gap: 10px; width: min(560px, 100%); max-height: 92vh; overflow: auto; padding: 16px; border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3); }
+.mo-pinwin-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.mo-pinwin-head b { display: block; font-size: 15px; color: var(--nos-ink); }
+.mo-pinwin-head span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--nos-muted); }
+
+
+/* Owner, Nov 12 2026: the New order sheet opens in full (one order and many). The content keeps a readable
+   width in the middle; from 1100 px the form is two columns: who and where, then the parcel and the money. */
+.nos, .nos.is-wide { width: 100vw; box-shadow: none; }
+[dir="rtl"] .nos { box-shadow: none; }
+.nos-head, .nos-foot { padding-inline: max(22px, calc((100% - 1240px) / 2)); }
+.nos-body { padding-inline: max(22px, calc((100% - 1240px) / 2)); }
+.nos.is-wide .nos-head, .nos.is-wide .nos-foot { padding-inline: 22px; }
+@media (min-width: 1100px) {
+  .nos-cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 36px; align-items: start; }
+}
+/* Pause new orders (release 1.8d-b1): the merchant chosen is paused */
+.nos-warn { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; color: #b45309; font-size: 13px; font-weight: 600; }
+
+/* Packages in one order (Nov 12 2026, docs/order-sheet-packages-2026-11 P18): rows inside their stop with the parcel
+   type, weight, description and remove (PackageRows in SheetStop.jsx), and the discount under the fee box. A grid of
+   its own (not .nos-row, which stacks at 640 px); grid and logical properties mirror in Arabic by themselves. */
+.nos-pkgs { margin-block-end: 10px; }
+.nos-pkg { display: grid; grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1.2fr) 36px; gap: 8px; align-items: center; margin-block-end: 8px; }
+.nos-pkg-head { margin-block-end: 5px; font-size: 12.5px; font-weight: 600; color: var(--nos-text); }
+.nos-pkg-head > span { min-width: 0; overflow-wrap: anywhere; }
+.nos-pkg .nos-x { width: 36px; height: 42px; }
+.nos-disc { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-block-start: 8px; padding-inline: 4px; }
+.nos-disc > label { margin: 0; font-size: 13px; font-weight: 600; color: var(--nos-text); }
+.nos .nos-disc .nos-input { width: 110px; height: 36px; text-align: end; }
+@media (max-width: 640px) {
+  /* Parcel type, weight and remove on one line, the description under them; a hairline between packages */
+  .nos-pkg { grid-template-columns: minmax(0, 1fr) 84px 36px; }
+  .nos-pkg > .nos-pkg-desc { grid-column: 1 / -1; grid-row: 2; }
+  .nos-pkg-head > .nos-pkg-desc, .nos-pkg-head > .nos-pkg-end { display: none; }
+  .nos-pkg:not(.nos-pkg-head) + .nos-pkg { padding-block-start: 8px; border-block-start: 1px solid var(--nos-line); }
+}
+
+/* Where a discount the team did not type came from (the shipper's standing discount) */
+.nos-disc-why { margin: 2px 4px 0; font-size: 12.5px; font-weight: 600; color: var(--nos-green, #15803d); text-align: end; }

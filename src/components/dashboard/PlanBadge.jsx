@@ -11,6 +11,7 @@ import './PlanBadge.css';
 const PLAN_COLORS = {
   trial:        { bg: '#fef3c7', text: '#92400e', bar: '#f59e0b' },
   starter:      { bg: '#dbeafe', text: '#1e40af', bar: '#3b82f6' },
+  growth:       { bg: '#ede9fe', text: '#5b21b6', bar: '#8b5cf6' },
   professional: { bg: '#ede9fe', text: '#5b21b6', bar: '#8b5cf6' },
   enterprise:   { bg: '#d1fae5', text: '#065f46', bar: '#10b981' },
   self_hosted:  { bg: '#f3f4f6', text: '#374151', bar: '#6b7280' },
@@ -27,7 +28,7 @@ export default function PlanBadge({ collapsed = false }) {
 
   if (collapsed) {
     return (
-      <div className="plan-badge-collapsed" title={`${planName} Plan`} style={{ background: colors.bg }}>
+      <div className="plan-badge-collapsed" title={t('subscription.plan_badge_title', '{{plan}} plan', { plan: planName })} style={{ background: colors.bg }}>
         <span style={{ color: colors.text, fontWeight: 700, fontSize: 11 }}>
           {planName.charAt(0)}
         </span>

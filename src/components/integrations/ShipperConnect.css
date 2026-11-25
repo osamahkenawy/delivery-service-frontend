@@ -1,0 +1,101 @@
+/* Connect a shipper's system (docs/shipper-api-2026-11-23). Lives inside .intg-page, so the --intg-* colours apply. */
+.sc-pane { display: flex; flex-direction: column; gap: 16px; }
+
+/* The top card: what it is, the button, three steps */
+.sc-hero {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; align-items: center;
+  padding: 24px 26px; border-radius: 18px; color: #fff; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #1e293b 0%, #244066 100%);
+}
+.sc-hero::after { content: ''; position: absolute; width: 240px; height: 240px; border-radius: 50%; background: rgba(235, 82, 56, 0.14); inset-inline-end: -70px; top: -90px; pointer-events: none; }
+.sc-hero-text { position: relative; z-index: 1; }
+.sc-hero-kicker { display: inline-block; font-size: 12px; font-weight: 700; color: #fbd1c8; background: rgba(235, 82, 56, 0.18); border-radius: 999px; padding: 3px 10px; margin-bottom: 10px; }
+.sc-hero h3 { margin: 0 0 6px; font-size: 21px; font-weight: 800; color: #fff; line-height: 1.3; }
+.sc-hero p { margin: 0 0 16px; font-size: 14px; color: #cbd5e1; line-height: 1.6; max-width: 520px; }
+.sc-hero-btn { background: #eb5238 !important; border-color: #eb5238 !important; }
+.sc-flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; position: relative; z-index: 1; }
+.sc-flow li { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 12px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); }
+.sc-flow li svg { color: #fbd1c8; }
+.sc-flow li strong { font-size: 13.5px; color: #fff; }
+.sc-flow li span:not(.sc-flow-n) { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
+.sc-flow-n { position: absolute; top: 10px; inset-inline-end: 10px; width: 20px; height: 20px; border-radius: 50%; background: #eb5238; color: #fff; font-size: 11.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+
+.sc-safe { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; font-size: 13.5px; line-height: 1.5; }
+.sc-safe svg { flex-shrink: 0; margin-top: 2px; }
+.sc-list-head { margin-top: 4px; }
+
+/* Connected shippers */
+.sc-rows { display: flex; flex-direction: column; gap: 12px; }
+.sc-row { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.sc-row.is-off { opacity: 0.8; }
+.sc-row-main { display: flex; align-items: center; gap: 14px; }
+.sc-row-icon { width: 40px; height: 40px; border-radius: 12px; background: #fff1ee; color: #eb5238; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sc-row-titles { flex: 1; min-width: 0; }
+.sc-row-titles h4 { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; color: var(--intg-ink); overflow-wrap: anywhere; }
+.sc-row-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sc-row-nums { display: flex; gap: 6px; }
+.sc-row-hook { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--intg-text); padding: 9px 12px; border-radius: 10px; background: var(--intg-soft); border: 1px solid #edf1f6; }
+.sc-row-hook > svg { color: var(--intg-muted); flex-shrink: 0; }
+.sc-row-hook code { color: var(--intg-ink); font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.sc-row-hook .intg-link-btn { margin-inline-start: auto; }
+.sc-row-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sc-guide-btns { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.sc-guide-btns.is-md { margin-top: 8px; }
+
+.sc-more { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--intg-muted); padding: 4px 2px; }
+.sc-more .intg-link-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; }
+[dir='rtl'] .sc-flip { transform: scaleX(-1); }
+
+/* Dialogs */
+.sc-modal { max-width: 620px; }
+.sc-modal.is-small { max-width: 520px; }
+.sc-mbody { padding: 20px 24px 22px; display: flex; flex-direction: column; gap: 16px; }
+.sc-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sc-field > label, .sc-fieldset > legend { font-size: 13.5px; font-weight: 700; color: var(--intg-ink); padding: 0; margin-bottom: 2px; }
+.sc-fieldset { border: none; margin: 0; padding: 0; }
+.sc-hint { margin: 0; font-size: 12.5px; color: var(--intg-muted); line-height: 1.5; display: flex; gap: 6px; align-items: flex-start; }
+.sc-hint svg { flex-shrink: 0; margin-top: 2px; }
+.sc-hint.is-warn { color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 10px; }
+.sc-hint.is-bad { color: #b91c1c; }
+.sc-acc-write { background: #dbeafe; color: #1d4ed8; }
+.sc-acc-read { background: #dcfce7; color: #15803d; }
+.sc-error { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 13px; }
+.sc-error svg { flex-shrink: 0; margin-top: 1px; }
+.sc-mfoot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
+
+/* Ready to send */
+.sc-ready { display: flex; flex-direction: column; gap: 16px; }
+.sc-ready-head { display: flex; gap: 12px; align-items: flex-start; }
+.sc-ready-icon { width: 40px; height: 40px; border-radius: 50%; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sc-ready-head h4 { margin: 0 0 2px; font-size: 16px; font-weight: 800; color: var(--intg-ink); }
+.sc-ready-head p { margin: 0; font-size: 13.5px; color: var(--intg-muted); }
+.sc-ready-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.sc-ready-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.sc-n { width: 26px; height: 26px; border-radius: 50%; background: var(--intg-navy); color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sc-ready-step-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.sc-ready-step-body > strong { font-size: 14px; color: var(--intg-ink); }
+.sc-ready-step-body > span { font-size: 13px; color: var(--intg-muted); line-height: 1.5; }
+.sc-saved { display: inline-flex; align-items: center; gap: 4px; color: #15803d !important; font-weight: 600; margin-top: 4px; }
+.sc-message { margin-top: 6px; border: 1px solid var(--intg-line); border-radius: 12px; padding: 10px 12px; background: var(--intg-soft); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.sc-message p { margin: 0; white-space: pre-line; font-size: 13px; color: var(--intg-text); line-height: 1.55; }
+.sc-key { border: 1px solid #fde68a; background: #fffbeb; border-radius: 12px; padding: 10px 12px; }
+.sc-key-label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: #92400e; margin-bottom: 6px; }
+.sc-key-row { display: flex; align-items: center; gap: 8px; }
+.sc-key-row code { flex: 1; min-width: 0; font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 12.5px; color: var(--intg-ink); background: #fff; border: 1px solid #fde68a; border-radius: 8px; padding: 6px 8px; overflow-wrap: anywhere; }
+.sc-ready-foot { display: flex; justify-content: flex-end; }
+.sc-fresh { position: relative; padding: 18px 20px; border-color: #bbf7d0; }
+.sc-fresh-close { position: absolute; top: 10px; inset-inline-end: 10px; }
+
+@media (max-width: 900px) {
+  .sc-hero { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .sc-hero { padding: 18px 16px; }
+  .sc-flow { grid-template-columns: 1fr; }
+  .sc-row-main { flex-wrap: wrap; }
+  .sc-row-nums { width: 100%; justify-content: flex-start; }
+  .sc-row-hook .intg-link-btn { margin-inline-start: 0; }
+  .sc-mbody { padding: 16px; }
+  .sc-guide-btns { width: 100%; }
+  .sc-guide-btns .module-btn { flex: 1; justify-content: center; }
+}

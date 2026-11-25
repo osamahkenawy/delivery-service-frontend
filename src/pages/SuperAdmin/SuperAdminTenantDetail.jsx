@@ -11,14 +11,23 @@ import './SuperAdminModern.css';
 import './SuperAdmin.css';
 
 import { useConfirm } from './components';
+import { fmtServerDateTime } from '../../lib/dates';
 const API = import.meta.env.VITE_API_URL || '/api';
+
+const EXTEND_HOURS = [1, 2, 3, 4, 6, 8, 12];
+const EXTEND_DAYS = [1, 2, 3, 5, 7, 14, 30, 60, 90];
 
 const statusColors = { active: '#10b981', inactive: '#6b7280', suspended: '#ef4444', trial: '#f59e0b', trialing: '#f59e0b', trial_expired: '#dc2626', past_due: '#ea580c', cancelled: '#6b7280' };
 const statusBg    = { active: '#ecfdf5', inactive: '#f3f4f6', suspended: '#fef2f2', trial: '#fffbeb', trialing: '#fffbeb', trial_expired: '#fef2f2', past_due: '#fff7ed', cancelled: '#f3f4f6' };
 
-const SuperAdminTenantDetail = () => {
+/**
+ * Also shown inside the new company profile (console/CompanyProfile.jsx): with `embeddedTab` only that tab's
+ * content renders, without this page's own header, numbers and tab bar.
+ */
+const SuperAdminTenantDetail = ({ embeddedTab = null, tenantId = null } = {}) => {
   const askConfirm = useConfirm();
-  const { id } = useParams();
+  const { id: routeId } = useParams();
+  const id = tenantId != null ? String(tenantId) : routeId;
   const navigate = useNavigate();
   const [tenant, setTenant] = useState(null);
   const [users, setUsers] = useState([]);
@@ -27,12 +36,17 @@ const SuperAdminTenantDetail = () => {
   const [branding, setBranding] = useState(null);
   const [allModules, setAllModules] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(embeddedTab || 'overview');
+  useEffect(() => { if (embeddedTab) setActiveTab(embeddedTab); }, [embeddedTab]);
+  // embeddedTab can name several sections, e.g. 'overview,billing' (plan and trial controls, then payments)
+  const embeddedTabs = embeddedTab ? String(embeddedTab).split(',') : null;
+  const show = (key) => (embeddedTabs ? embeddedTabs.includes(key) : activeTab === key);
   const [toast, setToast] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   // Trial management state
-  const [extendDays, setExtendDays] = useState(7);
+  const [extendBy, setExtendBy] = useState('days:7'); // '<unit>:<amount>', unit = days | hours
   const [trialAction, setTrialAction] = useState(null); // 'extending' | 'stopping' | 'activating'
   const [activatePlan, setActivatePlan] = useState('starter');
 
@@ -110,8 +124,9 @@ const SuperAdminTenantDetail = () => {
   }, [id]);
 
   useEffect(() => {
-    if (activeTab === 'billing' && !billing && !billingLoading) fetchBilling();
-  }, [activeTab, billing, billingLoading, fetchBilling]);
+    if (show('billing') && !billing && !billingLoading) fetchBilling();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, embeddedTab, billing, billingLoading, fetchBilling]);
 
   // Toggle status – backend uses POST /toggle-status
   const toggleStatus = async () => {
@@ -127,12 +142,25 @@ const SuperAdminTenantDetail = () => {
   };
 
   const handleDelete = async () => {
-    if (deleteConfirm !== (tenant.name || tenant.company_name)) return;
+    if (deleting || deleteConfirm !== (tenant.name || tenant.company_name)) return;
+    setDeleting(true);
     try {
-      await fetch(`${API}/super-admin/tenants/${id}`, { method: 'DELETE', headers });
+      // The server re-checks the typed name and refuses the delete unless it matches
+      const r = await fetch(`${API}/super-admin/tenants/${id}`, {
+        method: 'DELETE', headers, body: JSON.stringify({ confirm_name: deleteConfirm })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        showToast(d.error || d.message || `Delete failed (HTTP ${r.status})`, 'error');
+        setDeleting(false);
+        return;
+      }
       showToast('Tenant deleted');
       setTimeout(() => navigate('/super-admin/tenants'), 1200);
-    } catch { showToast('Delete failed', 'error'); }
+    } catch {
+      showToast('Delete failed', 'error');
+      setDeleting(false);
+    }
   };
 
   const impersonate = async () => {
@@ -165,13 +193,14 @@ const SuperAdminTenantDetail = () => {
   // ── Trial Management Handlers ──
   const handleExtendTrial = async () => {
     setTrialAction('extending');
+    const [unit, amount] = extendBy.split(':');
     try {
       const res = await fetch(`${API}/super-admin/tenants/${id}/extend-trial`, {
-        method: 'POST', headers, body: JSON.stringify({ days: extendDays }),
+        method: 'POST', headers, body: JSON.stringify({ [unit]: Number(amount) }),
       });
       const data = await res.json();
       if (data.success) {
-        showToast(`Trial extended by ${extendDays} days`, 'success');
+        showToast(`${data.message}. Ends ${fmtServerDateTime(data.trial_end)}`, 'success');
         fetchAll();
       } else showToast(data.message || 'Failed to extend trial', 'error');
     } catch (e) { showToast('Error extending trial', 'error'); }
@@ -270,6 +299,7 @@ const SuperAdminTenantDetail = () => {
 
   return (
     <div className="sa-modern-page">
+      {!embeddedTab && (<>
       {/* Back link */}
       <Link to="/super-admin/tenants" className="sa-back-link"><NavArrowLeft size={18} /> Back to Tenants</Link>
 
@@ -330,11 +360,12 @@ const SuperAdminTenantDetail = () => {
           </button>
         ))}
       </div>
+      </>)}
 
       {/* Tab Content */}
       <div className="sa-tab-content">
         {/* ---- OVERVIEW ---- */}
-        {activeTab === 'overview' && (
+        {show('overview') && (
           <div className="sa-detail-grid">
             <div className="sa-modern-card">
               <h3 className="sa-card-heading">Company Information</h3>
@@ -356,7 +387,7 @@ const SuperAdminTenantDetail = () => {
                 <div className="sa-info-row"><span className="sa-info-label">Max Users</span><span className="sa-info-value">{subscription?.max_users || tenant.max_users || '—'}</span></div>
                 <div className="sa-info-row"><span className="sa-info-label">Active Users</span><span className="sa-info-value">{tenant.active_users ?? '—'} / {users.length || tenant.user_count || 0}</span></div>
                 {subscription?.created_at && <div className="sa-info-row"><span className="sa-info-label">Since</span><span className="sa-info-value">{new Date(subscription.created_at).toLocaleDateString()}</span></div>}
-                {subscription?.trial_end && <div className="sa-info-row"><span className="sa-info-label">Trial End</span><span className="sa-info-value">{new Date(subscription.trial_end).toLocaleDateString()}</span></div>}
+                {subscription?.trial_end && <div className="sa-info-row"><span className="sa-info-label">Trial End</span><span className="sa-info-value">{fmtServerDateTime(subscription.trial_end)}</span></div>}
                 {subscription?.trial_days && <div className="sa-info-row"><span className="sa-info-label">Trial Days</span><span className="sa-info-value">{subscription.trial_days}{subscription.trial_extended ? ' (extended)' : ''}</span></div>}
               </div>
             </div>
@@ -368,8 +399,13 @@ const SuperAdminTenantDetail = () => {
                 {/* Extend Trial */}
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                   <label style={{ fontSize: '13px', minWidth: '80px', color: '#374151' }}>Extend by</label>
-                  <select value={extendDays} onChange={e => setExtendDays(Number(e.target.value))} style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}>
-                    {[3, 5, 7, 14, 30, 60, 90].map(d => <option key={d} value={d}>{d} days</option>)}
+                  <select value={extendBy} onChange={e => setExtendBy(e.target.value)} style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}>
+                    <optgroup label="Hours">
+                      {EXTEND_HOURS.map(h => <option key={h} value={`hours:${h}`}>{h} {h === 1 ? 'hour' : 'hours'}</option>)}
+                    </optgroup>
+                    <optgroup label="Days">
+                      {EXTEND_DAYS.map(d => <option key={d} value={`days:${d}`}>{d} {d === 1 ? 'day' : 'days'}</option>)}
+                    </optgroup>
                   </select>
                   <button onClick={handleExtendTrial} disabled={!!trialAction} className="sa-btn sa-btn-sm sa-btn-primary" style={{ fontSize: '12px', padding: '6px 14px' }}>
                     {trialAction === 'extending' ? 'Extending…' : '+ Extend Trial'}
@@ -391,8 +427,7 @@ const SuperAdminTenantDetail = () => {
                   <label style={{ fontSize: '13px', minWidth: '80px', color: '#374151' }}>Activate</label>
                   <select value={activatePlan} onChange={e => setActivatePlan(e.target.value)} style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '13px' }}>
                     <option value="starter">Starter</option>
-                    <option value="growth">Growth</option>
-                    <option value="professional">Professional</option>
+                    <option value="professional">Growth</option>
                     <option value="enterprise">Enterprise</option>
                     <option value="self_hosted">Self-Hosted</option>
                   </select>
@@ -419,7 +454,7 @@ const SuperAdminTenantDetail = () => {
         )}
 
         {/* ---- USERS ---- */}
-        {activeTab === 'users' && (
+        {show('users') && (
           <div className="sa-modern-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 className="sa-card-heading" style={{ margin: 0 }}>
@@ -573,7 +608,7 @@ const SuperAdminTenantDetail = () => {
         )}
 
         {/* ---- BILLING HISTORY ---- */}
-        {activeTab === 'billing' && (
+        {show('billing') && (
           <div className="sa-modern-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
               <h3 className="sa-card-heading" style={{ margin: 0 }}>
@@ -687,7 +722,7 @@ const SuperAdminTenantDetail = () => {
         )}
 
         {/* ---- MODULES ---- */}
-        {activeTab === 'modules' && (
+        {show('modules') && (
           <div className="sa-modern-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 className="sa-card-heading" style={{ margin: 0 }}>Modules ({allowedModules.length} enabled of {allModules.length})</h3>
@@ -716,7 +751,7 @@ const SuperAdminTenantDetail = () => {
         )}
 
         {/* ---- BRANDING ---- */}
-        {activeTab === 'branding' && (
+        {show('branding') && (
           <div className="sa-modern-card">
             <h3 className="sa-card-heading">Branding Preview</h3>
             {branding && (branding.logo_url || branding.primary_color) ? (
@@ -736,7 +771,7 @@ const SuperAdminTenantDetail = () => {
         )}
 
         {/* ---- SETTINGS / DANGER ZONE ---- */}
-        {activeTab === 'settings' && (
+        {show('settings') && (
           <div className="sa-settings-stack">
             <div className="sa-modern-card">
               <h3 className="sa-card-heading">Quick Actions</h3>
@@ -754,8 +789,8 @@ const SuperAdminTenantDetail = () => {
               <div className="sa-delete-confirm">
                 <label>Type <strong>{companyName}</strong> to confirm:</label>
                 <input value={deleteConfirm} onChange={e => setDeleteConfirm(e.target.value)} placeholder={companyName} />
-                <button className="sa-btn sa-btn-danger" disabled={deleteConfirm !== companyName} onClick={handleDelete}>
-                  <Trash size={16} /> Delete Tenant
+                <button className="sa-btn sa-btn-danger" disabled={deleting || deleteConfirm !== companyName} onClick={handleDelete}>
+                  <Trash size={16} /> {deleting ? 'Deleting...' : 'Delete Tenant'}
                 </button>
               </div>
             </div>

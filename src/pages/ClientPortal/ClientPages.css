@@ -1,6 +1,8 @@
 /* ══════════════════════════════════════════════════════════════
  * ClientPages.css — Merchant Portal Design System v2
  * Premium, modern, catchy — Inter font, deep shadows, vibrant colors
+ * Direction-aware: side offsets use logical properties (inline-start/-end),
+ * so pages mirror under <html dir="rtl">; arrow icons flip via [dir="rtl"].
  * ══════════════════════════════════════════════════════════════ */
 
 /* ── Loading / Spinner ─────────────────────────────────────── */
@@ -180,7 +182,7 @@
   content: '';
   position: absolute;
   top: -80%;
-  right: -8%;
+  inset-inline-end: -8%;
   width: 350px;
   height: 350px;
   background: rgba(255,255,255,0.08);
@@ -191,7 +193,7 @@
   content: '';
   position: absolute;
   bottom: -50%;
-  right: 15%;
+  inset-inline-end: 15%;
   width: 250px;
   height: 250px;
   background: rgba(255,255,255,0.05);
@@ -297,6 +299,7 @@
   color: #ea580c;
   background: #fff7ed;
 }
+[dir="rtl"] .cp-stat-link svg { transform: scaleX(-1); }
 .cp-stat-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -427,7 +430,7 @@
   font-size: 13.5px;
 }
 .cp-table th {
-  text-align: left;
+  text-align: start;
   padding: 14px 18px;
   background: #f8f9fc;
   color: #64748b;
@@ -481,6 +484,8 @@
 .status-in-transit       { background: #fef3c7; color: #92400e; }
 .status-out_for_delivery,
 .status-out-for-delivery { background: #cffafe; color: #0e7490; }
+.status-pickup_assigned  { background: #f3e8ff; color: #6b21a8; }
+.status-delivery_assigned { background: #e0e7ff; color: #3730a3; }
 .status-delivered        { background: #dcfce7; color: #166534; }
 .status-failed           { background: #fee2e2; color: #991b1b; }
 .status-returned         { background: #f3e8ff; color: #6b21a8; }
@@ -599,14 +604,15 @@
 }
 .cp-search-bar svg {
   position: absolute;
-  left: 14px;
+  inset-inline-start: 14px;
   top: 50%;
   transform: translateY(-50%);
   color: #94a3b8;
 }
 .cp-search-bar input {
   width: 100%;
-  padding: 10px 14px 10px 40px;
+  padding-block: 10px;
+  padding-inline: 40px 14px;
   border: 1.5px solid #e2e8f0;
   border-radius: 12px;
   font-size: 13px;
@@ -748,12 +754,12 @@ textarea.cp-form-input {
 /* ── Timeline ──────────────────────────────────────────────── */
 .cp-timeline {
   position: relative;
-  padding-left: 28px;
+  padding-inline-start: 28px;
 }
 .cp-timeline::before {
   content: '';
   position: absolute;
-  left: 8px;
+  inset-inline-start: 8px;
   top: 0;
   bottom: 0;
   width: 2px;
@@ -766,7 +772,7 @@ textarea.cp-form-input {
 .cp-timeline-item:last-child { padding-bottom: 0; }
 .cp-timeline-dot {
   position: absolute;
-  left: -24px;
+  inset-inline-start: -24px;
   top: 4px;
   width: 12px;
   height: 12px;
@@ -813,8 +819,8 @@ textarea.cp-form-input {
   content: '';
   position: absolute;
   top: 10px;
-  left: 50%;
-  right: -50%;
+  inset-inline-start: 50%;
+  inset-inline-end: -50%;
   height: 3px;
   background: #e2e8f0;
   z-index: 0;
@@ -865,7 +871,7 @@ textarea.cp-form-input {
 }
 .cp-tracking-input-wrap svg {
   position: absolute;
-  left: 12px;
+  inset-inline-start: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: #94a3b8;
@@ -1339,13 +1345,14 @@ textarea.cp-form-input {
 }
 .cp-search-box svg {
   position: absolute;
-  left: 14px;
+  inset-inline-start: 14px;
   color: #94a3b8;
   pointer-events: none;
 }
 .cp-search-input {
   width: 100%;
-  padding: 10px 14px 10px 40px;
+  padding-block: 10px;
+  padding-inline: 40px 14px;
   border: 1.5px solid #e2e8f0;
   border-radius: 12px;
   font-size: 13px;
@@ -1353,6 +1360,11 @@ textarea.cp-form-input {
   outline: none;
   transition: all 0.25s;
   font-family: inherit;
+}
+/* Beat the global [dir="rtl"] input padding rule in styles/rtl.css so the gap stays on the icon side */
+.cp-search-box .cp-search-input {
+  padding-block: 10px;
+  padding-inline: 40px 14px;
 }
 .cp-search-input:focus {
   border-color: #f97316;
@@ -1382,6 +1394,9 @@ textarea.cp-form-input {
   color: #0f172a;
   font-size: 13px;
   font-family: 'SF Mono', 'Fira Code', monospace;
+  white-space: nowrap;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 .cp-cell-stack {
   display: flex;
@@ -1586,6 +1601,9 @@ textarea.cp-form-input {
   background: #fff7ed;
   transform: translateX(-2px);
 }
+/* "Back" points to the reading start: the left arrow turns right in RTL */
+[dir="rtl"] .cp-back-btn svg { transform: scaleX(-1); }
+[dir="rtl"] .cp-back-btn:hover { transform: translateX(2px); }
 
 /* Barcode toggle buttons */
 .cp-toggle-btn {
@@ -1697,3 +1715,276 @@ textarea.cp-form-input {
     flex-direction: column;
   }
 }
+
+/* ══════════════════════════════════════════════════════════
+ * Order detail (ClientOrderDetail.jsx) — cpo-*
+ * Header → failure alert → summary (tracking number + progress) → two columns
+ * ══════════════════════════════════════════════════════════ */
+.cpo-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.cpo-head__main { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+.cpo-head__text { min-width: 0; }
+.cpo-head__title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.cpo-head__title .cp-status-badge { font-size: 12px; padding: 5px 12px; }
+.cpo-head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #64748b;
+}
+.cpo-head__meta span { display: inline-flex; align-items: center; gap: 6px; }
+.cpo-ok { color: #15803d; font-weight: 600; }
+.cpo-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cpo-head__actions .cp-btn,
+.cpo-head__actions .wa-share-btn { padding: 10px 16px; min-height: 42px; }
+
+.cpo-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cpo-alert svg { flex-shrink: 0; margin-top: 2px; }
+.cpo-alert strong { display: block; font-weight: 700; }
+
+.cpo-summary { padding: 20px 24px 14px; margin-bottom: 18px; }
+.cpo-summary:hover,
+.cpo-card:hover { box-shadow: 0 1px 4px rgba(0,0,0,0.04), 0 6px 24px rgba(0,0,0,0.02); }
+.cpo-summary__ids { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 28px; }
+.cpo-summary__ids:empty { display: none; }
+.cpo-id { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cpo-id__row { display: inline-flex; align-items: center; gap: 10px; }
+.cpo-label { font-size: 12px; font-weight: 600; color: #94a3b8; }
+.cpo-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.cpo-copy svg { color: #64748b; }
+.cpo-copy:hover { border-color: #f97316; background: #fff7ed; }
+.cpo-copy:hover svg { color: #f97316; }
+.cpo-copy:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
+.cpo-copied { font-size: 12px; font-weight: 600; color: #15803d; }
+.cpo-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .02em;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.cpo-awb { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #475569; }
+.cpo-track { margin-top: 16px; padding: 18px 0 4px; border-top: 1px solid #f1f5f9; overflow: visible; }
+/* Steps share the width instead of scrolling sideways; long labels wrap */
+.cpo-track .cp-progress-step { min-width: 0; }
+.cpo-summary__ids:empty + .cpo-track { margin-top: 0; border-top: 0; padding-top: 4px; }
+.cpo-track .cp-step-label { font-size: 11.5px; line-height: 1.3; white-space: normal; max-width: 110px; overflow-wrap: anywhere; }
+.cpo-step--failed .cp-step-dot,
+.cpo-step--returned .cp-step-dot { background: #ef4444; box-shadow: 0 0 0 2px #ef4444; animation: none; }
+.cpo-step--failed .cp-step-label,
+.cpo-step--returned .cp-step-label { color: #dc2626; }
+.cpo-step--cancelled .cp-step-dot { background: #94a3b8; box-shadow: 0 0 0 2px #94a3b8; animation: none; }
+.cpo-step--cancelled .cp-step-label { color: #64748b; }
+
+.cpo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.cpo-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.cpo-card { padding: 22px 24px; }
+.cpo-card-title { font-size: 15px; margin-bottom: 16px; }
+.cpo-card-title svg { color: #f97316; flex-shrink: 0; }
+.cpo-count {
+  margin-inline-start: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cpo-parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.cpo-party {
+  min-width: 0;
+  padding: 16px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+}
+.cpo-card > .cpo-party { background: none; border: 0; padding: 0; }
+.cpo-party__head { margin-bottom: 10px; font-size: 12px; font-weight: 700; color: #64748b; }
+.cpo-party__name { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
+.cpo-party__phone { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.cpo-tel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.cpo-tel svg { color: #94a3b8; }
+.cpo-tel:hover { color: #f97316; }
+.cpo-tel:hover svg { color: #f97316; }
+.cpo-wa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: #25D366;
+  cursor: pointer;
+  transition: background .15s, transform .15s;
+}
+.cpo-wa:hover { background: #1fb457; transform: translateY(-1px); }
+.cpo-wa:focus-visible { outline: 2px solid #128C7E; outline-offset: 2px; }
+.cpo-party__addr,
+.cpo-party__area { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: #475569; overflow-wrap: anywhere; }
+.cpo-party__area { color: #64748b; }
+.cpo-muted { color: #94a3b8; font-weight: 500; }
+
+.cpo-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
+.cpo-fact { min-width: 0; }
+.cpo-fact--wide { grid-column: 1 / -1; }
+.cpo-fact dt { margin-bottom: 4px; font-size: 12px; font-weight: 600; color: #94a3b8; }
+.cpo-fact dd { margin: 0; font-size: 14px; font-weight: 600; color: #0f172a; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+
+.cpo-pkgs { list-style: none; margin: 0; padding: 0; }
+.cpo-pkg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #f1f5f9;
+}
+.cpo-pkg:first-child { padding-top: 0; border-top: 0; }
+.cpo-pkg:last-child { padding-bottom: 0; }
+.cpo-pkg__main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cpo-pkg__code { font-size: 13.5px; font-weight: 700; color: #0f172a; }
+.cpo-pkg__sub { font-size: 12.5px; color: #64748b; }
+
+.cpo-rows { margin: 0; }
+.cpo-rows > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid #f1f5f9;
+}
+.cpo-rows > div:first-child { padding-top: 0; border-top: 0; }
+.cpo-rows dt { font-size: 13px; color: #64748b; }
+.cpo-rows dd { margin: 0; font-size: 14px; font-weight: 700; color: #0f172a; }
+.cpo-method { font-size: 12px; padding: 3px 10px; }
+.cpo-money { white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.cpo-cod {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+}
+.cpo-cod > span { font-size: 13px; font-weight: 600; color: #9a3412; }
+.cpo-cod strong { font-size: 20px; font-weight: 800; color: #c2410c; }
+
+.cpo-timeline { list-style: none; margin: 0; }
+.cpo-tl-note { margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: #475569; overflow-wrap: anywhere; }
+
+/* Package / order states the list badges didn't need before */
+.status-assigned,
+.status-accepted     { background: #ede9fe; color: #5b21b6; }
+.status-created      { background: #f1f5f9; color: #475569; }
+.status-warehouse_in { background: #e0f2fe; color: #075985; }
+
+@media (max-width: 900px) {
+  .cpo-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .cpo-parties,
+  .cpo-facts { grid-template-columns: minmax(0, 1fr); }
+  .cpo-head__actions { width: 100%; }
+  .cpo-head__actions > * { flex: 1 1 auto; justify-content: center; }
+  .cpo-summary,
+  .cpo-card { padding: 18px; }
+  .cpo-track .cp-step-label { font-size: 10.5px; }
+  .cpo-track .cp-step-dot { width: 18px; height: 18px; }
+  .cpo-track .cp-progress-step::after { top: 8px; }
+}
+
+/* ══════════════════════════════════════════════════════════
+ * Row actions stay in view: the Actions column is pinned to the table's end edge
+ * (right in LTR, left in RTL) while the other columns scroll under it.
+ * ══════════════════════════════════════════════════════════ */
+.cp-table .cp-col-actions {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 1;
+  background: #fff;
+  box-shadow: inset 1px 0 0 #eef2f7, -10px 0 12px -10px rgba(15, 23, 42, 0.18);
+}
+[dir="rtl"] .cp-table .cp-col-actions {
+  box-shadow: inset -1px 0 0 #eef2f7, 10px 0 12px -10px rgba(15, 23, 42, 0.18);
+}
+.cp-table th.cp-col-actions { background: #f8f9fc; z-index: 2; }
+.cp-table tbody tr:hover .cp-col-actions { background: #fafbfd; }
+.cp-table .cp-col-actions .cp-actions { justify-content: center; }
+.cp-nowrap { white-space: nowrap; }
+
+/* First sign-in with a temporary password (ClientForcePassword): a page of its own, outside the layout */
+.cp-force-wrap {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 24px 16px; box-sizing: border-box; background: #f8fafc;
+}
+.cp-force-card { width: 100%; max-width: 440px; margin: 0; }
+.cp-force-card .cp-card-title { font-size: 18px; }
+.cp-force-intro { margin: 0 0 16px; color: #475569; font-size: 14px; line-height: 1.5; }
+.cp-force-submit { width: 100%; margin-top: 16px; justify-content: center; }
+.cp-force-signout {
+  display: block; margin: 14px auto 0; padding: 4px 8px; border: none; background: none;
+  color: #64748b; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer;
+}
+
+/* Over the credit limit, waiting for the courier's OK (release 1.8d-b2) */
+.cp-waiting-badge { display: inline-block; margin-inline-start: 6px; padding: 2px 8px; border-radius: 999px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 12px; font-weight: 600; line-height: 1.4; }
+/* In a table cell it sits under the status and wraps, so it never spills into the next column */
+td .cp-waiting-badge { display: block; width: max-content; max-width: 130px; margin: 4px 0 0; white-space: normal; border-radius: 10px; }
+.cp-waiting-note { margin: 10px auto 0; max-width: 460px; padding: 10px 14px; border-radius: 12px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 14px; font-weight: 600; line-height: 1.5; }
+/* Coming back to the merchant (release 1.8d-c) */
+.cp-back-badge { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+.cp-rules-line { margin: 0; font-size: 14px; line-height: 1.6; color: #334155; }

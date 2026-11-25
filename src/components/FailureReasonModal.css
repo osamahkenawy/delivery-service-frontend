@@ -197,7 +197,7 @@
 }
 
 .frm-custom-input::placeholder {
-  color: #94a3b8;
+  color: #64748b; /* a11y: 4.8:1 (was #94a3b8, 2.6:1) */
 }
 
 /* Actions */

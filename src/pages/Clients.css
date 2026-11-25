@@ -1,0 +1,104 @@
+/* Merchants table — the row actions stay visible at any width (pinned to the end edge, as the
+   merchant portal does with .cp-col-actions); the tr's own background shows through on hover */
+.cl-table .cl-col-actions {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 1;
+  background: inherit;
+  box-shadow: inset 1px 0 0 #eef2f7, -10px 0 12px -10px rgba(15, 23, 42, 0.18);
+}
+[dir="rtl"] .cl-table .cl-col-actions {
+  box-shadow: inset -1px 0 0 #eef2f7, 10px 0 12px -10px rgba(15, 23, 42, 0.18);
+}
+.cl-table tbody tr { background: #fff; }
+.cl-table th.cl-col-actions { background: #f8fafc; z-index: 2; }
+
+/* Below 1280px the action buttons are icons only (their names stay in title / aria-label) */
+@media (max-width: 1279px) {
+  .cl-table .cl-act-label { display: none; }
+}
+
+/* ── Delivery fees for this shipper: the zone filter (Nov 23 2026) ── */
+.mfz-tools {
+  position: sticky;
+  top: -24px;               /* the body's top padding: the search stays in view while the zones scroll */
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 -4px 6px;
+  padding: 10px 4px 4px;
+  background: #fff;
+}
+.mfz-search { flex: 1 1 220px; min-width: 0; }
+.mf-modal .mfz-search .mf-input.mfz-search-input { height: 42px; padding-inline-end: 40px; }
+.mfz-clear {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+.mfz-clear:hover { background: #f1f5f9; color: #0f172a; }
+.mfz-clear:focus-visible { outline: 2px solid #f97316; outline-offset: 1px; }
+.mfz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid #dfe3ea;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+}
+.mfz-chip:hover:not(:disabled) { border-color: #cbd2dc; background: #f8fafc; }
+.mfz-chip:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
+.mfz-chip:disabled { opacity: 0.55; cursor: default; }
+.mfz-chip.on { border-color: #fdba74; background: #fff7ed; color: #c2410c; }
+.mfz-chip-n {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  text-align: center;
+}
+.mfz-chip.on .mfz-chip-n { background: #fed7aa; color: #9a3412; }
+.mfz-count { flex-basis: 100%; min-height: 16px; margin: 0; font-size: 12px; color: #64748b; text-align: start; }
+.mfz-showall {
+  margin-top: 8px;
+  padding: 6px 12px;
+  border: 1px solid #dfe3ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #c2410c;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mfz-showall:hover { background: #fff7ed; border-color: #fdba74; }
+@media (max-width: 600px) {
+  .mfz-tools { top: -20px; }
+  .mfz-chip { font-size: 12.5px; }
+  /* the fee box keeps room for "Standard" and a 5 digit fee on a phone */
+  .mf-modal .mfz-table input.mf-input { min-width: 76px; padding: 0 8px; }
+}
+.mfz-count:empty { min-height: 0; margin-top: -8px; }

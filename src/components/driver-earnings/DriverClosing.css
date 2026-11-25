@@ -1,0 +1,132 @@
+/* Driver Earnings › Closing (DriverClosing.jsx): the page's de-* look, navy #1B2A4A accents */
+.dcl { display: flex; flex-direction: column; gap: 14px; }
+.dcl-flash { padding: 10px 14px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; font-size: 13px; font-weight: 700; }
+.dcl-error { padding: 10px 14px; border-radius: 12px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.dcl-loading { display: flex; justify-content: center; padding: 50px; }
+.dcl-empty { padding: 40px 20px; text-align: center; color: #94a3b8; font-size: 14px; font-weight: 600; }
+.dcl-empty.small { padding: 18px; font-size: 13px; }
+.dcl-muted { color: #64748b; font-size: 13px; margin: 0 0 10px; }
+.dcl-muted.small { font-size: 12px; margin-top: -4px; }
+.muted { color: #94a3b8; }
+
+.dcl-card { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.03); overflow: hidden; }
+.dcl-card-head { padding: 16px 18px 10px; }
+.dcl-card-head h3 { margin: 0; font-size: 16px; color: #0f172a; }
+.dcl-card-head p { margin: 4px 0 0; font-size: 13px; color: #64748b; max-width: 760px; }
+
+/* ── Tables ── */
+.dcl-scroll { overflow-x: auto; }
+.dcl-table { width: 100%; border-collapse: collapse; }
+.dcl-table th { padding: 11px 14px; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .05em; background: #f8fafc; border-bottom: 1px solid #e2e8f0; text-align: start; white-space: nowrap; }
+.dcl-table td { padding: 10px 14px; font-size: 13px; color: #334155; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+.dcl-table tbody tr:hover { background: #f8fafc; }
+.dcl-table .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dcl-table .num small { color: #94a3b8; font-weight: 600; }
+.dcl-table .ok { color: #047857; }
+.dcl-table .nowrap { white-space: nowrap; }
+.dcl-table .act { text-align: end; white-space: nowrap; }
+.dcl-table .act .dcl-link + .dcl-link { margin-inline-start: 10px; }
+.dcl-table tr.total td { font-weight: 800; color: #0f172a; border-top: 2px solid #e2e8f0; background: #f8fafc; }
+.dcl-table tr.voided td { color: #94a3b8; }
+.dcl-table.sums td { padding: 7px 4px; }
+.dcl-link { border: none; background: none; padding: 0; color: #1B2A4A; font-weight: 600; cursor: pointer; text-decoration: none; font-size: inherit; font-family: inherit; white-space: nowrap; }
+.dcl-link.strong { font-weight: 800; }
+.dcl-link.danger { color: #be123c; }
+.dcl-link:hover { text-decoration: underline; }
+
+.dcl-chip { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.dcl-chip.owes { background: #fff7ed; color: #c2410c; }
+.dcl-chip.owed { background: #ecfdf5; color: #047857; }
+.dcl-chip.zero { background: #f1f5f9; color: #64748b; }
+.dcl-status { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+.dcl-status.closed { background: #eef2f7; color: #1B2A4A; }
+.dcl-status.voided { background: #fff1f2; color: #be123c; }
+
+/* ── One driver ── */
+.dcl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 18px 8px; }
+.dcl-back { border: 1.5px solid #e2e8f0; background: #fff; border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; font-family: inherit; }
+.dcl-back::before { content: '‹'; margin-inline-end: 6px; font-size: 14px; line-height: 1; }
+[dir="rtl"] .dcl-back::before { content: '›'; }
+.dcl-back:hover { border-color: #1B2A4A; color: #1B2A4A; }
+.dcl-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.dcl-name h3 { margin: 0; font-size: 18px; color: #0f172a; }
+.dcl-name span { font-size: 12.5px; color: #64748b; }
+.dcl-balance { display: flex; flex-direction: column; align-items: flex-end; padding: 8px 14px; border-radius: 12px; background: #f1f5f9; color: #334155; }
+.dcl-balance span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .8; }
+.dcl-balance b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.dcl-balance.owes { background: #fff7ed; color: #c2410c; }
+.dcl-balance.owed { background: #ecfdf5; color: #047857; }
+.dcl-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 18px 12px; }
+.dcl-actions.inline { padding: 0; }
+.dcl-btn { padding: 8px 14px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; color: #1B2A4A; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: inherit; }
+.dcl-btn:hover:not(:disabled) { border-color: #1B2A4A; }
+.dcl-btn:disabled { opacity: .5; cursor: not-allowed; }
+.dcl-btn-dark { background: #1B2A4A; border-color: #1B2A4A; color: #fff; }
+.dcl-btn-dark:hover:not(:disabled) { background: #2d4a7a; }
+.dcl-btn.danger { color: #be123c; border-color: #fecdd3; }
+.dcl-btn.danger:hover:not(:disabled) { border-color: #be123c; }
+.dcl-note { margin: 0 18px 12px; padding: 10px 12px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 12.5px; }
+.dcl-section { padding: 6px 18px 14px; border-top: 1px solid #f1f5f9; }
+.dcl-section h4 { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0 8px; font-size: 13px; color: #0f172a; }
+.dcl-section h4 span { font-variant-numeric: tabular-nums; color: #334155; }
+.dcl-section .dcl-table td { padding: 8px 6px; }
+.dcl-row-line { display: flex; justify-content: space-between; font-size: 13px; color: #334155; }
+.dcl-types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.dcl-type { padding: 4px 10px; border-radius: 99px; background: #eef2f7; color: #1B2A4A; font-size: 12px; font-weight: 700; }
+.dcl-type.neg { background: #fff1f2; color: #be123c; }
+.dcl-details summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: #1B2A4A; padding: 4px 0; }
+.dcl-sign-note { margin: 0; padding: 4px 18px 14px; font-size: 12px; color: #94a3b8; }
+
+/* ── Statement ── */
+.dcl-voided { margin: 0 18px 10px; padding: 10px 12px; border-radius: 10px; background: #fff1f2; color: #be123c; font-weight: 700; font-size: 13px; }
+.dcl-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; padding: 6px 18px 4px; }
+.dcl-boxes.big { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); padding-bottom: 14px; }
+.dcl-box { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: #f8fafc; border: 1px solid #eef2f7; min-width: 0; }
+.dcl-box span { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .05em; }
+.dcl-box b { font-size: 17px; color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcl-boxes.big .dcl-box b { font-size: 21px; }
+.dcl-box small { font-size: 12px; color: #64748b; }
+.dcl-box.net { background: #eef2f8; border-color: #dbe4f0; }
+.dcl-box.ok b { color: #047857; }
+.dcl-box.warn b { color: #c2410c; }
+.dcl-table.lines td { padding: 9px 14px; }
+
+/* ── Dialogs ── */
+.dcl-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }
+.dcl-modal { background: #fff; border-radius: 16px; width: 100%; max-width: 560px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.2); }
+.dcl-modal-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 8px; }
+.dcl-modal-head h3 { margin: 0; font-size: 17px; color: #0f172a; }
+.dcl-x { border: none; background: none; font-size: 22px; line-height: 1; color: #64748b; cursor: pointer; }
+.dcl-modal-body { padding: 6px 18px 12px; overflow-y: auto; }
+.dcl-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid #f1f5f9; }
+.dcl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 10px 0; }
+/* .dcl prefix: beats the global `[dir="rtl"] label { display: block }` and `[dir="rtl"] input { padding }` (Layout.css) */
+.dcl .dcl-grid label, .dcl .dcl-full { display: flex; flex-direction: column; gap: 5px; }
+.dcl-full { margin-top: 6px; }
+.dcl-grid span, .dcl-full span { font-size: 12px; font-weight: 700; color: #475569; }
+.dcl .dcl-grid input, .dcl .dcl-grid select, .dcl .dcl-full input {
+  padding: 9px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 14px; background: #fff; color: #0f172a; font-family: inherit; min-width: 0;
+}
+.dcl-grid input:focus, .dcl-grid select:focus, .dcl-full input:focus { border-color: #1B2A4A; outline: none; box-shadow: 0 0 0 3px rgba(27,42,74,.1); }
+.dcl-choice { border: none; padding: 0; margin: 10px 0 4px; display: flex; flex-direction: column; gap: 8px; }
+.dcl-choice.row { flex-direction: row; flex-wrap: wrap; }
+.dcl-choice legend { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px; padding: 0; }
+.dcl .dcl-choice label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 12px; cursor: pointer; flex: 1; min-width: 180px; }
+.dcl-choice label.on { border-color: #1B2A4A; background: #f5f7fb; }
+.dcl .dcl-choice input { margin-top: 3px; padding: 0; accent-color: #1B2A4A; }
+.dcl-choice span { display: flex; flex-direction: column; gap: 2px; }
+.dcl-choice b { font-size: 13.5px; color: #0f172a; }
+.dcl-choice small { font-size: 12px; color: #64748b; line-height: 1.4; }
+.dcl-carried { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; padding: 12px 14px; border-radius: 12px; background: #f1f5f9; }
+.dcl-carried span { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .05em; }
+.dcl-carried b { font-size: 18px; color: #0f172a; font-variant-numeric: tabular-nums; }
+.dcl-carried small { font-size: 12px; color: #64748b; }
+.dcl-carried.owes { background: #fff7ed; }
+.dcl-carried.owes b { color: #c2410c; }
+.dcl-carried.owed { background: #ecfdf5; }
+.dcl-carried.owed b { color: #047857; }
+
+@media (max-width: 640px) {
+  .dcl-grid { grid-template-columns: 1fr; }
+  .dcl-balance { align-items: flex-start; width: 100%; }
+}

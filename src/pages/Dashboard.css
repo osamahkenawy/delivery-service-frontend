@@ -17,10 +17,26 @@
   border-radius: 20px;
   color: white;
   position: relative;
-  overflow: hidden;
+  /* No overflow clipping here — the Customize Widgets dropdown must hang below
+     the banner. The decorative glows are clipped by .dashboard-header-bg instead. */
 }
 
-.dashboard-header::before {
+.dashboard-header-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.welcome-section,
+.header-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.dashboard-header-bg::before {
   content: '';
   position: absolute;
   top: -50%;
@@ -31,7 +47,7 @@
   pointer-events: none;
 }
 
-.dashboard-header::after {
+.dashboard-header-bg::after {
   content: '';
   position: absolute;
   bottom: -30%;
@@ -510,16 +526,17 @@
 .widget-panel {
   position: absolute;
   top: 100%;
-  right: 0;
+  inset-inline-end: 0; /* opens toward the page in both LTR and RTL */
   margin-top: 8px;
   width: 260px;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 8px 32px rgba(0,0,0,0.15);
   border: 1px solid #e2e8f0;
   z-index: 9999;
   padding: 0;
-  overflow: hidden;
 }
 .widget-panel-header {
   display: flex;
@@ -1274,14 +1291,14 @@
     border-radius: 14px;
   }
 
-  .dashboard-header::before {
+  .dashboard-header-bg::before {
     width: 200px;
     height: 200px;
     right: -10%;
     top: -30%;
   }
 
-  .dashboard-header::after {
+  .dashboard-header-bg::after {
     width: 150px;
     height: 150px;
     bottom: -20%;
@@ -1401,7 +1418,7 @@
 
   .widget-panel {
     width: 220px;
-    right: -10px;
+    inset-inline-end: -10px;
   }
 }
 
@@ -1480,4 +1497,135 @@
     padding: 5px 10px;
     font-size: 0.72rem;
   }
+}
+
+/* ── Widget zero-states (guidance + primary CTA) ── */
+.widget-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 180px;
+  padding: 24px 16px;
+}
+.widget-empty.compact {
+  min-height: 0;
+  padding: 16px 12px;
+}
+.widget-empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gray-50);
+  color: var(--gray-500);
+  margin-bottom: 4px;
+}
+.widget-empty.compact .widget-empty-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.widget-empty-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--gray-800);
+}
+.widget-empty-hint {
+  margin: 0;
+  max-width: 320px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--gray-600);
+}
+.widget-empty-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: var(--accent, #f2421b);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s, transform 0.15s;
+}
+.widget-empty-cta:hover {
+  background: #d93a18;
+  color: #fff;
+  transform: translateY(-1px);
+}
+.widget-empty-cta:focus-visible,
+.widget-panel-restore:focus-visible,
+.dash-load-error button:focus-visible {
+  outline: 2px solid var(--focus-ring, #2563eb);
+  outline-offset: 2px;
+}
+[dir="rtl"] .widget-empty-arrow {
+  transform: scaleX(-1);
+}
+
+.cod-widget-hint {
+  margin: 0;
+  padding: 0 24px 16px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--gray-600);
+}
+
+/* "Show setup guide" link at the bottom of the widget panel */
+.widget-panel-restore {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+  color: #244066;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.widget-panel-restore:hover {
+  background: #eef2f7;
+}
+
+/* Stats failed to load / refresh */
+.dash-load-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.dash-load-error span {
+  flex: 1;
+}
+.dash-load-error button {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid #fca5a5;
+  background: #fff;
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dash-load-error button:hover {
+  background: #fee2e2;
 }

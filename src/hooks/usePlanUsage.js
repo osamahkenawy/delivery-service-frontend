@@ -3,6 +3,7 @@
  * Module D.5 — Provides plan limits, usage stats, trial info to any component
  */
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 
 // Cache globally so sidebar + pages share the same data
@@ -11,6 +12,7 @@ let _lastFetch = 0;
 const CACHE_TTL = 60_000; // 1 minute
 
 export default function usePlanUsage() {
+  const { t } = useTranslation();
   const [planData, setPlanData] = useState(_cachedData);
   const [loading, setLoading] = useState(!_cachedData);
   const mountedRef = useRef(true);
@@ -62,7 +64,11 @@ export default function usePlanUsage() {
 
   // Derived convenience values
   const plan = planData?.plan || 'trial';
-  const planName = planData?.plan_name || 'Trial';
+  // The API sends English plan names; show them in the UI language
+  const planName = planData?.plan_name === 'Platform Admin'
+    ? t('subscription.plan_names.platform_admin', 'Platform admin')
+    : t(`subscription.plan_names.${plan}`, planData?.plan_name || 'Trial');
+  const currency = planData?.currency || 'AED';
   const usage = planData?.usage || {};
   const limits = planData?.limits || {};
   const features = planData?.features || {};
@@ -74,6 +80,8 @@ export default function usePlanUsage() {
   const trialExpired = planData?.trial_expired || subscriptionStatus === 'trial_expired';
   const cancelAtPeriodEnd = planData?.cancel_at_period_end || false;
   const cancelAt = planData?.cancel_at || null;
+  const billingCycle = planData?.billing_cycle || null;
+  const hasStripe = planData?.has_stripe || false;
 
   // Warning thresholds (drivers are counted as users — unified limit)
   const isNearOrderLimit = (usage.orders_pct || 0) >= 80;
@@ -89,6 +97,7 @@ export default function usePlanUsage() {
     refresh: () => fetchPlanUsage(true),
     plan,
     planName,
+    currency,
     usage,
     limits,
     features,
@@ -100,6 +109,8 @@ export default function usePlanUsage() {
     trialExpired,
     cancelAtPeriodEnd,
     cancelAt,
+    billingCycle,
+    hasStripe,
     isNearOrderLimit,
     isNearUserLimit,
     isAtUserLimit,

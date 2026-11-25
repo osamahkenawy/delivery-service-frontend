@@ -1,0 +1,308 @@
+/* ════════════════════════════════════════════════════════
+   ZONE EDITOR: map on one side, four numbered steps on the other
+   (name, area, price, more). Base zone-form styles (header, layout
+   height, cards, inputs) live in components/MapStyles.css.
+   Everything is scoped under .zf2 so the global [dir=rtl] input rules
+   (styles/rtl.css) don't pad these fields.
+   ════════════════════════════════════════════════════════ */
+.zf2 .zf2-layout { grid-template-columns: minmax(0, 1fr) 400px; }
+@media (max-width: 1100px) {
+  .zf2 .zf2-layout { grid-template-columns: 1fr; }
+}
+
+/* ── Map overlays: search top start, zoom top end, style button bottom end ── */
+.zf2-map-search {
+  position: absolute; top: 12px; inset-inline-start: 12px; z-index: 600;
+  width: min(400px, calc(100% - 76px));
+}
+.zf2-map-search .loc-search-bar { box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12); }
+
+.zf2 .leaflet-control-zoom,
+.zones-map-panel .leaflet-control-zoom {
+  border: 1px solid #e2e8f0 !important; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+  gap: 0 !important;
+}
+.zf2 .leaflet-control-zoom a,
+.zones-map-panel .leaflet-control-zoom a { width: 38px; height: 38px; line-height: 38px; }
+
+/* Map style: one button, the four styles open above it */
+.zm-style {
+  position: absolute; bottom: 14px; inset-inline-end: 12px; z-index: 700;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+.zm-style-btn {
+  width: 40px; height: 40px; border-radius: 10px; cursor: pointer;
+  display: grid; place-items: center;
+  background: #fff; color: #0f172a; border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+}
+.zm-style-btn:hover { background: #f8fafc; }
+.zm-style-menu {
+  min-width: 168px; padding: 4px; border-radius: 12px;
+  background: #fff; border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+.zm-style-menu button {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 8px 10px; border: none; border-radius: 8px; background: none; cursor: pointer;
+  font: inherit; font-size: 0.82rem; font-weight: 600; color: #334155; text-align: start;
+}
+.zm-style-menu button:hover { background: #f1f5f9; }
+.zm-style-menu button.active { background: #eff6ff; color: var(--primary, #244066); }
+.zm-style-check { margin-inline-start: auto; }
+
+/* The hint pill leaves room for the style button */
+.zf2 .zf-map-hint { max-width: calc(100% - 140px); }
+
+/* While drawing: the controls sit on the map */
+.zf2-drawbar {
+  position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 650;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px;
+  width: max-content; max-width: calc(100% - 128px);
+  padding: 8px; padding-inline-start: 16px; border-radius: 14px;
+  background: rgba(15, 23, 42, 0.92); color: #fff;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
+}
+.zf2-drawbar-text { font-size: 0.82rem; font-weight: 500; line-height: 1.4; }
+.zf2-drawbar-actions { display: flex; gap: 6px; }
+.zf2-drawbar button {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 7px 12px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent; color: #fff; font: inherit; font-size: 0.8rem; font-weight: 600;
+}
+.zf2-drawbar button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.zf2-drawbar button.primary { background: #ea580c; border-color: #ea580c; }
+.zf2-drawbar button.primary:hover:not(:disabled) { background: #f97316; }
+.zf2-drawbar button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* While drawing, show a crosshair over the map */
+.zf-map-drawing .leaflet-container { cursor: crosshair; }
+
+/* leaflet-draw tooltip: match the app's map hint style */
+.zf-map-wrap .leaflet-draw-tooltip {
+  background: rgba(36, 64, 102, 0.9); border: none; border-radius: 6px;
+  font-size: 0.72rem; padding: 5px 9px;
+}
+.zf-map-wrap .leaflet-draw-tooltip::before { border-right-color: rgba(36, 64, 102, 0.9); }
+.zf-map-wrap .leaflet-error-draw-tooltip { background: #dc2626; }
+
+/* ── Steps panel ── */
+.zf2-panel { gap: 12px; }
+.zf2-sec {
+  background: #fff; border: 1px solid var(--gray-200, #e2e8f0);
+  border-radius: 14px; padding: 16px;
+}
+.zf2-sec-title {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 12px;
+  font-size: 0.95rem; font-weight: 700; color: var(--gray-800, #1e293b);
+}
+.zf2-num {
+  width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center;
+  background: var(--primary, #244066); color: #fff; font-size: 0.75rem; font-weight: 700;
+}
+.zf2 .zf-field input, .zf2 .zf-field select { padding: 8px 10px; text-align: start; }
+
+/* Circle or drawn area */
+.zf2-shapes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.zf2-shape {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px; cursor: pointer;
+  border: 1.5px solid var(--gray-200, #e2e8f0); border-radius: 12px; background: #fff;
+  font: inherit; text-align: start; transition: border-color 0.15s, background 0.15s;
+}
+.zf2-shape:hover { border-color: #94a3b8; }
+.zf2-shape.active {
+  border-color: var(--primary, #244066); background: #f0f5ff;
+  box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.08);
+}
+.zf2-shape-icon { width: 22px; height: 22px; flex-shrink: 0; margin-top: 1px; color: var(--primary, #244066); }
+.zf2-shape-circle { border: 2.5px dashed currentColor; border-radius: 50%; }
+.zf2-shape-poly { background: currentColor; opacity: 0.85; clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); }
+.zf2-shape-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.zf2-shape-text strong { font-size: 0.86rem; color: var(--gray-800, #1e293b); }
+.zf2-shape-text small { font-size: 0.74rem; line-height: 1.35; color: var(--gray-500, #64748b); }
+
+/* Where the zone is */
+.zf2-place {
+  display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; padding: 10px 12px;
+  border-radius: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d;
+}
+.zf2-place svg { flex-shrink: 0; margin-top: 2px; }
+.zf2-place strong { display: block; font-size: 0.84rem; color: #14532d; }
+.zf2-place small { display: block; margin-top: 2px; font-size: 0.74rem; color: #15803d; }
+.zf2-place.error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.zf2-place.error strong, .zf2-place.error small { color: #b91c1c; }
+
+.zf2-radius { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.zf2-radius label { font-size: 0.78rem; font-weight: 600; color: var(--gray-500, #64748b); white-space: nowrap; }
+.zf2 .zf2-radius input[type="range"] { flex: 1; min-width: 60px; margin: 0; padding: 0; }
+.zf2-km { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--gray-500, #64748b); }
+.zf2 .zf2-km input {
+  width: 64px; padding: 6px 8px; text-align: center;
+  border: 1.5px solid var(--gray-200, #e2e8f0); border-radius: 8px;
+  font: inherit; font-size: 0.84rem; font-weight: 700; color: var(--primary, #244066);
+}
+
+.zf2-empty {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px;
+  border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a;
+  font-size: 0.8rem; line-height: 1.45; color: #92400e;
+}
+.zf2-empty svg { flex-shrink: 0; }
+.zf2-empty a { color: #92400e; font-weight: 600; text-decoration: underline; }
+.zf2-empty-col { flex-direction: column; align-items: stretch; }
+.zf2-empty-col > span { display: flex; align-items: center; gap: 8px; }
+
+.zf2-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.zf2-empty .zf2-actions { margin: 4px 0 0; }
+.zf2-btn {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--gray-200, #e2e8f0); background: #fff;
+  font: inherit; font-size: 0.78rem; font-weight: 600; color: var(--gray-700, #334155); white-space: nowrap;
+}
+.zf2-btn:hover { border-color: var(--primary, #244066); color: var(--primary, #244066); }
+.zf2-btn.primary { background: var(--primary, #244066); border-color: var(--primary, #244066); color: #fff; }
+.zf2-btn.primary:hover { filter: brightness(1.12); color: #fff; }
+.zf2-btn.danger { color: #dc2626; }
+.zf2-btn.danger:hover { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+
+.zf2-help { margin: 6px 0 0; font-size: 0.74rem; line-height: 1.45; color: var(--gray-500, #64748b); }
+.zf2-link {
+  display: inline-flex; align-items: center; gap: 3px;
+  color: var(--primary, #244066); font-weight: 600; text-decoration: underline;
+}
+
+/* Price: the general price or the zone's own */
+.zf2-choices { display: flex; flex-direction: column; gap: 8px; }
+.zf2-choice {
+  display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; cursor: pointer;
+  border: 1.5px solid var(--gray-200, #e2e8f0); border-radius: 12px; background: #fff;
+  font: inherit; text-align: start;
+}
+.zf2-choice:hover { border-color: #94a3b8; }
+.zf2-choice.active { border-color: var(--primary, #244066); background: #f0f5ff; }
+.zf2-radio {
+  position: relative; width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px;
+  border-radius: 50%; border: 2px solid #94a3b8;
+}
+.zf2-choice.active .zf2-radio { border-color: var(--primary, #244066); }
+.zf2-choice.active .zf2-radio::after {
+  content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--primary, #244066);
+}
+.zf2-choice-text strong { display: block; font-size: 0.84rem; color: var(--gray-800, #1e293b); }
+.zf2-choice-text small { display: block; margin-top: 2px; font-size: 0.76rem; line-height: 1.4; color: var(--gray-500, #64748b); }
+
+.zf2-price-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.zf2-money {
+  display: flex; align-items: stretch; overflow: hidden; background: #fff;
+  border: 1.5px solid var(--gray-200, #e2e8f0); border-radius: 8px;
+}
+.zf2-money:focus-within { border-color: var(--primary, #244066); box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.08); }
+.zf2-money span {
+  display: flex; align-items: center; padding: 0 7px; background: #f8fafc;
+  border-inline-end: 1px solid var(--gray-200, #e2e8f0);
+  font-size: 0.68rem; font-weight: 700; color: var(--gray-400, #94a3b8);
+}
+.zf2 .zf2-money input {
+  width: 100%; min-width: 0; padding: 8px; border: none; box-shadow: none; outline: none;
+  font-weight: 600;
+}
+
+/* More settings */
+.zf2-status { align-items: flex-start; margin: 14px 0 10px; }
+.zf2-status strong { display: block; font-size: 0.84rem; }
+.zf2-status small { display: block; margin-top: 2px; font-size: 0.74rem; color: var(--gray-500, #64748b); }
+.zf2-drivers {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 10px 12px;
+  border-radius: 10px; background: #f8fafc; border: 1px solid var(--gray-200, #e2e8f0);
+  font-size: 0.82rem; font-weight: 600; color: var(--gray-700, #334155);
+}
+.zf2-drivers span { flex: 1; }
+
+@media (max-width: 480px) {
+  .zf2-shapes { grid-template-columns: 1fr; }
+  .zf2-price-fields { grid-template-columns: 1fr 1fr; }
+  .zf2-drawbar { max-width: calc(100% - 24px); bottom: 64px; }
+  .zf2-map-search { width: calc(100% - 64px); }
+}
+
+/* Shape hint under the list page's subtitle: kept narrow so the hero buttons stay beside it */
+.zones-hero-hint { max-width: 520px; line-height: 1.45; }
+
+/* The price on a zone card: what an order there costs, and where it comes from */
+.zl-price em {
+  margin-inline-start: 4px; padding: 1px 6px; border-radius: 999px;
+  background: #eef2ff; color: #3730a3; font-style: normal; font-size: 0.66rem; font-weight: 700;
+}
+.zl-price-general em, .zl-price-fee em { background: #f1f5f9; color: #475569; }
+.zl-price-none span { color: #b45309; }
+
+/* The driver count on a zone card opens that zone's drivers */
+.zl-stat-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.zl-stat-btn:hover,
+.zl-stat-btn:hover svg { color: var(--primary, #2563eb); text-decoration: underline; }
+
+/* ════════════════════════════════════════════════════════
+   ZONE LIST with many zones (Nov 14 2026, owner: 35 zones made the page unusable)
+   ════════════════════════════════════════════════════════ */
+/* Cards keep their height: the list column has a fixed height, and with 35 zones it squeezed every card
+   (overflow hidden) to a thin line, so the names and the Edit button disappeared. The column scrolls instead. */
+.zones-list-panel > .zl-card { flex-shrink: 0; scroll-margin: 8px; }
+.zones-list-panel { overscroll-behavior: contain; }
+.zones-list-panel .zl-card-right { margin-left: 0; margin-inline-start: 8px; }
+
+/* A click on the map lists every zone under that point, each with Edit */
+.zn-pick-popup .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 10px 28px -6px rgba(14, 38, 77, 0.3); }
+.zn-pick-popup .leaflet-popup-content { margin: 8px; }
+.zn-pick { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
+.zn-pick-row { display: flex; align-items: center; gap: 6px; border-radius: 9px; }
+.zn-pick-row.on { background: #f1f5f9; }
+.zn-pick-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 7px 8px; border: 0; border-radius: 9px;
+  background: transparent; font: inherit; color: #0b1533; text-align: start; cursor: pointer; }
+.zn-pick-name:hover { background: #f8fafc; }
+.zn-pick-name > i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.zn-pick-name > span { display: flex; flex-direction: column; min-width: 0; }
+.zn-pick-name b { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.zn-pick-name small { font-size: 11.5px; color: #64748b; white-space: nowrap; }
+.zn-pick-edit { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; margin-inline-end: 4px;
+  border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: #244066; cursor: pointer; }
+.zn-pick-edit:hover { border-color: #244066; background: #f8fafc; }
+.zn-pick-name:focus-visible, .zn-pick-edit:focus-visible { outline: 2px solid #244066; outline-offset: 1px; }
+
+/* ── Simpler new zone (Nov 18 2026): the map names the place, city and region fold behind "Change",
+   More settings folds into one bar ── */
+.zf2-place { position: relative; }
+.zf2-place > div { flex: 1; min-width: 0; }
+.zf2-place-edit {
+  flex-shrink: 0; align-self: center;
+  padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  background: #fff; border: 1px solid #bbf7d0; color: #15803d;
+  font: inherit; font-size: 0.76rem; font-weight: 600;
+}
+.zf2-place-edit:hover:not(:disabled) { border-color: #16a34a; }
+.zf2-place-edit:disabled { opacity: 0.5; cursor: default; }
+.zf2-place.error .zf2-place-edit { border-color: #fecaca; color: #b91c1c; }
+.zf2 .zf2-row { margin-top: 4px; }
+
+.zf2-more { padding: 0; }
+.zf2-more-head {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 14px 16px; border: none; background: none; cursor: pointer;
+  font: inherit; text-align: start; border-radius: 14px;
+}
+.zf2-more-head:hover { background: #f8fafc; }
+.zf2-more-title { font-size: 0.95rem; font-weight: 700; color: var(--gray-800, #1e293b); white-space: nowrap; }
+.zf2-more-head small {
+  flex: 1; min-width: 0; font-size: 0.76rem; color: var(--gray-500, #64748b);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.zf2-more-arrow { flex-shrink: 0; color: var(--gray-500, #64748b); transition: transform 0.15s; }
+.zf2-more.open .zf2-more-arrow { transform: rotate(180deg); }
+.zf2-more-body { padding: 0 16px 16px; }

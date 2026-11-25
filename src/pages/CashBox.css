@@ -1,0 +1,110 @@
+/* Cashflow › Cash box (release 1.6d, Figma K1 319:2092). Prefix cbx- */
+.cbx, .cbx-overlay {
+  --cbx-ink: #0b1533; --cbx-text: #334155; --cbx-muted: #64748b; --cbx-line: #e3e8ef; --cbx-soft: #f6f8fb;
+  --cbx-navy: #244066; --cbx-coral: #cf3f26; --cbx-coral-hover: #b9381f; --cbx-green: #15803d; --cbx-red: #be123c;
+}
+.cbx { color: var(--cbx-ink); }
+.cbx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.cbx-head h1 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+.cbx-head p { margin: 4px 0 0; font-size: 14px; color: var(--cbx-muted); }
+.cbx-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.cbx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; border: 1px solid var(--cbx-line);
+  border-radius: 10px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--cbx-ink); cursor: pointer; white-space: nowrap; }
+.cbx-btn:hover:not(:disabled) { border-color: #b9c8dc; }
+.cbx-btn:disabled { opacity: 0.55; cursor: default; }
+.cbx-btn.primary { border-color: var(--cbx-coral); background: var(--cbx-coral); color: #fff; }
+.cbx-btn.primary:hover:not(:disabled) { background: var(--cbx-coral-hover); border-color: var(--cbx-coral-hover); }
+.cbx-btn.block { width: 100%; margin-top: 14px; }
+.cbx-link { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--cbx-navy); cursor: pointer; }
+
+.cbx-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+/* Chosen days and the statement strip (hub statement, Velora Nov 18 2026) */
+.cbx-period input[type="date"] { height: 100%; border: 0; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--cbx-ink); }
+.cbx-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.cbx-sum > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--cbx-line); border-radius: 12px; background: #fff; min-width: 0; }
+.cbx-sum span { font-size: 12px; color: var(--cbx-muted); }
+.cbx-sum b { font-size: 17px; font-weight: 700; color: var(--cbx-ink); overflow-wrap: anywhere; }
+.cbx-sum b.cbx-in { color: var(--cbx-green); } .cbx-sum b.cbx-out { color: var(--cbx-red); }
+@media (max-width: 720px) { .cbx-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cbx-period { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 6px 0 12px; border: 1px solid var(--cbx-line); border-radius: 10px; background: #fff;
+  font-size: 13px; color: var(--cbx-muted); }
+.cbx-period select { height: 100%; border: 0; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--cbx-ink); cursor: pointer; }
+
+.cbx-main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; margin-top: 16px; }
+.cbx-main.is-wide { grid-template-columns: minmax(0, 1fr); }
+.cbx-card { border: 1px solid var(--cbx-line); border-radius: 14px; background: #fff; padding: 18px 20px; }
+.cbx-card h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.cbx-card-head p { margin: 4px 0 12px; font-size: 13px; color: var(--cbx-muted); }
+.cbx-note { margin: 8px 0 0; font-size: 12.5px; color: var(--cbx-muted); }
+/* An expense dated before today (owner, Nov 21 2026): said under the day, so nobody backdates by accident */
+.cbx-earlier { margin-top: 6px; padding-inline-start: 9px; border-inline-start: 2px solid var(--cbx-line, #e2e8f0); line-height: 1.45; }
+.cbx-empty { padding: 28px 8px; text-align: center; font-size: 14px; color: var(--cbx-muted); }
+.cbx-error { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13.5px; }
+.cbx-err-small { color: #b91c1c; font-size: 12px; }
+
+.cbx-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.cbx-table th { padding: 8px 8px; border-bottom: 1px solid var(--cbx-line); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--cbx-muted); text-align: start; white-space: nowrap; }
+.cbx-table td { padding: 12px 8px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
+.cbx-table tr:last-child td { border-bottom: 0; }
+.cbx-table .num { text-align: end; white-space: nowrap; }
+.cbx-table td b { font-weight: 500; }
+.cbx-when { white-space: nowrap; }
+.cbx-muted { color: var(--cbx-muted); }
+.cbx-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 3px; font-size: 12.5px; color: var(--cbx-muted); }
+.cbx-sub a { color: var(--cbx-navy); font-weight: 600; text-decoration: none; }
+.cbx-undo { padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--cbx-red); cursor: pointer; }
+.cbx-in { color: var(--cbx-green); font-weight: 600; }
+.cbx-out { color: var(--cbx-red); font-weight: 600; }
+.cbx-phone-line { display: none; margin-top: 4px; font-size: 12.5px; color: var(--cbx-text); }
+
+.cbx-side h2 { margin-bottom: 2px; }
+.cbx-side form { margin-top: 12px; }
+.cbx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.cbx-chips button { padding: 7px 12px; border: 1px solid var(--cbx-line); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; color: var(--cbx-ink); cursor: pointer; }
+.cbx-chips button.on { border-color: var(--cbx-navy); background: #eef3fa; color: var(--cbx-navy); font-weight: 600; }
+.cbx-field { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--cbx-text); }
+/* width: every field fills its card, so the date sits under its label like the amount and the note do
+   (a date input is narrower than a text one by default and used to sit beside the label) */
+.cbx-field input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--cbx-line); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; font-weight: 400; color: var(--cbx-ink); }
+.cbx-field input:focus { outline: 0; border-color: #9fb3cf; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.08); }
+.cbx-photo-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 1px dashed #c9d4e3; border-radius: 10px; background: var(--cbx-soft);
+  font: inherit; font-size: 13.5px; font-weight: 500; color: var(--cbx-text); cursor: pointer; }
+.cbx-photo { display: flex; align-items: center; gap: 12px; font-size: 13.5px; font-weight: 500; }
+.cbx-photo a { color: var(--cbx-navy); }
+.cbx-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+
+.cbx-start { max-width: 640px; }
+.cbx-start p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--cbx-text); }
+.cbx-start-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.cbx-start-form .cbx-field { flex: 1; min-width: 200px; }
+
+.cbx-overlay { position: fixed; inset: 0; z-index: 9990; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(11, 21, 51, 0.36); }
+.cbx-dialog { width: min(460px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 18px 20px; border-radius: 16px; background: #fff;
+  box-shadow: 0 24px 60px rgba(11, 21, 51, 0.25); color: var(--cbx-ink); }
+.cbx-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cbx-dialog h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.cbx-dialog footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.cbx-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--cbx-muted); cursor: pointer; }
+.cbx-x:hover { background: #eef2f7; }
+
+@media (max-width: 1100px) {
+  .cbx-main { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .cbx-head { flex-direction: column; }
+  .cbx-actions { width: 100%; }
+  .cbx-actions .cbx-btn { flex: 1; }
+  .cbx-card { padding: 14px; }
+  .cbx-table thead { display: none; }
+  .cbx-table td.num, .cbx-table td:last-child { display: none; }
+  .cbx-table td { padding: 10px 4px; }
+  .cbx-phone-line { display: block; }
+  .cbx-two { grid-template-columns: 1fr; }
+}
+
+/* Hub cash (release 2.1c): the way back from one hub's box */
+.cbx-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #244066; text-decoration: none; }
+.cbx-back:hover { text-decoration: underline; }
+[dir='rtl'] .cbx-back svg { transform: scaleX(-1); }

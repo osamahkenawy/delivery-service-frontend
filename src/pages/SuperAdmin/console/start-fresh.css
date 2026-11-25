@@ -1,0 +1,36 @@
+/* Start fresh (Nov 23 2026): the console dialog (console.css .sx-dialog), wider, with the counts of what goes */
+.sx-dialog.sf-dialog { max-width: 540px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.sf-dialog h3 { display: flex; align-items: center; gap: 8px; }
+.sf-goes { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 8px; }
+.sf-goes div { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: #fff1f2; }
+.sf-goes b { font-size: 20px; font-weight: 700; color: #be123c; }
+.sf-goes span { font-size: 12px; color: #475569; line-height: 1.3; }
+.sf-link { align-self: flex-start; padding: 0; border: 0; background: none; color: #244066; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.sf-list { margin: 0; padding: 8px 12px; list-style: none; max-height: 180px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 13px; }
+.sf-list li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; color: #475569; }
+.sf-list b { color: #0b1533; }
+.sf-box { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 13px; }
+.sf-box b { display: flex; align-items: center; gap: 6px; color: #0b1533; }
+.sf-box small { font-size: 12.5px; color: #475569; line-height: 1.45; }
+.sf-box.stay { background: #f0fdf4; border-color: #bbf7d0; }
+.sf-box.warn { background: #fffbeb; border-color: #fde68a; }
+.sf-box code { font-size: 12px; word-break: break-all; color: #0b1533; }
+.sf-muted { color: #64748b; }
+.sf-error { color: #be123c !important; }
+@media (max-width: 560px) {
+  .sf-goes { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+}
+/* What goes is chosen (Nov 23 2026): orders and money always; drivers and shippers ticked to go */
+.sf-choices { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.sf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sf-choice { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; cursor: pointer; }
+.sf-choice input { margin: 3px 0 0; width: 16px; height: 16px; accent-color: #be123c; flex: none; cursor: pointer; }
+.sf-choice span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sf-choice b { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #0b1533; }
+.sf-choice small { font-size: 12.5px; color: #475569; line-height: 1.45; }
+.sf-choice.is-on, .sf-choice.is-fixed { border-color: #fecdd3; background: #fff1f2; }
+.sf-choice.is-fixed { cursor: default; }
+.sf-choice.is-fixed input { cursor: default; opacity: 0.8; }
+.sf-choice:focus-within { outline: 2px solid #244066; outline-offset: 1px; }
+.sf-choices:disabled .sf-choice { cursor: default; opacity: 0.7; }
+.sf-goes.is-loading { opacity: 0.55; transition: opacity 0.15s; }

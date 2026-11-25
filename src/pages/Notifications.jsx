@@ -8,6 +8,7 @@ import api from '../lib/api';
 import { CardListSkeleton } from '../components/Loader';
 import './Notifications.css';
 import { useTranslation } from 'react-i18next';
+import { isRtlLang } from '../lib/rtl';
 
 /* ── Channel config with icons ────────────────────────────────── */
 const CH = {
@@ -28,7 +29,7 @@ const SB = {
 
 export default function Notifications() {
   const { t, i18n } = useTranslation();
-  const isRTL = i18n.language === 'ar';
+  const isRTL = isRtlLang(i18n.language);
   /* ── state ─────────────────────────────────────────────────── */
   const [tab, setTab] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -45,6 +46,7 @@ export default function Notifications() {
   /* modals */
   const [showSend, setShowSend] = useState(false);
   const [showSmsTest, setShowSmsTest] = useState(false);
+  const [smsReady, setSmsReady] = useState(null); // null = unknown, false = SMS is not set up
   const [showEmailTest, setShowEmailTest] = useState(false);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState(null);
@@ -66,15 +68,17 @@ export default function Notifications() {
       api.get('/notifications/sms-logs'),
       api.get('/notifications/email-logs'),
       api.get('/notifications/stats'),
+      api.get('/notifications/sms-status'),
     ]);
-    const [nRes, tRes, sRes, eRes, stRes] = results.map(r => r.status === 'fulfilled' ? r.value : { success: false });
+    const [nRes, tRes, sRes, eRes, stRes, smsRes] = results.map(r => r.status === 'fulfilled' ? r.value : { success: false });
+    if (smsRes.success) setSmsReady(!!smsRes.data?.configured);
     if (nRes.success) setNotifications(nRes.data || []);
     if (tRes.success) setTemplates(tRes.data || []);
     if (sRes.success) setSmsLogs(sRes.data || []);
     if (eRes.success) setEmailLogs(eRes.data || []);
     if (stRes.success) setStats(stRes.data || {});
-    const failed = results.filter(r => r.status === 'rejected' || (r.status === 'fulfilled' && r.value && r.value.success === false)).length;
-    if (failed === results.length) setError(t('common.failed') || 'Failed to load notifications');
+    const failed = results.slice(0, 5).filter(r => r.status === 'rejected' || (r.status === 'fulfilled' && r.value && r.value.success === false)).length;
+    if (failed === 5) setError(t('common.failed') || 'Failed to load notifications');
     setLoading(false);
   }, [t]);
 
@@ -83,25 +87,36 @@ export default function Notifications() {
   /* ── handlers ──────────────────────────────────────────────── */
   const handleSend = async (e) => {
     e.preventDefault(); setSaving(true); setError(''); setResult(null);
-    const res = await api.post('/notifications/send', sendForm);
-    if (res.success) {
-      setResult(res);
-      setSendForm({ channels: ['sms'], phone: '', email: '', message: '', subject: '', order_id: '', user_id: '' });
-      fetchAll();
-    } else { setError(res.message || t('common.failed')); }
-    setSaving(false);
+    try {
+      const res = await api.post('/notifications/send', sendForm);
+      if (res.success) {
+        setResult(res);
+        setSendForm({ channels: ['sms'], phone: '', email: '', message: '', subject: '', order_id: '', user_id: '' });
+        fetchAll();
+      } else { setError(res.message || t('common.failed')); }
+    } catch {
+      setError(t('notifications.network_error', 'Couldn’t reach the server. Check your connection and try again.'));
+    } finally {
+      setSaving(false);
+    }
   };
+  // Test sends report through the modal's result box, so a network failure becomes a failed result.
+  const networkFailure = () => ({ success: false, message: t('notifications.network_error', 'Couldn’t reach the server. Check your connection and try again.') });
   const handleSmsTest = async (e) => {
     e.preventDefault(); setSaving(true); setResult(null);
-    const res = await api.post('/notifications/sms-test', smsForm);
-    setResult(res); if (res.success) fetchAll();
-    setSaving(false);
+    try {
+      const res = await api.post('/notifications/sms-test', smsForm);
+      setResult(res); if (res.success) fetchAll();
+    } catch { setResult(networkFailure()); }
+    finally { setSaving(false); }
   };
   const handleEmailTest = async (e) => {
     e.preventDefault(); setSaving(true); setResult(null);
-    const res = await api.post('/notifications/email-test', emailForm);
-    setResult(res); if (res.success) fetchAll();
-    setSaving(false);
+    try {
+      const res = await api.post('/notifications/email-test', emailForm);
+      setResult(res); if (res.success) fetchAll();
+    } catch { setResult(networkFailure()); }
+    finally { setSaving(false); }
   };
 
   const toggleChannel = (ch) => {
@@ -308,6 +323,11 @@ export default function Notifications() {
           </div>
 
           <div className="notif-list">
+            {tab === 'sms' && smsReady === false && (
+              <div className="notif-alert error" style={{ margin: '0 0 12px' }}>
+                <WarningTriangle width={16} height={16} /> {t('notifications.sms_not_set_up', 'Text messages (SMS) are not available for your company yet, so none are sent. Updates go by email, and by WhatsApp once it is connected in Settings.')}
+              </div>
+            )}
             <div className="notif-list-header">
               <h3>
                 {tab === 'sms' ? t('notifications.list.sms_logs') : tab === 'email' ? t('notifications.list.email_logs') : t('notifications.list.all')}
@@ -524,6 +544,11 @@ export default function Notifications() {
               <Phone width={20} height={20} /> {t('notifications.sms_modal.title')}
             </h3>
             <p className="notif-modal-subtitle">{t('notifications.sms_modal.sub')}</p>
+            {smsReady === false && (
+              <div className="notif-alert error" style={{ margin: '0 0 12px' }}>
+                <WarningTriangle width={16} height={16} /> {t('notifications.sms_not_set_up', 'Text messages (SMS) are not available for your company yet, so none are sent. Updates go by email, and by WhatsApp once it is connected in Settings.')}
+              </div>
+            )}
             {result && (
               <div className={`notif-alert ${result.success ? 'success' : 'error'}`}>
                 {result.success
@@ -552,7 +577,7 @@ export default function Notifications() {
               </div>
               <div className="notif-form-footer">
                 <button type="button" onClick={() => { setShowSmsTest(false); setResult(null); }} className="notif-btn outline">{t("common.close")}</button>
-                <button type="submit" disabled={saving} className="notif-btn primary" style={{ opacity: saving ? .6 : 1 }}>
+                <button type="submit" disabled={saving || smsReady === false} className="notif-btn primary" style={{ opacity: (saving || smsReady === false) ? .6 : 1 }}>
                   {saving ? t('notifications.sms_modal.sending') : t('notifications.sms_modal.submit')}
                 </button>
               </div>

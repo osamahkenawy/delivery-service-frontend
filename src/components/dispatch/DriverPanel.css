@@ -1,0 +1,79 @@
+/* The driver panel in Dispatch and its Collect cash dialog (release 1.7a, Figma 05 and 05b). Prefix drp- */
+.drp, .drp-overlay {
+  --drp-ink: #0b1533; --drp-text: #334155; --drp-muted: #64748b; --drp-line: #e3e8ef; --drp-soft: #f6f8fb;
+  --drp-navy: #244066; --drp-coral: #cf3f26; --drp-coral-hover: #b9381f; --drp-green: #15803d; --drp-red: #be123c;
+}
+.drp-backdrop { position: fixed; inset: 0; z-index: 9990; background: rgba(15, 23, 42, 0.42); }
+.drp { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; z-index: 9991; width: 440px; max-width: 96vw; overflow-y: auto; background: #f8fafc;
+  box-shadow: -8px 0 50px rgba(0, 0, 0, 0.18); color: var(--drp-ink); }
+[dir="rtl"] .drp { box-shadow: 8px 0 50px rgba(0, 0, 0, 0.18); }
+.drp-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 14px; background: #fff; border-bottom: 1px solid var(--drp-line); }
+.drp-avatar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #eef3fa; color: var(--drp-navy); font-size: 14px; font-weight: 700; }
+.drp-who { flex: 1; min-width: 0; }
+.drp-who h2 { margin: 0; font-size: 19px; font-weight: 700; }
+.drp-who p { margin: 3px 0 0; font-size: 13px; color: var(--drp-muted); }
+.drp-x { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1px solid var(--drp-line); border-radius: 9px; background: #fff; color: var(--drp-muted); cursor: pointer; }
+.drp-x:hover { background: #eef2f7; }
+.drp-body { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 24px; }
+.drp-error { margin: 12px 18px 0; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13.5px; }
+.drp-done { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #f0fdf4; color: var(--drp-green); font-size: 13.5px; font-weight: 600; }
+
+.drp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.drp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: #eef2f7; font-size: 12.5px; color: var(--drp-text); text-decoration: none; }
+.drp-chip i { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+.drp-chip.is-online { background: #f0fdf4; color: var(--drp-green); } .drp-chip.is-online i { background: #22c55e; }
+.drp-chip.is-busy { background: #eff6ff; color: #1d4ed8; } .drp-chip.is-busy i { background: #3b82f6; }
+.drp-chip.is-inactive { background: #fef2f2; color: var(--drp-red); } .drp-chip.is-inactive i { background: var(--drp-red); }
+.drp-chip.is-link { color: var(--drp-navy); font-weight: 600; }
+
+.drp-collect { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px; border: 0; border-radius: 12px;
+  background: var(--drp-coral); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.drp-collect:hover { background: var(--drp-coral-hover); }
+
+.drp-card { padding: 14px 16px; border: 1px solid var(--drp-line); border-radius: 14px; background: #fff; }
+.drp-card h3 { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--drp-muted); }
+.drp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.drp-stats div { display: flex; flex-direction: column; gap: 2px; }
+.drp-stats b { font-size: 21px; font-weight: 700; white-space: nowrap; }
+.drp-stats b.is-bad { color: var(--drp-red); }
+.drp-stats span { font-size: 12.5px; color: var(--drp-muted); }
+.drp-muted { margin: 0; font-size: 13px; color: var(--drp-muted); }
+.drp-muted.small { font-size: 12px; margin-top: 10px; }
+.drp-route { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.drp-route li { display: flex; align-items: flex-start; gap: 10px; }
+.drp-n { display: grid; place-items: center; flex: none; width: 22px; height: 22px; margin-top: 6px; border-radius: 50%; background: #f0fdf4; color: var(--drp-green); font-size: 12px; font-weight: 700; }
+.drp-stop { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; font: inherit; text-align: start; cursor: pointer; }
+.drp-stop:hover { background: var(--drp-soft); }
+.drp-stop b { font-size: 14px; font-weight: 500; color: var(--drp-ink); }
+.drp-stop span { font-size: 12.5px; color: var(--drp-muted); }
+.drp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.drp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 14px; border: 1px solid var(--drp-line); border-radius: 10px;
+  background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--drp-ink); cursor: pointer; white-space: nowrap; }
+.drp-btn:hover:not(:disabled) { border-color: #b9c8dc; }
+.drp-btn:disabled { opacity: 0.55; cursor: default; }
+.drp-btn.primary { border-color: var(--drp-coral); background: var(--drp-coral); color: #fff; }
+.drp-btn.primary:hover:not(:disabled) { background: var(--drp-coral-hover); }
+.drp-cash { font-size: 26px; font-weight: 700; margin-bottom: 2px; }
+
+.drp-overlay { position: fixed; inset: 0; z-index: 9995; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(11, 21, 51, 0.36); }
+.drp-dialog { width: min(440px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 20px 22px; border-radius: 16px; background: #fff;
+  box-shadow: 0 24px 60px rgba(11, 21, 51, 0.25); color: var(--drp-ink); }
+.drp-dialog h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+.drp-ticks { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.drp-ticks label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--drp-line); border-radius: 10px; cursor: pointer; font-size: 13.5px; }
+.drp-ticks input { width: 16px; height: 16px; accent-color: var(--drp-navy); }
+.drp-tick-name { flex: 1; min-width: 0; }
+.drp-ticks b { font-weight: 600; white-space: nowrap; }
+.drp-total { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #f0f5fc; }
+.drp-total span { font-size: 14px; color: var(--drp-text); }
+.drp-total b { font-size: 20px; font-weight: 700; }
+.drp-dialog footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+@media (max-width: 640px) {
+  .drp { width: 100vw; max-width: 100vw; }
+  .drp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+}
+
+/* Which hub receives the cash (release 2.1c): shown with several hubs */
+.drp-hub { display: flex; flex-direction: column; gap: 5px; margin-top: 12px; font-size: 13px; font-weight: 600; color: #334155; }
+.drp-hub select { height: 40px; padding: 0 10px; border: 1px solid #e3e8ef; border-radius: 9px; background: #fff; font: inherit; font-size: 14px; color: #0b1533; }

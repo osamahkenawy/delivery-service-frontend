@@ -5,54 +5,12 @@
 
 .wlt-page { padding: 24px; }
 
-/* ── Stats Grid ────────────────────────────────────────── */
-.wlt-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-.wlt-stat-card {
-  background: #fff;
-  border: 1px solid #f1f5f9;
-  border-radius: 14px;
-  padding: 18px 20px;
-  transition: transform 0.2s, box-shadow 0.2s;
-  position: relative;
-  overflow: hidden;
-}
-.wlt-stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-}
-.wlt-stat-card::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-}
-.wlt-stat-card.orange::before  { background: #f97316; }
-.wlt-stat-card.blue::before    { background: #3b82f6; }
-.wlt-stat-card.green::before   { background: #16a34a; }
-.wlt-stat-card.red::before     { background: #ef4444; }
-.wlt-stat-card.slate::before   { background: #64748b; }
-.wlt-stat-card.purple::before  { background: #8b5cf6; }
 
-.wlt-stat-row { display: flex; align-items: center; gap: 14px; }
-.wlt-stat-icon {
-  width: 46px; height: 46px;
-  border-radius: 12px;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-}
-.wlt-stat-body { flex: 1; min-width: 0; }
-.wlt-stat-val {
-  font-size: 22px; font-weight: 800; color: #1e293b;
-  display: block; line-height: 1.2;
-}
-.wlt-stat-lbl {
-  font-size: 11px; color: #94a3b8; text-transform: uppercase;
-  letter-spacing: 0.05em; font-weight: 600; margin-top: 2px;
-}
 
 /* ── Tabs ──────────────────────────────────────────────── */
+/* The city filter above the COD tabs' lists (Nov 16 2026) */
+.wlt-cityf { display: flex; justify-content: flex-end; margin-block: -6px 12px; }
+
 .wlt-tabs {
   display: flex; gap: 0; margin-bottom: 20px;
   border-bottom: 2px solid #f1f5f9;
@@ -158,7 +116,7 @@
 
 /* ── Modal ─────────────────────────────────────────────── */
 .wlt-modal-overlay {
-  position: fixed; inset: 0; z-index: 1000;
+  position: fixed; inset: 0; z-index: 1100; /* above the fixed sidebar (1065) / topbar (1060) */
   background: rgba(15, 23, 42, 0.6);
   backdrop-filter: blur(4px);
   display: flex; align-items: center; justify-content: center;
@@ -201,6 +159,30 @@
   outline: none; border-color: #f97316;
   box-shadow: 0 0 0 3px rgba(249,115,22,0.1);
 }
+/* Errors inside the open dialog (the page's message sat behind the overlay) */
+.wlt-modal-error {
+  margin: 0 0 14px; padding: 10px 12px; border-radius: 10px;
+  background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+  font-size: 13px; font-weight: 600; line-height: 1.4;
+}
+.wlt-modal-wide { max-width: 520px; }
+.wlt-modal-wide .wlt-modal-body { max-height: min(60vh, 520px); overflow-y: auto; }
+.wlt-settle-empty {
+  padding: 18px 14px; border-radius: 12px; background: #f8fafc; border: 1px dashed #cbd5e1;
+  color: #475569; font-size: 13.5px; text-align: center; margin-bottom: 8px;
+}
+.wlt-settle-orders { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.wlt-settle-order {
+  display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 10px;
+  padding: 9px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; margin-bottom: 6px;
+  cursor: pointer; font-size: 13px; color: #334155; background: #fff;
+}
+.wlt-settle-order.on { border-color: #fdba74; background: #fff7ed; }
+.wlt-settle-order input { width: 16px; height: 16px; accent-color: #f97316; margin: 0; }
+.wlt-settle-order-no { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; color: #1e293b; unicode-bidi: isolate; }
+.wlt-settle-order-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #64748b; min-width: 0; }
+.wlt-settle-order-amt { font-weight: 700; color: #1e293b; white-space: nowrap; }
+.wlt-settle-total { margin-top: 8px; font-size: 13px; font-weight: 700; color: #c2410c; text-align: end; }
 .wlt-modal-footer {
   padding: 16px 28px; background: #fafbfc;
   border-top: 1px solid #f1f5f9;
@@ -297,10 +279,6 @@
 /* ── Responsive ────────────────────────────────────────── */
 @media (max-width: 768px) {
   .wlt-page { padding: 16px; }
-  .wlt-stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .wlt-stat-card { padding: 14px 16px; }
-  .wlt-stat-icon { width: 38px; height: 38px; }
-  .wlt-stat-val { font-size: 18px; }
   .wlt-tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .wlt-tab { padding: 10px 14px; font-size: 12px; }
   .wlt-table thead th, .wlt-table tbody td { padding: 10px 12px; }
@@ -310,8 +288,4 @@
 }
 @media (max-width: 480px) {
   .wlt-stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .wlt-stat-card { padding: 12px; border-radius: 10px; }
-  .wlt-stat-icon { width: 34px; height: 34px; border-radius: 9px; }
-  .wlt-stat-val { font-size: 16px; }
-  .wlt-stat-lbl { font-size: 10px; }
 }

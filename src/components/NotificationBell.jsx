@@ -4,11 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import {
   Bell, BellNotification, Check, CheckCircle, WarningTriangle,
   Xmark, Package, DeliveryTruck, MapPin, Mail,
-  Clock, User, Settings,
+  Clock, User, Settings, ChatBubble,
 } from 'iconoir-react';
+import { Bell as LucideBell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../lib/api';
 import { getSocket } from '../lib/socketClient';
+import { isRtlLang } from '../lib/rtl';
+import { notificationText } from '../lib/notificationText';
 
 /* ── helpers ──────────────────────────────────────────────── */
 // MySQL DATETIME/TIMESTAMP comes back as 'YYYY-MM-DD HH:MM:SS' with no
@@ -56,13 +59,14 @@ const TYPE_CONFIG = {
   driver:     { Icon: DeliveryTruck,   color: '#8b5cf6', bg: '#f5f3ff' },
   assignment: { Icon: MapPin,          color: '#0d9488', bg: '#f0fdfa' },
   delivery:   { Icon: Mail,            color: '#ec4899', bg: '#fdf2f8' },
+  support:    { Icon: ChatBubble,      color: '#244066', bg: '#f3f7fe' }, // a reply or status change on a support ticket
 };
 
 /* ── icon-name–to-Component fallback map (for backend icon field) */
 const ICON_NAME_MAP = {
   clock: Clock, check: CheckCircle, user: User, package: Package,
   truck: DeliveryTruck, delivery: CheckCircle, error: Xmark,
-  returned: DeliveryTruck, cancelled: Xmark, assignment: MapPin,
+  returned: DeliveryTruck, cancelled: Xmark, assignment: MapPin, support: ChatBubble,
 };
 
 function getNotifConfig(n) {
@@ -73,7 +77,11 @@ function getNotifConfig(n) {
   return cfg;
 }
 
-export default function NotificationBell() {
+export default function NotificationBell({ variant }) {
+  // variant="v2": Dashboard 2.0 top bar (IconButton · Web with the coral count badge)
+  const isV2 = variant === 'v2';
+  // variant="shell": the redesigned app shell's top bar (36px tinted icon button, coral dot when unread)
+  const isShell = variant === 'shell';
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -84,7 +92,7 @@ export default function NotificationBell() {
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const isRTL = i18n.language === 'ar';
+  const isRTL = isRtlLang(i18n.language);
 
   /* ── fetch unread count ──────────────────────────────────── */
   const fetchCount = useCallback(async () => {
@@ -212,6 +220,32 @@ export default function NotificationBell() {
   return (
     <div ref={ref} style={{ position: 'relative', zIndex: 1100 }}>
       {/* ── Trigger Button ───────────────────────────────── */}
+      {isShell ? (
+      <button
+        type="button"
+        className="sh-iconbtn"
+        onClick={() => setOpen(!open)}
+        title={unreadCount > 0 ? `${t('notifBell.title')} (${unreadCount})` : t('notifBell.title')}
+        aria-label={unreadCount > 0 ? `${t('notifBell.title')} (${unreadCount})` : t('notifBell.title')}
+        aria-expanded={open}
+      >
+        <LucideBell size={18} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true"
+          style={hasNew ? { animation: 'bellShake .8s ease-in-out' } : undefined} />
+        {unreadCount > 0 && <span className="sh-iconbtn-dot" aria-hidden="true" />}
+      </button>
+      ) : isV2 ? (
+      <button
+        type="button"
+        className="v2-iconbtn"
+        onClick={() => setOpen(!open)}
+        title={t('notifBell.title')}
+        aria-label={unreadCount > 0 ? `${t('notifBell.title')} (${unreadCount})` : t('notifBell.title')}
+        aria-expanded={open}
+      >
+        <LucideBell aria-hidden="true" strokeWidth={2} />
+        {unreadCount > 0 && <span className="v2-iconbtn__badge v2-num" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+      </button>
+      ) : (
       <button
         onClick={() => setOpen(!open)}
         title={t('notifBell.title')}
@@ -248,12 +282,14 @@ export default function NotificationBell() {
           </span>
         )}
       </button>
+      )}
 
       {/* ── Dropdown (portal → avoids topbar stacking context) ── */}
       {open && createPortal(
         <div ref={dropdownRef} className="notif-bell-dd" style={{
-          position: 'fixed', top: 70, [isRTL?'left':'right']: 20,
-          width: 420, maxHeight: 'calc(100vh - 100px)',
+          // Narrows to fit phones (12px from each edge)
+          position: 'fixed', top: isShell ? 70 : isV2 ? 64 : 70, [isRTL?'left':'right']: 'clamp(12px, 3vw, 20px)',
+          width: 'min(420px, calc(100vw - 24px))', maxHeight: 'calc(100vh - 100px)',
           background: 'var(--bg-card, #fff)',
           border: '1px solid var(--border)', borderRadius: 18,
           boxShadow: '0 24px 70px rgba(0,0,0,.22), 0 4px 16px rgba(0,0,0,.06)',
@@ -419,6 +455,8 @@ export default function NotificationBell() {
                   }}>{bucket}</div>
                   {items.map(n => {
                     const cfg = getNotifConfig(n);
+                    // The backend writes the text in English; shown in the reader's language (lib/notificationText.js)
+                    const txt = notificationText(n, t, i18n.language);
                     return (
                       <div key={n.id}
                         className="notif-row"
@@ -454,7 +492,7 @@ export default function NotificationBell() {
                               color: 'var(--text-primary)', lineHeight: 1.3,
                               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                             }}>
-                              {n.title}
+                              {txt.title}
                             </span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                               {!n.is_read && (
@@ -487,7 +525,7 @@ export default function NotificationBell() {
                             overflow: 'hidden', textOverflow: 'ellipsis',
                             display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical',
                           }}>
-                            {n.body}
+                            {txt.body}
                           </div>
                           <div style={{
                             fontSize: '.7rem', color: 'var(--text-muted)', marginTop: 6,

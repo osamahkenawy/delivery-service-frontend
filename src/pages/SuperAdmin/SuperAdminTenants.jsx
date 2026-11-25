@@ -361,8 +361,8 @@ const SuperAdminTenants = () => {
                       <span className="sa-plan-badge">{t.plan}</span>
                       {t.billing_cycle && <span className="sa-plan-cycle">{t.billing_cycle}</span>}
                       {t.billing_cycle === 'yearly'
-                        ? (t.price_yearly && <span className="sa-plan-price">{fmtMoney(t.price_yearly, t.currency)}/yr</span>)
-                        : (t.price_monthly && <span className="sa-plan-price">{fmtMoney(t.price_monthly, t.currency)}/mo</span>)
+                        ? (t.price_yearly && <span className="sa-plan-price">{fmtMoney(t.price_yearly, t.billing_currency)}/yr</span>)
+                        : (t.price_monthly && <span className="sa-plan-price">{fmtMoney(t.price_monthly, t.billing_currency)}/mo</span>)
                       }
                     </div>
                   )}

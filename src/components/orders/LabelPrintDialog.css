@@ -1,0 +1,78 @@
+/* Print labels window: the same frame, fields and buttons as the run sheet dialog (RunSheetDialog.css) */
+.lpd-overlay {
+  position: fixed; inset: 0; z-index: 10001;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(0, 0, 0, 0.5);
+}
+.lpd-modal {
+  display: flex; flex-direction: column;
+  width: 560px; max-width: 96vw; max-height: 90vh; overflow: hidden;
+  background: #fff; border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22);
+  animation: fadeInUp 0.25s ease;
+}
+
+.lpd-header { display: flex; align-items: flex-start; gap: 10px; padding: 20px 24px 14px; border-bottom: 1px solid #f1f5f9; }
+.lpd-header-icon {
+  display: flex; flex-shrink: 0; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 10px; background: #e0f2fe; color: #0369a1;
+}
+.lpd-title { margin: 0; font-size: 17px; font-weight: 800; color: #1e293b; }
+.lpd-subtitle { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--gray-500); }
+.lpd-close {
+  display: flex; flex-shrink: 0; align-items: center; justify-content: center;
+  width: 32px; height: 32px; margin-inline-start: auto;
+  border: none; border-radius: 50%; background: #f1f5f9; color: #64748b; cursor: pointer;
+}
+.lpd-close:hover { background: #e2e8f0; color: #334155; }
+.lpd-close:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.lpd-body { display: flex; flex-direction: column; gap: 14px; padding: 16px 24px; overflow-y: auto; }
+.lpd-group { display: flex; flex-direction: column; gap: 8px; }
+.lpd-label { font-size: 13px; font-weight: 600; color: #334155; }
+.lpd-hint { font-size: 12px; font-weight: 400; color: var(--gray-500); }
+
+.lpd-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.lpd-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0;
+  padding: 10px 6px 9px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff;
+  color: #334155; font-family: inherit; text-align: center; cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.lpd-tile:hover { border-color: #cbd5e1; background: #f8fafc; }
+.lpd-tile:focus-visible { outline: 2px solid var(--primary, #244066); outline-offset: 2px; }
+.lpd-tile.on { border-color: var(--primary, #244066); background: #eef2f7; box-shadow: 0 0 0 1px var(--primary, #244066) inset; }
+.lpd-tile:disabled { cursor: not-allowed; }
+.lpd-tile-name { font-size: 13px; font-weight: 700; color: #1e293b; line-height: 1.2; }
+.lpd-tile-hint { font-size: 11px; color: var(--gray-500); line-height: 1.25; overflow-wrap: anywhere; }
+
+/* The page drawing on each tile */
+.lpd-sketch { display: block; }
+.lpd-sk-page { fill: #fff; stroke: #94a3b8; stroke-width: 1; }
+.lpd-tile.on .lpd-sk-page { stroke: var(--primary, #244066); }
+.lpd-sk-label { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.6; }
+.lpd-sk-bar { fill: #334155; }
+.lpd-sk-line { fill: #94a3b8; }
+.lpd-sk-cut { stroke: #94a3b8; stroke-width: 0.7; stroke-dasharray: 1.5 1.5; }
+
+.lpd-summary { display: flex; flex-direction: column; gap: 2px; min-height: 40px; padding: 10px 14px; border-radius: 12px; background: #f8fafc; }
+.lpd-summary strong { font-size: 14px; font-weight: 700; color: #1e293b; }
+.lpd-summary span { font-size: 13px; color: #475569; }
+.lpd-error { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 600; color: #dc2626; }
+.lpd-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; color: #166534; }
+.lpd-status.blocked { color: #b45309; }
+.lpd-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--primary, #244066); font-size: 13px; font-weight: 700; text-decoration: underline;
+}
+
+.lpd-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 24px; border-top: 1px solid #f1f5f9; }
+.lpd-actions .module-btn { display: inline-flex; align-items: center; gap: 6px; }
+.lpd-actions .module-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@media (max-width: 520px) {
+  .lpd-overlay { padding: 12px; }
+  .lpd-header, .lpd-body, .lpd-actions { padding-inline: 16px; }
+  .lpd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lpd-actions .module-btn { flex: 1; justify-content: center; }
+}

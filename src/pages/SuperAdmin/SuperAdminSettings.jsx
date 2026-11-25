@@ -138,7 +138,12 @@ const SuperAdminSettings = () => {
                 </div>
                 <div className="sa-form-group">
                   <label>Trial Period (days)</label>
-                  <input type="number" value={settings.trial_days || ''} onChange={e => update('trial_days', e.target.value)} />
+                  {/* Fixed in the backend (lib/trial-config.js) to match the "3-day free trial" copy on the site */}
+                  <input type="number" value={settings.trial_days || ''} readOnly disabled
+                    title="Set in the platform code so it matches the trial length advertised on the website" />
+                  <span style={{ fontSize: 12, color: '#64748b', marginTop: 4, display: 'block' }}>
+                    Every new signup gets this many days. It is fixed so it always matches the trial length advertised on the website.
+                  </span>
                 </div>
                 <div className="sa-form-group">
                   <label>Default Currency</label>

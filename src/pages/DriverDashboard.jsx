@@ -14,19 +14,27 @@ import { CardListSkeleton } from '../components/Loader';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../context/AuthContext';
 import { fmtCurrency } from '../utils/currency';
+import { linkedStopPackages } from '../lib/stopPackages';
+import { payLabel } from '../lib/paymentMethods';
 
 /* ── Status meta ── */
 const STATUS_META = {
   assigned:   { label: 'Assigned',   bg: '#ede9fe', color: '#7c3aed', icon: User,          gradient: 'linear-gradient(135deg, #8b5cf6, #7c3aed)' },
+  pickup_assigned: { label: 'Assigned Pickup', bg: '#f3e8ff', color: '#7e22ce', icon: User, gradient: 'linear-gradient(135deg, #a855f7, #7e22ce)' },
+  delivery_assigned: { label: 'Assigned Delivery', bg: '#e0e7ff', color: '#4338ca', icon: DeliveryTruck, gradient: 'linear-gradient(135deg, #6366f1, #4338ca)' },
   picked_up:  { label: 'Picked Up',  bg: '#fce7f3', color: '#be185d', icon: Package,       gradient: 'linear-gradient(135deg, #ec4899, #be185d)' },
   in_transit: { label: 'In Transit', bg: '#e0f2fe', color: '#0369a1', icon: DeliveryTruck,  gradient: 'linear-gradient(135deg, #0ea5e9, #0369a1)' },
+  out_for_delivery: { label: 'Out for Delivery', bg: '#ffedd5', color: '#c2410c', icon: DeliveryTruck, gradient: 'linear-gradient(135deg, #fb923c, #c2410c)' },
   delivered:  { label: 'Delivered',  bg: '#dcfce7', color: '#16a34a', icon: Check,          gradient: 'linear-gradient(135deg, #22c55e, #16a34a)' },
   failed:     { label: 'Failed',     bg: '#fee2e2', color: '#dc2626', icon: Xmark,          gradient: 'linear-gradient(135deg, #ef4444, #dc2626)' },
   returned:   { label: 'Returned',   bg: '#fff7ed', color: '#ea580c', icon: NavArrowRight,  gradient: 'linear-gradient(135deg, #f97316, #ea580c)' },
   cancelled:  { label: 'Cancelled',  bg: '#f1f5f9', color: '#64748b', icon: Prohibition,    gradient: 'linear-gradient(135deg, #94a3b8, #64748b)' },
 };
 
-const NEXT_STATUS = { assigned: 'picked_up', picked_up: 'in_transit', in_transit: 'delivered' };
+// Picked up (or waiting in a warehouse) → Out for delivery when the driver sets off → Delivered
+// The step each order's main button takes (next step only, the server's map in lib/driver-steps.js, Nov 13 2026).
+// In Transit with the driver and Out for Delivery are delivered next (Deliver on a single stop order).
+const NEXT_STATUS = { assigned: 'picked_up', accepted: 'picked_up', pickup_assigned: 'picked_up', picked_up: 'out_for_delivery', in_transit: 'delivered', delivery_assigned: 'out_for_delivery', out_for_delivery: 'delivered' };
 
 const fmtTime = d => d ? new Date(d).toLocaleTimeString('en-AE', { hour: '2-digit', minute: '2-digit' }) : '';
 const fmtDate = d => d ? new Date(d).toLocaleDateString('en-AE', { day: '2-digit', month: 'short' }) : '';
@@ -36,9 +44,10 @@ const fmtFull = d => d ? new Date(d).toLocaleDateString('en-AE', { day: '2-digit
 /* ── Progress Steps ── */
 function ProgressSteps({ current }) {
   const { t } = useTranslation();
-  const steps = ['assigned', 'picked_up', 'in_transit', 'delivered'];
-  const idx = steps.indexOf(current);
-  const stepLabels = [t('driverDashboard.step_assigned'), t('driverDashboard.step_picked_up'), t('driverDashboard.step_in_transit'), t('driverDashboard.step_delivered')];
+  const steps = ['assigned', 'picked_up', 'out_for_delivery', 'delivered'];
+  // (in a warehouse or given to the driver there: collected, not out yet; its own pickup driver: Assigned)
+  const idx = steps.indexOf(['in_transit', 'delivery_assigned'].includes(current) ? 'picked_up' : current === 'pickup_assigned' ? 'assigned' : current);
+  const stepLabels = [t('driverDashboard.step_assigned'), t('driverDashboard.step_picked_up'), t('driverDashboard.step_out_for_delivery', 'Out for delivery'), t('driverDashboard.step_delivered')];
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 0, margin: '12px 0 8px', padding: '0 4px' }}>
       {steps.map((s, i) => {
@@ -126,7 +135,7 @@ export default function DriverDashboard() {
   useEffect(() => { dataRef.current = data; }, [data]);
 
   /* ── Continuous GPS broadcasting (every 10s when driver has active in-transit/picked_up orders) ── */
-  const hasActiveTrip = (data?.orders || []).some(o => ['picked_up', 'in_transit'].includes(o.status));
+  const hasActiveTrip = (data?.orders || []).some(o => ['picked_up', 'in_transit', 'out_for_delivery'].includes(o.status));
   const driverId = data?.driver?.id;
 
   useEffect(() => {
@@ -190,7 +199,7 @@ export default function DriverDashboard() {
       const pos = lastPosRef.current;
       const currentData = dataRef.current;
       const currentDriverId = currentData?.driver?.id;
-      const activeOrder = (currentData?.orders || []).find(o => ['picked_up', 'in_transit'].includes(o.status));
+      const activeOrder = (currentData?.orders || []).find(o => ['picked_up', 'in_transit', 'out_for_delivery'].includes(o.status));
       if (!currentDriverId) return;
       try {
         await api.patch(`/drivers/${currentDriverId}/location`, {
@@ -403,6 +412,7 @@ export default function DriverDashboard() {
           if (res.success) {
             showToast(t('driverDashboard.pickup_failed_toast'), 'error');
             fetchMyPickups();
+            fetchOrders();
           } else showToast(res.message || t('driverDashboard.failed_to_update'), 'error');
         } catch { showToast(t('driverDashboard.network_error'), 'error'); }
         finally { setPickupUpdating(null); }
@@ -428,13 +438,13 @@ export default function DriverDashboard() {
     finally { setUpdating(null); }
   };
 
-  /* ── Start delivery (picked_up → in_transit) ── */
+  /* ── Start delivery (picked up, or from a warehouse → out for delivery) ── */
   const startDelivery = async (order) => {
     setUpdating(order.id);
     const gps = await getGPS();
     try {
       const res = await api.patch(`/tracking/${order.tracking_token}/status`, {
-        status: 'in_transit', lat: gps?.lat, lng: gps?.lng, note: 'Delivery started by driver',
+        status: 'out_for_delivery', lat: gps?.lat, lng: gps?.lng, note: 'Delivery started by driver',
       });
       if (res.success) {
         showToast(t('driverDashboard.delivery_started', { defaultValue: 'Delivery started!' }));
@@ -787,7 +797,7 @@ export default function DriverDashboard() {
                         <div className="dp-recipient-name">{p.sender_name || p.client_name || '—'}</div>
                         {p.sender_phone && (
                           <a href={`tel:${p.sender_phone}`} className="dp-recipient-phone">
-                            <Phone width={11} height={11} /> {p.sender_phone}
+                            <Phone width={11} height={11} /> <bdi dir="ltr">{p.sender_phone}</bdi>
                           </a>
                         )}
                       </div>
@@ -855,7 +865,12 @@ export default function DriverDashboard() {
                           )}
                         </button>
                       )}
-                      {isDriverArrived && (
+                      {isDriverArrived && p.status === 'pending' && (
+                        <span className="dp-pickup-wait" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '10px 12px', borderRadius: 12, background: '#f1f5f9', color: '#475569', fontSize: 13, fontWeight: 600, textAlign: 'center' }}>
+                          {t('driverDashboard.pickup_wait_confirm', 'Waiting for the team to confirm this order')}
+                        </span>
+                      )}
+                      {isDriverArrived && p.status !== 'pending' && (
                         <button onClick={() => handlePickupConfirm(p.id)} disabled={isUpdating}
                           className="dp-btn-advance"
                           style={{ background: 'linear-gradient(135deg, #22c55e, #16a34a)', boxShadow: '0 4px 16px rgba(34,197,94,0.35)' }}>
@@ -896,9 +911,9 @@ export default function DriverDashboard() {
             const isUpdating = updating === order.id;
 
             // Phase detection
-            const isPickupPhase = order.status === 'assigned';
-            const isPickupDone = ['picked_up', 'in_transit', 'delivered'].includes(order.status);
-            const isDeliveryPhase = ['picked_up', 'in_transit'].includes(order.status);
+            const isPickupPhase = ['assigned', 'accepted', 'pickup_assigned'].includes(order.status);
+            const isPickupDone = ['picked_up', 'in_transit', 'delivery_assigned', 'out_for_delivery', 'delivered'].includes(order.status);
+            const isDeliveryPhase = ['picked_up', 'in_transit', 'delivery_assigned', 'out_for_delivery'].includes(order.status);
             const isTerminal = ['delivered', 'failed', 'returned', 'cancelled'].includes(order.status);
 
             // Stops and packages
@@ -912,9 +927,9 @@ export default function DriverDashboard() {
             const totalStopCod = deliveryStops.reduce((sum, s) => sum + (parseFloat(s.cod_amount) || 0), 0);
             const totalCod = totalStopCod > 0 ? totalStopCod : parseFloat(order.cod_amount) || 0;
 
-            // Match packages to stops
+            // Match packages to stops: a linked stop is its box and the rest of that drop off (lib/stopPackages.js)
             const getStopPackages = (stop) => {
-              if (stop.package_id) return packages.filter(p => p.id === stop.package_id);
+              if (stop.package_id) return linkedStopPackages(stop, packages, stops);
               return packages.filter(p =>
                 (p.recipient_name || '').trim().toLowerCase() === (stop.contact_name || '').trim().toLowerCase()
               );
@@ -972,7 +987,7 @@ export default function DriverDashboard() {
                           <div style={{ fontWeight: 700, fontSize: 14, color: '#1e1b4b' }}>{order.sender_name || order.client_name || '\u2014'}</div>
                           {order.sender_phone && (
                             <a href={`tel:${order.sender_phone}`} style={{ fontSize: 12, color: '#7c3aed', fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                              <Phone width={11} height={11} /> {order.sender_phone}
+                              <Phone width={11} height={11} /> <bdi dir="ltr">{order.sender_phone}</bdi>
                             </a>
                           )}
                         </div>
@@ -1060,7 +1075,7 @@ export default function DriverDashboard() {
                           ? <><div className="dp-btn-spinner" /> {t('driverDashboard.processing')}</>
                           : <><CheckCircle width={16} height={16} /> {t('driverDashboard.confirm_pickup', { defaultValue: 'Confirm Pickup' })}</>}
                       </button>
-                      <button onClick={() => markFailed(order)} disabled={isUpdating} className="dp-btn-fail" style={{ padding: '12px 16px' }}>
+                      <button onClick={() => handlePickupFailed(order.id)} disabled={isUpdating} className="dp-btn-fail" style={{ padding: '12px 16px' }}>
                         <Xmark width={14} height={14} /> {t('driverDashboard.failed_btn')}
                       </button>
                     </div>
@@ -1077,7 +1092,7 @@ export default function DriverDashboard() {
                 )}
 
                 {/* ═══ START DELIVERY BUTTON (picked_up → in_transit) ═══ */}
-                {order.status === 'picked_up' && (
+                {(order.status === 'picked_up' || order.status === 'delivery_assigned') && (
                   <div style={{ margin: '0 16px 12px' }}>
                     <button onClick={() => startDelivery(order)} disabled={isUpdating}
                       style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px', borderRadius: 12, border: 'none', fontWeight: 700, fontSize: 14, color: '#fff', cursor: 'pointer', background: 'linear-gradient(135deg, #0ea5e9, #0369a1)', boxShadow: '0 4px 16px rgba(14,165,233,0.35)' }}>
@@ -1088,8 +1103,8 @@ export default function DriverDashboard() {
                   </div>
                 )}
 
-                {/* ═══ DELIVERY STOPS SECTION (in_transit) ═══ */}
-                {order.status === 'in_transit' && (
+                {/* ═══ DELIVERY STOPS SECTION (in_transit, out_for_delivery) ═══ */}
+                {(order.status === 'in_transit' || order.status === 'out_for_delivery') && (
                   <div style={{ margin: '0 16px 12px' }}>
                     <div style={{ fontSize: 10, fontWeight: 700, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 5 }}>
                       <DeliveryTruck width={12} height={12} /> {t('driverDashboard.delivery_stops_heading', { defaultValue: 'DELIVERY STOPS' })} ({completedStops}/{effectiveStops.length})
@@ -1201,7 +1216,7 @@ export default function DriverDashboard() {
                               <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
                                 <div style={{ flex: 1, background: '#fff', borderRadius: 8, padding: '8px 10px', textAlign: 'center', border: '1px solid #e2e8f0' }}>
                                   <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase' }}>{t('driverDashboard.payment')}</div>
-                                  <div style={{ fontSize: 13, fontWeight: 700, color: order.payment_method === 'cod' ? '#d97706' : '#2563eb', textTransform: 'uppercase' }}>{order.payment_method || '\u2014'}</div>
+                                  <div style={{ fontSize: 13, fontWeight: 700, color: order.payment_method === 'cod' ? '#d97706' : '#2563eb' }}>{payLabel(t, order.payment_method) || '\u2014'}</div>
                                 </div>
                                 <div style={{ flex: 1, background: '#fff', borderRadius: 8, padding: '8px 10px', textAlign: 'center', border: '1px solid #e2e8f0' }}>
                                   <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase' }}>{t('driverDashboard.fee')}</div>
@@ -1352,7 +1367,7 @@ export default function DriverDashboard() {
                     <div className="dp-payment-strip">
                       <div className="dp-payment-cell">
                         <div className="pc-label">{t('driverDashboard.payment')}</div>
-                        <div className="pc-value" style={{ color: order.payment_method === 'cod' ? '#d97706' : '#2563eb', textTransform: 'uppercase' }}>{order.payment_method || '\u2014'}</div>
+                        <div className="pc-value" style={{ color: order.payment_method === 'cod' ? '#d97706' : '#2563eb' }}>{payLabel(t, order.payment_method) || '\u2014'}</div>
                       </div>
                       <div className="dp-payment-cell">
                         <div className="pc-label">{t('driverDashboard.fee')}</div>

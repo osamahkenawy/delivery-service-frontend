@@ -4,6 +4,7 @@
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import './PhoneInput.css';
 
 // Fallback so the UI works even before the API responds
@@ -59,6 +60,7 @@ export default function PhoneInput({
   value, onChange, phoneCode, onPhoneCodeChange,
   placeholder, id, searchPlaceholder, className = '', required = false,
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [codes, setCodes] = useState(PHONE_CODES);
@@ -100,19 +102,27 @@ export default function PhoneInput({
 
   return (
     <div className={`phone-input-wrap ${className}`} ref={ref} dir="ltr" style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>
-      <button ref={btnRef} type="button" className="phone-code-btn" onClick={() => setOpen(o => !o)}>
-        <span className="phone-flag">{selected.flag}</span>
+      <button ref={btnRef} type="button" className="phone-code-btn" onClick={() => setOpen(o => !o)}
+        aria-label={t('signup.country_code', 'Country code: {{code}}', { code: selected.code })}
+        title={t('signup.country_code', 'Country code: {{code}}', { code: selected.code })}
+        aria-haspopup="listbox" aria-expanded={open}>
+        <span className="phone-flag" aria-hidden="true">{selected.flag}</span>
         <span className="phone-code-text">{selected.code}</span>
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
           <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
       {open && createPortal(
-        <div className="phone-dropdown" ref={dropRef} style={dropStyle}>
+        <div className="phone-dropdown" ref={dropRef} style={dropStyle}
+          onKeyDown={e => {
+            // Esc closes just this list (preventDefault stops an enclosing modal from closing too)
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); btnRef.current?.focus(); }
+          }}>
           <input
+            aria-label={searchPlaceholder || t('signup.search_country', 'Search country...')}
             type="text"
             className="phone-search"
-            placeholder={searchPlaceholder || "Search country..."}
+            placeholder={searchPlaceholder || t('signup.search_country', 'Search country...')}
             value={search}
             onChange={e => setSearch(e.target.value)}
             autoFocus
@@ -140,7 +150,7 @@ export default function PhoneInput({
         className="phone-number-input"
         value={value}
         onChange={e => onChange(e.target.value.replace(/[^0-9]/g, ''))}
-        placeholder={placeholder || 'Phone number'}
+        placeholder={placeholder || t('phoneInput.placeholder', 'Phone number')}
         required={required}
       />
     </div>

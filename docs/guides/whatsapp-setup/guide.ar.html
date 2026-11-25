@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ربط رقم واتساب للأعمال الخاص بك مع Traseallo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+@page { size: A4; margin: 14mm 14mm 16mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: 'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif; color: #1e293b; font-size: 10.5pt; line-height: 1.55; }
+[dir=rtl] body, body[dir=rtl] { font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif; font-size: 10.5pt; line-height: 1.75; }
+a { color: #1d4ed8; text-decoration: none; white-space: nowrap; }
+b.ui { font-weight: 650; color: #0f172a; background: #f1f5f9; border-radius: 4px; padding: 0 3px; white-space: nowrap; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 3px solid #213c66; }
+.head img { height: 34px; }
+.head .tag { font-size: 9pt; color: #64748b; text-align: end; }
+h1 { font-size: 19pt; line-height: 1.25; margin: 16px 0 4px; color: #213c66; }
+.meta { color: #64748b; font-size: 9.5pt; margin-bottom: 10px; }
+.intro { margin: 0 0 14px; font-size: 11pt; }
+.box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; break-inside: avoid; }
+.box h2 { font-size: 11.5pt; margin: 0 0 6px; color: #213c66; }
+.check { list-style: none; margin: 0; padding: 0; }
+.check li { position: relative; padding-inline-start: 22px; margin: 4px 0; }
+.check li::before { content: ''; position: absolute; inset-inline-start: 0; top: 4px; width: 12px; height: 12px; border: 1.5px solid #94a3b8; border-radius: 3px; }
+.step { border: 1px solid #e2e8f0; border-radius: 12px; margin: 0 0 12px; }
+.step ol li, .note, .warn, .done, .form { break-inside: avoid; }
+.step-h { break-after: avoid; border-radius: 12px 12px 0 0; display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+.num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #ef5a3c; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 11pt; }
+.step-h h3 { margin: 0; font-size: 12pt; color: #0f172a; flex: 1; }
+.time { font-size: 9pt; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.step ol { margin: 8px 0 8px; padding-inline-start: 34px; padding-inline-end: 14px; }
+.step ol li { margin: 4px 0; padding-inline-start: 2px; }
+.note, .warn, .done { margin: 0 14px 10px; padding: 7px 10px; border-radius: 8px; font-size: 9.8pt; }
+.note { background: #f0f9ff; color: #075985; }
+.warn { background: #fff7ed; color: #9a3412; }
+.done { background: #f0fdf4; color: #166534; font-weight: 600; }
+.form { margin: 2px 14px 12px; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px 12px; background: #fff; break-inside: avoid; }
+.form .cap { font-size: 9pt; color: #64748b; margin-bottom: 6px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.f label { display: block; font-size: 8.8pt; font-weight: 600; color: #334155; margin-bottom: 3px; }
+.f .in { height: 26px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; display: flex; align-items: center; font-family: ui-monospace, Menlo, monospace; font-size: 9pt; color: #94a3b8; direction: ltr; }
+.f.full { grid-column: 1 / -1; }
+.btn { display: inline-block; margin-top: 9px; background: #213c66; color: #fff; border-radius: 7px; padding: 5px 14px; font-size: 9.5pt; font-weight: 600; }
+.chips { display: flex; gap: 12px; font-size: 9pt; margin-top: 8px; color: #334155; align-items: center; }
+.chips span::before { content: '☑ '; color: #213c66; }
+.bubbles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bubble { background: #e7fbe6; border-radius: 10px; padding: 8px 10px; font-size: 9.5pt; break-inside: avoid; }
+.bubble .k { font-size: 8.5pt; color: #166534; font-weight: 700; margin-bottom: 2px; }
+.bubble .bt { margin-top: 6px; border-top: 1px solid #bbe5ba; padding-top: 5px; text-align: center; color: #0b7f62; font-weight: 600; font-size: 9pt; }
+.know li { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+th, td { text-align: start; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+th { background: #f8fafc; color: #334155; font-size: 9pt; }
+td.msg { font-family: ui-monospace, Menlo, monospace; font-size: 8.6pt; color: #9f1239; width: 42%; text-align: left; }
+td.msg-local { color: #9f1239; width: 42%; font-weight: 600; }
+.help { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: #213c66; color: #fff; break-inside: avoid; }
+.help a { color: #fde68a; }
+.pb { break-before: page; }
+</style>
+</head>
+<body dir="rtl">
+  <div class="head"><img src="file:///Users/usama/Desktop/traseallo/delivery_service/delivery-service-frontend/public/assets/images/logos/logo-full-color%403x.png" alt="Traseallo"><div class="tag">WhatsApp Business · Cloud API</div></div>
+  <h1>ربط رقم واتساب للأعمال الخاص بك مع Traseallo</h1>
+  <div class="meta">دليل خطوة بخطوة · حوالي 20 دقيقة · آخر تحديث: أكتوبر 2026</div>
+  <p class="intro">بعد الربط تصل لعملائك رسائل واتساب تلقائيًا من <b>رقمك أنت</b> عند استلام الطلب، وعندما يكون في الطريق (مع زر «تتبع طلبك»)، وعند تسليمه، وعند تعذّر التسليم. تحاسبك Meta مباشرة عن كل رسالة، ولا يضيف Traseallo أي رسوم.</p>
+  <div class="box"><h2>قبل أن تبدأ</h2><ul class="check"><li>حساب فيسبوك بصلاحية مسؤول على حساب أعمال شركتك في <bdi dir="ltr">Meta (business portfolio)</bdi>. إن لم يكن لديك واحد فأنشئه من <a href="https://business.facebook.com"><bdi>business.facebook.com</bdi></a>.</li><li>رقم هاتف للرسائل يستقبل رسالة SMS أو مكالمة، و<b>غير</b> مستخدم في تطبيق واتساب أو واتساب للأعمال. إذا كان مستخدمًا فاحذف حساب واتساب عليه أولًا (واتساب › الإعدادات › الحساب › حذف حسابي)، وستُحذف محادثاته.</li><li>بطاقة ائتمان أو خصم لرسوم رسائل Meta (لا تقبل Meta غالبًا البطاقات المدفوعة مسبقًا أو الافتراضية).</li><li>بيانات دخولك كمسؤول في Traseallo.</li></ul></div>
+  
+      <section class="step">
+        <div class="step-h"><span class="num">1</span><h3>الخطوة 1 · إنشاء تطبيق في Meta</h3><span class="time">3 دقائق</span></div>
+        <ol><li>افتح <a href="https://developers.facebook.com/apps"><bdi>developers.facebook.com/apps</bdi></a> وسجّل الدخول بحساب فيسبوك.</li><li>اضغط <b class="ui"><bdi>Create app</bdi></b>.</li><li>أدخل اسمًا للتطبيق (مثل «اسم شركتك – Traseallo») وبريدك الإلكتروني، ثم اضغط <b class="ui"><bdi>Next</bdi></b>.</li><li>اختر حالة الاستخدام <b class="ui"><bdi>Connect with customers through WhatsApp</bdi></b>، ثم اضغط <b class="ui"><bdi>Next</bdi></b>.</li><li>اختر حساب أعمالك <bdi dir="ltr">(business portfolio)</bdi>، ثم <b class="ui"><bdi>Next</bdi></b> ثم <b class="ui"><bdi>Create app</bdi></b>. أدخل كلمة مرور فيسبوك إذا طلبتها Meta.</li></ol>
+      </section>
+      <section class="step">
+        <div class="step-h"><span class="num">2</span><h3>الخطوة 2 · إضافة رقمك ونسخ المعرّفين</h3><span class="time">5 دقائق</span></div>
+        <ol><li>في التطبيق الجديد افتح <b class="ui"><bdi>Connect on WhatsApp</bdi></b> › <b class="ui"><bdi>Quickstart</bdi></b> واضغط <b class="ui"><bdi>Start using the API</bdi></b>. يمكنك الرجوع إلى هذه الصفحة دائمًا من القائمة الجانبية: <b class="ui"><bdi>WhatsApp</bdi></b> › <b class="ui"><bdi>API Setup</bdi></b>.</li><li>اختر حساب واتساب للأعمال الخاص بك، أو اضغط <b class="ui"><bdi>Create a WhatsApp Business account</bdi></b>.</li><li>في قسم <b class="ui"><bdi>Send and receive messages</bdi></b> افتح قائمة <b class="ui"><bdi>From</bdi></b> واختر <b class="ui"><bdi>Add phone number</bdi></b>.</li><li>أدخل الاسم الذي سيظهر لعملائك (يجب أن يطابق اسم نشاطك، وتراجعه Meta) والفئة ورقم الهاتف، ثم أكّد الرقم بالرمز المكوّن من 6 أرقام الذي ترسله Meta عبر SMS أو مكالمة.</li><li>اختر رقمك الجديد من قائمة <b class="ui"><bdi>From</bdi></b>، وانسخ الرقمين الظاهرين أسفلها واحتفظ بهما للخطوة 5: <b class="ui"><bdi>Phone number ID</bdi></b> و<b class="ui"><bdi>WhatsApp Business Account ID</bdi></b>.</li></ol><div class="note">لا تستخدم زر <b class="ui"><bdi>Generate access token</bdi></b> في هذه الصفحة، فهذا الرمز يتوقف بعد نحو 24 ساعة. الخطوة 3 تعطيك رمزًا دائمًا.</div>
+      </section>
+      <section class="step">
+        <div class="step-h"><span class="num">3</span><h3>الخطوة 3 · إنشاء رمز وصول دائم</h3><span class="time">5 دقائق</span></div>
+        <ol><li>افتح إعدادات الأعمال من <a href="https://business.facebook.com/latest/settings"><bdi>business.facebook.com/latest/settings</bdi></a> واختر حساب أعمالك.</li><li>من القائمة الجانبية، تحت <b class="ui"><bdi>Users</bdi></b>، اضغط <b class="ui"><bdi>System users</bdi></b> ثم <b class="ui"><bdi>Add</bdi></b>.</li><li>سمّه (مثل «Traseallo»)، واجعل الدور <b class="ui"><bdi>Admin</bdi></b>، ثم اضغط <b class="ui"><bdi>Create system user</bdi></b>.</li><li>اختر مستخدم النظام الجديد واضغط <b class="ui"><bdi>Assign assets</bdi></b>: من <b class="ui"><bdi>Apps</bdi></b> اختر تطبيقك وفعّل <b class="ui"><bdi>Manage app</bdi></b> بصلاحية <b class="ui"><bdi>Full control</bdi></b>، ومن <b class="ui"><bdi>WhatsApp accounts</bdi></b> اختر حسابك وفعّل <b class="ui"><bdi>Manage WhatsApp Business accounts</bdi></b> بصلاحية <b class="ui"><bdi>Full control</bdi></b>. ثم اضغط <b class="ui"><bdi>Assign assets</bdi></b>.</li><li>اضغط <b class="ui"><bdi>Generate token</bdi></b> واختر تطبيقك. عند سؤالك عن مدة صلاحية الرمز اختر <b class="ui"><bdi>Never</bdi></b>. فعّل هذه الصلاحيات: <b class="ui"><bdi>whatsapp_business_messaging</bdi></b> و<b class="ui"><bdi>whatsapp_business_management</bdi></b> و<b class="ui"><bdi>business_management</bdi></b>، ثم أنشئ الرمز.</li><li>انسخ الرمز فورًا، فـMeta تعرضه مرة واحدة فقط.</li></ol><div class="warn">حافظ على سرية الرمز: لا ترسله بالبريد أو واتساب أو أي محادثة، ولا حتى إلينا. الصقه في Traseallo فقط (الخطوة 5)، حيث يُحفظ مشفّرًا.</div>
+      </section>
+      <section class="step">
+        <div class="step-h"><span class="num">4</span><h3>الخطوة 4 · إضافة طريقة دفع</h3><span class="time">3 دقائق</span></div>
+        <ol><li>في إعدادات الأعمال افتح <b class="ui"><bdi>Accounts</bdi></b> › <b class="ui"><bdi>WhatsApp accounts</bdi></b> واختر حسابك.</li><li>افتح تبويب <b class="ui"><bdi>Settings</bdi></b> واضغط <b class="ui"><bdi>Payment settings</bdi></b>.</li><li>أضف بطاقة ائتمان أو خصم. تحاسبك Meta مباشرة عن كل رسالة، ويختلف السعر حسب بلد العميل.</li></ol>
+      </section>
+      <section class="step">
+        <div class="step-h"><span class="num">5</span><h3>الخطوة 5 · الربط في Traseallo</h3><span class="time">دقيقتان</span></div>
+        <ol><li>سجّل الدخول إلى Traseallo كمسؤول وافتح <b class="ui"><bdi>الإعدادات</bdi></b> › <b class="ui"><bdi>واتساب</bdi></b>، أو افتح الرابط مباشرة: <a href="https://dispatch.traseallo.com/settings?tab=whatsapp"><bdi>dispatch.traseallo.com/settings?tab=whatsapp</bdi></a></li><li>الصق <b class="ui"><bdi>معرّف رقم الهاتف (Phone number ID)</bdi></b> و<b class="ui"><bdi>معرّف حساب واتساب للأعمال (WABA ID)</bdi></b> و<b class="ui"><bdi>رمز الوصول الدائم</bdi></b>.</li><li>أدخل <b class="ui"><bdi>رمز PIN من 6 أرقام</bdi></b>. الرقم الجديد ليس له رمز تحقق بخطوتين بعد: اختر أي 6 أرقام واحفظها. يستخدم Traseallo هذا الرمز لتسجيل رقمك في واجهة Meta البرمجية، وهو ما لا يمكن فعله من صفحات Meta نفسها. إذا كان لرقمك رمز من قبل، فأدخله.</li><li>اختر <b class="ui"><bdi>لغات الرسائل</bdi></b> واضغط <b class="ui"><bdi>ربط واتساب</bdi></b>.</li><li>يتحقق Traseallo من بياناتك مع Meta، ويسجّل رقمك، وينشئ 4 قوالب رسائل في حسابك. توافق عليها Meta عادة خلال دقائق، واضغط <b class="ui"><bdi>التحقق من الموافقة</bdi></b> لمتابعة حالتها.</li><li>عندما تظهر <b class="ui"><bdi>معتمد</bdi></b> أرسل رسالة إلى هاتفك من <b class="ui"><bdi>إرسال تجريبي</bdi></b>.</li></ol>
+    <div class="form">
+      <div class="cap">أين تلصق القيم في Traseallo · الإعدادات › واتساب</div>
+      <div class="grid">
+        <div class="f"><label>معرّف رقم الهاتف (Phone number ID)</label><div class="in">123456789012345</div></div>
+        <div class="f"><label>معرّف حساب واتساب للأعمال (WABA ID)</label><div class="in">109876543210987</div></div>
+        <div class="f full"><label>رمز الوصول الدائم</label><div class="in">EAAG••••••••••••••••••••••••••••••••</div></div>
+        <div class="f"><label>رمز PIN من 6 أرقام</label><div class="in">••••••</div></div>
+      </div>
+      <div class="chips"><b>لغات الرسائل:</b><span>English</span><span>العربية</span></div>
+      <div class="btn">ربط واتساب</div>
+    </div><div class="done">انتهيت! من الآن تصل لعملائك تحديثات واتساب تلقائيًا، ويمكنك تشغيل أو إيقاف كل نوع من الرسائل من الصفحة نفسها.</div>
+      </section>
+  <div class="box"><h2>ما يصل إلى عملائك <span style="font-weight:400;color:#64748b;font-size:9pt">(مثال)</span></h2><div class="bubbles"><div class="bubble"><div class="k">استلام الطلب</div>مرحبًا مريم، تم استلام طلبك ORD-2026-04511 من شركتك. سنُعلمك عندما يكون في الطريق إليك.<div class="bt">↗ تتبع طلبك</div></div><div class="bubble"><div class="k">في الطريق</div>مرحبًا مريم، طلبك ORD-2026-04511 من شركتك في الطريق إليك. اضغط الزر أدناه لمتابعته مباشرة.<div class="bt">↗ تتبع طلبك</div></div><div class="bubble"><div class="k">تم التسليم</div>مرحبًا مريم، تم تسليم طلبك ORD-2026-04511 من شركتك. شكرًا لك!</div><div class="bubble"><div class="k">لم يتم التسليم</div>مرحبًا مريم، لم نتمكن من تسليم طلبك ORD-2026-04511 من شركتك اليوم. سنتواصل معك لترتيب موعد توصيل جديد.<div class="bt">↗ تتبع طلبك</div></div></div></div>
+  <div class="box know"><h2>معلومات مهمة</h2><ul><li><b>حد الرسائل:</b> يستطيع حساب الأعمال الجديد مراسلة 250 عميلًا مختلفًا خلال 24 ساعة (خارج نافذة رد العميل البالغة 24 ساعة). أكمل توثيق نشاطك في Business Settings › Security Center لرفع الحد إلى 2,000، ثم يزيد تلقائيًا مع جودة الرسائل.</li><li><b>رقم واحد لمكان واحد:</b> الرقم المربوط يعمل عبر الواجهة البرمجية فقط، فلا يمكن استخدامه في تطبيق واتساب في الوقت نفسه. استخدم رقمًا آخر للمحادثة مع العملاء.</li><li><b>الردود:</b> يرسل Traseallo التحديثات فقط، ولا تظهر ردود العملاء على هذه الرسائل داخل Traseallo.</li><li><b>الفصل في أي وقت:</b> <b class="ui"><bdi>الإعدادات</bdi></b> › <b class="ui"><bdi>واتساب</bdi></b> › <b class="ui"><bdi>فصل</bdi></b>. لا يتغير شيء في حسابك على Meta.</li></ul></div>
+  <div class="box"><h2>إذا ظهرت مشكلة</h2>
+    <table><thead><tr><th>الرسالة في Traseallo</th><th>ماذا تفعل</th></tr></thead><tbody><tr><td class="msg" dir="ltr">The access token is not valid or has expired</td><td>أنشئ الرمز من جديد (الخطوة 3) بصلاحية «Never»، ثم الصق الرمز الجديد.</td></tr><tr><td class="msg" dir="ltr">The access token is missing permissions</td><td>في الخطوة 3 امنح الأصلين مع Full control، وفعّل الصلاحيات الثلاث، وأنشئ رمزًا جديدًا.</td></tr><tr><td class="msg" dir="ltr">This phone number isn’t in that WhatsApp Business Account</td><td>انسخ المعرّفين من جديد من صفحة API Setup نفسها (الخطوة 2، البند 5).</td></tr><tr><td class="msg" dir="ltr">That PIN doesn’t match the two-step verification PIN</td><td>للرقم رمز PIN من قبل: أدخله، أو غيّره من WhatsApp Manager › Account tools › Phone numbers › رقمك › Two-step verification.</td></tr><tr><td class="msg-local">نوع رسالة يظهر «غير معتمد»</td><td>اضغط «إنشاء القوالب الناقصة». إذا رفضته Meta مرة أخرى فتواصل معنا.</td></tr></tbody></table>
+  </div>
+  <div class="help">تحتاج مساعدة؟ راسلنا على <a href="mailto:support@traseallo.com"><bdi>support@traseallo.com</bdi></a> وسنربطه معك في مكالمة قصيرة.</div>
+</body>
+</html>

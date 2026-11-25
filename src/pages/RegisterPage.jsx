@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StatsUpSquare, Rocket, Globe, Lock, Check } from 'iconoir-react';
 import SEO from '../components/SEO';
 import PhoneInput from '../components/PhoneInput';
+import { phoneError } from '../lib/validation';
 import './RegisterPage.css';
 
 export default function RegisterPage() {
@@ -41,6 +42,9 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    // Phone is optional, but if given it must be a real number (7–15 digits incl. country code)
+    const phoneMsg = formData.phone ? phoneError(`${phoneCode}${formData.phone}`, t, formData.phone) : '';
+    if (phoneMsg) { setError(phoneMsg); return; }
     setLoading(true);
 
     try {
@@ -221,7 +225,7 @@ This inquiry was submitted through the Free Trial registration form.
               <span className="stat-label">{t('auth.countries')}</span>
             </div>
             <div className="stat-item">
-              <span className="stat-number">99.9%</span>
+              <span className="stat-number">97%</span>
               <span className="stat-label">{t('auth.uptime')}</span>
             </div>
           </div>
@@ -291,7 +295,7 @@ This inquiry was submitted through the Free Trial registration form.
                   <PhoneInput
                     id="phone"
                     value={formData.phone}
-                    onChange={v => setFormData(prev => ({ ...prev, phone: v }))}
+                    onChange={v => { setFormData(prev => ({ ...prev, phone: v })); setError(''); }}
                     phoneCode={phoneCode}
                     onPhoneCodeChange={setPhoneCode}
                     placeholder={t('auth.enterPhoneNumber', { defaultValue: 'Enter phone number' })}

@@ -1,0 +1,141 @@
+/* Support (the company's tickets to Traseallo) and one ticket. Shared parts: components/support/support.css
+   Label rules carry [dir]: the global [dir="rtl"] label { display: block } (styles/rtl.css) would win otherwise. */
+.tk-page { display: flex; flex-direction: column; gap: 16px; overflow-x: clip; font-family: var(--ad-font, inherit); }
+.tk-page .module-hero { margin-bottom: 0; }
+.tk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[dir='rtl'] .tk-flip { transform: scaleX(-1); }
+
+.tk-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tk-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tk-tab {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; min-height: 40px; border-radius: 999px;
+  border: 1px solid var(--ad-border-default, #e2e8f0); background: #fff; color: #475569; font: inherit;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.tk-tab.is-on { border-color: var(--ad-action-secondary, #244066); background: var(--ad-action-secondary, #244066); color: #fff; }
+.tk-tab:focus-visible, .tk-search input:focus-visible, .tk-row:focus-visible, .tk-link:focus-visible, .tk-back:focus-visible {
+  outline: 2px solid var(--ad-action-secondary, #244066); outline-offset: 2px;
+}
+.tk-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: 11.5px; font-weight: 700; line-height: 20px; text-align: center; }
+.tk-tab.is-on .tk-count { background: rgba(255, 255, 255, 0.2); color: #fff; }
+.tk-count.is-alert { background: var(--ad-action-primary, #cf3f26); color: #fff; }
+.tk-search {
+  display: flex; align-items: center; gap: 8px; min-width: 260px; flex: 0 1 340px; padding: 0 12px; min-height: 40px;
+  border: 1px solid var(--ad-border-default, #e2e8f0); border-radius: 10px; background: #fff; color: #64748b;
+}
+.tk-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 13.5px; color: #0f172a; padding: 8px 0; }
+
+.tk-card { background: #fff; border-radius: 16px; box-shadow: var(--ad-e1, 0 1px 4px rgba(0, 0, 0, 0.08)); border: 1px solid #eef2f7; }
+.tk-alert { padding: 10px 14px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; font-weight: 600; }
+.tk-link { background: none; border: none; padding: 0; color: var(--ad-text-link, #244066); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.tk-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 44px 20px; color: #64748b; }
+.tk-empty h2 { margin: 6px 0 0; font-size: 17px; color: #0f172a; }
+.tk-empty p { margin: 0 0 8px; max-width: 460px; font-size: 14px; line-height: 1.55; }
+
+.tk-list { list-style: none; margin: 0; padding: 0; }
+.tk-list li + li { border-top: 1px solid #f1f5f9; }
+.tk-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; color: inherit; text-decoration: none; }
+.tk-row:hover { background: #f8fafc; }
+.tk-list li:first-child .tk-row { border-start-start-radius: 16px; border-start-end-radius: 16px; }
+.tk-list li:last-child .tk-row { border-end-start-radius: 16px; border-end-end-radius: 16px; }
+.tk-row-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tk-row-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tk-subject { font-size: 14.5px; font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-row.is-unread .tk-subject { font-weight: 800; }
+.tk-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ad-action-primary, #cf3f26); flex-shrink: 0; }
+.tk-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12.5px; color: #64748b; }
+.tk-num { font-weight: 700; color: #334155; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+.tk-row-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.tk-updated { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #64748b; white-space: nowrap; }
+.tk-pager { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 13px; color: #475569; }
+
+/* New ticket */
+.tk-backdrop {
+  position: fixed; inset: 0; z-index: 10500; background: rgba(11, 21, 51, 0.45); display: flex; align-items: center;
+  justify-content: center; padding: 24px;
+}
+.tk-dialog {
+  width: min(680px, 100%); max-height: calc(100vh - 48px); background: #fff; border-radius: 18px; box-shadow: var(--ad-e4, 0 24px 48px rgba(11, 21, 51, 0.18));
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.tk-dialog.is-dropping, .tk-composer.is-dropping { outline: 3px dashed var(--ad-action-secondary, #244066); outline-offset: -6px; }
+.tk-dialog-form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.tk-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 12px; border-bottom: 1px solid #f1f5f9; }
+.tk-dialog-head h2 { margin: 0; font-size: 18px; color: #0f172a; }
+.tk-dialog-head p { margin: 4px 0 0; font-size: 13px; color: #64748b; }
+.tk-icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--ad-border-default, #e2e8f0); background: #fff; color: #475569; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.tk-dialog-body { padding: 16px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.tk-dialog-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid #f1f5f9; background: #fbfcfe; }
+.tk-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+[dir] .tk-field { display: flex; flex-direction: column; gap: 6px; border: none; margin: 0; padding: 0; min-width: 0; }
+.tk-field > span, .tk-field > legend { font-size: 13px; font-weight: 700; color: #334155; padding: 0; }
+.tk-field em { font-style: normal; font-weight: 500; color: #94a3b8; margin-inline-start: 4px; }
+.tk-field input, .tk-field select, .tk-field textarea {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ad-border-strong, #cbd5e1);
+  background: #fff; font: inherit; font-size: 14px; color: #0f172a; min-height: 42px;
+}
+.tk-field textarea { resize: vertical; line-height: 1.55; }
+.tk-field input:focus, .tk-field select:focus, .tk-field textarea:focus { outline: none; border-color: var(--ad-action-secondary, #244066); box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.tk-field [aria-invalid='true'] { border-color: #e11d48; box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.1); }
+.tk-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+[dir] .tk-seg-item {
+  position: relative; display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--ad-border-default, #e2e8f0); background: #fff; text-align: start;
+}
+.tk-seg-item input { position: absolute; opacity: 0; pointer-events: none; }
+.tk-seg-item strong { font-size: 13px; color: #0f172a; }
+.tk-seg-item small { font-size: 11.5px; color: #64748b; line-height: 1.35; }
+.tk-seg-item.is-on { border: 2px solid var(--ad-action-secondary, #244066); padding: 8px 9px; background: var(--ad-bg-brand-subtle, #f3f7fe); }
+.tk-seg-item.is-on.tk-seg--critical { border-color: #e11d48; background: #fff1f2; }
+.tk-seg-item:focus-within { outline: 2px solid var(--ad-action-secondary, #244066); outline-offset: 2px; }
+.tk-drop-hint { font-size: 12px; color: #94a3b8; }
+.tk-error { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff1f2; color: #be123c; font-size: 13px; font-weight: 600; }
+
+/* One ticket */
+.tk-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; color: var(--ad-text-link, #244066); font-size: 13.5px; font-weight: 700; text-decoration: none; padding: 6px 0; }
+.tk-ticket-head { display: flex; flex-direction: column; gap: 10px; }
+.tk-ticket-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.tk-ticket-title h1 { margin: 0; font-size: 22px; line-height: 1.3; color: #0f172a; overflow-wrap: anywhere; }
+.tk-ticket-title .tk-num { font-size: 15px; color: #64748b; }
+.tk-ticket-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13px; color: #64748b; }
+.tk-banner { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 600; }
+.tk-banner--ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+.tk-banner--wait { background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; }
+.tk-thread-card { padding: 18px; }
+.tk-composer { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.tk-composer-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tk-composer-foot .st-picker { flex: 1; min-width: 0; }
+.tk-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+.tk-done p { margin: 0; font-size: 13.5px; color: #334155; }
+
+.tk-manual { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--ad-bg-brand-subtle, #f3f7fe); border: 1px solid #e2e8f0; border-radius: 16px; }
+.tk-manual-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: #fff; color: var(--ad-action-secondary, #244066); border: 1px solid #e2e8f0; }
+.tk-manual-text { flex: 1 1 auto; min-width: 0; }
+.tk-manual-text h2 { margin: 0; font-size: 15px; font-weight: 700; color: #0f172a; }
+.tk-manual-text p { margin: 2px 0 0; font-size: 13.5px; color: #475569; }
+.tk-manual-actions { flex: 0 0 auto; display: flex; gap: 8px; }
+.tk-manual-actions .st-btn { text-decoration: none; }
+
+@media (max-width: 767px) {
+  .tk-page .module-hero .st-btn { width: 100%; }
+  .tk-manual { flex-wrap: wrap; }
+  .tk-manual-text { flex-basis: calc(100% - 58px); }
+  .tk-manual-actions { flex: 1 1 100%; }
+  .tk-manual-actions .st-btn { flex: 1; }
+  .tk-toolbar { flex-direction: column; align-items: stretch; }
+  /* (max-width: the stretched tab row and search otherwise took their full content width and ran off the screen) */
+  .tk-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; min-width: 0; max-width: 100%; }
+  .tk-tab { flex-shrink: 0; }
+  .tk-search { min-width: 0; max-width: 100%; flex: 1 1 auto; }
+  .tk-row { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px; }
+  .tk-subject { white-space: normal; }
+  .tk-row-side { flex-direction: row; align-items: center; justify-content: space-between; }
+  .tk-backdrop { padding: 0; align-items: stretch; }
+  .tk-dialog { width: 100%; max-height: none; height: 100%; border-radius: 0; }
+  .tk-grid2 { grid-template-columns: 1fr; }
+  .tk-seg { grid-template-columns: 1fr 1fr; }
+  .tk-dialog-foot .st-btn { flex: 1; }
+  .tk-ticket-title h1 { font-size: 19px; }
+  .tk-thread-card { padding: 12px; }
+  .tk-composer-foot .st-btn--primary { width: 100%; }
+}

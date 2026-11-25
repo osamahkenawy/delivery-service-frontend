@@ -1,0 +1,231 @@
+/* ══════════════════════════════════════════════════════════════
+ * ClientBulkImport.css — merchant CSV import: step indicator + preview
+ * (builds on ClientPages.css: .cp-card / .cp-table / .cp-badge / .cp-btn).
+ * Logical properties only, so the page mirrors correctly in Arabic / Urdu.
+ * ══════════════════════════════════════════════════════════════ */
+
+/* ── Step indicator ── */
+.cbi-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  list-style: none;
+  margin: -12px 0 20px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+}
+.cbi-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cbi-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+.cbi-steps li.active { color: #0f172a; }
+.cbi-steps li.active .cbi-step-num { background: #f97316; color: #fff; }
+.cbi-steps li.done .cbi-step-num { background: #dcfce7; color: #166534; }
+
+/* ── Upload zone: visible keyboard focus (the real file input is transparent) + busy state ── */
+.cbi-zone:has(.cp-file-input:focus-visible) {
+  outline: 2px solid var(--focus-ring, #2563eb);
+  outline-offset: 2px;
+  border-color: #f97316;
+}
+.cbi-zone-busy { cursor: progress; opacity: 0.85; }
+
+/* ── Preview card ── */
+.cbi-preview-title { margin-bottom: 4px; }
+.cbi-preview-title:focus { outline: none; }
+.cbi-preview-title:focus-visible { outline: 2px solid var(--focus-ring, #2563eb); outline-offset: 4px; border-radius: 4px; }
+
+.cbi-file-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+.cbi-file-name svg { flex-shrink: 0; }
+
+.cbi-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.cbi-stat {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #f8f9fc;
+  border: 1px solid #eef2f7;
+}
+.cbi-stat dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+.cbi-stat dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+.cbi-stat.ok  { background: #f0fdf4; border-color: #bbf7d0; }
+.cbi-stat.ok dd  { color: #166534; }
+.cbi-stat.bad { background: #fef2f2; border-color: #fecaca; }
+.cbi-stat.bad dd { color: #b91c1c; }
+
+.cbi-note { margin-bottom: 12px; align-items: flex-start; }
+.cbi-note svg { flex-shrink: 0; margin-top: 1px; }
+
+.cbi-ignored {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+/* ── Toolbar: caption + all / with-problems filter ── */
+.cbi-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.cbi-caption {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+.cbi-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+.cbi-seg button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cbi-seg button:hover { color: #0f172a; }
+.cbi-seg button.active {
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+/* ── Preview table ── */
+.cbi-table-wrap { max-height: 560px; overflow: auto; }
+.cbi-table { font-size: 13px; }
+.cbi-table th,
+.cbi-table td {
+  padding: 10px 12px;
+  text-align: start;
+  vertical-align: top;
+}
+.cbi-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.cbi-table th.cbi-col-name {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+}
+.cbi-table td {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cbi-table td.cbi-line {
+  font-weight: 600;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+.cbi-table td.cbi-status {
+  min-width: 200px;
+  max-width: 320px;
+  white-space: normal;
+}
+.cbi-status .cp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.cbi-table tr.cbi-row-bad td { background: #fffafa; }
+.cbi-table tr.cbi-row-bad td:first-child { box-shadow: inset 3px 0 0 #ef4444; }
+[dir="rtl"] .cbi-table tr.cbi-row-bad td:first-child { box-shadow: inset -3px 0 0 #ef4444; }
+.cbi-table tbody tr.cbi-row-bad:hover td { background: #fef2f2; }
+
+.cbi-status .cbi-issues {
+  margin: 6px 0 0;
+  padding-inline-start: 16px;
+  padding-inline-end: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #b91c1c;
+}
+.cbi-issues li { overflow-wrap: anywhere; }
+
+.cbi-table td.cbi-cell-bad {
+  background: #fee2e2;
+  color: #991b1b;
+  box-shadow: inset 0 0 0 1px #fca5a5;
+}
+.cbi-empty { font-style: italic; color: #b91c1c; }
+.cbi-dash { color: #cbd5e1; }
+
+.cbi-more {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+/* ── Actions ── */
+.cbi-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@media (max-width: 576px) {
+  .cbi-stats { gap: 8px; }
+  .cbi-stat { padding: 10px 12px; }
+  .cbi-stat dd { font-size: 18px; }
+  .cbi-actions { flex-direction: column-reverse; align-items: stretch; }
+  .cbi-actions .cp-btn { justify-content: center; }
+  .cbi-seg { width: 100%; }
+  .cbi-seg button { flex: 1; }
+}

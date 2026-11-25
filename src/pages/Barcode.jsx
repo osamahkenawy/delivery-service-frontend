@@ -8,6 +8,8 @@ import {
   Xmark, Check,
 } from 'iconoir-react';
 import api from '../lib/api';
+import Toast, { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
 import './CRMPages.css';
 
 /* ── Generate a CODE128 barcode into an <svg> element ────────── */
@@ -30,15 +32,18 @@ function renderBarcode(svgEl, value) {
 const STATUS_COLORS = {
   delivered:  { bg: '#dcfce7', color: '#16a34a' },
   in_transit: { bg: '#e0f2fe', color: '#0369a1' },
+  out_for_delivery: { bg: '#ffedd5', color: '#c2410c' },
   failed:     { bg: '#fee2e2', color: '#dc2626' },
   cancelled:  { bg: '#f1f5f9', color: '#64748b' },
   pending:    { bg: '#fef3c7', color: '#d97706' },
   confirmed:  { bg: '#ede9fe', color: '#7c3aed' },
   assigned:   { bg: '#e0f2fe', color: '#0284c7' },
+  pickup_assigned: { bg: '#f3e8ff', color: '#7e22ce' },
   picked_up:  { bg: '#fce7f3', color: '#be185d' },
+  delivery_assigned: { bg: '#e0e7ff', color: '#4338ca' },
 };
 
-const STATUSES = ['pending', 'confirmed', 'assigned', 'picked_up', 'in_transit', 'delivered', 'failed', 'cancelled'];
+const STATUSES = ['pending', 'confirmed', 'pickup_assigned', 'assigned', 'picked_up', 'in_transit', 'delivery_assigned', 'out_for_delivery', 'delivered', 'failed', 'cancelled'];
 
 /* ── Single barcode card (print-friendly) ────────────────────── */
 function BarcodeCard({ order, highlighted }) {
@@ -172,7 +177,13 @@ function PkgBarcodeSvg({ value }) {
 
 export default function Barcode() {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'preprint' | 'packages'
+  const { toasts, showToast } = useToast();
+  const { confirm, confirmDialog } = useConfirm();
+  // ?tab=preprint opens the pre-printed batches (the order form's Barcode mode links here)
+  const [activeTab, setActiveTab] = useState(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    return ['orders', 'preprint', 'packages'].includes(tab) ? tab : 'orders';
+  }); // 'orders' | 'preprint' | 'packages'
   const [orders,      setOrders]      = useState([]);
   const [loading,     setLoading]     = useState(true);
   const [search,      setSearch]      = useState('');
@@ -218,10 +229,14 @@ export default function Barcode() {
   const linkSearchTimer   = useRef(null);
 
   useEffect(() => {
-    api.get('/orders?limit=500').then(res => {
-      if (res.success) setOrders(res.data || []);
-      setLoading(false);
-    });
+    api.get('/orders?limit=500')
+      .then(res => {
+        if (res.success) setOrders(res.data || []);
+        else showToast(res.message || t('barcode.load_failed', 'Couldn’t load orders. Please refresh the page.'), 'error');
+      })
+      .catch(() => showToast(t('barcode.load_failed', 'Couldn’t load orders. Please refresh the page.'), 'error'))
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Fetch packages when Packages tab is active — parallel fetch to avoid N+1
@@ -251,7 +266,11 @@ export default function Barcode() {
         setPkgList(allPkgs);
       }
       setPkgLoading(false);
-    }).catch(() => setPkgLoading(false));
+    }).catch(() => {
+      setPkgLoading(false);
+      showToast(t('barcode.packages_load_failed', 'Couldn’t load packages. Please try again.'), 'error');
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, selectedOrderId]);
 
   // Fetch pre-generated tokens when tab is active
@@ -266,7 +285,11 @@ export default function Barcode() {
       if (tokensRes.success) setPreTokens(tokensRes.data || []);
       if (statsRes.success) setPreStats(statsRes.data || {});
       setPreLoading(false);
-    }).catch(() => setPreLoading(false));
+    }).catch(() => {
+      setPreLoading(false);
+      showToast(t('barcode.tokens_load_failed', 'Couldn’t load pre-printed barcodes. Please try again.'), 'error');
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, preFilter]);
 
   const handleGenerate = async () => {
@@ -287,17 +310,36 @@ export default function Barcode() {
         ]);
         if (tokensRes.success) setPreTokens(tokensRes.data || []);
         if (statsRes.success) setPreStats(statsRes.data || {});
+        showToast(t('barcode.generate_success', '{{count}} barcodes generated', { count: genCount }));
+      } else {
+        showToast(res.message || t('barcode.generate_failed', 'Couldn’t generate barcodes. Please try again.'), 'error');
       }
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error(err);
+      showToast(t('barcode.generate_failed', 'Couldn’t generate barcodes. Please try again.'), 'error');
+    }
     setGenerating(false);
   };
 
   const handleDeleteToken = async (id) => {
-    if (!confirm(t('barcode.confirm_delete_token'))) return;
-    const res = await api.delete(`/orders/pre-generated/${id}`);
-    if (res.success) {
-      setPreTokens(prev => prev.filter(t => t.id !== id));
-      setPreStats(prev => ({ ...prev, available: Math.max(0, (prev.available || 0) - 1), total: Math.max(0, (prev.total || 0) - 1) }));
+    const ok = await confirm({
+      title: t('barcode.delete_token_title', 'Delete barcode?'),
+      message: t('barcode.confirm_delete_token'),
+      confirmLabel: t('common.delete', 'Delete'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      const res = await api.delete(`/orders/pre-generated/${id}`);
+      if (res.success) {
+        setPreTokens(prev => prev.filter(t => t.id !== id));
+        setPreStats(prev => ({ ...prev, available: Math.max(0, (prev.available || 0) - 1), total: Math.max(0, (prev.total || 0) - 1) }));
+        showToast(t('barcode.token_deleted', 'Barcode deleted'));
+      } else {
+        showToast(res.message || t('barcode.delete_token_failed', 'Couldn’t delete the barcode.'), 'error');
+      }
+    } catch {
+      showToast(t('barcode.delete_token_failed', 'Couldn’t delete the barcode.'), 'error');
     }
   };
 
@@ -320,9 +362,9 @@ export default function Barcode() {
     setLinkOrders([]);
     setShowLinkModal(true);
     // Load recent orders immediately
-    api.get('/orders/linkable').then(res => {
-      if (res.success) setLinkOrders(res.data || []);
-    });
+    api.get('/orders/linkable')
+      .then(res => { if (res.success) setLinkOrders(res.data || []); })
+      .catch(() => showToast(t('barcode.linkable_load_failed', 'Couldn’t load orders to link. Please try again.'), 'error'));
   };
 
   const searchLinkOrders = (q) => {
@@ -330,9 +372,14 @@ export default function Barcode() {
     clearTimeout(linkSearchTimer.current);
     linkSearchTimer.current = setTimeout(async () => {
       setLinkSearching(true);
-      const res = await api.get(`/orders/linkable?q=${encodeURIComponent(q)}`);
-      if (res.success) setLinkOrders(res.data || []);
-      setLinkSearching(false);
+      try {
+        const res = await api.get(`/orders/linkable?q=${encodeURIComponent(q)}`);
+        if (res.success) setLinkOrders(res.data || []);
+      } catch {
+        showToast(t('barcode.linkable_load_failed', 'Couldn’t load orders to link. Please try again.'), 'error');
+      } finally {
+        setLinkSearching(false);
+      }
     }, 300);
   };
 
@@ -342,21 +389,33 @@ export default function Barcode() {
       const res = await api.post(`/orders/pre-generated/${linkTokenId}/link`, { order_id: orderId });
       if (res.success) {
         setShowLinkModal(false);
+        showToast(t('barcode.link_success', 'Barcode linked to order'));
         await refreshPrePrint();
       } else {
-        alert(res.message || t('barcode.link_failed'));
+        showToast(res.message || t('barcode.link_failed'), 'error');
       }
-    } catch (err) { alert(t('barcode.link_failed')); }
+    } catch (err) { showToast(t('barcode.link_failed'), 'error'); }
     setLinking(false);
   };
 
   const handleUnlink = async (tokenId) => {
-    if (!confirm(t('barcode.confirm_unlink'))) return;
-    const res = await api.post(`/orders/pre-generated/${tokenId}/unlink`);
-    if (res.success) {
-      await refreshPrePrint();
-    } else {
-      alert(res.message || t('barcode.unlink_failed'));
+    const ok = await confirm({
+      title: t('barcode.unlink_title', 'Unlink barcode?'),
+      message: t('barcode.confirm_unlink'),
+      confirmLabel: t('barcode.unlink'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      const res = await api.post(`/orders/pre-generated/${tokenId}/unlink`);
+      if (res.success) {
+        showToast(t('barcode.unlink_success', 'Barcode unlinked'));
+        await refreshPrePrint();
+      } else {
+        showToast(res.message || t('barcode.unlink_failed'), 'error');
+      }
+    } catch {
+      showToast(t('barcode.unlink_failed'), 'error');
     }
   };
 
@@ -392,7 +451,7 @@ export default function Barcode() {
           window.open(pdfUrl, '_blank');
           setTimeout(() => URL.revokeObjectURL(pdfUrl), 60000);
         })
-        .catch(e => { console.error(e); alert(e.message || 'Failed to generate shipping label'); })
+        .catch(e => { console.error(e); showToast(t('barcode.label_failed', 'Failed to generate shipping label'), 'error'); })
         .finally(() => setPrinting(false));
     } else {
       // Batch labels
@@ -411,7 +470,7 @@ export default function Barcode() {
           window.open(pdfUrl, '_blank');
           setTimeout(() => URL.revokeObjectURL(pdfUrl), 60000);
         })
-        .catch(e => { console.error(e); alert(e.message || 'Failed to generate shipping labels'); })
+        .catch(e => { console.error(e); showToast(t('barcode.labels_failed', 'Failed to generate shipping labels'), 'error'); })
         .finally(() => setPrinting(false));
     }
   };
@@ -523,7 +582,7 @@ export default function Barcode() {
                     onClick={() => setPrintMode('label')}
                     style={{
                       padding: '7px 14px', border: 'none', cursor: 'pointer',
-                      borderLeft: '1px solid #e2e8f0',
+                      borderInlineStart: '1px solid #e2e8f0',
                       background: printMode === 'label' ? '#ea580c' : '#fff',
                       color: printMode === 'label' ? '#fff' : '#64748b',
                     }}
@@ -639,10 +698,11 @@ export default function Barcode() {
                   autoComplete="off"
                 />
                 {scanQuery && (
-                  <button className="search-clear" onClick={() => {
+                  <button type="button" className="search-clear" onClick={() => {
                     setScanQuery(''); setScanResult(null); setHighlightId(null);
-                  }}>
-                    <XmarkCircle width={15} height={15} />
+                  }}
+                    title={t('barcode.clear_scan', 'Clear scan')} aria-label={t('barcode.clear_scan', 'Clear scan')}>
+                    <XmarkCircle width={15} height={15} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -667,8 +727,9 @@ export default function Barcode() {
                   onChange={e => setSearch(e.target.value)}
                 />
                 {search && (
-                  <button className="search-clear" onClick={() => setSearch('')}>
-                    <XmarkCircle width={15} height={15} />
+                  <button type="button" className="search-clear" onClick={() => setSearch('')}
+                    title={t('barcode.clear_search', 'Clear search')} aria-label={t('barcode.clear_search', 'Clear search')}>
+                    <XmarkCircle width={15} height={15} aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -679,7 +740,7 @@ export default function Barcode() {
                 ))}
               </select>
               {(search || status) && (
-                <button className="module-btn module-btn-outline" onClick={() => { setSearch(''); setStatus(''); }}>
+                <button className="module-btn module-btn-outline on-light" onClick={() => { setSearch(''); setStatus(''); }}>
                   <XmarkCircle width={14} height={14} /> {t('common.clear')}
                 </button>
               )}
@@ -756,14 +817,14 @@ export default function Barcode() {
                   {t('barcode.view_grid')}
                 </button>
                 <button onClick={() => setPreViewMode('table')}
-                  style={{ padding:'6px 12px', border:'none', cursor:'pointer', borderLeft:'1px solid #e2e8f0',
+                  style={{ padding:'6px 12px', border:'none', cursor:'pointer', borderInlineStart:'1px solid #e2e8f0',
                     background: preViewMode === 'table' ? '#f97316' : '#fff',
                     color: preViewMode === 'table' ? '#fff' : '#64748b' }}>
                   {t('barcode.view_table')}
                 </button>
               </div>
               <button
-                className="module-btn module-btn-outline"
+                className="module-btn module-btn-outline on-light"
                 onClick={() => {
                   if (preAllSelected) setPreSelected(new Set());
                   else setPreSelected(new Set(preTokens.map(t => t.id)));
@@ -862,9 +923,11 @@ export default function Barcode() {
                               )}
                               {!isUsed && (
                                 <button onClick={() => handleDeleteToken(tok.id)}
+                                  title={t('barcode.delete_token')}
+                                  aria-label={`${t('barcode.delete_token')}: ${tok.tracking_token}`}
                                   style={{ padding:'5px 10px', borderRadius:7, border:'1px solid #ef4444', background:'#fef2f2',
                                     color:'#dc2626', fontSize:11, fontWeight:600, cursor:'pointer', display:'flex', alignItems:'center', gap:4 }}>
-                                  <Trash width={12} height={12} />
+                                  <Trash width={12} height={12} aria-hidden="true" />
                                 </button>
                               )}
                             </div>
@@ -926,8 +989,9 @@ export default function Barcode() {
                           onClick={(e) => { e.stopPropagation(); handleDeleteToken(token.id); }}
                           style={{ background:'#fee2e2', border:'none', borderRadius:6,
                             padding:'4px 6px', cursor:'pointer', color:'#dc2626' }}
-                          title={t('barcode.delete_token')}>
-                          <Trash width={14} height={14} />
+                          title={t('barcode.delete_token')}
+                          aria-label={`${t('barcode.delete_token')}: ${token.tracking_token}`}>
+                          <Trash width={14} height={14} aria-hidden="true" />
                         </button>
                       )}
                     </div>
@@ -981,7 +1045,7 @@ export default function Barcode() {
                     })
                       .then(r => { if (!r.ok) throw new Error('Failed'); return r.blob(); })
                       .then(blob => { window.open(URL.createObjectURL(blob), '_blank'); })
-                      .catch(e => console.error(e))
+                      .catch(e => { console.error(e); showToast(t('barcode.labels_failed', 'Failed to generate shipping labels'), 'error'); })
                       .finally(() => setPrinting(false));
                   }}
                   disabled={printing}
@@ -1124,7 +1188,7 @@ export default function Barcode() {
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button
-                className="module-btn module-btn-outline"
+                className="module-btn module-btn-outline on-light"
                 onClick={() => setShowGenModal(false)}
                 disabled={generating}
               >
@@ -1159,10 +1223,11 @@ export default function Barcode() {
                 <h3 style={{ margin:0, fontSize:18, fontWeight:700, display:'flex', alignItems:'center', gap:8 }}>
                   <LinkIcon width={20} height={20} color="#3b82f6" /> {t('barcode.link_modal_title')}
                 </h3>
-                <button onClick={() => setShowLinkModal(false)}
+                <button type="button" onClick={() => setShowLinkModal(false)}
+                  title={t('common.close')} aria-label={t('common.close')}
                   style={{ background:'#f1f5f9', border:'none', borderRadius:8, width:32, height:32,
                     cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                  <Xmark width={16} height={16} />
+                  <Xmark width={16} height={16} aria-hidden="true" />
                 </button>
               </div>
               <div style={{ background:'#f0f9ff', padding:'10px 14px', borderRadius:8, border:'1px solid #bae6fd', marginBottom:12 }}>
@@ -1261,6 +1326,9 @@ export default function Barcode() {
             ))
         }
       </div>
+
+      <Toast toasts={toasts} />
+      {confirmDialog}
     </>
   );
 }

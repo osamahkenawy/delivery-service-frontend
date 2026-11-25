@@ -5,8 +5,6 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     
-    <!-- Google Search Console Verification - Replace with your verification code -->
-    <meta name="google-site-verification" content="YOUR_GOOGLE_VERIFICATION_CODE" />
     
     <!-- Primary Meta Tags -->
     <title>Traseallo - Smart Delivery Management System | Trasealla Solutions</title>
@@ -14,9 +12,7 @@
     <meta name="description" content="Traseallo is a powerful delivery management platform built for courier, logistics, and last-mile delivery businesses in the UAE. Real-time tracking, automated dispatch, driver management, COD handling, and multi-tenant support. Built by Trasealla Solutions." />
     <meta name="keywords" content="Traseallo, Trasealla Solutions, delivery management system, courier management software, last mile delivery UAE, delivery tracking software, dispatch management, driver management, COD management, logistics software Dubai, delivery software UAE, fleet management, shipment tracking, barcode scanning, delivery analytics, multi-tenant delivery platform, e-commerce delivery, same day delivery software, route optimization, delivery automation, courier software Dubai, Abu Dhabi delivery, logistics management, parcel tracking, delivery dashboard" />
     <meta name="author" content="Trasealla Solutions" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="googlebot" content="index, follow" />
-    <meta name="bingbot" content="index, follow" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="language" content="English" />
     <meta name="revisit-after" content="7 days" />
     <meta name="distribution" content="global" />
@@ -24,13 +20,157 @@
     
     <!-- Geographic Tags for UAE -->
     <meta name="geo.region" content="AE" />
-    <meta name="geo.placename" content="Dubai, United Arab Emirates" />
-    <meta name="geo.position" content="25.2048;55.2708" />
-    <meta name="ICBM" content="25.2048, 55.2708" />
+    <meta name="geo.placename" content="Masdar City, Abu Dhabi, United Arab Emirates" />
+    <meta name="geo.position" content="24.4261;54.6166" />
+    <meta name="ICBM" content="24.4261, 54.6166" />
     
-    <!-- Canonical URL -->
-    <link rel="canonical" href="https://app.traseallo.com/" />
-    
+    <!-- Canonical + robots per route. This is a single-page app, so index.html is
+         served for every path: only the public entry pages are indexable, with a
+         canonical pointing at themselves. Every other path (app screens, customer
+         tracking links, password resets) is noindex. "/" only redirects to /login. -->
+    <script>
+      (function () {
+        var INDEXED = { '/login': 1, '/signup': 1, '/merchant/login': 1 };
+        var path = location.pathname.replace(/\/+$/, '') || '/';
+        if (path === '/') path = '/login';
+        if (INDEXED[path]) {
+          var link = document.createElement('link');
+          link.rel = 'canonical';
+          link.href = 'https://dispatch.traseallo.com' + path;
+          document.head.appendChild(link);
+        } else {
+          document.querySelector('meta[name="robots"]').setAttribute('content', 'noindex, nofollow');
+        }
+      })();
+    </script>
+
+    <!-- Ad tracking, signup pages only (PATHS): the Meta Pixel 1115231924173492, Google
+         Analytics G-1HMHRTCNZP and the Google Ads tag (ADS, off while its id is empty), the same
+         ones as on traseallo.com, so a visit there links to the signup here. They report the page
+         URL, and other paths carry link tokens (/verify-email, /reset-password) or are tenants'
+         customer tracking pages. Route changes and the signup events: src/lib/tracking.js.
+         None loads before the visitor allows it: GA4 needs "analytics", the pixel and the Ads tag
+         need "advertising" in the tr_consent cookie, shared with traseallo.com (banner:
+         src/components/CookieConsent.jsx). Consent Mode v2 starts denied here as on the site. -->
+    <script>
+      (function () {
+        var PATHS = { '/signup': 1, '/signup-success': 1 };
+        var GA_ID = 'G-1HMHRTCNZP';
+        // The Google Ads tag, for conversions sent straight to Ads next to GA4 (brief 2026-11-08,
+        // IDs from marketing the same day). Off while `id` is empty: nothing Ads related loads. The
+        // label is from Google Ads › Goals › Conversions › (action) › Tag setup. No `value`: the
+        // action has a fixed value in Ads (AED 1, counting One). The same ID as GOOGLE_ADS in the
+        // landing's lib/googleAnalytics.ts.
+        var ADS = { id: 'AW-18536314227', conversions: { sign_up: { label: 'fHTVCI-ytbQdEPPq5oZF' } } };
+        var LIVE = location.hostname === 'dispatch.traseallo.com';
+        var path = function () { return location.pathname.replace(/\/+$/, ''); };
+        var onPath = function () { return !!PATHS[path()]; };
+        var gaPage = null; // a page outside PATHS that loadGa() switched GA4 on for
+        var on = {}; // what the Google tag has been configured with on this page
+
+        // The visitor's choice, or null until they make one
+        var readConsent = function () {
+          var raw = document.cookie.match(/(?:^|;\s*)tr_consent=([^;]*)/);
+          try {
+            var v = JSON.parse(decodeURIComponent(raw[1]));
+            return { analytics: v.a === 1, ads: v.m === 1 };
+          } catch (e) { return null; }
+        };
+        var googleConsent = function (c) {
+          var ads = c.ads ? 'granted' : 'denied';
+          return { analytics_storage: c.analytics ? 'granted' : 'denied', ad_storage: ads, ad_user_data: ads, ad_personalization: ads };
+        };
+        window.dataLayer = window.dataLayer || [];
+        (function (g) {
+          g('consent', 'default', googleConsent({ analytics: false, ads: false }));
+          g('set', 'ads_data_redaction', true);
+        })(function () { window.dataLayer.push(arguments); });
+
+        // GA4 counts in-app route changes itself, so it is switched off whenever the route
+        // leaves PATHS. These wrappers sit under GA's own (it wraps history when it loads),
+        // so the switch is set before GA reads the new URL.
+        var gaSwitch = function () { window['ga-disable-' + GA_ID] = !(onPath() || path() === gaPage); };
+        // The linker names traseallo.com, where the ad click lands. Both share the
+        // .traseallo.com cookies today; it keeps the click if signup ever moves domain.
+        var linker = { domains: ['traseallo.com', 'dispatch.traseallo.com'], accept_incoming: true };
+        // The Google tag with what the choice allows: GA4 with analytics, the Ads tag with
+        // advertising (and `withAds`). Run again after a wider choice, it adds what is missing.
+        var startGoogle = function (consent, withAds) {
+          var ga = consent.analytics, ads = !!(withAds && consent.ads && ADS.id);
+          if (!ga && !ads) return false;
+          if (!window.gtag) {
+            ['pushState', 'replaceState'].forEach(function (m) {
+              var orig = history[m];
+              history[m] = function () { var r = orig.apply(this, arguments); gaSwitch(); return r; };
+            });
+            window.addEventListener('popstate', gaSwitch);
+            window.gtag = function () { window.dataLayer.push(arguments); };
+            gtag('consent', 'update', googleConsent(consent)); // before any config: the first hit carries it
+            gtag('js', new Date());
+            var g = document.createElement('script');
+            g.async = true;
+            g.src = 'https://www.googletagmanager.com/gtag/js?id=' + (ga ? GA_ID : ADS.id);
+            document.head.appendChild(g);
+          }
+          gaSwitch();
+          if (ga && !on.ga) {
+            on.ga = true;
+            var config = { linker: linker, allow_google_signals: consent.ads, allow_ad_personalization_signals: consent.ads };
+            if (/[?&]debug_mode=1(&|$)/.test(location.search)) config.debug_mode = true; // GA4 DebugView
+            gtag('config', GA_ID, config); // sends this page's page_view
+          }
+          if (ads && !on.ads) {
+            on.ads = true;
+            gtag('config', ADS.id, { linker: linker, allow_enhanced_conversions: true });
+          }
+          return true;
+        };
+
+        window.tlTracking = {
+          paths: PATHS,
+          ads: ADS,
+          adsOn: function () { return !!on.ads; }, // the Ads tag is configured on this page
+          consent: readConsent,
+          // Loads each tag the visitor allows, once; false where none may run (no choice yet,
+          // everything refused, local builds, previews). Each caller checks the tag it needs.
+          load: function () {
+            var consent = readConsent();
+            if (!LIVE || !consent) return false;
+            if (consent.ads && !window.fbq) {
+              !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+              n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+              n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+              t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+              document,'script','https://connect.facebook.net/en_US/fbevents.js');
+              // No automatic PageView on history changes: tracking.js sends them, for PATHS only
+              fbq.disablePushState = true;
+              fbq('init', '1115231924173492');
+            }
+            startGoogle(consent, true);
+            return consent.ads || consent.analytics;
+          },
+          // GA4 alone, on the current page outside PATHS, for a conversion there (trial_start on
+          // /verify-email, after the page has taken the link's token out of its URL). No Meta
+          // Pixel: its automatic button events would report that page too.
+          loadGa: function () {
+            var consent = readConsent();
+            if (!LIVE || !consent || !consent.analytics) return false;
+            gaPage = path();
+            startGoogle(consent, false);
+            return true;
+          },
+          // The banner saved a choice: a tag allowed just now starts on this page, the way it
+          // would have on page load (switching one off reloads the page instead)
+          consentSaved: function () {
+            var hadPixel = !!window.fbq;
+            if (window.gtag) gtag('consent', 'update', googleConsent(readConsent()));
+            if (onPath() && window.tlTracking.load() && window.fbq && !hadPixel) fbq('track', 'PageView');
+          }
+        };
+        if (onPath() && window.tlTracking.load() && window.fbq) fbq('track', 'PageView');
+      })();
+    </script>
+
     <!-- Favicons -->
     <link rel="icon" type="image/x-icon" href="/assets/images/logos/favicon_io/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/logos/favicon_io/favicon-32x32.png" />
@@ -42,24 +182,22 @@
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://app.traseallo.com/" />
     <meta property="og:title" content="Traseallo - Smart Delivery Management System | Trasealla Solutions" />
     <meta property="og:description" content="Streamline your delivery operations with Traseallo. Real-time tracking, automated dispatch, driver management, and powerful analytics for courier and logistics businesses in the UAE." />
-    <meta property="og:image" content="https://app.traseallo.com/assets/images/traseallo-delivery-dashboard.png" />
+    <meta property="og:image" content="https://traseallo.com/images/og-home.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Traseallo Delivery Management Dashboard - Courier & Logistics Software" />
+    <meta property="og:image:alt" content="Traseallo delivery management software" />
     <meta property="og:site_name" content="Traseallo" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="ar_AE" />
     
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://app.traseallo.com/" />
     <meta name="twitter:title" content="Traseallo - Smart Delivery Management System | Trasealla Solutions" />
     <meta name="twitter:description" content="Streamline your delivery operations with Traseallo. Real-time tracking, automated dispatch, driver management, and powerful analytics for courier and logistics businesses." />
-    <meta name="twitter:image" content="https://app.traseallo.com/assets/images/traseallo-delivery-dashboard.png" />
-    <meta name="twitter:image:alt" content="Traseallo Delivery Management Dashboard" />
+    <meta name="twitter:image" content="https://traseallo.com/images/og-home.png" />
+    <meta name="twitter:image:alt" content="Traseallo delivery management software" />
     <meta name="twitter:site" content="@traseallo" />
     <meta name="twitter:creator" content="@traseallo" />
     
@@ -81,7 +219,7 @@
     <link rel="dns-prefetch" href="//cdn.jsdelivr.net" />
     
     <!-- Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Cairo:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     
     <!-- Iconoir Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/iconoir-icons/iconoir@main/css/iconoir.css" />
@@ -89,149 +227,10 @@
     <!-- Flaticon Icons -->
     <link rel="stylesheet" href="/assets/icons/flaticon/flaticon_codebyte.css" />
     
-    <!-- Schema.org Structured Data - Organization -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "Trasealla Solutions",
-      "alternateName": ["Trasealla", "Traseallo"],
-      "url": "https://traseallo.com",
-      "logo": "https://app.traseallo.com/assets/images/logos/traseallo-logo.png",
-      "description": "Trasealla Solutions is a UAE-based technology company specializing in delivery management, logistics, and business automation solutions for enterprises across the Middle East and beyond.",
-      "foundingDate": "2024",
-      "sameAs": [
-        "https://www.facebook.com/profile.php?id=61582271193231",
-        "https://www.instagram.com/traseallo/",
-        "https://www.linkedin.com/company/110608503"
-      ],
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Dubai",
-        "addressRegion": "Dubai",
-        "addressCountry": "AE"
-      },
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer service",
-        "email": "info@traseallo.com",
-        "availableLanguage": ["English", "Arabic"]
-      }
-    }
-    </script>
     
-    <!-- Schema.org Structured Data - SoftwareApplication -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "Traseallo",
-      "alternateName": "Traseallo Delivery Management System",
-      "url": "https://app.traseallo.com",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web, iOS, Android",
-      "description": "Smart delivery management platform with real-time tracking, automated dispatch, driver management, COD handling, and multi-tenant support for courier and logistics businesses.",
-      "offers": {
-        "@type": "AggregateOffer",
-        "priceCurrency": "AED",
-        "lowPrice": "125",
-        "highPrice": "415",
-        "offerCount": "3"
-      },
-      "publisher": {
-        "@type": "Organization",
-        "name": "Trasealla Solutions"
-      },
-      "inLanguage": ["en", "ar"]
-    }
-    </script>
     
-    <!-- Schema.org Structured Data - WebSite -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "Traseallo",
-      "alternateName": "Traseallo Delivery Management",
-      "url": "https://app.traseallo.com",
-      "publisher": {
-        "@type": "Organization",
-        "name": "Trasealla Solutions"
-      },
-      "inLanguage": "en-US"
-    }
-    </script>
     
-    <!-- Schema.org Structured Data - WebPage -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      "url": "https://app.traseallo.com/",
-      "name": "Traseallo - Smart Delivery Management System | Trasealla Solutions",
-      "description": "Streamline your courier and logistics operations with Traseallo. Real-time tracking, automated dispatch, driver management, and powerful delivery analytics. Built by Trasealla Solutions in the UAE.",
-      "isPartOf": {
-        "@type": "WebSite",
-        "name": "Traseallo",
-        "url": "https://app.traseallo.com"
-      },
-      "publisher": {
-        "@type": "Organization",
-        "name": "Trasealla Solutions"
-      },
-      "inLanguage": "en-US"
-    }
-    </script>
     
-    <!-- Schema.org Structured Data - FAQ -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is Traseallo?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Traseallo is a smart delivery management system built by Trasealla Solutions. It helps courier, logistics, and last-mile delivery businesses manage orders, dispatch drivers, track shipments in real time, handle COD collections, and analyze delivery performance — all from one powerful dashboard."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Who is Traseallo built for?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Traseallo is designed for courier companies, e-commerce delivery providers, logistics firms, and any business that manages last-mile deliveries in the UAE and across the Middle East. It supports multi-tenant architecture so multiple businesses can operate on a single platform."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Does Traseallo support real-time driver tracking?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes! Traseallo provides a live map with real-time GPS tracking of all active drivers. Dispatchers can monitor driver locations, assign orders, and optimize routes directly from the dashboard."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Does Traseallo have a mobile app for drivers?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes! Traseallo offers a dedicated mobile app for drivers on iOS and Android. Drivers can view assigned orders, update delivery statuses, scan barcodes, collect COD payments, and navigate to delivery locations — all from their phone."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How much does Traseallo cost?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Traseallo offers three pricing plans starting from 125 AED/month for the Starter plan, 225 AED/month for the Professional plan, and 415 AED/month for the Enterprise plan. All plans include core delivery management features with additional capabilities at higher tiers."
-          }
-        }
-      ]
-    }
-    </script>
   </head>
   <body>
     <noscript>

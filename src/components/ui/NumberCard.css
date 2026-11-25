@@ -1,0 +1,120 @@
+/* NumberCard (components/ui/NumberCard.jsx): Figma RMbNWDCmzpG8aAZkVjf0zA, page "Number cards" */
+
+.nc-wrap { container: nc / inline-size; margin-bottom: 16px; }
+.nc-row {
+  display: grid;
+  grid-template-columns: repeat(var(--nc-n, 4), minmax(0, 1fr));
+  gap: 12px;
+}
+/* One row while every card gets 132 px; else an even split */
+@container nc (max-width: 1083px) { .nc-row.nc-n8 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container nc (max-width: 995px) { .nc-row.nc-n7 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container nc (max-width: 863px) { .nc-row.nc-n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container nc (max-width: 707px) { .nc-row.nc-n5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container nc (max-width: 563px) {
+  .nc-row.nc-n4, .nc-row.nc-n5, .nc-row.nc-n6, .nc-row.nc-n7, .nc-row.nc-n8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container nc (max-width: 419px) { .nc-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.nc-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-block: 16px;
+  padding-inline: 16px 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  color: #0b1533;
+  text-align: start;
+  container-type: inline-size;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s, background-color 0.15s;
+}
+.nc-card.is-clickable { cursor: pointer; user-select: none; }
+.nc-card.is-clickable:hover { border-color: #cbd5e1; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); transform: translateY(-1px); }
+.nc-card:focus-visible { outline: 2px solid #244066; outline-offset: 2px; }
+/* The active filter: 2 px navy border (1 px less padding keeps the size) and a light blue fill */
+.nc-card.is-selected {
+  border: 2px solid #244066;
+  background: #f3f7fe;
+  padding-block: 15px;
+  padding-inline: 15px 11px;
+}
+
+.nc-top { display: flex; align-items: flex-start; gap: 6px; min-height: 40px; }
+.nc-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: #475569;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.nc-card.is-selected .nc-label { color: #244066; }
+.nc-icon { flex: none; width: 40px; height: 40px; object-fit: contain; margin-top: -2px; pointer-events: none; }
+
+.nc-value { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 4px; min-width: 0; }
+.nc-num {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.01em;
+  color: #0b1533;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nc-cur { font-size: 13px; font-weight: 500; line-height: 18px; color: #64748b; }
+.nc-value.is-muted .nc-num { color: #94a3b8; }
+.nc-card.is-attention .nc-num,
+.nc-card.is-attention .nc-sub { color: #ab331f; }
+
+.nc-bottom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #64748b;
+}
+.nc-sub { min-width: 0; }
+.nc-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  background: #f1f5f9;
+  color: #475569;
+}
+.nc-chip--success { background: #f0fdf4; color: #15803d; }
+.nc-chip--danger { background: #fff1f2; color: #be123c; }
+.nc-chip--warning { background: #fffbeb; color: #b45309; }
+.nc-chip--info { background: #f0f9ff; color: #0369a1; }
+.nc-chip--brand { background: #f3f7fe; color: #244066; }
+
+/* Narrow cards (seven in a row on Dispatch): a smaller icon leaves the label room for whole words */
+@container (max-width: 156px) {
+  .nc-top { gap: 4px; }
+  .nc-icon { width: 32px; height: 32px; }
+  .nc-label { font-size: 12.5px; line-height: 17px; }
+  .nc-num { font-size: 22px; line-height: 28px; }
+}
+
+@media (max-width: 640px) {
+  .nc-row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .nc-num { font-size: 22px; line-height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nc-card { transition: none; }
+  .nc-card.is-clickable:hover { transform: none; }
+}

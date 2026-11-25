@@ -15,9 +15,12 @@ import './DriverHome.css';
 /* ── Status meta ── */
 const STATUS_META = {
   assigned:   { label: 'Assigned',   color: '#7c3aed', bg: '#ede9fe' },
+  pickup_assigned: { label: 'Assigned Pickup', color: '#7e22ce', bg: '#f3e8ff' },
+  delivery_assigned: { label: 'Assigned Delivery', color: '#4338ca', bg: '#e0e7ff' },
   accepted:   { label: 'Accepted',   color: '#1565C0', bg: '#e0e7ff' },
   picked_up:  { label: 'Picked Up',  color: '#be185d', bg: '#fce7f3' },
   in_transit: { label: 'In Transit', color: '#0369a1', bg: '#e0f2fe' },
+  out_for_delivery: { label: 'Out for Delivery', color: '#c2410c', bg: '#ffedd5' },
   delivered:  { label: 'Delivered',  color: '#16a34a', bg: '#dcfce7' },
   failed:     { label: 'Failed',     color: '#dc2626', bg: '#fee2e2' },
   returned:   { label: 'Returned',   color: '#ea580c', bg: '#fff7ed' },
@@ -87,7 +90,7 @@ export default function DriverHome() {
   const today        = new Date().toLocaleDateString(isRTL ? 'ar-AE' : 'en-AE', { weekday: 'long', day: 'numeric', month: 'long' });
   const deliveryRate = allTimeStats.total_orders > 0
     ? Math.round((allTimeStats.total_delivered / allTimeStats.total_orders) * 100) : 0;
-  const activeOrders = (data?.orders || []).filter(o => ['assigned', 'picked_up', 'in_transit'].includes(o.status));
+  const activeOrders = (data?.orders || []).filter(o => ['assigned', 'accepted', 'pickup_assigned', 'picked_up', 'in_transit', 'delivery_assigned', 'out_for_delivery'].includes(o.status));
 
   return (
     <div className="driver-portal">
@@ -284,7 +287,7 @@ export default function DriverHome() {
           <div className="dh-profile-info">
             <div className="dh-profile-name">{driver.name}</div>
             {driver.phone && (
-              <div className="dh-profile-detail"><Phone width={14} height={14} /> {driver.phone}</div>
+              <div className="dh-profile-detail"><Phone width={14} height={14} /> <bdi dir="ltr">{driver.phone}</bdi></div>
             )}
             {driver.vehicle_type && (
               <div className="dh-profile-detail"><DeliveryTruck width={14} height={14} /> {driver.vehicle_type}{driver.plate_number ? ` · ${driver.plate_number}` : ''}</div>

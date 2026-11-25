@@ -1,10 +1,17 @@
 import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isRtlLang } from '../lib/rtl';
 import { Plus, EditPencil, Trash, Xmark, Calculator, Notes, Sparks, Flash, Copy, StatsReport,
-         NavArrowDown, NavArrowUp, CheckCircle, WarningTriangle, Clock, Filter } from 'iconoir-react';
+         NavArrowDown, NavArrowUp, CheckCircle, WarningTriangle, Clock, Filter, MapPin, InfoCircle } from 'iconoir-react';
+import { Link } from 'react-router-dom';
 import api from '../lib/api';
 import { AuthContext } from '../context/AuthContext';
+import Toast, { useToast } from '../components/Toast';
+import useModalA11y from '../hooks/useModalA11y';
+import { useConfirm } from '../components/ConfirmDialog';
+import ClientSearchSelect from '../components/ClientSearchSelect';
 import './Pricing.css';
+import ExtraCharges from '../components/pricing/ExtraCharges';
 
 /* ═══════════════════════════════════════════════════════════
    PRICING — Comprehensive delivery pricing management
@@ -15,7 +22,7 @@ const CLIENT_TYPES = ['all', 'individual', 'business', 'vip', 'ecommerce', 'rest
 const DAYS_OF_WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const EMPTY_RULE = {
-  name: '', zone_id: '', client_type: 'all',
+  name: '', zone_id: '', client_type: 'all', client_id: '', _client: null,
   base_price: '', price_per_km: '', price_per_kg: '',
   min_price: '', max_price: '', cod_fee_pct: '',
   express_surcharge: '', is_active: true, priority: '0', description: '',
@@ -28,17 +35,46 @@ const EMPTY_SURGE = {
 
 const stripLeadingPlus = (label) => String(label || '').replace(/^\s*\+\s*/, '');
 
+/* ── Rule precedence ─────────────────────────────────────────
+   Mirrors POST /pricing/calculate: among ACTIVE rules whose merchant matches (or is
+   everyone), whose zone matches (or is "all zones") and whose client type matches
+   (or is "all"), a merchant's own rule beats every general one, then a zone-specific
+   rule beats an all-zones one, then an exact client type beats "all", then the
+   higher priority wins, then the newest rule (highest id). */
+const isMerchantRule   = (r) => !!r.client_id;
+const isZoneSpecific   = (r) => r.zone_id !== null && r.zone_id !== undefined && r.zone_id !== '' && Number(r.zone_id) !== 0;
+const isClientSpecific = (r) => !!r.client_type && r.client_type !== 'all';
+const ruleLevel = (r) => (isZoneSpecific(r) ? 2 : 0) + (isClientSpecific(r) ? 1 : 0); // 3 = most specific general rule
+const scopeKey  = (r) => `${isMerchantRule(r) ? `m${r.client_id}` : '*'}|${isZoneSpecific(r) ? String(r.zone_id) : '*'}|${isClientSpecific(r) ? r.client_type : '*'}`;
+const scopeClass = (r) => (isMerchantRule(r) ? 'prc-scope-merchant' : `prc-scope-${ruleLevel(r)}`);
+const byPrecedence = (a, b) =>
+  (isMerchantRule(b) - isMerchantRule(a))
+  || ruleLevel(b) - ruleLevel(a)
+  || (parseInt(b.priority) || 0) - (parseInt(a.priority) || 0)
+  || (Number(b.id) || 0) - (Number(a.id) || 0);
+const ruleMatches = (r, zoneId, clientType, clientId) =>
+  !!r.is_active
+  && (!isMerchantRule(r) || String(r.client_id) === String(clientId || ''))
+  && (!isZoneSpecific(r) || String(r.zone_id) === String(zoneId || ''))
+  && (!isClientSpecific(r) || r.client_type === (clientType || 'all'));
+
+/* API breakdown keys → existing translation keys */
+const BREAKDOWN_KEYS = {
+  base: 'base_price', distance: 'distance_fee', weight: 'weight_fee',
+  express_surcharge: 'express_surcharge', cod_fee: 'cod_fee', surge_multiplier: 'surge_multiplier',
+};
+
 export default function Pricing() {
   const { t, i18n } = useTranslation();
   const { tenant } = useContext(AuthContext) || {};
   const cur = tenant?.currency || 'AED';
-  const isRTL = i18n.language === 'ar';
+  const isRTL = isRtlLang(i18n.language);
+  const { toasts, showToast } = useToast();
 
   /* ── State ── */
   const [rules, setRules]         = useState([]);
   const [zones, setZones]         = useState([]);
   const [surgeRules, setSurge]    = useState([]);
-  const [stats, setStats]         = useState(null);
   const [history, setHistory]     = useState([]);
   const [loading, setLoading]     = useState(true);
 
@@ -60,10 +96,18 @@ export default function Pricing() {
   const [surgeErr, setSurgeErr]       = useState('');
   const [surgeSaving, setSurgeSaving] = useState(false);
 
+  // Esc closes the top-most modal, focus is trapped and returned to the opener
+  const ruleModalRef  = useModalA11y(showForm, () => setShowForm(false), { closeOnEsc: !saving });
+  const surgeModalRef = useModalA11y(showSurge, () => setShowSurge(false), { closeOnEsc: !surgeSaving });
+  const { confirm, confirmDialog } = useConfirm();
+  const [zonesLoadError, setZonesLoadError] = useState(false);
+
   // Calculator
-  const [calcForm, setCalcForm]     = useState({ zone_id: '', weight_kg: '', order_type: 'standard', is_cod: false, cod_amount: '', client_type: 'all', distance_km: '', order_subtotal: '' });
+  const [calcForm, setCalcForm]     = useState({ zone_id: '', weight_kg: '', order_type: 'standard', is_cod: false, cod_amount: '', client_type: 'all', client_id: '', _client: null, distance_km: '', order_subtotal: '' });
   const [calcResult, setCalcResult] = useState(null);
   const [calcLoading, setCalcLoading] = useState(false);
+  const [calcError, setCalcError]   = useState('');
+  const [calcInput, setCalcInput]   = useState(null); // zone/client the shown result was calculated for
 
   // Bulk selection
   const [selectedIds, setSelectedIds] = useState([]);
@@ -73,17 +117,24 @@ export default function Pricing() {
   const [filterZone, setFilterZone]       = useState('');
   const [filterClient, setFilterClient]   = useState('');
   const [filterActive, setFilterActive]   = useState('');
+  const [sortBy, setSortBy]               = useState('priority'); // priority | precedence
 
   /* ── Fetch ── */
   const fetchAll = useCallback(() => {
     setLoading(true);
     Promise.all([
-      api.get('/pricing').then(r => r.success && setRules(r.data || [])),
-      api.get('/zones').then(r => r.success && setZones(r.data || [])),
+      api.get('/pricing').then(r => {
+        if (r.success) setRules(r.data || []);
+        else showToast(r.message || t('pricing.load_failed', 'Could not load pricing rules'), 'error');
+      }).catch(() => showToast(t('pricing.load_failed', 'Could not load pricing rules'), 'error')),
+      api.get('/zones').then(r => {
+        if (r?.success) { setZones(r.data || []); setZonesLoadError(false); }
+        else setZonesLoadError(true);
+      }).catch(() => setZonesLoadError(true)),
       api.get('/pricing/surge').then(r => r.success && setSurge(r.data || [])).catch(() => {}),
-      api.get('/pricing/stats').then(r => r.success && setStats(r.data)).catch(() => {}),
       api.get('/pricing/history').then(r => r.success && setHistory(r.data || [])).catch(() => {}),
     ]).finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(fetchAll, [fetchAll]);
 
@@ -91,14 +142,44 @@ export default function Pricing() {
 
   /* ── Filtered rules ── */
   const filteredRules = useMemo(() => {
-    return rules.filter(r => {
+    const list = rules.filter(r => {
       if (filterZone && String(r.zone_id) !== filterZone) return false;
       if (filterClient && r.client_type !== filterClient) return false;
       if (filterActive === '1' && !r.is_active) return false;
       if (filterActive === '0' && r.is_active) return false;
       return true;
     });
-  }, [rules, filterZone, filterClient, filterActive]);
+    return sortBy === 'precedence' ? [...list].sort(byPrecedence) : list;
+  }, [rules, filterZone, filterClient, filterActive, sortBy]);
+
+  /* Active rules that share exactly the same zone + client scope — only one of them is ever applied */
+  const overlaps = useMemo(() => {
+    const groups = {};
+    rules.filter(r => r.is_active).forEach(r => { (groups[scopeKey(r)] = groups[scopeKey(r)] || []).push(r); });
+    const out = {};
+    Object.values(groups).forEach(g => {
+      if (g.length < 2) return;
+      g.forEach(r => { out[r.id] = g.filter(o => o.id !== r.id); });
+    });
+    return out;
+  }, [rules]);
+
+  const scopeLabel = (r) => {
+    if (isMerchantRule(r)) return isZoneSpecific(r) ? t('pricing.scope.merchant_zone', 'Merchant + zone') : t('pricing.scope.merchant', 'Merchant, all zones');
+    const lvl = ruleLevel(r);
+    return lvl === 3 ? t('pricing.scope.zone_client', 'Zone + client')
+      : lvl === 2 ? t('pricing.scope.zone', 'Zone-specific')
+      : lvl === 1 ? t('pricing.scope.client', 'Client-specific')
+      : t('pricing.scope.fallback', 'Fallback');
+  };
+  const scopeHint = (r) => {
+    if (isMerchantRule(r)) return t('pricing.scope.merchant_hint', 'Only for {{name}}: used before every general rule', { name: r.client_company || r.client_name || t('pricing.this_merchant', 'this merchant') });
+    const lvl = ruleLevel(r);
+    return lvl === 3 ? t('pricing.scope.zone_client_hint', 'Most specific: used for this zone and this client type')
+      : lvl === 2 ? t('pricing.scope.zone_hint', 'Used for this zone when no rule targets the client type')
+      : lvl === 1 ? t('pricing.scope.client_hint', 'Used for this client type in zones without their own rule')
+      : t('pricing.scope.fallback_hint', 'Least specific: used when no other rule matches');
+  };
 
   /* ── Rule CRUD ── */
   const openNew = () => { setSelected(null); setForm({ ...EMPTY_RULE }); setError(''); setFormErrors({}); setShowForm(true); };
@@ -108,6 +189,8 @@ export default function Pricing() {
       name: r.name || '',
       zone_id: r.zone_id || '',
       client_type: r.client_type || 'all',
+      client_id: r.client_id || '',
+      _client: r.client_id ? { id: r.client_id, full_name: r.client_name, company_name: r.client_company } : null,
       base_price: r.base_price ?? '',
       price_per_km: r.price_per_km ?? '',
       price_per_kg: r.price_per_kg ?? '',
@@ -138,30 +221,61 @@ export default function Pricing() {
     e.preventDefault();
     if (!validateForm()) return;
     setSaving(true); setError('');
-    const payload = { ...form };
+    const { _client, ...payload } = form;
+    payload.client_id = form.client_id ? parseInt(form.client_id, 10) : null;
+    if (payload.client_id) payload.client_type = 'all';
     ['base_price','price_per_km','price_per_kg','min_price','max_price','cod_fee_pct','express_surcharge'].forEach(k => {
       if (payload[k] === '' || payload[k] == null) payload[k] = 0;
       else payload[k] = parseFloat(payload[k]) || 0;
     });
     payload.priority = parseInt(payload.priority) || 0;
-    const res = selected
-      ? await api.put('/pricing/' + selected.id, payload)
-      : await api.post('/pricing', payload);
-    if (res.success) { setShowForm(false); fetchAll(); }
-    else setError(res.message || t('pricing.save_failed'));
-    setSaving(false);
+    try {
+      const res = selected
+        ? await api.put('/pricing/' + selected.id, payload)
+        : await api.post('/pricing', payload);
+      if (res?.success) {
+        setShowForm(false);
+        showToast(selected ? t('pricing.toast_updated', 'Pricing rule updated') : t('pricing.toast_created', 'Pricing rule created'));
+        fetchAll();
+      } else {
+        setError(res?.message || t('pricing.save_failed'));
+      }
+    } catch {
+      setError(t('pricing.network_error', 'Network error — please try again'));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm(t('pricing.delete_confirm'))) return;
-    await api.delete('/pricing/' + id);
-    setSelectedIds(prev => prev.filter(x => x !== id));
-    fetchAll();
+  const handleDelete = async (rule) => {
+    const ok = await confirm({
+      title: t('pricing.delete_title', 'Delete pricing rule?'),
+      message: t('pricing.delete_confirm_named', { name: rule.name, defaultValue: 'Delete the pricing rule “{{name}}”? This cannot be undone.' }),
+      confirmLabel: t('common.delete', 'Delete'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      const res = await api.delete('/pricing/' + rule.id);
+      if (!res?.success) { showToast(res?.message || t('pricing.delete_failed', 'Failed to delete the rule'), 'error'); return; }
+      setSelectedIds(prev => prev.filter(x => x !== rule.id));
+      showToast(t('pricing.toast_deleted', 'Pricing rule deleted'));
+      fetchAll();
+    } catch {
+      showToast(t('pricing.delete_failed', 'Failed to delete the rule'), 'error');
+    }
   };
 
-  const handleDuplicate = async (id) => {
-    const res = await api.post('/pricing/duplicate/' + id);
-    if (res.success) fetchAll();
+  const handleDuplicate = async (rule) => {
+    try {
+      const res = await api.post('/pricing/duplicate/' + rule.id);
+      if (!res?.success) { showToast(res?.message || t('pricing.duplicate_failed', 'Failed to duplicate the rule'), 'error'); return; }
+      // Copies are created inactive so they never compete with the original
+      showToast(t('pricing.toast_duplicated', 'Copy created (inactive) — edit it, then activate it'));
+      fetchAll();
+    } catch {
+      showToast(t('pricing.duplicate_failed', 'Failed to duplicate the rule'), 'error');
+    }
   };
 
   /* ── Bulk actions ── */
@@ -175,9 +289,22 @@ export default function Pricing() {
   const handleBulkToggle = async (activate) => {
     if (!selectedIds.length) return;
     setBulkLoading(true);
-    const res = await api.post('/pricing/bulk-toggle', { ids: selectedIds, is_active: activate });
-    if (res.success) { setSelectedIds([]); fetchAll(); }
-    setBulkLoading(false);
+    try {
+      const res = await api.post('/pricing/bulk-toggle', { ids: selectedIds, is_active: activate });
+      if (res?.success) {
+        showToast(activate
+          ? t('pricing.toast_bulk_activated', { count: selectedIds.length, defaultValue: '{{count}} rules activated' })
+          : t('pricing.toast_bulk_deactivated', { count: selectedIds.length, defaultValue: '{{count}} rules deactivated' }));
+        setSelectedIds([]);
+        fetchAll();
+      } else {
+        showToast(res?.message || t('pricing.bulk_failed', 'Failed to update the selected rules'), 'error');
+      }
+    } catch {
+      showToast(t('pricing.bulk_failed', 'Failed to update the selected rules'), 'error');
+    } finally {
+      setBulkLoading(false);
+    }
   };
 
   /* ── Surge CRUD ── */
@@ -199,35 +326,97 @@ export default function Pricing() {
     payload.start_hour  = parseInt(payload.start_hour) || 0;
     payload.end_hour    = parseInt(payload.end_hour)   || 23;
     payload.multiplier  = parseFloat(payload.multiplier) || 1.5;
-    const res = surgeEdit
-      ? await api.put('/pricing/surge/' + surgeEdit.id, payload)
-      : await api.post('/pricing/surge', payload);
-    if (res.success) { setShowSurge(false); fetchAll(); }
-    else setSurgeErr(res.message || 'Failed to save');
-    setSurgeSaving(false);
+    try {
+      const res = surgeEdit
+        ? await api.put('/pricing/surge/' + surgeEdit.id, payload)
+        : await api.post('/pricing/surge', payload);
+      if (res?.success) {
+        setShowSurge(false);
+        showToast(surgeEdit ? t('pricing.toast_surge_updated', 'Surge rule updated') : t('pricing.toast_surge_created', 'Surge rule created'));
+        fetchAll();
+      } else {
+        setSurgeErr(res?.message || t('pricing.save_failed'));
+      }
+    } catch {
+      setSurgeErr(t('pricing.network_error', 'Network error — please try again'));
+    } finally {
+      setSurgeSaving(false);
+    }
   };
-  const handleSurgeDelete = async (id) => {
-    if (!confirm(t('pricing.delete_confirm'))) return;
-    await api.delete('/pricing/surge/' + id);
-    fetchAll();
+  const handleSurgeDelete = async (surge) => {
+    const ok = await confirm({
+      title: t('pricing.delete_surge_title', 'Delete surge rule?'),
+      message: t('pricing.delete_surge_confirm', { name: surge.name, defaultValue: 'Delete the surge rule “{{name}}”? This cannot be undone.' }),
+      confirmLabel: t('common.delete', 'Delete'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      const res = await api.delete('/pricing/surge/' + surge.id);
+      if (!res?.success) { showToast(res?.message || t('pricing.delete_failed', 'Failed to delete the rule'), 'error'); return; }
+      showToast(t('pricing.toast_surge_deleted', 'Surge rule deleted'));
+      fetchAll();
+    } catch {
+      showToast(t('pricing.delete_failed', 'Failed to delete the rule'), 'error');
+    }
   };
 
   /* ── Calculator ── */
   const handleCalculate = async (e) => {
     e.preventDefault();
-    setCalcLoading(true); setCalcResult(null);
+    setCalcLoading(true); setCalcResult(null); setCalcError('');
     const payload = {
       zone_id: calcForm.zone_id || null,
       order_type: calcForm.order_type,
       weight_kg: parseFloat(calcForm.weight_kg) || 0,
       cod_amount: calcForm.is_cod ? (parseFloat(calcForm.cod_amount) || 0) : 0,
       client_type: calcForm.client_type,
+      client_id: calcForm.client_id || null,
       distance_km: parseFloat(calcForm.distance_km) || 0,
       order_subtotal: parseFloat(calcForm.order_subtotal) || 0,
     };
-    const res = await api.post('/pricing/calculate', payload);
-    if (res.success) setCalcResult(res.data);
-    setCalcLoading(false);
+    try {
+      const res = await api.post('/pricing/calculate', payload);
+      if (res?.success) {
+        setCalcResult(res.data);
+        setCalcInput({ zone_id: payload.zone_id, client_type: payload.client_type, client_id: payload.client_id, _client: calcForm._client });
+      } else {
+        setCalcError(res?.message || t('pricing.calc_failed', 'Could not calculate the price — please try again'));
+      }
+    } catch {
+      setCalcError(t('pricing.calc_failed', 'Could not calculate the price — please try again'));
+    } finally {
+      setCalcLoading(false);
+    }
+  };
+
+  /* Which rule the calculator applied, why, and which other rules also matched */
+  const calcExplain = useMemo(() => {
+    if (!calcResult || !calcInput) return null;
+    const candidates = rules.filter(r => ruleMatches(r, calcInput.zone_id, calcInput.client_type, calcInput.client_id)).sort(byPrecedence);
+    let applied = calcResult.rule_id ? rules.find(r => String(r.id) === String(calcResult.rule_id)) : null;
+    let likely = false;
+    if (!applied && calcResult.rule_name && calcResult.rule_name !== 'Default') {
+      // Older API without rule_id: best guess from the rules on screen
+      applied = candidates.find(r => r.name === calcResult.rule_name) || candidates[0] || null;
+      likely = !!applied;
+    }
+    const others = applied ? candidates.filter(r => r.id !== applied.id) : [];
+    return { applied, likely, others, usedDefault: !applied && !calcResult.rule_id && (!calcResult.rule_name || calcResult.rule_name === 'Default') };
+  }, [calcResult, calcInput, rules]);
+
+  const loseReason = (winner, r) => {
+    if (isMerchantRule(winner) && !isMerchantRule(r)) return t('pricing.why.merchant_first', 'the merchant’s own fee comes first');
+    if (isZoneSpecific(winner) && !isZoneSpecific(r)) return t('pricing.why.less_specific_zone', 'applies to all zones');
+    if (isClientSpecific(winner) && !isClientSpecific(r)) return t('pricing.why.less_specific_client', 'applies to all client types');
+    return t('pricing.why.same_scope', 'same zone and client type — overlaps');
+  };
+
+  const openNewFromCalc = () => {
+    setSelected(null);
+    setForm({ ...EMPTY_RULE, zone_id: calcInput?.zone_id || '', client_type: calcInput?.client_type || 'all',
+      client_id: calcInput?.client_id || '', _client: calcInput?._client || null });
+    setError(''); setFormErrors({}); setShowForm(true);
   };
 
   /* ── Live preview in form ── */
@@ -282,47 +471,6 @@ export default function Pricing() {
   /* ── Render ── */
   return (
     <div className="prc-page page-container">
-      {/* Stats Cards */}
-      {stats && (
-        <div className="prc-stats-row">
-          <div className="prc-stat-card">
-            <div className="prc-stat-icon prc-stat-blue"><Notes width={18} height={18} /></div>
-            <div>
-              <div className="prc-stat-value">{stats.total_rules || 0}</div>
-              <div className="prc-stat-label">{t('pricing.stats_total_rules', { defaultValue: 'Total Rules' })}</div>
-            </div>
-          </div>
-          <div className="prc-stat-card">
-            <div className="prc-stat-icon prc-stat-green"><CheckCircle width={18} height={18} /></div>
-            <div>
-              <div className="prc-stat-value">{stats.active_rules || 0}</div>
-              <div className="prc-stat-label">{t('pricing.stats_active', { defaultValue: 'Active Rules' })}</div>
-            </div>
-          </div>
-          <div className="prc-stat-card">
-            <div className="prc-stat-icon prc-stat-orange"><Flash width={18} height={18} /></div>
-            <div>
-              <div className="prc-stat-value">{stats.total_surge || 0}</div>
-              <div className="prc-stat-label">{t('pricing.stats_surge', { defaultValue: 'Surge Rules' })}</div>
-            </div>
-          </div>
-          <div className="prc-stat-card">
-            <div className="prc-stat-icon prc-stat-purple"><StatsReport width={18} height={18} /></div>
-            <div>
-              <div className="prc-stat-value">{stats.orders_30d || 0}</div>
-              <div className="prc-stat-label">{t('pricing.stats_orders', { defaultValue: 'Orders (30d)' })}</div>
-            </div>
-          </div>
-          <div className="prc-stat-card">
-            <div className="prc-stat-icon prc-stat-emerald"><Calculator width={18} height={18} /></div>
-            <div>
-              <div className="prc-stat-value">{cur} {parseFloat(stats.revenue_30d || 0).toFixed(0)}</div>
-              <div className="prc-stat-label">{t('pricing.stats_revenue', { defaultValue: 'Revenue (30d)' })}</div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Header */}
       <div className="prc-header">
         <div className="prc-header-left">
@@ -354,9 +502,10 @@ export default function Pricing() {
         ))}
       </div>
 
-      {/* Rules Tab */}
+      {/* Rules Tab: the extra charges first (release 1.6c, Figma E1), then the rules */}
       {activeTab === 'rules' && (
         <div className="prc-rules-section">
+          <ExtraCharges />
           {/* Filters + Bulk actions */}
           <div className="prc-toolbar">
             <div className="prc-filters">
@@ -380,6 +529,12 @@ export default function Pricing() {
                   <option value="0">{t('pricing.off_label', { defaultValue: 'Inactive' })}</option>
                 </select>
               </div>
+              <div className="prc-filter-item">
+                <select value={sortBy} onChange={e => setSortBy(e.target.value)} aria-label={t('pricing.sort_label', 'Sort rules')}>
+                  <option value="priority">{t('pricing.sort_priority', 'Sort: priority')}</option>
+                  <option value="precedence">{t('pricing.sort_precedence', 'Sort: which rule wins first')}</option>
+                </select>
+              </div>
             </div>
             {selectedIds.length > 0 && (
               <div className="prc-bulk-actions">
@@ -393,6 +548,31 @@ export default function Pricing() {
               </div>
             )}
           </div>
+
+          <details className="prc-precedence-help">
+            <summary><InfoCircle width={14} height={14} /> {t('pricing.precedence.title', 'Which rule is used for an order?')}</summary>
+            <ol>
+              <li>{t('pricing.precedence.step1', 'Only active rules for the order’s zone (or “All Zones”) and client type (or “All Clients”) are considered.')}</li>
+              <li>{t('pricing.precedence.step_merchant', 'A merchant’s own fee comes first: their rule for the zone, then their rule for all zones.')}</li>
+              <li>{t('pricing.precedence.step2', 'A rule for the specific zone beats an “All Zones” rule.')}</li>
+              <li>{t('pricing.precedence.step3', 'Then a rule for the exact client type beats an “All Clients” rule.')}</li>
+              <li>{t('pricing.precedence.step4', 'Rules with the same zone and client type overlap — keep one of them active, or give the preferred one the higher priority.')}</li>
+            </ol>
+            <div className="prc-precedence-legend">
+              <span className="prc-scope-badge prc-scope-merchant" title={t('pricing.scope.merchant_legend_hint', 'A rule for one merchant')}>
+                <span className="prc-scope-bars" aria-hidden="true"><i /><i /><i /></span>{t('pricing.scope.merchant_short', 'Merchant')}
+              </span>
+              {[3, 2, 1, 0].map(lvl => {
+                const sample = { zone_id: lvl >= 2 ? 1 : null, client_type: lvl % 2 ? 'vip' : 'all' };
+                return (
+                  <span key={lvl} className={`prc-scope-badge prc-scope-${lvl}`} title={scopeHint(sample)}>
+                    <span className="prc-scope-bars" aria-hidden="true"><i /><i /><i /></span>{scopeLabel(sample)}
+                  </span>
+                );
+              })}
+              <span className="prc-precedence-legend-note">{t('pricing.precedence.legend', 'most specific → least specific')}</span>
+            </div>
+          </details>
 
           <div className="prc-rules-card">
             {loading ? (
@@ -414,6 +594,7 @@ export default function Pricing() {
                       <input type="checkbox"
                         checked={selectedIds.length === filteredRules.length && filteredRules.length > 0}
                         onChange={toggleSelectAll}
+                        aria-label={t('common.select_all', 'Select all')}
                         className="prc-checkbox" />
                     </th>
                     <th>{t('pricing.header_name')}</th>
@@ -436,17 +617,35 @@ export default function Pricing() {
                         <input type="checkbox"
                           checked={selectedIds.includes(rule.id)}
                           onChange={() => toggleSelect(rule.id)}
+                          aria-label={t('pricing.select_rule', { name: rule.name, defaultValue: 'Select {{name}}' })}
                           className="prc-checkbox" />
                       </td>
                       <td>
                         <div className="prc-rule-name">{rule.name}</div>
-                        <div className="prc-rule-zone">{rule.zone_name || zoneName(rule.zone_id)}</div>
+                        <div className="prc-rule-zone">
+                          {isZoneSpecific(rule) ? (rule.zone_name || zoneName(rule.zone_id)) : t('pricing.all_zones')}
+                          <span className={`prc-scope-badge ${scopeClass(rule)}`} title={scopeHint(rule)}>
+                            <span className="prc-scope-bars" aria-hidden="true"><i /><i /><i /></span>{scopeLabel(rule)}
+                          </span>
+                        </div>
                         {rule.description && <div className="prc-rule-desc">{rule.description}</div>}
+                        {overlaps[rule.id] && (
+                          <div className="prc-overlap-note" title={t('pricing.overlap_hint', 'Only one rule per zone + client type is applied. Deactivate one, or give the preferred one a higher priority.')}>
+                            <WarningTriangle width={11} height={11} />
+                            {t('pricing.overlaps_with', { names: overlaps[rule.id].map(o => o.name).join(', '), defaultValue: 'Overlaps with {{names}}' })}
+                          </div>
+                        )}
                       </td>
                       <td>
-                        <span className="prc-client-badge">
-                          {t('pricing.client_types.' + (rule.client_type || 'all'), { defaultValue: rule.client_type || 'all' })}
-                        </span>
+                        {isMerchantRule(rule) ? (
+                          <span className="prc-client-badge prc-merchant-badge" title={rule.client_name || ''}>
+                            {rule.client_company || rule.client_name || t('pricing.merchant_removed', 'Removed merchant')}
+                          </span>
+                        ) : (
+                          <span className="prc-client-badge">
+                            {t('pricing.client_types.' + (rule.client_type || 'all'), { defaultValue: rule.client_type || 'all' })}
+                          </span>
+                        )}
                       </td>
                       <td className="prc-fee">{cur} {parseFloat(rule.base_price || 0).toFixed(2)}</td>
                       <td className="prc-fee-secondary">{rule.price_per_km > 0 ? `${cur} ${parseFloat(rule.price_per_km).toFixed(2)}` : '\u2014'}</td>
@@ -466,13 +665,13 @@ export default function Pricing() {
                       </td>
                       <td>
                         <div className="prc-actions">
-                          <button className="prc-act-btn" onClick={() => openEdit(rule)} title={t('common.edit', { defaultValue: 'Edit' })}>
+                          <button className="prc-act-btn" onClick={() => openEdit(rule)} title={t('common.edit', { defaultValue: 'Edit' })} aria-label={t('common.edit', { defaultValue: 'Edit' })}>
                             <EditPencil width={13} height={13} />
                           </button>
-                          <button className="prc-act-btn" onClick={() => handleDuplicate(rule.id)} title={t('pricing.duplicate', { defaultValue: 'Duplicate' })}>
+                          <button className="prc-act-btn" onClick={() => handleDuplicate(rule)} title={t('pricing.duplicate', { defaultValue: 'Duplicate' })} aria-label={t('pricing.duplicate', { defaultValue: 'Duplicate' })}>
                             <Copy width={13} height={13} />
                           </button>
-                          <button className="prc-act-btn delete" onClick={() => handleDelete(rule.id)} title={t('common.delete', { defaultValue: 'Delete' })}>
+                          <button className="prc-act-btn delete" onClick={() => handleDelete(rule)} title={t('common.delete', { defaultValue: 'Delete' })} aria-label={t('common.delete', { defaultValue: 'Delete' })}>
                             <Trash width={13} height={13} />
                           </button>
                         </div>
@@ -498,11 +697,35 @@ export default function Pricing() {
               <div className="prc-calc-body">
                 <form onSubmit={handleCalculate}>
                   <div className="prc-calc-field">
-                    <label>{t('pricing.zone_label')} <span style={{ color: '#ef4444' }}>*</span></label>
-                    <select required value={calcForm.zone_id} onChange={e => setCalcForm(f => ({ ...f, zone_id: e.target.value }))}>
-                      <option value="">{t('pricing.select_zone')}</option>
-                      {zones.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
-                    </select>
+                    <label htmlFor="prc-calc-zone">{t('pricing.zone_label')} {zones.length > 0 && <span style={{ color: '#ef4444' }}>*</span>}</label>
+                    {!loading && zonesLoadError && zones.length === 0 ? (
+                      <div className="prc-calc-empty-zone" role="alert">
+                        <WarningTriangle width={16} height={16} />
+                        <div>
+                          <strong>{t('pricing.zones_load_failed_title', 'Couldn’t load your zones')}</strong>
+                          <p>{t('pricing.zones_load_failed_body', 'The zone list didn’t load, so the calculator can’t offer zones right now.')}</p>
+                          <button type="button" className="prc-calc-empty-link" onClick={fetchAll}>
+                            {t('common.retry', 'Retry')}
+                          </button>
+                        </div>
+                      </div>
+                    ) : !loading && zones.length === 0 ? (
+                      <div className="prc-calc-empty-zone" role="status">
+                        <MapPin width={16} height={16} />
+                        <div>
+                          <strong>{t('pricing.no_zones_title', 'Create a zone first')}</strong>
+                          <p>{t('pricing.no_zones_body', 'The calculator prices orders per delivery zone and you have none yet. Until you add one, only rules for “All Zones” are used.')}</p>
+                          <Link to="/zones" className="prc-calc-empty-link">
+                            <Plus width={13} height={13} /> {t('pricing.create_zone_link', 'Create a zone')}
+                          </Link>
+                        </div>
+                      </div>
+                    ) : (
+                      <select id="prc-calc-zone" required value={calcForm.zone_id} onChange={e => setCalcForm(f => ({ ...f, zone_id: e.target.value }))}>
+                        <option value="">{t('pricing.select_zone')}</option>
+                        {zones.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
+                      </select>
+                    )}
                   </div>
 
                   <div className="prc-calc-row">
@@ -518,6 +741,12 @@ export default function Pricing() {
                         {CLIENT_TYPES.map(ct => <option key={ct} value={ct}>{t('pricing.client_types.' + ct, { defaultValue: ct })}</option>)}
                       </select>
                     </div>
+                  </div>
+                  <div className="prc-calc-field" style={{ marginTop: 12 }}>
+                    <label htmlFor="prc-calc-merchant">{t('pricing.calc_merchant', 'Merchant (optional)')}</label>
+                    <ClientSearchSelect id="prc-calc-merchant" value={calcForm.client_id} selected={calcForm._client}
+                      onChange={(id, c) => setCalcForm(f => ({ ...f, client_id: id, _client: c }))}
+                      emptyLabel={t('pricing.merchant_any', 'Any merchant')} />
                   </div>
 
                   <div className="prc-calc-row">
@@ -550,7 +779,7 @@ export default function Pricing() {
 
                   {calcForm.is_cod && (
                     <div className="prc-calc-field">
-                      <label>{t('pricing.cod_amount_label', { defaultValue: `COD Amount (${cur})` })}</label>
+                      <label>{t('pricing.cod_amount_label', { cur, defaultValue: `COD Amount (${cur})` })}</label>
                       <input type="number" min="0" step="0.01" value={calcForm.cod_amount}
                         onChange={e => setCalcForm(f => ({ ...f, cod_amount: e.target.value }))}
                         placeholder="0.00" />
@@ -565,7 +794,12 @@ export default function Pricing() {
             </div>
 
             <div className="prc-calc-result-panel">
-              {calcResult ? (
+              {calcError ? (
+                <div className="prc-calc-placeholder prc-calc-error" role="alert">
+                  <WarningTriangle width={36} height={36} />
+                  <p>{calcError}</p>
+                </div>
+              ) : calcResult ? (
                 <div className="prc-calc-result">
                   <div className="prc-calc-result-top">
                     <div className="prc-calc-result-label">{t('pricing.estimated_price')}</div>
@@ -576,12 +810,68 @@ export default function Pricing() {
                         {cur} {parseFloat(calcResult.estimated_fee || 0).toFixed(2)}
                       </div>
                     )}
-                    {calcResult.rule_name && (
+                    {calcResult.rule_name && !calcExplain?.applied && !calcExplain?.usedDefault && (
                       <div className="prc-calc-rule-used">
                         {t('pricing.rule_used', { defaultValue: 'Rule applied: ' })}<strong>{calcResult.rule_name}</strong>
                       </div>
                     )}
                   </div>
+                  {calcExplain?.applied && (
+                    <div className="prc-calc-why">
+                      <div className="prc-calc-why-head">
+                        <span className="prc-calc-why-label">
+                          {calcExplain.likely
+                            ? t('pricing.why.likely_match', 'Likely match')
+                            : t('pricing.why.matched_rule', 'Rule applied')}
+                        </span>
+                        <strong>{calcExplain.applied.name}</strong>
+                        <span className={`prc-scope-badge ${scopeClass(calcExplain.applied)}`} title={scopeHint(calcExplain.applied)}>
+                          <span className="prc-scope-bars" aria-hidden="true"><i /><i /><i /></span>{scopeLabel(calcExplain.applied)}
+                        </span>
+                      </div>
+                      <ul className="prc-calc-why-list">
+                        <li>
+                          <CheckCircle width={12} height={12} />
+                          {isZoneSpecific(calcExplain.applied)
+                            ? t('pricing.why.zone_specific', { zone: calcExplain.applied.zone_name || zoneName(calcExplain.applied.zone_id), defaultValue: 'Set for zone {{zone}}' })
+                            : t('pricing.why.zone_all', 'Applies to all zones (no rule for this zone won)')}
+                        </li>
+                        <li>
+                          <CheckCircle width={12} height={12} />
+                          {isClientSpecific(calcExplain.applied)
+                            ? t('pricing.why.client_specific', { client: t('pricing.client_types.' + calcExplain.applied.client_type, { defaultValue: calcExplain.applied.client_type }), defaultValue: 'Set for {{client}} clients' })
+                            : t('pricing.why.client_all', 'Applies to all client types')}
+                        </li>
+                        <li>
+                          <CheckCircle width={12} height={12} />
+                          {t('pricing.why.priority', { priority: calcExplain.applied.priority || 0, defaultValue: 'Priority {{priority}}' })}
+                        </li>
+                      </ul>
+                      {calcExplain.others.length > 0 && (
+                        <div className="prc-calc-why-others">
+                          <div className="prc-calc-why-others-title">{t('pricing.why.also_matched', 'Also matched, not used:')}</div>
+                          {calcExplain.others.slice(0, 5).map(r => (
+                            <div key={r.id} className="prc-calc-why-other">
+                              <span>{r.name}</span>
+                              <span className="prc-calc-why-reason">{loseReason(calcExplain.applied, r)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {calcExplain?.usedDefault && (
+                    <div className="prc-calc-why prc-calc-why-default">
+                      <div className="prc-calc-why-head">
+                        <WarningTriangle width={14} height={14} />
+                        <strong>{t('pricing.why.no_rule_title', 'No rule matched — default fee used')}</strong>
+                      </div>
+                      <p>{t('pricing.why.no_rule_body', 'No active rule covers this zone and client type. Add a rule for this zone, or one for “All Zones”.')}</p>
+                      <button type="button" className="prc-calc-empty-link" onClick={openNewFromCalc}>
+                        <Plus width={13} height={13} /> {t('pricing.why.add_rule', 'Add a rule for this case')}
+                      </button>
+                    </div>
+                  )}
                   {calcResult.breakdown && (
                     <div className="prc-calc-breakdown">
                       <div className="prc-calc-breakdown-divider" />
@@ -590,7 +880,7 @@ export default function Pricing() {
                         .filter(([k, v]) => typeof v === 'number' && v > 0 && !k.endsWith('_km') && !k.endsWith('_kg'))
                         .map(([k, v]) => (
                         <div key={k} className="prc-calc-breakdown-row">
-                          <span>{t('pricing.breakdown.' + k, { defaultValue: k.replace(/_/g, ' ') })}</span>
+                          <span>{t('pricing.breakdown.' + (BREAKDOWN_KEYS[k] || k), { defaultValue: k.replace(/_/g, ' ') })}</span>
                           <span>{k === 'surge_multiplier' ? '\u00d7' + v : `${cur} ${v.toFixed(2)}`}</span>
                         </div>
                       ))}
@@ -643,8 +933,14 @@ export default function Pricing() {
                 {surgeRules.map(s => (
                   <div className={'prc-surge-item ' + (!s.is_active ? 'prc-surge-inactive' : '')} key={s.id}>
                     <div className="prc-surge-actions">
-                      <button className="prc-act-btn" onClick={() => openEditSurge(s)}><EditPencil width={12} height={12} /></button>
-                      <button className="prc-act-btn delete" onClick={() => handleSurgeDelete(s.id)}><Trash width={12} height={12} /></button>
+                      <button className="prc-act-btn" onClick={() => openEditSurge(s)}
+                        title={t('common.edit', { defaultValue: 'Edit' })} aria-label={t('common.edit', { defaultValue: 'Edit' })}>
+                        <EditPencil width={12} height={12} />
+                      </button>
+                      <button className="prc-act-btn delete" onClick={() => handleSurgeDelete(s)}
+                        title={t('common.delete', { defaultValue: 'Delete' })} aria-label={t('common.delete', { defaultValue: 'Delete' })}>
+                        <Trash width={12} height={12} />
+                      </button>
                     </div>
                     <div className="prc-surge-item-name">{s.name}</div>
                     <div className="prc-surge-item-detail">
@@ -710,17 +1006,18 @@ export default function Pricing() {
       {/* Rule Form Modal */}
       {showForm && (
         <div className="prc-modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowForm(false)}>
-          <div className="prc-modal">
+          <div className="prc-modal" ref={ruleModalRef} role="dialog" aria-modal="true" aria-labelledby="prc-rule-modal-title">
             <div className="prc-modal-header">
-              <h3>{selected ? t('pricing.edit_rule') : t('pricing.add_pricing_rule')}</h3>
-              <button className="prc-modal-close" onClick={() => setShowForm(false)}><Xmark width={16} height={16} /></button>
+              <h3 id="prc-rule-modal-title">{selected ? t('pricing.edit_rule') : t('pricing.add_pricing_rule')}</h3>
+              <button className="prc-modal-close" onClick={() => setShowForm(false)}
+                title={t('common.close', 'Close')} aria-label={t('common.close', 'Close')}><Xmark width={16} height={16} /></button>
             </div>
             <div className="prc-modal-body">
-              {error && <div className="prc-modal-error">{error}</div>}
+              {error && <div className="prc-modal-error" role="alert">{error}</div>}
 
               {/* Live Preview */}
               <div className="prc-form-preview">
-                <div className="prc-form-preview-label">{t('pricing.live_preview', { defaultValue: `Live Preview (5km, 3kg, express, 100 ${cur} COD)` })}</div>
+                <div className="prc-form-preview-label">{t('pricing.live_preview', { cur, defaultValue: `Live Preview (5km, 3kg, express, 100 ${cur} COD)` })}</div>
                 <div className="prc-form-preview-value">{cur} {livePreview.toFixed(2)}</div>
               </div>
 
@@ -742,9 +1039,17 @@ export default function Pricing() {
 
                   <div className="prc-form-field">
                     <label>{t('pricing.client_type_label')}</label>
-                    <select value={form.client_type} onChange={e => setForm(f => ({ ...f, client_type: e.target.value }))}>
+                    <select value={form.client_id ? 'all' : form.client_type} disabled={!!form.client_id}
+                      onChange={e => setForm(f => ({ ...f, client_type: e.target.value }))}>
                       {CLIENT_TYPES.map(ct => <option key={ct} value={ct}>{t('pricing.client_types.' + ct, { defaultValue: ct })}</option>)}
                     </select>
+                  </div>
+                  <div className="prc-form-field full-width">
+                    <label htmlFor="prc-rule-merchant">{t('pricing.merchant_label', 'Only for one merchant')}</label>
+                    <ClientSearchSelect id="prc-rule-merchant" value={form.client_id} selected={form._client}
+                      onChange={(id, c) => setForm(f => ({ ...f, client_id: id, _client: c, ...(id ? { client_type: 'all' } : {}) }))}
+                      emptyLabel={t('pricing.merchant_everyone', 'Every merchant')} />
+                    <span className="prc-field-hint">{t('pricing.merchant_hint', 'A merchant’s own rule is used before every general rule, whatever their client type.')}</span>
                   </div>
                   <div className="prc-form-field">
                     <label>{t('pricing.base_price')} <span className="req">*</span></label>
@@ -830,13 +1135,14 @@ export default function Pricing() {
       {/* Surge Form Modal */}
       {showSurge && (
         <div className="prc-modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowSurge(false)}>
-          <div className="prc-modal" style={{ maxWidth: 480 }}>
+          <div className="prc-modal" style={{ maxWidth: 480 }} ref={surgeModalRef} role="dialog" aria-modal="true" aria-labelledby="prc-surge-modal-title">
             <div className="prc-modal-header">
-              <h3>{surgeEdit ? t('pricing.edit_surge') : t('pricing.add_surge_rule')}</h3>
-              <button className="prc-modal-close" onClick={() => setShowSurge(false)}><Xmark width={16} height={16} /></button>
+              <h3 id="prc-surge-modal-title">{surgeEdit ? t('pricing.edit_surge') : t('pricing.add_surge_rule')}</h3>
+              <button className="prc-modal-close" onClick={() => setShowSurge(false)}
+                title={t('common.close', 'Close')} aria-label={t('common.close', 'Close')}><Xmark width={16} height={16} /></button>
             </div>
             <div className="prc-modal-body">
-              {surgeErr && <div className="prc-modal-error">{surgeErr}</div>}
+              {surgeErr && <div className="prc-modal-error" role="alert">{surgeErr}</div>}
               <form onSubmit={handleSurgeSubmit}>
                 <div className="prc-form-grid">
                   <div className="prc-form-field full-width">
@@ -890,6 +1196,9 @@ export default function Pricing() {
           </div>
         </div>
       )}
+
+      {confirmDialog}
+      <Toast toasts={toasts} />
     </div>
   );
 }

@@ -1,0 +1,40 @@
+/* One WhatsApp conversation (release A, Figma W3 479:9137): order panel Chat tab and Dispatch › Chats */
+.cht { display: flex; flex-direction: column; gap: 8px; min-height: 0; height: 100%; }
+.cht-muted { color: #64748b; font-size: 13px; margin: 0; }
+.cht-empty { display: flex; align-items: center; gap: 8px; justify-content: center; padding: 24px 0; }
+.cht-note { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 8px 10px; border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 12px; line-height: 1.45; }
+.cht-list { flex: 1; min-height: 200px; max-height: 520px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #ece5dd; }
+.cht-row { display: flex; }
+.cht-row.is-out { justify-content: flex-end; }
+.cht-bubble { max-width: 82%; display: flex; flex-direction: column; gap: 3px; padding: 7px 10px; border-radius: 10px; background: #fff; box-shadow: 0 1px 1px rgba(0, 0, 0, .08); }
+.cht-row.is-out .cht-bubble { background: #dcf8c6; }
+.cht-bubble.is-failed { box-shadow: inset 0 0 0 1px #fda4af; }
+.cht-tag { font-size: 11px; font-weight: 600; color: #15803d; }
+.cht-row.is-in .cht-tag { color: #0369a1; }
+.cht-text { margin: 0; font-size: 13.5px; line-height: 1.45; color: #0f172a; white-space: pre-wrap; word-break: break-word; }
+.cht-meta { display: inline-flex; align-items: center; gap: 4px; align-self: flex-end; font-size: 11px; color: #64748b; }
+.cht-st { display: inline-flex; color: #64748b; }
+.cht-st.is-read { color: #0284c7; }
+.cht-st.is-bad { color: #be123c; }
+.cht-err { font-size: 11px; color: #be123c; }
+.cht-loc { display: flex; flex-direction: column; gap: 6px; }
+.cht-loc a, .cht-media { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 8px; background: #f0f9ff; color: #0369a1; font-size: 13px; text-decoration: none; }
+.cht-loc a:hover, .cht-media:hover { text-decoration: underline; }
+.cht-btn { align-self: flex-start; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.cht-btn:disabled { opacity: .6; cursor: default; }
+.cht-btn:focus-visible, .cht-link:focus-visible, .cht-send:focus-visible { outline: 2px solid #244066; outline-offset: 2px; }
+.cht-msg { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.45; }
+.cht-msg.is-ok { background: #f0fdf4; color: #15803d; }
+.cht-msg.is-info { background: #f0f9ff; color: #0369a1; }
+.cht-msg.is-error { background: #fff1f2; color: #be123c; }
+.cht-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cht-window { padding: 3px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 12px; }
+.cht-window.is-open { background: #f0fdf4; color: #15803d; }
+.cht-link { border: 0; background: none; padding: 2px 0; color: #244066; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.cht-link:last-of-type { margin-inline-start: auto; }
+.cht-reply { display: flex; gap: 8px; align-items: flex-end; }
+.cht-reply textarea { flex: 1; min-height: 44px; max-height: 160px; resize: vertical; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; font: inherit; font-size: 14px; color: #0f172a; background: #fff; outline: none; }
+.cht-reply textarea:focus { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, .1); }
+.cht-send { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: #EB5238; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.cht-send:disabled { opacity: .5; cursor: default; }
+.cht-hint { margin: 0; color: #64748b; font-size: 11.5px; line-height: 1.45; }

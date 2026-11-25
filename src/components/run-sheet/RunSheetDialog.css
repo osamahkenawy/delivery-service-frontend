@@ -1,0 +1,153 @@
+/* Driver run sheet dialog: the same frame, fields and buttons as Move to zone and the driver picker */
+.rsd-overlay {
+  position: fixed; inset: 0; z-index: 10001;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(0, 0, 0, 0.5);
+}
+.rsd-modal {
+  display: flex; flex-direction: column;
+  width: 500px; max-width: 96vw; max-height: 90vh; overflow: hidden;
+  background: #fff; border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22);
+  animation: fadeInUp 0.25s ease;
+}
+
+.rsd-header { display: flex; align-items: flex-start; gap: 10px; padding: 20px 24px 14px; border-bottom: 1px solid #f1f5f9; }
+.rsd-header-icon {
+  display: flex; flex-shrink: 0; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 10px; background: #ede9fe; color: #7c3aed;
+}
+.rsd-title { margin: 0; font-size: 17px; font-weight: 800; color: #1e293b; }
+.rsd-subtitle { margin: 2px 0 0; font-size: 12px; line-height: 1.45; color: var(--gray-500); }
+.rsd-close {
+  display: flex; flex-shrink: 0; align-items: center; justify-content: center;
+  width: 32px; height: 32px; margin-inline-start: auto;
+  border: none; border-radius: 50%; background: #f1f5f9; color: #64748b; cursor: pointer;
+}
+.rsd-close:hover { background: #e2e8f0; color: #334155; }
+
+.rsd-body { display: flex; flex-direction: column; gap: 14px; padding: 16px 24px; overflow-y: auto; }
+/* the body scrolls: its parts keep their height (a long order list must not squeeze the preview box) */
+.rsd-body > * { flex-shrink: 0; }
+.rsd-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rsd-label { font-size: 13px; font-weight: 600; color: #334155; }
+.rsd-hint { font-size: 12px; color: var(--gray-500); }
+.rsd-input {
+  width: 100%; box-sizing: border-box; padding: 9px 12px;
+  border: 1px solid #e2e8f0; border-radius: 10px; outline: none;
+  background: #fff; color: #1e293b; font-family: inherit; font-size: 14px;
+}
+.rsd-input:focus { border-color: var(--primary, #244066); }
+
+/* The Driver field: type to search the drivers (Nov 23 2026), the list opens under it */
+.rsd-dsel { position: relative; }
+.rsd-dsel-icon { position: absolute; top: 50%; inset-inline-start: 11px; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
+/* modal + two classes: .rsd-modal .rsd-input and the global [dir="rtl"] input padding must not win */
+.rsd-modal .rsd-dsel .rsd-dsel-input { height: 40px; padding: 0 38px; padding-inline: 33px 38px; text-align: start; cursor: text; }
+.rsd-dsel.is-open .rsd-dsel-input { border-color: var(--primary, #244066); box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.rsd-dsel-caret { position: absolute; top: 50%; inset-inline-end: 12px; transform: translateY(-50%); color: #64748b; pointer-events: none; }
+.rsd-dsel-btn {
+  position: absolute; top: 50%; inset-inline-end: 6px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border: 0; border-radius: 7px; background: transparent; color: #64748b; cursor: pointer;
+}
+.rsd-dsel-btn:hover { background: #f1f5f9; color: #1e293b; }
+.rsd-dsel-btn:focus-visible { outline: 2px solid var(--primary, #244066); outline-offset: 2px; }
+.rsd-dsel-list {
+  position: absolute; inset-inline: 0; top: calc(100% + 4px); z-index: 5; max-height: 260px; margin: 0; padding: 4px;
+  overflow-y: auto; overscroll-behavior: contain; list-style: none;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+}
+.rsd-dsel-opt { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; color: #1e293b; cursor: pointer; }
+.rsd-dsel-opt.is-active { background: #f1f5f9; }
+.rsd-dsel-opt.is-on { color: var(--primary, #244066); }
+.rsd-dsel-opt > svg { flex-shrink: 0; margin-inline-start: auto; }
+.rsd-dsel-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rsd-dsel-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.rsd-dsel-sub { font-size: 12px; color: var(--gray-500); overflow-wrap: anywhere; }
+.rsd-dsel-note { padding: 10px; font-size: 13px; color: #64748b; text-align: center; }
+
+.rsd-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #f1f5f9; }
+.rsd-seg button {
+  padding: 8px 12px; border: none; border-radius: 9px; background: none;
+  color: #475569; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.rsd-seg button.on { background: #fff; color: #1e293b; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+
+.rsd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rsd-chips button {
+  padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff;
+  color: #475569; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.rsd-chips button:hover { background: #f8fafc; }
+.rsd-chips button.on { border-color: var(--primary, #244066); background: #eef2f7; color: var(--primary, #244066); }
+.rsd-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.rsd-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer; }
+.rsd-check input { flex-shrink: 0; width: 16px; height: 16px; margin: 0; accent-color: var(--primary, #244066); }
+
+.rsd-preview { display: flex; flex-direction: column; gap: 8px; min-height: 44px; padding: 12px 14px; border-radius: 12px; background: #f8fafc; }
+.rsd-muted { margin: 0; font-size: 13px; line-height: 1.45; color: #475569; overflow-wrap: anywhere; }
+.rsd-error { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 600; color: #dc2626; }
+.rsd-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.rsd-stat { flex: 1; min-width: 120px; padding: 8px 12px; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
+.rsd-stat strong { display: block; font-size: 17px; font-weight: 800; color: #1e293b; }
+.rsd-stat span { display: block; font-size: 12px; color: var(--gray-500); }
+.rsd-stat span::first-letter { text-transform: uppercase; }
+.rsd-stat .rsd-split { display: block; margin-top: 2px; font-size: 11px; color: var(--gray-500); }
+.rsd-groups { display: flex; flex-direction: column; gap: 4px; max-height: 140px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.rsd-groups li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #334155; }
+.rsd-count { font-weight: 700; color: #1e293b; }
+
+/* The sheet's orders and their search (Nov 23 2026): the search narrows this list only, the sheet prints every order */
+/* the search stays at the top of the dialog's scroll while the orders scroll under it (one scroll area, no inner one) */
+.rsd-find {
+  position: sticky; top: -16px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  margin: -4px -14px 0; padding: 4px 14px 6px; background: #f8fafc;
+}
+.rsd-search { position: relative; flex: 1 1 240px; min-width: 0; }
+.rsd-search > svg { position: absolute; top: 50%; inset-inline-start: 11px; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
+/* two classes: the global [dir="rtl"] input padding (one class + one tag) and .rsd-modal .rsd-input must not win */
+.rsd-modal .rsd-search .rsd-search-input { height: 38px; padding: 0 34px; padding-inline: 33px 36px; text-align: start; }
+.rsd-search .rsd-search-input::placeholder { color: #94a3b8; }
+.rsd-search .rsd-search-input:focus { box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.rsd-search-clear {
+  position: absolute; top: 50%; inset-inline-end: 5px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border: 0; border-radius: 7px; background: transparent; color: #64748b; cursor: pointer;
+}
+.rsd-search-clear:hover { background: #f1f5f9; color: #1e293b; }
+.rsd-search-clear:focus-visible { outline: 2px solid var(--primary, #244066); outline-offset: 2px; }
+.rsd-find-count { margin-inline-start: auto; font-size: 12px; color: var(--gray-500); white-space: nowrap; }
+.rsd-find-count:empty { display: none; }
+
+.rsd-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rsd-ghead { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0 4px; font-size: 12px; font-weight: 700; color: #475569; }
+.rsd-orders { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.rsd-order { padding: 7px 10px; border-radius: 9px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); min-width: 0; }
+.rsd-o-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13px; color: #1e293b; }
+.rsd-o-no { font-weight: 700; overflow-wrap: anywhere; }
+.rsd-o-ref { font-size: 12px; color: #475569; overflow-wrap: anywhere; }
+.rsd-o-cod { margin-inline-start: auto; font-size: 12px; font-weight: 700; color: #1e293b; white-space: nowrap; }
+.rsd-o-sub { margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--gray-500); overflow-wrap: anywhere; }
+.rsd-nomatch { padding: 14px 8px; text-align: center; font-size: 13px; color: #475569; }
+.rsd-nomatch p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.rsd-done { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; color: #166534; }
+.rsd-link {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none;
+  color: var(--primary, #244066); font-family: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+
+.rsd-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 24px; border-top: 1px solid #f1f5f9; }
+.rsd-actions .module-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* The global [dir="rtl"] label and input rules (styles/rtl.css) must not reach these */
+.rsd-modal label.rsd-field, .rsd-modal label.rsd-check { display: flex; }
+.rsd-modal .rsd-input { padding: 9px 12px; }
+.rsd-modal .rsd-groups, .rsd-modal .rsd-list, .rsd-modal .rsd-orders { padding: 0; }
+.rsd-modal .rsd-dsel-list { padding: 4px; }
+
+@media (max-width: 480px) {
+  .rsd-overlay { padding: 12px; }
+  .rsd-header, .rsd-body, .rsd-actions { padding-inline: 16px; }
+}

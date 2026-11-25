@@ -1,0 +1,274 @@
+/* ─────────────────────────────────────────────────────────────────────
+   PlacePicker (pp-*): address search, small map and draggable pin.
+   It renders inside the live map's first run popup (a portal on <body>)
+   and in page forms (Warehouses), so it carries its own tokens (from
+   styles/admin-tokens.css, with fallbacks) and selectors strong enough
+   for the global [dir="rtl"] label / input / ul rules (Layout.css,
+   styles/rtl.css) and page rules such as .wh-form input.
+   Logical properties only: Arabic and Urdu mirror the field, the small
+   Leaflet map does not. The map height comes from the height prop
+   (--pp-map-h, set inline).
+   ───────────────────────────────────────────────────────────────────── */
+
+.pp {
+  --pp-coral: var(--ad-action-primary, #cf3f26);
+  --pp-navy: var(--ad-action-secondary, #244066);
+  --pp-ink: var(--ad-text-primary, #0b1533);
+  --pp-text: var(--ad-text-secondary, #475569);
+  --pp-muted: var(--ad-text-muted, #64748b);
+  --pp-faint: #94a3b8;
+  --pp-line: var(--ad-border-default, #e2e8f0);
+  --pp-sunken: #f7f9fc;
+  --pp-input: #f1f5f9;
+  --pp-warning: var(--ad-warning-fg, #b45309);
+  --pp-map-bg: #eef2f7;
+  min-width: 0;
+  color: var(--pp-ink);
+  font-family: var(--ad-font, 'Poppins', 'Cairo', sans-serif);
+  font-weight: 400;
+  text-align: start;
+}
+.pp *,
+.pp *::before,
+.pp *::after { box-sizing: border-box; }
+
+/* Two classes: the global [dir="rtl"] label { display: block } and page rules like .wh-form label would beat one */
+.pp label.pp-label {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--pp-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: start;
+}
+
+/* ── Address search ─────────────────────────────────────────────────── */
+/* Symmetric inline padding, so the global RTL input padding never matters */
+.pp-search { position: relative; z-index: 2; }
+.pp .pp-search input.pp-input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 11px 42px;
+  border: 1px solid var(--pp-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--pp-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  text-align: start;
+}
+.pp .pp-search input.pp-input::placeholder { color: var(--pp-faint); }
+.pp .pp-search input.pp-input:focus {
+  border-color: var(--pp-navy);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12);
+}
+.pp .pp-search input.pp-input:disabled {
+  background: var(--pp-sunken);
+  color: var(--pp-muted);
+  cursor: not-allowed;
+}
+.pp-search-icon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 14px;
+  display: flex;
+  align-items: center;
+  color: var(--pp-faint);
+  pointer-events: none;
+}
+.pp-search-end {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 8px;
+  display: flex;
+  align-items: center;
+}
+.pp-search-end .pp-spin { margin-inline-end: 6px; }
+.pp-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pp-muted);
+  cursor: pointer;
+}
+.pp-clear:hover { background: var(--pp-input); color: var(--pp-ink); }
+.pp-clear:focus-visible {
+  outline: 2px solid var(--pp-navy);
+  outline-offset: 2px;
+}
+
+.pp-results {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: calc(100% + 6px);
+  inset-inline: 0;
+  max-height: 264px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--pp-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px -6px rgba(14, 38, 77, 0.2), 0 2px 6px rgba(14, 38, 77, 0.06);
+}
+/* Two classes: the global [dir="rtl"] ul { padding-right: 20px } (Layout.css) would beat one */
+.pp .pp-results-list { margin: 0; padding: 6px; list-style: none; }
+.pp-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: start;
+}
+.pp-result.is-active { background: var(--pp-input); }
+.pp-result-icon { display: flex; flex: none; margin-top: 2px; color: var(--pp-coral); }
+.pp-result-text { flex: 1 1 auto; min-width: 0; }
+.pp-result-main {
+  display: block;
+  overflow: hidden;
+  color: var(--pp-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-result-sub {
+  display: block;
+  overflow: hidden;
+  color: var(--pp-muted);
+  font-size: 12.5px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-results-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--pp-muted);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: start;
+}
+.pp-results-note svg { flex: none; color: var(--pp-warning); }
+
+/* ── Small map with the draggable pin ───────────────────────────────── */
+.pp-mapbox { position: relative; z-index: 1; margin-top: 10px; }
+.pp-map {
+  position: relative;
+  isolation: isolate;
+  height: var(--pp-map-h, 200px);
+  overflow: hidden;
+  border: 1px solid var(--pp-line);
+  border-radius: 14px;
+  background: var(--pp-map-bg);
+  direction: ltr;
+}
+.pp-map .pp-leaflet,
+.pp-map .leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: var(--pp-map-bg);
+  font: inherit;
+  font-size: 12px;
+}
+.pp-map .leaflet-control-attribution { font-size: 10px; }
+.pp-pin { background: none; border: 0; }
+.pp-pin svg { display: block; filter: drop-shadow(0 2px 3px rgba(11, 21, 51, 0.35)); }
+.pp-map-hint {
+  position: absolute;
+  z-index: 1000;
+  inset-block-start: 10px;
+  inset-inline: 52px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.pp-map-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 8px rgba(14, 38, 77, 0.16);
+  color: var(--pp-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Spinner, screen reader text ────────────────────────────────────── */
+@keyframes pp-turn { to { transform: rotate(360deg); } }
+.pp-spin {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  color: var(--pp-faint);
+  animation: pp-turn 0.7s linear infinite;
+}
+.pp-spin--sm { width: 12px; height: 12px; }
+
+.pp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+  white-space: nowrap;
+}
+
+/* ── Phones ─────────────────────────────────────────────────────────── */
+@media (max-width: 599px) {
+  /* The narrow map leaves little room between its zoom buttons and the edge: let the hint wrap */
+  .pp-map-hint { inset-inline: 44px; }
+  .pp-map-hint-pill { border-radius: 12px; text-align: center; white-space: normal; }
+}
+@media (max-height: 640px) {
+  .pp-map { height: min(var(--pp-map-h, 200px), 170px); }
+}
+
+/* ── Touch screens: bigger targets ──────────────────────────────────── */
+@media (pointer: coarse) {
+  .pp-clear { width: 40px; height: 40px; }
+  .pp .pp-search input.pp-input { padding-inline-end: 52px; }
+}
+
+/* ── Less motion ────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .pp-spin { animation-duration: 1.6s; }
+}
+
+/* iPhone zooms the page into any field under 16px: the search box is 16px on phones */
+@media (max-width: 767px) {
+  .pp .pp-search input.pp-input { font-size: 16px; }
+}

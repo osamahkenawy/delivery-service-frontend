@@ -1238,6 +1238,10 @@ tr.row-past-due { background: #fffbfb; }
 .sa-page-indicator strong { color: #1a2f4d; }
 .sa-select-sm { padding: 6px 10px; font-size: 13px; }
 
+/* Landing Contacts: tighter cells so all four row actions fit */
+.sa-contacts-table th,
+.sa-contacts-table td { padding-left: 12px; padding-right: 12px; }
+
 /* Generic confirm modal (used by Tenants page) */
 .sa-modal-overlay {
   position: fixed; inset: 0;

@@ -464,3 +464,74 @@
   .blk-upload-zone { padding: 32px 16px; }
   .blk-template-card { flex-direction: column; text-align: center; }
 }
+
+/* ── File errors / preview notes ───────────────────────── */
+.blk-file-error {
+  display: flex; align-items: center; gap: 8px;
+  background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+  border-radius: 10px; padding: 10px 14px; margin-bottom: 14px;
+  font-size: 13px; font-weight: 600;
+}
+.blk-preview-note {
+  display: flex; align-items: flex-start; gap: 8px;
+  border-radius: 10px; padding: 10px 14px; margin: 16px 0 0;
+  font-size: 13px; line-height: 1.45;
+}
+.blk-preview-note svg { flex-shrink: 0; margin-top: 2px; }
+.blk-preview-note.danger { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+
+.blk-preview-toolbar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 10px; margin: 16px 0 10px;
+}
+.blk-preview-caption { font-size: 12px; color: #64748b; font-weight: 600; }
+.blk-seg { display: inline-flex; background: #f1f5f9; border-radius: 9px; padding: 3px; gap: 2px; }
+.blk-seg button {
+  border: none; background: transparent; cursor: pointer;
+  padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; color: #64748b;
+}
+.blk-seg button.active { background: #fff; color: #1e293b; box-shadow: 0 1px 3px rgba(15,23,42,.1); }
+.blk-seg button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Per-row issues + highlighted cells */
+.blk-preview-table thead th { text-align: start; }
+.blk-preview-table td.blk-status-cell { white-space: normal; max-width: 280px; min-width: 150px; vertical-align: top; }
+.blk-issue-list { margin: 4px 0 0; padding: 0; list-style: none; font-size: 11px; line-height: 1.4; }
+.blk-issue-list li { padding: 1px 0; }
+.blk-issue-list li.err { color: #b91c1c; }
+.blk-issue-list li.warn { color: #b45309; }
+.blk-preview-table td.blk-cell-error { background: #fee2e2; color: #991b1b; font-weight: 600; box-shadow: inset 0 0 0 1px #fca5a5; }
+.blk-preview-table td.blk-cell-warning { background: #fef3c7; color: #92400e; box-shadow: inset 0 0 0 1px #fcd34d; }
+.blk-row-warn { border-left: 3px solid #d97706; }
+[dir="rtl"] .blk-row-valid, [dir="rtl"] .blk-row-invalid, [dir="rtl"] .blk-row-warn { border-left: none; }
+[dir="rtl"] .blk-row-valid   { border-right: 3px solid #16a34a; }
+[dir="rtl"] .blk-row-invalid { border-right: 3px solid #ef4444; }
+[dir="rtl"] .blk-row-warn    { border-right: 3px solid #d97706; }
+
+.blk-preview-more { display: flex; justify-content: center; align-items: center; gap: 12px; margin: -8px 0 8px; }
+.blk-btn-link {
+  border: none; background: none; cursor: pointer; padding: 6px 8px;
+  font-size: 13px; font-weight: 600; color: #f97316; text-decoration: underline;
+}
+
+/* ── Import result: failed rows ───────────────────────── */
+.blk-failed-card {
+  background: #fff; border: 1px solid #f1f5f9; border-radius: 14px;
+  padding: 16px; margin-bottom: 8px;
+}
+.blk-failed-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 10px; margin-bottom: 12px;
+}
+.blk-failed-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: #b91c1c; }
+.blk-failed-table td.blk-error-cell { white-space: normal; max-width: 420px; color: #7f1d1d; }
+
+/* ── New order message switch (preview) ───────────────── */
+/* Two classes: the global [dir="rtl"] label rule (Layout.css) would beat one */
+.blk-page .blk-notify, .blk-embedded .blk-notify {
+  display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 0; padding: 12px 14px;
+  border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; cursor: pointer; text-align: start;
+}
+.blk-notify input { margin-top: 3px; accent-color: #ea580c; flex-shrink: 0; }
+.blk-notify-title { display: block; font-size: 13px; font-weight: 700; color: #1e293b; }
+.blk-notify-sub { display: block; font-size: 12px; color: #64748b; margin-top: 2px; line-height: 1.45; }

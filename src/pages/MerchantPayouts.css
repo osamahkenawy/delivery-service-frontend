@@ -1,0 +1,292 @@
+/* Cashflow › Merchant payouts and its statement sheet (release 1.6b, Figma Cashflow C4 186:639 and C5 187:827). Prefix mpy- */
+.mpy {
+  --mpy-ink: #0b1533; --mpy-text: #334155; --mpy-muted: #64748b; --mpy-line: #e3e8ef; --mpy-soft: #f6f8fb;
+  --mpy-navy: #244066; --mpy-coral: #cf3f26; --mpy-coral-hover: #b9381f; --mpy-green: #15803d; --mpy-amber: #b45309;
+  color: var(--mpy-ink);
+}
+.mpy-overlay {
+  --mpy-ink: #0b1533; --mpy-text: #334155; --mpy-muted: #64748b; --mpy-line: #e3e8ef; --mpy-soft: #f6f8fb;
+  --mpy-navy: #244066; --mpy-coral: #cf3f26; --mpy-coral-hover: #b9381f; --mpy-green: #15803d; --mpy-amber: #b45309;
+}
+.mpy-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.mpy-head h1 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; color: var(--mpy-ink); }
+.mpy-head p { margin: 4px 0 0; font-size: 14px; color: var(--mpy-muted); }
+
+.mpy-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px; border: 1px solid var(--mpy-line);
+  border-radius: 10px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--mpy-ink); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.mpy-btn:hover:not(:disabled) { border-color: #b9c8dc; }
+.mpy-btn:disabled { opacity: 0.6; cursor: default; }
+.mpy-btn.primary { border-color: var(--mpy-coral); background: var(--mpy-coral); color: #fff; }
+.mpy-btn.primary:hover:not(:disabled) { background: var(--mpy-coral-hover); border-color: var(--mpy-coral-hover); }
+.mpy-btn.small { height: 32px; padding: 0 10px; font-size: 13px; }
+.mpy-btn.ghost { border-color: transparent; background: transparent; color: var(--mpy-navy); }
+.mpy-btn.ghost-light { border-color: rgba(255, 255, 255, 0.35); background: transparent; color: #fff; }
+.mpy-link { display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 14px;
+  font-weight: 600; color: var(--mpy-navy); cursor: pointer; }
+.mpy-link:hover { background: #eef3fa; }
+
+.mpy-rules { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }
+.mpy-rules > b { font-size: 14px; font-weight: 600; margin-inline-end: 4px; }
+.mpy-rules .mpy-link { margin-inline-start: auto; }
+.mpy-chip { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; background: #eef2f7; font-size: 13px; color: var(--mpy-text); }
+.mpy-chip.muted { background: var(--mpy-soft); color: var(--mpy-muted); }
+
+.mpy-card { margin-bottom: 18px; border: 1px solid var(--mpy-line); border-radius: 14px; background: #fff; overflow: hidden; }
+.mpy-pad { padding: 18px; }
+.mpy-muted { font-size: 12.5px; color: var(--mpy-muted); }
+.mpy-warn { font-size: 12.5px; color: var(--mpy-amber); }
+.mpy-error { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 14px; }
+.mpy-empty { padding: 32px 20px; text-align: center; }
+.mpy-empty b { display: block; font-size: 15px; }
+.mpy-empty p { margin: 6px 0 0; font-size: 13.5px; color: var(--mpy-muted); }
+.mpy-h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 0; padding: 16px 18px 12px; font-size: 15px; font-weight: 700; }
+.mpy-h2 small { font-size: 13px; font-weight: 400; color: var(--mpy-muted); }
+/* The days (Nov 22 2026): the Dates pill beside the Emirate one (CityFilter's .cityf look), its From/To when Choose days */
+.mpy-dayf select { max-width: 150px; }
+/* The shipper (Nov 23 2026): the Orders page's "Any shipper" search, as tall as the Emirate and Dates pills */
+.mpy-shipf { width: 220px; max-width: 100%; }
+.mpy .mpy-shipf .css-input { height: 40px; font-size: 13.5px; font-weight: 600; color: #0b1533; }
+.mpy .mpy-shipf .css-input:not(:focus) { border-color: #e3e8ef; }
+.mpy .mpy-shipf.is-set .css-input:not(:focus) { border-color: #244066; background: #eef3fa; }
+@media (max-width: 760px) { .mpy-shipf { flex: 1 1 100%; width: auto; } }
+.cityf-note.bad { color: #b91c1c; }
+.cfo .mpy-hdays { padding-inline-start: 0; }
+.mpy-hhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-inline-end: 18px; }
+.mpy-hdays { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-inline-start: 18px; }
+.mpy .mpy-hdays select, .mpy .mpy-hdays input { height: 36px; padding: 0 10px; border: 1px solid var(--mpy-line); border-radius: 9px; background: #fff;
+  font: inherit; font-size: 13.5px; color: var(--mpy-ink); }
+.mpy-hdays label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--mpy-muted); }
+.mpy-hnote { margin: 0; padding: 0 18px 12px; font-size: 13.5px; color: var(--mpy-text); }
+.mpy-hnote b { color: var(--mpy-ink); }
+.mpy-hnote.bad { color: #b91c1c; }
+.mpy-hbusy { opacity: 0.6; transition: opacity 0.2s; }
+@media (max-width: 560px) {
+  .mpy-hhead { padding-inline-end: 12px; }
+  .mpy-hdays { width: 100%; padding-inline: 14px 0; }
+  .mpy-hdays select { flex: 1 1 100%; }
+  .mpy-hdays label { flex: 1 1 calc(50% - 8px); flex-direction: column; align-items: stretch; gap: 4px; }
+  .mpy-hdays input { flex: 1; min-width: 0; }
+}
+
+.mpy-scroll { overflow-x: auto; }
+.mpy-table { width: 100%; min-width: 760px; border-collapse: collapse; }
+.mpy-table th { padding: 11px 12px; border-bottom: 1px solid var(--mpy-line); background: var(--mpy-soft); font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; text-align: start; color: var(--mpy-muted); white-space: nowrap; }
+.mpy-table td { padding: 11px 12px; border-bottom: 1px solid #eef2f6; font-size: 14px; vertical-align: top; }
+.mpy-table tbody tr { cursor: pointer; }
+.mpy-table tbody tr:hover td { background: #fafbfd; }
+.mpy-table tbody tr.on td { background: #f2f6fc; }
+.mpy-table .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mpy-table td.num { direction: ltr; unicode-bidi: plaintext; }
+.mpy-check { width: 36px; }
+.mpy-check input { width: 17px; height: 17px; accent-color: var(--mpy-navy); cursor: pointer; }
+.mpy-name { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--mpy-ink); text-align: start; cursor: pointer; }
+.mpy-name:hover { color: var(--mpy-navy); text-decoration: underline; }
+.mpy-status { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.mpy-status.ready { background: #e8f6ee; color: var(--mpy-green); }
+.mpy-status.owes { background: #fdf2e7; color: var(--mpy-amber); }
+.mpy-status.drivers { background: #eef3fa; color: var(--mpy-navy); }
+.mpy-status.none { background: var(--mpy-soft); color: var(--mpy-muted); }
+.mpy-more { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; font-size: 14px; color: var(--mpy-muted); }
+
+/* The bar of the ticked merchants (Figma C4: navy, bottom of the page) */
+.mpy-bar { position: sticky; bottom: 16px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; padding: 14px 18px;
+  border-radius: 14px; background: #152748; color: #fff; box-shadow: 0 14px 34px rgba(11, 21, 51, 0.28); }
+.mpy-bar > div { flex: 1; min-width: 200px; }
+.mpy-bar b { display: block; font-size: 15px; }
+.mpy-bar small { display: block; margin-top: 2px; font-size: 12.5px; color: #c7d2e3; }
+
+/* Dialogs: pay several, payout days */
+.mpy-overlay { position: fixed; inset: 0; z-index: 9990; display: flex; justify-content: flex-end; background: rgba(11, 21, 51, 0.36); }
+.mpy-overlay.center { align-items: center; justify-content: center; padding: 20px; }
+.mpy-dialog { width: min(520px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 18px 20px; border-radius: 16px; background: #fff;
+  box-shadow: 0 30px 80px rgba(11, 21, 51, 0.28); color: var(--mpy-ink); }
+.mpy-dialog.narrow { width: min(420px, 100%); }
+.mpy-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.mpy-dialog h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.mpy-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.mpy-x { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid var(--mpy-line); border-radius: 10px; background: #fff; color: var(--mpy-muted); cursor: pointer; }
+.mpy-paylist { margin: 0 0 14px; padding: 0; list-style: none; border: 1px solid var(--mpy-line); border-radius: 12px; }
+.mpy-paylist li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-top: 1px solid #eef2f6; font-size: 14px; }
+.mpy-paylist li:first-child { border-top: 0; }
+.mpy-paylist li b { direction: ltr; unicode-bidi: plaintext; }
+.mpy-paylist li.total { background: var(--mpy-soft); font-weight: 700; }
+.mpy-payform { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mpy-payform label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--mpy-text); }
+.mpy-payform select, .mpy-payform input { height: 40px; padding: 0 10px; border: 1px solid var(--mpy-line); border-radius: 9px; background: #fff; font: inherit; font-size: 14px; color: var(--mpy-ink); }
+.mpy-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--mpy-muted); }
+.mpy-days { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.mpy-days button { min-width: 56px; height: 38px; padding: 0 12px; border: 1px solid var(--mpy-line); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; color: var(--mpy-text); cursor: pointer; }
+.mpy-days button.on { border-color: var(--mpy-navy); background: var(--mpy-navy); color: #fff; font-weight: 600; }
+
+/* Statement sheet (C5): from the end side, full height */
+.mpy-sheet { display: flex; flex-direction: column; width: min(560px, 100%); height: 100%; background: #fff; box-shadow: -18px 0 50px rgba(11, 21, 51, 0.22); color: var(--mpy-ink); }
+[dir='rtl'] .mpy-sheet { box-shadow: 18px 0 50px rgba(11, 21, 51, 0.22); }
+.mpy-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 12px; }
+.mpy-sheet-head h2 { margin: 0; font-size: 20px; font-weight: 700; }
+.mpy-sheet-head p { margin: 4px 0 0; font-size: 13.5px; color: var(--mpy-muted); }
+.mpy-sheet-body { flex: 1; overflow-y: auto; padding: 0 22px 16px; }
+.mpy-sheet-foot { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--mpy-line); }
+.mpy-sheet-foot .mpy-btn.primary { flex: 1 1 200px; }
+.mpy-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.mpy-box { padding: 14px 16px; border: 1px solid var(--mpy-line); border-radius: 12px; }
+.mpy-kv { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 14px; color: var(--mpy-text); }
+.mpy-kv b { flex: none; direction: ltr; unicode-bidi: plaintext; font-variant-numeric: tabular-nums; color: var(--mpy-ink); }
+.mpy-kv b.pos { color: var(--mpy-green); }
+.mpy-kv b.neg { color: #b91c1c; }
+.mpy-kv.total { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--mpy-line); font-size: 16px; font-weight: 700; color: var(--mpy-ink); }
+.mpy-kv.total b { font-size: 20px; }
+.mpy-kv.warn, .mpy-kv.warn b { color: var(--mpy-amber); }
+.mpy-sub { margin: 18px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mpy-muted); }
+.mpy-lines { border: 1px solid var(--mpy-line); border-radius: 12px; overflow: hidden; }
+.mpy-lines table { width: 100%; border-collapse: collapse; }
+.mpy-lines th { padding: 9px 10px; background: var(--mpy-soft); font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--mpy-muted); text-align: start; }
+.mpy-lines td { padding: 9px 10px; border-top: 1px solid #eef2f6; font-size: 13.5px; vertical-align: top; }
+.mpy-lines .num { text-align: end; white-space: nowrap; direction: ltr; unicode-bidi: plaintext; font-variant-numeric: tabular-nums; }
+.mpy-lines .neg { color: #b91c1c; }
+.mpy-lines td:first-child { white-space: nowrap; }
+.mpy-ln-phone { display: none; }
+/* Phones: Order and Net only; the day, COD and fee go in a small line under the order number */
+@media (max-width: 560px) {
+  .mpy-lines th:nth-child(1), .mpy-lines td:nth-child(1),
+  .mpy-lines th:nth-child(3), .mpy-lines td:nth-child(3),
+  .mpy-lines th:nth-child(4), .mpy-lines td:nth-child(4) { display: none; }
+  .mpy-lines td b { white-space: nowrap; }
+  .mpy-ln-phone { display: block; }
+}
+.mpy-sheet .mpy-payform { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--mpy-line); }
+/* Pay records the whole balance, and Reference is a note (owner, Nov 22 2026) */
+.mpy-whole { grid-column: 1 / -1; margin: 0 0 10px; padding: 9px 12px; border-radius: 10px; background: var(--mpy-soft); font-size: 13.5px; font-weight: 700; color: var(--mpy-ink); }
+.mpy-payform .mpy-whole { margin: 0; }
+.mpy-hint { display: block; font-size: 12px; font-weight: 500; color: var(--mpy-muted); }
+/* The global [dir="rtl"] label { display: block } would put the box beside its label in Arabic: keep the column */
+[dir="rtl"] .mpy-payform label { display: flex; flex-direction: column; text-align: start; }
+.mpy-ref-warn { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-radius: 10px; background: #fdf2e7; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--mpy-amber); }
+
+@media (max-width: 720px) {
+  .mpy-head { flex-direction: column; }
+  .mpy-rules .mpy-link { margin-inline-start: 0; }
+  .mpy-payform { grid-template-columns: 1fr; }
+  .mpy-bar { bottom: 8px; }
+  .mpy-bar .mpy-btn { flex: 1 1 auto; }
+  .mpy-sheet { width: 100%; }
+}
+
+/* Senders who aren't merchants (release 2.1s-b, Figma S3 329:11063): a part of its own under the merchants */
+.spb-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding: 16px 18px 12px; }
+.spb-head h2 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--mpy-muted); }
+.spb-head p { margin: 0; font-size: 13px; color: var(--mpy-text); }
+.spb-table tbody tr { cursor: default; }
+.spb-table td { vertical-align: middle; }
+.spb-name { font-weight: 600; }
+.spb-order, .spb-order .mpy-muted { white-space: nowrap; }
+.spb-neg { font-size: 12.5px; color: #c2410c; }
+.spb-act { width: 1%; text-align: end; }
+.spb-pay { height: 36px; }
+.spb-foot { margin: 0; padding: 12px 18px 16px; font-size: 13px; line-height: 1.55; color: var(--mpy-muted); }
+.spb-done { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 15px; font-weight: 600; color: var(--mpy-green); }
+/* Phones: each sender is a small card (who and the status, the order, the item price, the fee, what to pay back and Pay back) */
+@media (max-width: 720px) {
+  .spb .mpy-scroll { overflow: visible; }
+  .spb-table { min-width: 0; }
+  .spb-table thead { display: none; }
+  .spb-table, .spb-table tbody { display: block; }
+  .spb-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'sender status' 'order order' 'item item' 'fee fee' 'back act';
+    gap: 6px 12px; padding: 14px 16px; border-bottom: 1px solid #eef2f6; }
+  .spb-table td { display: block; padding: 0; border: 0; }
+  .spb-table td.num { text-align: start; direction: inherit; unicode-bidi: normal; }
+  .spb-table td[data-label]::before { content: attr(data-label) ' '; font-size: 12.5px; font-weight: 400; color: var(--mpy-muted); }
+  .spb-c-sender { grid-area: sender; min-width: 0; }
+  .spb-c-status { grid-area: status; }
+  .spb-c-order { grid-area: order; }
+  .spb-c-item { grid-area: item; }
+  .spb-c-fee { grid-area: fee; }
+  .spb-c-back { grid-area: back; align-self: center; }
+  .spb-c-act { grid-area: act; width: auto; }
+  .spb-order, .spb-order .mpy-muted { white-space: normal; }
+}
+
+/* Release 2.1d (Figma C4, C5): a payout waiting for a second admin, a merchant on hold */
+.mpy-chip.blue { background: #e8f0fe; color: #1d4ed8; }
+.mpy-chip.amber { background: #fdf2e7; color: var(--mpy-amber); }
+.mpy-status.waiting { background: #e8f0fe; color: #1d4ed8; }
+.mpy-status.hold { background: #fdf2e7; color: var(--mpy-amber); }
+.mpy-holdform { padding: 12px 22px 0; border-top: 1px solid var(--mpy-line); }
+.mpy-holdform label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--mpy-text); }
+.mpy-holdform input { height: 40px; padding: 0 10px; border: 1px solid var(--mpy-line); border-radius: 9px; font: inherit; font-size: 14px; color: var(--mpy-ink); }
+.mpy-holdform-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.mpy-sheet-note { margin: 0; padding: 10px 22px 0; }
+.mpy-wait { align-self: center; font-size: 13.5px; font-weight: 600; color: #1d4ed8; }
+.mpy-rules .mpy-chip.amber { background: #fdf2e7; }
+.mpy-payform.one { grid-template-columns: 1fr; margin-top: 14px; }
+
+/* Part payments and undo (Nov 22 2026) */
+.mpy-payform .mpy-amount { grid-column: 1 / -1; }
+.mpy-payform .mpy-amount input { height: 46px; font-size: 18px; font-weight: 700; }
+.mpy-hint.bad { color: #be123c; }
+.mpy-ref-warn { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.mpy-ref-warn .mpy-btn.small { background: #fff; border-color: #f3c99b; color: var(--mpy-amber); }
+.mpy-chip.red { background: #fde8ec; color: #be123c; }
+.mpy-undone { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid #f5c2cd; border-radius: 12px; background: #fff5f7;
+  font-size: 13px; line-height: 1.45; color: #9f1239; }
+.mpy-undone b { font-size: 13.5px; }
+.mpy-undone .mpy-link { align-self: flex-start; padding: 0; color: #9f1239; font-weight: 700; text-decoration: underline; }
+.mpy-kv.total.gone b { color: var(--mpy-muted); text-decoration: line-through; }
+.mpy-btn.danger { border-color: #be123c; background: #be123c; color: #fff; }
+.mpy-btn.danger:hover:not(:disabled) { background: #9f1239; border-color: #9f1239; }
+.mpy-btn.ghost.danger { border-color: transparent; background: transparent; color: #be123c; }
+.mpy-btn.ghost.danger:hover:not(:disabled) { border-color: #f5c2cd; background: #fff5f7; color: #9f1239; }
+.mpy-undoform { display: flex; flex-direction: column; gap: 10px; padding-bottom: 2px; }
+.mpy-undoform > b { font-size: 15px; color: var(--mpy-ink); }
+.mpy-undoform .mpy-note { margin: 0; }
+.mpy-undo-modes { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.mpy-undo-modes label { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.mpy-undo-modes input { width: 16px; height: 16px; margin: 0; accent-color: #be123c; }
+[dir="rtl"] .mpy-holdform label { display: flex; flex-direction: column; text-align: start; }
+[dir="rtl"] .mpy-undo-modes label { flex-direction: row; }
+.mpy-tag { display: inline-block; margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.mpy-tag.part { background: #fdf2e7; color: var(--mpy-amber); }
+.mpy-tag.undone { background: #fde8ec; color: #be123c; }
+tr.undone td { color: var(--mpy-muted); }
+tr.undone td.num b { text-decoration: line-through; }
+
+/* Pay shippers by day (Nov 24 2026): one block per day, its totals on top, a row per shipper */
+.mpy-bydays { padding: 0; overflow: hidden; }
+.mpy-dgroup + .mpy-dgroup { border-top: 6px solid var(--mpy-soft); }
+.mpy-dhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 16px 10px; }
+.mpy-dtitle { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mpy-dtitle b { font-size: 15px; color: var(--mpy-ink); }
+.mpy-dtot { display: flex; flex-wrap: wrap; gap: 6px 16px; flex: 1 1 auto; font-size: 13px; color: var(--mpy-muted); }
+.mpy-dtot b { margin-inline-start: 4px; color: var(--mpy-ink); direction: ltr; unicode-bidi: plaintext; font-variant-numeric: tabular-nums; }
+.mpy-dtot .net b { font-size: 15px; }
+.mpy-dtot b.neg, .mpy-dtable b.neg { color: #b91c1c; }
+.mpy-dhead .mpy-btn { margin-inline-start: auto; }
+.mpy-dtable td.num .mpy-muted, .mpy-dtable td.num .mpy-warn { font-size: 12px; }
+.mpy-dtable td:last-child { white-space: nowrap; }
+.mpy-tag.day { background: #e8f0fe; color: #1d4ed8; }
+.mpy-kv.total.owes, .mpy-kv.total.owes b { color: #b91c1c; }
+.mpy-paymode { display: grid; gap: 8px; margin-top: 16px; }
+.mpy-paymode > b { font-size: 14px; color: var(--mpy-ink); }
+.mpy-paymode label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--mpy-line); border-radius: 10px; cursor: pointer; }
+.mpy-paymode label:has(input:checked) { border-color: var(--mpy-navy); background: #f5f8fd; }
+.mpy-paymode input { margin-top: 3px; }
+.mpy-paymode span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.mpy-paymode small { color: var(--mpy-muted); font-size: 12.5px; }
+@media (max-width: 560px) {
+  .mpy-dhead { padding: 12px 12px 8px; }
+  .mpy-dhead .mpy-btn { margin-inline-start: 0; width: 100%; justify-content: center; }
+  .mpy-dtot { gap: 4px 12px; }
+}
+/* Long Arabic statuses and notes wrap inside their cells, so the table fits the card and Pay stays in view (Nov 24 2026) */
+.mpy-dtable .mpy-status { display: inline-block; max-width: 190px; white-space: normal; line-height: 1.35; }
+.mpy-dtable td.num .mpy-warn, .mpy-dtable td.num .mpy-muted { white-space: normal; min-width: 96px; max-width: 150px; margin-inline-start: auto; }
+.mpy-dphone, .mpy-dshort { display: none; }
+@media (max-width: 560px) {
+  .mpy-table.mpy-dtable { min-width: 0; }
+  .mpy-dtable th, .mpy-dtable td { padding-inline: 8px; }
+  .mpy-dtable .mpy-dwide { display: none; }
+  .mpy-dtable .mpy-dlong { display: none; }
+  .mpy-dtable .mpy-dshort { display: inline; }
+  .mpy-dphone { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 4px; font-size: 12px; }
+  .mpy-dtable td:last-child .mpy-btn { padding-inline: 10px; }
+}

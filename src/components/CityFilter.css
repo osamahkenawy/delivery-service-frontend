@@ -1,0 +1,23 @@
+/* CityFilter's pill (the 'select' and 'map' variants take their page's own look). Same shape as Dispatch's warehouse switcher. */
+.cityf {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding-inline: 12px 10px;
+  border: 1px solid #e3e8ef; border-radius: 10px; background: #fff; color: #64748b; font-size: 13.5px; cursor: pointer;
+  box-sizing: border-box; max-width: 100%;
+}
+.cityf select {
+  max-width: 170px; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; font: inherit; font-weight: 600;
+  color: #0b1533; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none; text-overflow: ellipsis;
+}
+.cityf:focus-within { border-color: #244066; box-shadow: 0 0 0 3px rgba(36, 64, 102, .12); }
+.cityf.is-set { border-color: #244066; background: #eef3fa; }
+.cityf-label { white-space: nowrap; }
+.cityf-note { margin: 6px 0 0; font-size: 12.5px; color: #64748b; }
+@media (max-width: 760px) {
+  .cityf { flex: 1 1 100%; }
+  .cityf select { max-width: none; flex: 1; }
+}
+/* CityMultiFilter (Orders page, Nov 24 2026): the zone filter's button and popover (ZoneFilter.css), one list without groups */
+.cityf-multi .zfl-pop { width: 300px; }
+.cityf-multi .zfl-list { padding-top: 6px; border-top: 0; }
+.cityf-multi .zfl-search + .zfl-list { border-top: 1px solid #e3e8ef; }
+.zfl-panel .cityf-list .zfl-row { padding-inline-start: 8px; }

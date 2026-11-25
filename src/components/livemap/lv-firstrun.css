@@ -1,0 +1,804 @@
+/* ─────────────────────────────────────────────────────────────────────
+   First run popup (lv-fr-*) and the map tour (lv-tour-*).
+   Both render in a portal on <body>, outside .lv, so they carry their
+   own tokens (from styles/admin-tokens.css, with fallbacks).
+   Logical properties only: Arabic and Urdu mirror the layout. Step 2's
+   address searches and small maps (the main address and each extra
+   warehouse) are PlacePicker, styled in components/places/PlacePicker.css.
+   ───────────────────────────────────────────────────────────────────── */
+
+.lv-fr-scrim,
+.lv-tour {
+  --lv-fr-coral: var(--ad-action-primary, #cf3f26);
+  --lv-fr-coral-hover: var(--ad-action-primary-hover, #b9381f);
+  --lv-fr-coral-soft: #fdf3f0;
+  --lv-fr-coral-line: #f6d5cc;
+  --lv-fr-navy: var(--ad-action-secondary, #244066);
+  --lv-fr-ink: var(--ad-text-primary, #0b1533);
+  --lv-fr-text: var(--ad-text-secondary, #475569);
+  --lv-fr-muted: var(--ad-text-muted, #64748b);
+  --lv-fr-line: var(--ad-border-default, #e2e8f0);
+  --lv-fr-line-strong: var(--ad-border-strong, #cbd5e1);
+  --lv-fr-sunken: #f7f9fc;
+  --lv-fr-input: #f1f5f9;
+  --lv-fr-shadow: var(--ad-e4, 0 24px 48px rgba(11, 21, 51, 0.18));
+  --lv-fr-scrim: rgba(11, 21, 51, 0.45);
+  --lv-fr-danger-bg: var(--ad-danger-bg, #fff1f2);
+  --lv-fr-danger-fg: var(--ad-danger-fg, #be123c);
+  color: var(--lv-fr-ink);
+  font-family: var(--ad-font, 'Poppins', 'Cairo', sans-serif);
+}
+.lv-fr-scrim *,
+.lv-fr-scrim *::before,
+.lv-fr-scrim *::after,
+.lv-tour *,
+.lv-tour *::before,
+.lv-tour *::after { box-sizing: border-box; }
+
+/* The phone country list is a portal on <body> at z-index 10000: keep it above the popup */
+body.lv-fr-open .phone-dropdown { z-index: 10060 !important; }
+
+/* ── Popup frame ────────────────────────────────────────────────────── */
+.lv-fr-scrim {
+  position: fixed;
+  z-index: 10050;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--lv-fr-scrim);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: lv-fr-fade 0.18s ease-out;
+}
+.lv-fr {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 600px;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 36px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--lv-fr-shadow);
+  color: var(--lv-fr-ink);
+  text-align: start;
+  animation: lv-fr-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lv-fr:focus { outline: none; }
+
+@keyframes lv-fr-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lv-fr-rise { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes lv-fr-turn { to { transform: rotate(360deg); } }
+
+/* Top row: step dots, close */
+.lv-fr-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: -8px 18px;
+}
+/* Two classes: the global [dir="rtl"] ul, ol { padding-right: 20px } (Layout.css) would beat one */
+.lv-fr-scrim .lv-fr-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lv-fr-dots li { display: flex; margin: 0; padding: 0; }
+.lv-fr-dot {
+  position: relative;
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lv-fr-line-strong);
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+.lv-fr-dot.is-current { width: 24px; background: var(--lv-fr-coral); }
+.lv-fr-dot.is-done { background: var(--lv-fr-navy); cursor: pointer; }
+/* A bigger hit area for the small "back to step" dots */
+button.lv-fr-dot::after { content: ''; position: absolute; inset: -8px; }
+button.lv-fr-dot:hover:not(:disabled) { background: var(--lv-fr-coral); }
+button.lv-fr-dot:disabled { cursor: default; opacity: 0.6; }
+
+.lv-fr-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-inline: auto -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--lv-fr-muted);
+  cursor: pointer;
+}
+.lv-fr-close:hover:not(:disabled) { background: var(--lv-fr-input); color: var(--lv-fr-ink); }
+.lv-fr-close:disabled { cursor: not-allowed; opacity: 0.5; }
+
+/* Headings */
+.lv-fr-title {
+  margin: 0;
+  color: var(--lv-fr-ink);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 38px;
+  letter-spacing: -0.01em;
+  text-align: start;
+}
+.lv-fr-title:focus { outline: none; }
+.lv-fr-lead {
+  margin: 10px 0 0;
+  color: var(--lv-fr-muted);
+  font-size: 15px;
+  line-height: 24px;
+  text-align: start;
+}
+
+/* Focus rings */
+.lv-fr-option:focus-visible,
+.lv-fr-card:focus-visible,
+.lv-fr-btn:focus-visible,
+.lv-fr-link:focus-visible,
+.lv-fr-close:focus-visible,
+.lv-fr-add:focus-visible,
+.lv-fr-place-remove:focus-visible,
+.lv-fr-manage:focus-visible,
+button.lv-fr-dot:focus-visible,
+.lv-tour-btn:focus-visible,
+.lv-tour-close:focus-visible {
+  outline: 2px solid var(--lv-fr-navy);
+  outline-offset: 2px;
+}
+.lv-fr-card--primary:focus-visible { outline-color: var(--lv-fr-ink); }
+
+/* ── Buttons ────────────────────────────────────────────────────────── */
+.lv-fr-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 28px;
+}
+.lv-fr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--lv-fr-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.lv-fr-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+.lv-fr-btn--primary {
+  width: 100%;
+  min-height: 52px;
+  background: var(--lv-fr-coral);
+  color: #fff;
+}
+.lv-fr-btn--primary:hover:not(:disabled) { background: var(--lv-fr-coral-hover); }
+
+.lv-fr-link {
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lv-fr-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+.lv-fr-link:hover:not(:disabled) { color: var(--lv-fr-ink); text-decoration: underline; }
+.lv-fr-link:disabled { cursor: not-allowed; opacity: 0.5; }
+
+.lv-fr-note {
+  margin: 0;
+  color: var(--lv-fr-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.lv-fr-spin {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  animation: lv-fr-turn 0.7s linear infinite;
+}
+
+.lv-fr-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border: 1px solid #fecdd3;
+  border-radius: 12px;
+  background: var(--lv-fr-danger-bg);
+  color: var(--lv-fr-danger-fg);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+}
+.lv-fr-error svg { flex: none; margin-top: 1px; }
+
+/* ── Step 1: business type ──────────────────────────────────────────── */
+/* Stacked, icon beside the text, as in the owner's design */
+.lv-fr-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 24px;
+}
+.lv-fr-option {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+  border: 1.5px solid var(--lv-fr-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--lv-fr-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.lv-fr-option:hover:not(:disabled) { border-color: var(--lv-fr-line-strong); background: var(--lv-fr-sunken); }
+.lv-fr-option.is-on,
+.lv-fr-option.is-on:hover:not(:disabled) { border-color: var(--lv-fr-coral); background: var(--lv-fr-coral-soft); }
+.lv-fr-option:disabled { cursor: not-allowed; opacity: 0.7; }
+.lv-fr-option-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--lv-fr-coral-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--lv-fr-coral);
+}
+.lv-fr-option-body { display: block; flex: 1 1 auto; min-width: 0; padding-inline-end: 28px; }
+.lv-fr-option-title {
+  display: block;
+  color: var(--lv-fr-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.lv-fr-option-text {
+  display: block;
+  margin-top: 4px;
+  color: var(--lv-fr-text);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.lv-fr-radio {
+  position: absolute;
+  inset-block-start: 18px;
+  inset-inline-end: 18px;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--lv-fr-line-strong);
+  border-radius: 50%;
+  background: #fff;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.lv-fr-option.is-on .lv-fr-radio {
+  border-color: var(--lv-fr-coral);
+  background: var(--lv-fr-coral);
+  box-shadow: inset 0 0 0 4px #fff;
+}
+
+/* ── Step 2: phone and dispatch point ───────────────────────────────── */
+.lv-fr-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 24px;
+}
+.lv-fr-field { min-width: 0; }
+.lv-fr-scrim label.lv-fr-label {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--lv-fr-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: start;
+}
+.lv-fr-field-error {
+  margin: 6px 0 0;
+  color: var(--lv-fr-danger-fg);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: start;
+}
+
+/* The shared phone input, sized to match the address search (PlacePicker) */
+.lv-fr .phone-input-wrap {
+  min-height: 46px;
+  border-color: var(--lv-fr-line);
+  border-radius: 12px;
+}
+.lv-fr .phone-input-wrap:focus-within {
+  border-color: var(--lv-fr-navy);
+  box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12);
+}
+.lv-fr .phone-input-wrap .phone-number-input { font-size: 14px; }
+
+/* The field whose address list is open sits above the ones after it (each PlacePicker search box is
+   z-index 2, so a later one would cover an earlier one's list) */
+.lv-fr-field,
+.lv-fr-place { position: relative; }
+.lv-fr-field:focus-within,
+.lv-fr-place:focus-within { z-index: 3; }
+
+/* ── Step 2: more warehouses ────────────────────────────────────────── */
+.lv-fr-places {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The saved pickup places, with a link to the Warehouses page */
+.lv-fr-saved {
+  padding: 12px 14px 14px;
+  border: 1px solid var(--lv-fr-line);
+  border-radius: 14px;
+  background: var(--lv-fr-sunken);
+}
+.lv-fr-saved-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.lv-fr-saved-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--lv-fr-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: start;
+}
+.lv-fr-manage {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 32px;
+  margin-block: -6px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  color: var(--lv-fr-navy);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+}
+.lv-fr-manage:hover { color: var(--lv-fr-coral); text-decoration: underline; }
+.lv-fr-manage[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; text-decoration: none; }
+/* Two classes: the global [dir="rtl"] ul { padding-right: 20px } (Layout.css) would beat one */
+.lv-fr-scrim .lv-fr-saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lv-fr-saved-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.lv-fr-saved-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--lv-fr-coral-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--lv-fr-coral);
+}
+.lv-fr-saved-body { display: block; flex: 1 1 auto; min-width: 0; }
+.lv-fr-saved-name,
+.lv-fr-saved-addr {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lv-fr-saved-name { color: var(--lv-fr-ink); font-size: 14px; font-weight: 600; line-height: 20px; }
+.lv-fr-saved-addr { color: var(--lv-fr-muted); font-size: 12.5px; line-height: 18px; }
+
+/* One new warehouse: name, remove, PlacePicker */
+.lv-fr-place {
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--lv-fr-line);
+  border-radius: 16px;
+  background: var(--lv-fr-sunken);
+}
+.lv-fr-place-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.lv-fr-scrim .lv-fr-place-head label.lv-fr-label { flex: 1 1 auto; min-width: 0; margin: 0; }
+.lv-fr-place-remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-block: -4px;
+  margin-inline: 0 -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lv-fr-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.lv-fr-place-remove:hover:not(:disabled) { background: var(--lv-fr-danger-bg); color: var(--lv-fr-danger-fg); }
+.lv-fr-place-remove:disabled { cursor: not-allowed; opacity: 0.5; }
+/* Symmetric inline padding and three classes: the global [dir="rtl"] input rules (styles/rtl.css) would beat one */
+.lv-fr .lv-fr-place input.lv-fr-input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--lv-fr-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--lv-fr-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  text-align: start;
+}
+.lv-fr .lv-fr-place input.lv-fr-input::placeholder { color: #94a3b8; }
+.lv-fr .lv-fr-place input.lv-fr-input:focus {
+  border-color: var(--lv-fr-navy);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12);
+}
+.lv-fr .lv-fr-place input.lv-fr-input[aria-invalid="true"] { border-color: var(--lv-fr-danger-fg); }
+.lv-fr-place-map { margin-top: 14px; }
+
+.lv-fr-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1.5px dashed var(--lv-fr-line-strong);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--lv-fr-navy);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+.lv-fr-add:hover:not(:disabled) {
+  border-color: var(--lv-fr-coral);
+  background: var(--lv-fr-coral-soft);
+  color: var(--lv-fr-coral);
+}
+.lv-fr-add:disabled { cursor: not-allowed; opacity: 0.5; }
+.lv-fr-places-note {
+  margin: 0;
+  color: var(--lv-fr-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: start;
+}
+
+/* ── Step 3: two big actions ────────────────────────────────────────── */
+.lv-fr-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+.lv-fr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  min-height: 168px;
+  margin: 0;
+  padding: 20px;
+  border: 1.5px solid var(--lv-fr-line-strong);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--lv-fr-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.lv-fr-card:hover:not(:disabled) { border-color: var(--lv-fr-navy); background: var(--lv-fr-sunken); }
+.lv-fr-card:disabled { cursor: not-allowed; opacity: 0.6; }
+.lv-fr-card--primary {
+  border-color: var(--lv-fr-coral);
+  background: var(--lv-fr-coral);
+  box-shadow: 0 14px 28px -12px rgba(207, 63, 38, 0.6);
+  color: #fff;
+}
+.lv-fr-card--primary:hover:not(:disabled) { border-color: var(--lv-fr-coral-hover); background: var(--lv-fr-coral-hover); }
+.lv-fr-card-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--lv-fr-coral-soft);
+  color: var(--lv-fr-coral);
+}
+.lv-fr-card--primary .lv-fr-card-icon { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.lv-fr-card-body { display: block; min-width: 0; }
+.lv-fr-card-title { display: block; font-size: 17px; font-weight: 600; line-height: 24px; }
+.lv-fr-card-text {
+  display: block;
+  margin-top: 4px;
+  color: var(--lv-fr-text);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.lv-fr-card--primary .lv-fr-card-text { color: rgba(255, 255, 255, 0.9); }
+
+/* ── Phones ─────────────────────────────────────────────────────────── */
+@media (max-width: 599px) {
+  .lv-fr { padding: 24px; border-radius: 20px; }
+  .lv-fr-top { margin-block: -4px 14px; }
+  .lv-fr-title { font-size: 24px; line-height: 32px; }
+  .lv-fr-lead { font-size: 14px; line-height: 22px; }
+  .lv-fr-options,
+  .lv-fr-cards { grid-template-columns: minmax(0, 1fr); }
+  .lv-fr-option {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 16px;
+    padding-inline-end: 50px;
+  }
+  .lv-fr-radio { inset-block-start: 50%; margin-block-start: -10px; inset-inline-end: 16px; }
+  .lv-fr-card {
+    flex-direction: row;
+    align-items: center;
+    min-height: 0;
+    padding: 16px;
+  }
+  .lv-fr-place { padding: 12px 12px 14px; }
+  .lv-fr-saved { padding: 12px; }
+  .lv-fr-actions { margin-top: 22px; }
+}
+
+/* ── Map tour ───────────────────────────────────────────────────────── */
+.lv-tour {
+  position: fixed;
+  z-index: 10040;
+  inset: 0;
+  pointer-events: none;
+}
+.lv-tour-catch {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+.lv-tour-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 21, 51, 0.55);
+}
+.lv-tour-spot {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 9999px rgba(11, 21, 51, 0.55);
+  pointer-events: none;
+  transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+.lv-tour-card {
+  position: fixed;
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--lv-fr-shadow);
+  color: var(--lv-fr-ink);
+  text-align: start;
+  pointer-events: auto;
+}
+/* Slides between stops only after its first placement */
+.lv-tour-card.is-anim { transition: top 0.25s ease, left 0.25s ease; }
+.lv-tour-card.is-measuring { visibility: hidden; transition: none; }
+.lv-tour-card:focus { outline: none; }
+.lv-tour-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lv-tour-count {
+  flex: 1 1 auto;
+  color: var(--lv-fr-coral);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.lv-tour-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-block: -6px;
+  margin-inline-end: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lv-fr-muted);
+  cursor: pointer;
+}
+.lv-tour-close:hover { background: var(--lv-fr-input); color: var(--lv-fr-ink); }
+.lv-tour-title {
+  margin: 6px 0 0;
+  color: var(--lv-fr-ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: start;
+}
+.lv-tour-text {
+  margin: 6px 0 0;
+  color: var(--lv-fr-text);
+  font-size: 14px;
+  line-height: 21px;
+  text-align: start;
+}
+.lv-tour-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.lv-tour-bar {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+}
+.lv-tour-bar span {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--lv-fr-line-strong);
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+.lv-tour-bar span.is-on { width: 16px; background: var(--lv-fr-coral); }
+.lv-tour-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.lv-tour-btn--primary { background: var(--lv-fr-coral); color: #fff; }
+.lv-tour-btn--primary:hover { background: var(--lv-fr-coral-hover); }
+.lv-tour-btn--ghost { color: var(--lv-fr-navy); }
+.lv-tour-btn--ghost:hover { background: var(--lv-fr-input); }
+
+/* ── Touch screens: bigger targets ──────────────────────────────────── */
+@media (pointer: coarse) {
+  .lv-fr-close { width: 44px; height: 44px; }
+  .lv-fr-link { min-height: 44px; }
+  .lv-fr-place-remove,
+  .lv-fr-manage { min-height: 44px; margin-block: -10px; }
+  .lv-tour-btn { min-height: 44px; }
+  .lv-tour-close { width: 40px; height: 40px; }
+}
+
+/* ── Less motion ────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .lv-fr-scrim,
+  .lv-fr { animation: none; }
+  .lv-fr-spin { animation-duration: 1.6s; }
+  .lv-fr-dot,
+  .lv-fr-option,
+  .lv-fr-card,
+  .lv-fr-add,
+  .lv-fr-place-remove,
+  .lv-tour-spot,
+  .lv-tour-card,
+  .lv-tour-card.is-anim,
+  .lv-tour-bar span { transition: none; }
+}
+
+/* iPhone zooms the page into any field under 16px: the popup's fields are 16px on phones
+   (the address search does the same in PlacePicker.css) */
+@media (max-width: 767px) {
+  .lv-fr .phone-input-wrap .phone-number-input,
+  .lv-fr .lv-fr-place input.lv-fr-input { font-size: 16px; }
+}

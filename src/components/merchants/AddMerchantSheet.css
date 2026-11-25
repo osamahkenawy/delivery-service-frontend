@@ -1,0 +1,151 @@
+/* Add merchant sheet (release 1.8e, Figma Merchants M6 222:875) on the New order sheet's shell (NewOrderSheet.css: nos-overlay,
+   nos). Figma: 580 wide, 22 px gutters, fields 38 px on #f1f5f9, chips 24 px (Brand tone when chosen), the box in brand blue,
+   coral only on the main button. Sides are logical properties, so Arabic mirrors. Rules that meet an input, select or label
+   carry two classes: the app's global [dir="rtl"] input, select and label rules (styles/rtl.css, Layout.css) outrank one.
+   KindChips, PickupPlanField and PaidByField also sit in the Edit form and the OK dialog, so their rules don't need .ams. */
+
+/* Three classes: NewOrderSheet.css opens .nos at the whole width (Nov 12), whichever file loads last */
+.nos-overlay .nos.ams { width: min(580px, 100vw); box-shadow: 0 24px 48px rgba(11, 21, 51, 0.18); }
+.ams, .ams-plan, .ams-chips {
+  --ams-navy: #244066; --ams-ink: #0b1533; --ams-text: #475569; --ams-muted: #64748b; --ams-line: #e2e8f0;
+  --ams-field: #f1f5f9; --ams-field-line: #cbd5e1; --ams-brand: #f3f7fe; --ams-coral: #cf3f26; --ams-bad: #be123c;
+  --ams-ring: 0 0 0 3px rgba(36, 64, 102, 0.12);
+}
+
+.ams-head { display: flex; align-items: flex-start; gap: 8px; padding: 20px 22px 0; }
+.ams-head-text { flex: 1; min-width: 0; }
+.ams-head h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; color: var(--ams-ink); }
+.ams-head p { margin: 2px 0 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ams-text); }
+.ams-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--ams-line); border-radius: 8px; background: #fff; color: var(--ams-muted); cursor: pointer; }
+.ams-x:hover:not(:disabled) { color: var(--ams-ink); border-color: var(--ams-field-line); }
+
+.nos.ams .ams-body { display: flex; flex-direction: column; gap: 14px; padding: 14px 22px 18px; }
+
+/* The box: the sign up link, who waits for an OK, how the team hears of the next one */
+.ams-box { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--ams-navy); border-radius: 10px; background: var(--ams-brand); }
+.ams-box-row { display: flex; align-items: center; gap: 8px; }
+.ams-box-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ams .ams-box-title { display: block; margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ams-ink); text-align: start; }
+.ams .ams-link { width: 100%; height: auto; margin: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; font: inherit; font-size: 12px; line-height: 16px; color: var(--ams-text); text-align: left; text-overflow: ellipsis; outline: none; }
+[dir="rtl"] .ams .ams-link { padding: 0; text-align: right; }
+.ams .ams-link:focus-visible { outline: 2px solid var(--ams-navy); outline-offset: 2px; }
+.ams-btn-sm { flex: none; height: 34px; padding: 0 12px; border: 1px solid var(--ams-line); border-radius: 8px; background: #fff; font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ams-ink); cursor: pointer; white-space: nowrap; }
+.ams-btn-sm:hover { border-color: var(--ams-field-line); }
+.ams-box-note { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ams-text); }
+.ams-box-note a { color: var(--ams-navy); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Sections and fields */
+.ams-sec { display: flex; flex-direction: column; gap: 8px; }
+.ams-sec > h3 { margin: 0; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--ams-muted); }
+[dir="rtl"] .ams-sec > h3 { letter-spacing: 0; } /* spaced letters break Arabic joining */
+.ams-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ams-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ams .ams-label { display: block; margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ams-text); text-align: start; }
+.ams .ams-input {
+  width: 100%; height: 38px; box-sizing: border-box; margin: 0; padding: 0 12px;
+  border: 1px solid var(--ams-field-line); border-radius: 8px; background: var(--ams-field);
+  font: inherit; font-size: 13px; line-height: 18px; color: var(--ams-ink); text-align: start; outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.ams .ams-input::placeholder { color: #94a3b8; }
+.ams .ams-input:focus { border-color: var(--ams-navy); background: #fff; box-shadow: var(--ams-ring); }
+.ams .ams-input[aria-invalid="true"], .ams .is-bad > .ams-input { border-color: var(--ams-bad); }
+/* An address or email in an Arabic form still reads left to right, from the field's right edge */
+[dir="rtl"] .ams .ams-input[dir="ltr"] { text-align: right; }
+.ams .ams-select {
+  appearance: none; -webkit-appearance: none; padding-inline-end: 34px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+[dir="rtl"] .ams .ams-select { background-position: left 12px center; }
+.ams .ams-fixed { display: flex; align-items: center; color: var(--ams-ink); cursor: default; }
+.ams-hint { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ams-muted); }
+.ams-err { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ams-bad); }
+.ams-err a { margin-inline-start: 6px; color: var(--ams-navy); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Shared fields on the sheet's look: the phone (always left to right), the address search, the merchant picker */
+.ams .phone-input-wrap { height: 38px; box-sizing: border-box; border-color: var(--ams-field-line); border-radius: 8px; background: var(--ams-field); }
+.ams .phone-input-wrap:focus-within { border-color: var(--ams-navy); background: #fff; box-shadow: var(--ams-ring); }
+.ams .phone-code-btn { min-width: 84px; background: transparent; border-right-color: var(--ams-field-line); border-radius: 8px 0 0 8px; }
+.ams .phone-input-wrap .phone-number-input { padding: 0 12px; font-size: 13px; }
+.ams .is-bad .phone-input-wrap { border-color: var(--ams-bad); }
+.ams .ow.ams-ow { margin: 0; }
+.ams .ams-ow .ow-input { height: 38px; border-color: var(--ams-field-line); border-radius: 8px; background: var(--ams-field); font-size: 13px; }
+.ams .ams-ow .ow-input:focus { border-color: var(--ams-navy); background: #fff; box-shadow: var(--ams-ring); }
+.ams .ams-ow .ow-iw > .ow-iw-icon { inset-inline-start: 12px; }
+.ams .is-bad .ams-ow .ow-input { border-color: var(--ams-bad); }
+.ams .css-wrap .css-input { border-color: var(--ams-field-line); border-radius: 8px; background: var(--ams-field); }
+.ams .css-wrap .css-input:focus { border-color: var(--ams-navy); background: #fff; box-shadow: var(--ams-ring); }
+.ams .is-bad .css-wrap .css-input { border-color: var(--ams-bad); }
+
+/* The pickup address once chosen: the text (editable), whether the pin is set, and Change */
+.ams-picked { display: flex; align-items: center; gap: 6px; height: 38px; box-sizing: border-box; padding-inline: 12px 4px; border: 1px solid var(--ams-field-line); border-radius: 8px; background: var(--ams-field); }
+.ams-picked:focus-within { border-color: var(--ams-navy); background: #fff; box-shadow: var(--ams-ring); }
+.ams .is-bad > .ams-picked { border-color: var(--ams-bad); }
+.ams .ams-picked-input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 13px; color: var(--ams-ink); text-align: start; outline: none; }
+/* "· pin set" in the field's ink as in Figma (the muted grey read under 4.5:1 on the field fill) */
+.ams-pin { flex: none; font-size: 13px; color: var(--ams-ink); white-space: nowrap; }
+.ams-pin.is-warn { color: #b45309; font-weight: 600; }
+.ams-change { flex: none; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ams-navy); cursor: pointer; }
+.ams-change:hover { background: #e8eef7; }
+.ams-map .ow-map { border-radius: 10px; }
+/* "Merchant to copy from" sits right under Price list near the sheet's bottom: its list opens upward, so it shows */
+.ams .ams-copy-from .css-list { top: auto; bottom: calc(100% + 6px); }
+
+/* Chips: the seven kinds, pickup days, weekdays */
+.ams-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+.ams-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; box-sizing: border-box; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--ams-field); font: inherit; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ams-text); cursor: pointer; white-space: nowrap; }
+.ams-chip:hover { background: #e8edf3; color: var(--ams-ink); }
+.ams-chip.on { background: var(--ams-brand); color: var(--ams-navy); box-shadow: inset 0 0 0 1px rgba(36, 64, 102, 0.35); }
+.ams-chips.is-bad .ams-chip:not(.on) { box-shadow: inset 0 0 0 1px var(--ams-bad); }
+.ams-weekdays .ams-chip { min-width: 46px; }
+
+/* Pickup days and window */
+.ams-plan { display: flex; flex-direction: column; gap: 8px; }
+.ams-plan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ams-window { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-inline-start: auto; font-size: 13px; line-height: 18px; color: var(--ams-text); }
+.ams-plan .ams-time { width: 122px; height: 32px; /* room for a 12 hour clock ("03:00 PM") and its picker */ box-sizing: border-box; margin: 0; padding: 0 8px; border: 1px solid var(--ams-field-line); border-radius: 8px; background: var(--ams-field); font: inherit; font-size: 13px; color: var(--ams-ink); text-align: center; outline: none; }
+.ams-plan .ams-time:focus { border-color: var(--ams-navy); background: #fff; box-shadow: var(--ams-ring); }
+.ams-plan.is-bad .ams-time { border-color: var(--ams-bad); }
+
+/* Their portal: the invite switch */
+.ams .ams-switch-row { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; line-height: 18px; color: var(--ams-ink); text-align: start; cursor: pointer; }
+.ams-switch-row > span { flex: 1; min-width: 0; }
+.ams-switch { position: relative; flex: none; width: 36px; height: 20px; padding: 0; border: 0; border-radius: 999px; background: var(--ams-field-line); cursor: pointer; transition: background 0.15s; }
+.ams-switch i { position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(11, 21, 51, 0.2); transition: inset-inline-start 0.15s; }
+.ams-switch.on { background: var(--ams-navy); }
+.ams-switch.on i { inset-inline-start: 18px; }
+
+/* Footer: the note, Add, and the main button (coral) */
+.ams-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 22px; padding: 14px 0; border-top: 1px solid var(--ams-line); background: #fff; }
+.ams-foot.is-done { justify-content: flex-end; }
+.ams-foot-note { flex: 1 1 160px; min-width: 0; margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ams-muted); }
+.ams-alert { display: flex; align-items: center; gap: 8px; flex-basis: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 10px; background: #fff1f2; color: var(--ams-bad); font-size: 13px; font-weight: 600; }
+.ams-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; box-sizing: border-box; padding: 0 16px; border: 1px solid var(--ams-line); border-radius: 12px; background: #fff; font: inherit; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ams-ink); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.ams-btn:hover:not(:disabled) { border-color: var(--ams-field-line); background: #f7f9fc; }
+.ams-btn.primary { border-color: var(--ams-coral); background: var(--ams-coral); color: #fff; }
+.ams-btn.primary:hover:not(:disabled) { border-color: #b9381f; background: #b9381f; }
+.ams-btn:disabled { opacity: 0.55; cursor: default; }
+.ams-x:focus-visible, .ams-btn:focus-visible, .ams-btn-sm:focus-visible, .ams-chip:focus-visible, .ams-switch:focus-visible,
+.ams-change:focus-visible, .ams-box-note a:focus-visible, .ams-err a:focus-visible { outline: 2px solid var(--ams-navy); outline-offset: 2px; }
+
+/* The done card */
+.ams-done { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 16px; border: 1px solid #bbf7d0; border-radius: 12px; background: #f0fdf4; }
+.ams-done-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #16a34a; color: #fff; }
+.ams-done h3 { margin: 4px 0 0; font-size: 18px; line-height: 26px; font-weight: 600; color: var(--ams-ink); outline: none; }
+.ams-done p { margin: 0; font-size: 13px; line-height: 18px; color: #334155; }
+.ams-done .ams-done-warn { color: #b45309; font-weight: 600; }
+
+/* Phones: the whole width, one column, the footer kept in view with the buttons stacked, the main one first */
+@media (max-width: 640px) {
+  .nos-overlay .nos.ams { width: 100vw; }
+  .ams-head { padding: 16px 16px 0; }
+  .nos.ams .ams-body { padding: 12px 16px 16px; }
+  .ams-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .ams-window { margin-inline-start: 0; }
+  .ams-foot { flex-direction: column; align-items: stretch; margin: 0 16px; padding: 12px 0; }
+  .ams-foot-note { flex: none; }
+  .ams-foot .ams-btn { width: 100%; order: 2; }
+  .ams-foot .ams-btn.primary { order: 1; }
+  .ams-foot .ams-alert { order: -1; }
+}

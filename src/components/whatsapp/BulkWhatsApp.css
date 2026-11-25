@@ -1,0 +1,90 @@
+/* Orders › WhatsApp: one message to the customers of the selected orders (WhatsApp green) */
+.bwa-overlay {
+  position: fixed; inset: 0; z-index: 10001;
+  background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.bwa-modal {
+  width: 100%; max-width: 520px; max-height: calc(100vh - 40px);
+  display: flex; flex-direction: column;
+  background: #fff; border-radius: 20px; overflow: hidden;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+.bwa-header { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 14px; border-bottom: 1px solid #f1f5f9; }
+.bwa-header-icon {
+  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7); color: #15803d;
+  display: flex; align-items: center; justify-content: center;
+}
+.bwa-title { font-size: 17px; font-weight: 800; color: #0f172a; margin: 0; line-height: 1.3; }
+.bwa-subtitle { font-size: 13px; color: #64748b; margin: 3px 0 0; line-height: 1.4; }
+.bwa-close {
+  margin-inline-start: auto; width: 32px; height: 32px; border-radius: 8px; border: none; flex-shrink: 0;
+  background: #f1f5f9; color: #64748b; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.bwa-close:hover { background: #e2e8f0; color: #334155; }
+
+.bwa-body { padding: 14px 20px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.bwa-muted { margin: 0; font-size: 13px; color: #64748b; line-height: 1.45; }
+.bwa-error { margin: 0; font-size: 13px; color: #b91c1c; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+
+.bwa-setup { border: 1px dashed #86efac; background: #f0fdf4; border-radius: 12px; padding: 14px; }
+.bwa-setup p { margin: 0 0 8px; font-size: 14px; color: #14532d; }
+.bwa-setup-link { font-size: 13px; font-weight: 700; color: #15803d; }
+
+.bwa-messages { display: flex; flex-direction: column; gap: 8px; }
+.bwa-msg {
+  display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: start; width: 100%;
+  padding: 11px 13px; border-radius: 12px; border: 1.5px solid #e2e8f0; background: #fff; cursor: pointer; font-family: inherit;
+}
+.bwa-msg:hover:not(:disabled) { border-color: #cbd5e1; background: #f8fafc; }
+.bwa-msg:disabled { cursor: not-allowed; background: #f8fafc; }
+.bwa-msg:disabled strong { color: #94a3b8; }
+.bwa-msg.is-on { border-color: #16a34a; background: #f0fdf4; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12); }
+.bwa-msg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.bwa-msg-top strong { font-size: 14px; color: #0f172a; }
+.bwa-msg-sub { font-size: 12px; color: #64748b; }
+.bwa-chip {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700;
+  padding: 2px 8px; border-radius: 20px; background: #f1f5f9; color: #475569; white-space: nowrap;
+}
+.bwa-chip.is-ok { background: #dcfce7; color: #15803d; }
+.bwa-chip.is-wait { background: #fef3c7; color: #b45309; }
+.bwa-chip.is-bad { background: #fee2e2; color: #b91c1c; }
+.bwa-preview {
+  margin: 6px 0 0; padding: 9px 11px; border-radius: 10px; background: #fff; border: 1px solid #dcfce7;
+  font-size: 13px; line-height: 1.55; color: #1e293b;
+}
+.bwa-blank { display: inline-block; padding: 0 6px; margin: 0 1px; border-radius: 6px; background: #dcfce7; color: #166534; font-weight: 700; font-size: 12px; }
+
+.bwa-days { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #f8fafc; }
+.bwa-radio { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer; }
+.bwa-radio input { accent-color: #16a34a; width: 16px; height: 16px; }
+.bwa-days .dayf { margin-top: 2px; }
+
+.bwa-result { display: flex; flex-direction: column; gap: 8px; }
+.bwa-sent { margin: 0; font-size: 15px; font-weight: 700; color: #15803d; display: flex; align-items: center; gap: 6px; }
+.bwa-sent.is-none { color: #9a3412; }
+.bwa-skips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bwa-skips li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: #fff7ed; border: 1px solid #fed7aa; }
+.bwa-skips strong { font-size: 13px; color: #9a3412; }
+.bwa-skips span { font-size: 12px; color: #7c2d12; word-break: break-word; }
+
+.bwa-actions { display: flex; align-items: center; gap: 8px; padding: 14px 20px 18px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; }
+.bwa-cancel, .bwa-confirm {
+  padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.bwa-cancel { border: 1px solid #e2e8f0; background: #fff; color: #334155; }
+.bwa-cancel:hover { background: #f8fafc; }
+.bwa-confirm { border: none; background: #16a34a; color: #fff; }
+.bwa-confirm:hover:not(:disabled) { background: #15803d; }
+.bwa-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+.bwa-cancel:focus-visible, .bwa-confirm:focus-visible, .bwa-msg:focus-visible, .bwa-close:focus-visible, .bwa-setup-link:focus-visible {
+  outline: 2px solid #16a34a; outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .bwa-overlay { padding: 12px; align-items: flex-end; }
+  .bwa-modal { border-radius: 18px; }
+}

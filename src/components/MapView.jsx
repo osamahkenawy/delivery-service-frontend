@@ -1,30 +1,36 @@
 import { useEffect, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polygon, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polygon, Polyline, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { Map as MapIcon, HalfMoon, SunLight, PlanetSat, Expand, Collapse, NavArrowDown } from 'iconoir-react';
 import { MARKER_ICONS } from './LocationPicker';
+import { DEFAULT_STYLE, TILES, useMapTiles } from '../lib/mapTiles';
 import 'leaflet/dist/leaflet.css';
 
-/* ── Tile providers ──────────────────────────────────────────── */
-const TILES = {
-  street:    { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',       label: 'Street',    Icon: MapIcon },
-  satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', label: 'Satellite', Icon: PlanetSat },
-  dark:      { url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', label: 'Dark',  Icon: HalfMoon },
-  light:     { url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', label: 'Light', Icon: SunLight },
+/* ── Map styles: the tiles come from lib/mapTiles.js, like the live map's (Nov 24 2026: Light and Dark are CARTO's
+   again, with our key, instead of Esri's grey maps that stopped at zoom 16; Light is the default) ── */
+const STYLE_LOOK = {
+  street:    { label: 'Street',    Icon: MapIcon },
+  satellite: { label: 'Satellite', Icon: PlanetSat },
+  dark:      { label: 'Dark',      Icon: HalfMoon },
+  light:     { label: 'Light',     Icon: SunLight },
 };
+const STYLE_ORDER = ['street', 'satellite', 'dark', 'light'];
 
 /* ── Auto-fit bounds to markers ──────────────────────────────── */
-function FitBounds({ markers, polygons }) {
+// Fits when the points change, not on every render: a page that redraws (Dispatch every 30 seconds, or while an
+// area is drawn) keeps the person's zoom (release 1.7c)
+function FitBounds({ markers, polygons, fitPolygons = true }) {
   const map = useMap();
+  const points = [];
+  markers?.forEach(m => { if (m.lat && m.lng) points.push([Number(m.lat), Number(m.lng)]); });
+  if (fitPolygons) polygons?.forEach(p => { p.coords?.forEach(c => points.push([Number(c[0]), Number(c[1])])); });
+  const key = points.map(([a, b]) => `${a.toFixed(5)},${b.toFixed(5)}`).sort().join(';');
   useEffect(() => {
-    const points = [];
-    markers?.forEach(m => { if (m.lat && m.lng) points.push([m.lat, m.lng]); });
-    polygons?.forEach(p => { p.coords?.forEach(c => points.push(c)); });
     if (points.length > 0) {
       const bounds = L.latLngBounds(points);
       map.fitBounds(bounds.pad(0.15), { maxZoom: 15, duration: 0.8 });
     }
-  }, [markers, polygons, map]);
+  }, [key, map]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -85,8 +91,14 @@ const MapView = forwardRef(function MapView({
   center = [25.2048, 55.2708], zoom = 10,
   height = 400, onMarkerClick, flyTarget,
   showControls = true, stats,
+  // Release 1.7c (Dispatch's map tools): the page can set the map style (tile + onTileChange) and hide the built in
+  // switcher, keep polygons out of the zoom to fit, and put its own controls inside the map (overlay, also full screen)
+  tile: tileProp, onTileChange, tileSwitcher = true, fitPolygons = true, overlay = null,
 }, ref) {
-  const [tile, setTile] = useState('street');
+  const [tileState, setTileState] = useState(DEFAULT_STYLE);
+  // Light and Dark need CARTO's key; without it, or while CARTO is not serving it, they show Street
+  const { style: tile, styles } = useMapTiles(tileProp && TILES[tileProp] ? tileProp : tileState);
+  const setTile = onTileChange || setTileState;
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showLegend, setShowLegend] = useState(true);
 
@@ -119,10 +131,12 @@ const MapView = forwardRef(function MapView({
         <TileLayer
           key={tile}
           url={TILES[tile].url}
-          attribution='&copy; OpenStreetMap'
+          attribution={TILES[tile].attribution}
+          subdomains={TILES[tile].subdomains}
           maxZoom={19}
+          maxNativeZoom={TILES[tile].maxNativeZoom}
         />
-        <FitBounds markers={markers} polygons={polygons} />
+        <FitBounds markers={markers} polygons={polygons} fitPolygons={fitPolygons} />
         {flyTarget && <FlyToMarker target={flyTarget} />}
         {ref && <MapController mapRef={ref} />}
         <InvalidateOnResize trigger={isFullscreen} />
@@ -158,8 +172,9 @@ const MapView = forwardRef(function MapView({
               pathOptions={{
                 color: poly.color || '#3b82f6',
                 fillColor: poly.color || '#3b82f6',
-                fillOpacity: 0.15,
-                weight: 2.5,
+                fillOpacity: poly.fillOpacity ?? 0.15,
+                weight: poly.weight || 2.5,
+                interactive: poly.interactive !== false,
                 dashArray: poly.dashed ? '6 4' : null,
               }}
             >
@@ -168,6 +183,9 @@ const MapView = forwardRef(function MapView({
                   <div className="map-popup"><strong>{poly.label}</strong></div>
                 </Popup>
               )}
+              {poly.tag && (
+                <Tooltip permanent direction="center" className="mapview-zone-tag">{poly.tag}</Tooltip>
+              )}
             </Polygon>
           )
         ))}
@@ -175,7 +193,7 @@ const MapView = forwardRef(function MapView({
         {/* Markers */}
         {markers.map((m, i) => {
           if (!m.lat || !m.lng) return null;
-          const icon = MARKER_ICONS[m.type] || MARKER_ICONS.delivery;
+          const icon = m.icon || MARKER_ICONS[m.type] || MARKER_ICONS.delivery; // m.icon: a page's own pin (Dispatch warehouses, release 1.4b)
           return (
             <Marker
               key={m.id || `m-${i}`}
@@ -206,12 +224,14 @@ const MapView = forwardRef(function MapView({
         )}
       </MapContainer>
 
+      {overlay}
+
       {/* ── Floating Controls ── */}
       {showControls && (
         <>
           {/* Tile Switcher — top right */}
-          <div className="mapview-tile-switcher">
-            {Object.entries(TILES).map(([key, t]) => (
+          {tileSwitcher && <div className="mapview-tile-switcher">
+            {STYLE_ORDER.filter(key => styles.includes(key)).map((key) => { const t = STYLE_LOOK[key]; return (
               <button
                 key={key}
                 className={`mapview-tile-btn ${tile === key ? 'active' : ''}`}
@@ -221,8 +241,8 @@ const MapView = forwardRef(function MapView({
                 <span className="mapview-tile-icon"><t.Icon width={14} height={14} /></span>
                 <span className="mapview-tile-label">{t.label}</span>
               </button>
-            ))}
-          </div>
+            ); })}
+          </div>}
 
           {/* Fullscreen Toggle — below zoom controls, top left */}
           <button className="mapview-fullscreen-btn" onClick={toggleFullscreen} title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}>

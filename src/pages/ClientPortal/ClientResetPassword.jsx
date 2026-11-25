@@ -7,42 +7,30 @@
  *              merchant created by an admin (first-time activation)
  * Both POST to the same /client-portal/auth/reset-password endpoint.
  * ══════════════════════════════════════════════════════════════ */
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { isRtlLang } from '../../lib/rtl';
 import {
   Lock, CheckCircle, WarningTriangle, EyeClosed, Eye,
   Packages, MapPin, Page, Bell,
 } from 'iconoir-react';
+import { passwordError, passwordHint } from '../../lib/validation';
+import PasswordStrength from '../../components/PasswordStrength';
+import CapsLockHint, { useCapsLock } from '../../components/CapsLockHint';
 import './ClientAuth.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
-// Lightweight password strength scoring (0–4)
-function scorePassword(pw) {
-  let s = 0;
-  if (!pw) return 0;
-  if (pw.length >= 6) s++;
-  if (pw.length >= 10) s++;
-  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
-  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
-  return Math.min(s, 4);
-}
-const STRENGTH = [
-  { label: '', color: '#e2e8f0' },
-  { label: 'Weak', color: '#ef4444' },
-  { label: 'Fair', color: '#f59e0b' },
-  { label: 'Good', color: '#3b82f6' },
-  { label: 'Strong', color: '#22c55e' },
-];
-
 const PERKS = [
-  { icon: Packages, text: 'Create & manage delivery orders' },
-  { icon: MapPin,   text: 'Track every shipment in real time' },
-  { icon: Page,     text: 'Download invoices & statements' },
-  { icon: Bell,     text: 'Instant status notifications' },
+  { icon: Packages, key: 'merchant.resetPassword.perk_orders',        text: 'Create & manage delivery orders' },
+  { icon: MapPin,   key: 'merchant.resetPassword.perk_tracking',      text: 'Track every shipment in real time' },
+  { icon: Page,     key: 'merchant.resetPassword.perk_invoices',      text: 'Download invoices & statements' },
+  { icon: Bell,     key: 'merchant.resetPassword.perk_notifications', text: 'Instant status notifications' },
 ];
 
 export default function ClientResetPassword() {
+  const { t, i18n } = useTranslation();
   const [params] = useSearchParams();
   const navigate  = useNavigate();
   const token     = params.get('token') || '';
@@ -55,12 +43,20 @@ export default function ClientResetPassword() {
   const [status, setStatus]       = useState('form'); // form | success | error
   const [message, setMessage]     = useState('');
 
-  const strength = useMemo(() => scorePassword(password), [password]);
+  const pwCaps  = useCapsLock();
+  const cpwCaps = useCapsLock();
+
+  // Keep the page direction in sync with the language (same rule as Layout)
+  useEffect(() => {
+    document.documentElement.dir = isRtlLang(i18n.language) ? 'rtl' : 'ltr';
+    document.documentElement.lang = i18n.language;
+  }, [i18n.language]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (password !== confirm) { setMessage('Passwords do not match'); return; }
-    if (password.length < 6) { setMessage('Password must be at least 6 characters'); return; }
+    const pwError = passwordError(password, t); // shared policy
+    if (pwError) { setMessage(pwError); return; }
+    if (password !== confirm) { setMessage(t('validation.password_mismatch', 'Passwords do not match')); return; }
     setLoading(true); setMessage('');
 
     try {
@@ -71,8 +67,8 @@ export default function ClientResetPassword() {
       });
       const data = await res.json();
       if (data.success) setStatus('success');
-      else { setStatus('error'); setMessage(data.message || 'Something went wrong'); }
-    } catch { setStatus('error'); setMessage('Request failed'); }
+      else { setStatus('error'); setMessage(data.message || t('auth.something_wrong', 'Something went wrong. Please try again.')); }
+    } catch { setStatus('error'); setMessage(t('auth.network_error', 'Network error. Please try again.')); }
     setLoading(false);
   };
 
@@ -87,9 +83,13 @@ export default function ClientResetPassword() {
           {!token && (
             <div style={{ textAlign: 'center' }}>
               <WarningTriangle width={56} height={56} style={{ color: '#ef4444', margin: '0 auto 16px' }} />
-              <h2>Invalid Link</h2>
-              <p className="ca-subtitle">This link is invalid or has expired.</p>
-              <button className="ca-btn" onClick={() => navigate('/merchant/login')} style={{ marginTop: 24 }}>Back to Login</button>
+              <h2>{t('merchant.resetPassword.invalid_link_title', 'Invalid Link')}</h2>
+              <p className="ca-subtitle">{t('merchant.resetPassword.invalid_link_text', 'This link is invalid or has expired.')}</p>
+              {/* Invite links come from an admin; only password resets can be re-requested */}
+              {!isInvite && (
+                <button className="ca-btn ca-btn-primary" onClick={() => navigate('/merchant/forgot-password')} style={{ marginTop: 24 }}>{t('merchant.resetPassword.request_new_link', 'Request a new link')}</button>
+              )}
+              <button className="ca-btn" onClick={() => navigate('/merchant/login')} style={{ marginTop: isInvite ? 24 : 12 }}>{t('merchant.resetPassword.back_to_login', 'Back to Login')}</button>
             </div>
           )}
 
@@ -106,16 +106,16 @@ export default function ClientResetPassword() {
                   }}>
                     <CheckCircle width={32} height={32} color="#fff" />
                   </div>
-                  <h2 style={{ color: '#0f172a', margin: 0, fontSize: 24 }}>Welcome aboard! 🎉</h2>
+                  <h2 style={{ color: '#0f172a', margin: 0, fontSize: 24 }}>{t('merchant.resetPassword.invite_title', 'Welcome aboard! 🎉')}</h2>
                   <p className="ca-subtitle" style={{ marginTop: 6 }}>
-                    Set a password to activate your merchant account
+                    {t('merchant.resetPassword.invite_subtitle', 'Set a password to activate your merchant account')}
                   </p>
                 </div>
               ) : (
                 <div style={{ textAlign: 'center', marginBottom: 24 }}>
                   <Lock width={40} height={40} style={{ color: accent, margin: '0 auto 12px' }} />
-                  <h2 style={{ color: '#0f172a', margin: 0 }}>Reset Password</h2>
-                  <p className="ca-subtitle">Enter your new password below</p>
+                  <h2 style={{ color: '#0f172a', margin: 0 }}>{t('merchant.resetPassword.title', 'Reset Password')}</h2>
+                  <p className="ca-subtitle">{t('merchant.resetPassword.subtitle', 'Enter your new password below')}</p>
                 </div>
               )}
 
@@ -125,7 +125,7 @@ export default function ClientResetPassword() {
                   background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 14,
                   padding: '14px 16px', margin: '0 0 22px',
                 }}>
-                  {PERKS.map(({ icon: Icon, text }, i) => (
+                  {PERKS.map(({ icon: Icon, key, text }, i) => (
                     <div key={i} style={{
                       display: 'flex', alignItems: 'center', gap: 10,
                       padding: '6px 0', fontSize: 13.5, color: '#7c2d12', fontWeight: 500,
@@ -137,64 +137,59 @@ export default function ClientResetPassword() {
                       }}>
                         <Icon width={15} height={15} color={accent} />
                       </span>
-                      {text}
+                      {t(key, text)}
                     </div>
                   ))}
                 </div>
               )}
 
-              {message && <div className="ca-alert ca-alert-error"><WarningTriangle width={16} height={16} />{message}</div>}
+              {message && <div className="ca-alert ca-alert-error" role="alert"><WarningTriangle width={16} height={16} />{message}</div>}
 
-              <form onSubmit={handleSubmit}>
+              <form onSubmit={handleSubmit} noValidate>
                 <div className="ca-field">
-                  <label className="ca-label">{isInvite ? 'Create Password' : 'New Password'}</label>
+                  <label className="ca-label">
+                    {isInvite
+                      ? t('merchant.resetPassword.create_password', 'Create Password')
+                      : t('merchant.resetPassword.new_password', 'New Password')}
+                  </label>
                   <div className="ca-input-wrap">
                     <Lock width={18} height={18} />
-                    <input type={showPw ? 'text' : 'password'} className="ca-input" placeholder="••••••••"
-                      value={password} onChange={e => setPassword(e.target.value)} required autoFocus />
-                    <button type="button" className="ca-eye-btn" onClick={() => setShowPw(!showPw)}>
+                    <input type={showPw ? 'text' : 'password'} className="ca-input" placeholder={passwordHint(t)}
+                      value={password} onChange={e => { setPassword(e.target.value); setMessage(''); }} {...pwCaps.inputProps}
+                      autoComplete="new-password" required autoFocus />
+                    <button type="button" className="ca-eye-btn" onClick={() => setShowPw(!showPw)} aria-pressed={showPw}
+                      aria-label={showPw ? t('auth.hide_password', 'Hide password') : t('auth.show_password', 'Show password')}
+                      title={showPw ? t('auth.hide_password', 'Hide password') : t('auth.show_password', 'Show password')}>
                       {showPw ? <EyeClosed width={18} height={18} /> : <Eye width={18} height={18} />}
                     </button>
                   </div>
+                  <CapsLockHint active={pwCaps.on} />
 
-                  {/* Strength meter */}
-                  {password && (
-                    <div style={{ marginTop: 8 }}>
-                      <div style={{ display: 'flex', gap: 4 }}>
-                        {[1, 2, 3, 4].map(n => (
-                          <div key={n} style={{
-                            flex: 1, height: 4, borderRadius: 2,
-                            background: n <= strength ? STRENGTH[strength].color : '#e2e8f0',
-                            transition: 'background 0.2s',
-                          }} />
-                        ))}
-                      </div>
-                      {STRENGTH[strength].label && (
-                        <p style={{ margin: '6px 0 0', fontSize: 12, color: STRENGTH[strength].color, fontWeight: 600 }}>
-                          {STRENGTH[strength].label} password
-                        </p>
-                      )}
-                    </div>
-                  )}
+                  {/* Strength meter + policy checklist (shared with signup / register) */}
+                  <PasswordStrength password={password} />
                 </div>
 
                 <div className="ca-field">
-                  <label className="ca-label">Confirm Password</label>
+                  <label className="ca-label">{t('merchant.register.confirmPassword', 'Confirm Password')}</label>
                   <div className="ca-input-wrap">
                     <Lock width={18} height={18} />
                     <input type={showPw ? 'text' : 'password'} className="ca-input" placeholder="••••••••"
-                      value={confirm} onChange={e => setConfirm(e.target.value)} required />
+                      value={confirm} onChange={e => { setConfirm(e.target.value); setMessage(''); }} {...cpwCaps.inputProps}
+                      autoComplete="new-password" required />
                   </div>
+                  <CapsLockHint active={cpwCaps.on} />
                   {confirm && confirm !== password && (
                     <p style={{ margin: '6px 0 0', fontSize: 12, color: '#ef4444', fontWeight: 500 }}>
-                      Passwords don't match
+                      {t('merchant.resetPassword.mismatch', "Passwords don't match")}
                     </p>
                   )}
                 </div>
 
                 <button type="submit" className="ca-btn" disabled={loading}>
                   {loading ? <span className="ca-spinner" style={{ width: 20, height: 20 }} />
-                    : (isInvite ? 'Activate My Account' : 'Reset Password')}
+                    : (isInvite
+                      ? t('merchant.resetPassword.activate', 'Activate My Account')
+                      : t('merchant.resetPassword.submit', 'Reset Password'))}
                 </button>
               </form>
             </>
@@ -204,14 +199,20 @@ export default function ClientResetPassword() {
           {status === 'success' && (
             <div style={{ textAlign: 'center' }}>
               <CheckCircle width={56} height={56} style={{ color: '#22c55e', margin: '0 auto 16px' }} />
-              <h2 style={{ color: '#0f172a' }}>{isInvite ? "You're all set! 🎉" : 'Password Reset!'}</h2>
+              <h2 style={{ color: '#0f172a' }}>
+                {isInvite
+                  ? t('merchant.resetPassword.invite_success_title', "You're all set! 🎉")
+                  : t('merchant.resetPassword.success_title', 'Password Reset!')}
+              </h2>
               <p className="ca-subtitle">
                 {isInvite
-                  ? 'Your merchant account is now active. Log in to get started.'
-                  : 'Your password has been updated. You can now log in.'}
+                  ? t('merchant.resetPassword.invite_success_text', 'Your merchant account is now active. Log in to get started.')
+                  : t('merchant.resetPassword.success_text', 'Your password has been updated. You can now log in.')}
               </p>
               <button className="ca-btn" onClick={() => navigate('/merchant/login')} style={{ marginTop: 24 }}>
-                {isInvite ? 'Go to My Portal' : 'Go to Login'}
+                {isInvite
+                  ? t('merchant.resetPassword.go_to_portal', 'Go to My Portal')
+                  : t('merchant.go_to_login', 'Go to Login')}
               </button>
             </div>
           )}
@@ -220,9 +221,16 @@ export default function ClientResetPassword() {
           {status === 'error' && (
             <div style={{ textAlign: 'center' }}>
               <WarningTriangle width={56} height={56} style={{ color: '#ef4444', margin: '0 auto 16px' }} />
-              <h2 style={{ color: '#0f172a' }}>{isInvite ? 'Activation Failed' : 'Reset Failed'}</h2>
+              <h2 style={{ color: '#0f172a' }}>
+                {isInvite
+                  ? t('merchant.resetPassword.invite_failed_title', 'Activation Failed')
+                  : t('merchant.resetPassword.failed_title', 'Reset Failed')}
+              </h2>
               <p className="ca-subtitle">{message}</p>
-              <button className="ca-btn" onClick={() => navigate('/merchant/login')} style={{ marginTop: 24 }}>Back to Login</button>
+              {!isInvite && (
+                <button className="ca-btn ca-btn-primary" onClick={() => navigate('/merchant/forgot-password')} style={{ marginTop: 24 }}>{t('merchant.resetPassword.request_new_link', 'Request a new link')}</button>
+              )}
+              <button className="ca-btn" onClick={() => navigate('/merchant/login')} style={{ marginTop: isInvite ? 24 : 12 }}>{t('merchant.resetPassword.back_to_login', 'Back to Login')}</button>
             </div>
           )}
         </div>

@@ -1,16 +1,14 @@
 import { useState, useEffect } from 'react';
 import {
   Building, CheckCircle, WarningTriangle, Refresh,
-  Package, CreditCard, Trash, Play, Pause, Check,
+  Package, CreditCard, Play, Pause, Check,
 } from 'iconoir-react';
 import './SuperAdmin.css';
 
-import { useConfirm } from './components';
 const API = import.meta.env.VITE_API_URL || '/api';
 const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('superAdminToken')}`, 'Content-Type': 'application/json' });
 
 const SuperAdminBulkOps = () => {
-  const askConfirm = useConfirm();
   const [tenants, setTenants] = useState([]);
   const [selected, setSelected] = useState([]);
   const [operation, setOperation] = useState('');
@@ -61,13 +59,6 @@ const SuperAdminBulkOps = () => {
       } else if (operation === 'assign-plan') {
         url = `${API}/super-admin/bulk/assign-plan`;
         body = { tenant_ids: selected, plan_id: parseInt(bulkPlanId) };
-      } else if (operation === 'delete') {
-        if (!(await askConfirm({ title: `Delete ${selected.length} tenant(s)?`, message: 'This is irreversible. All tenant data will be removed.', danger: true, confirmLabel: `Delete ${selected.length}` }))) {
-          setExecuting(false);
-          return;
-        }
-        url = `${API}/super-admin/bulk/delete`;
-        body = { tenant_ids: selected };
       }
       const res = await fetch(url, { method: 'POST', headers: headers(), body: JSON.stringify(body) });
       const data = await res.json();
@@ -88,7 +79,6 @@ const SuperAdminBulkOps = () => {
     { key: 'toggle-status', label: 'Change Status', icon: Play, color: '#3b82f6', desc: 'Activate or suspend selected tenants' },
     { key: 'assign-modules', label: 'Assign Modules', icon: Package, color: '#8b5cf6', desc: 'Set, add, or remove modules for tenants' },
     { key: 'assign-plan', label: 'Assign Plan', icon: CreditCard, color: '#f97316', desc: 'Assign a subscription plan to tenants' },
-    { key: 'delete', label: 'Delete Tenants', icon: Trash, color: '#dc2626', desc: 'Permanently delete selected tenants' },
   ];
 
   return (
@@ -214,17 +204,6 @@ const SuperAdminBulkOps = () => {
                   </div>
                 )}
 
-                {operation === 'delete' && (
-                  <div style={{ padding: 16, background: '#fee2e2', borderRadius: 8, display: 'flex', gap: 12, alignItems: 'center' }}>
-                    <WarningTriangle size={24} style={{ color: '#dc2626' }} />
-                    <div>
-                      <strong style={{ color: '#dc2626' }}>Danger Zone</strong>
-                      <p style={{ margin: '4px 0 0', fontSize: 13, color: '#991b1b' }}>
-                        This will permanently delete {selected.length} tenant(s) and all their data. This cannot be undone.
-                      </p>
-                    </div>
-                  </div>
-                )}
               </div>
             )}
 
@@ -235,8 +214,7 @@ const SuperAdminBulkOps = () => {
               disabled={!selected.length || !operation || executing}
               style={{
                 width: '100%', padding: '14px', fontSize: 15, justifyContent: 'center',
-                opacity: (!selected.length || !operation) ? 0.5 : 1,
-                background: operation === 'delete' ? '#dc2626' : undefined
+                opacity: (!selected.length || !operation) ? 0.5 : 1
               }}
             >
               {executing ? 'Executing...' : `Execute on ${selected.length} Tenant(s)`}

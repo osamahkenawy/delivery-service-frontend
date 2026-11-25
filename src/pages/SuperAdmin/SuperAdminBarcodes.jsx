@@ -15,7 +15,8 @@ const headers = () => ({
   'Content-Type': 'application/json',
 });
 
-const SuperAdminBarcodes = () => {
+/** With `tenantId` (the company profile's Labels tab) it opens straight on that company, with no way back to the list. */
+const SuperAdminBarcodes = ({ tenantId: fixedTenantId = null, tenantName: fixedTenantName = '' } = {}) => {
   const { showToast } = useSAToast();
   const askConfirm = useConfirm();
   const { t } = useTranslation();
@@ -41,8 +42,10 @@ const SuperAdminBarcodes = () => {
   const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
-    fetchOverview();
-  }, []);
+    if (fixedTenantId) { openTenantDetail(fixedTenantId, fixedTenantName); setLoading(false); }
+    else fetchOverview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fixedTenantId]);
 
   const fetchOverview = async () => {
     setLoading(true);
@@ -173,10 +176,12 @@ const SuperAdminBarcodes = () => {
       <div className="sa-page">
         <div className="sa-page-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button className="sa-btn sa-btn-ghost" onClick={backToOverview} style={{ padding: '6px 12px' }}>
-              <NavArrowLeft size={20} /> Back
-            </button>
-            <h1><QrCode size={28} /> {tenantName} — Pre-Generated Tokens</h1>
+            {!fixedTenantId && (
+              <button className="sa-btn sa-btn-ghost" onClick={backToOverview} style={{ padding: '6px 12px' }}>
+                <NavArrowLeft size={20} /> Back
+              </button>
+            )}
+            <h1><QrCode size={28} /> {fixedTenantId ? 'Printed labels' : `${tenantName}: printed labels`}</h1>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="sa-btn sa-btn-primary" onClick={() => openGenerateModal(selectedTenant, tenantName)}>

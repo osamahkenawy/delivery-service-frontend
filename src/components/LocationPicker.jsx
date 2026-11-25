@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import { MapPin, Xmark } from 'iconoir-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { placeCountry } from '../lib/regions';
 
 /* ── Modern minimal map markers ──────────────────────────────── */
 const createSvgIcon = (color = '#f2421b', glyph = 'P', size = 28, isText = true) => {
@@ -53,13 +55,20 @@ function FlyTo({ lat, lng }) {
   return null;
 }
 
-/* ── Address search with Nominatim ───────────────────────────── */
-function AddressSearch({ onSelect }) {
+/* Nominatim allows one request a second: the search everywhere after an empty one waits for it */
+let lastSearchAt = 0;
+
+/* ── Address search with Nominatim ───────────────────────────────
+   Limited to countryCode; when nothing matches there it searches everywhere, so an address in
+   another country the courier delivers to (a UAE courier's Cape Town zone) can still be found. */
+function AddressSearch({ onSelect, countryCode }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const timerRef = useRef(null);
+  const reqRef = useRef(0); // drops an answer that a newer search overtook
   const wrapperRef = useRef(null);
 
   useEffect(() => {
@@ -71,22 +80,34 @@ function AddressSearch({ onSelect }) {
   }, []);
 
   const search = useCallback((q) => {
-    if (!q || q.length < 3) { setResults([]); return; }
-    setLoading(true);
     clearTimeout(timerRef.current);
+    const id = ++reqRef.current;
+    if (!q || q.length < 3) { setResults([]); setLoading(false); return; }
+    setLoading(true);
     timerRef.current = setTimeout(async () => {
-      try {
+      const find = async (cc) => {
+        lastSearchAt = Date.now();
         const r = await fetch(
-          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=6&countrycodes=ae&addressdetails=1`,
+          `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=6${cc ? `&countrycodes=${cc}` : ''}&addressdetails=1`,
           { headers: { 'Accept-Language': 'en' } }
         );
         const data = await r.json();
+        return Array.isArray(data) ? data : [];
+      };
+      try {
+        let data = await find(countryCode);
+        if (!data.length && countryCode && id === reqRef.current) {
+          await new Promise(r => setTimeout(r, Math.max(0, lastSearchAt + 1100 - Date.now())));
+          if (id !== reqRef.current) return;
+          data = await find('');
+        }
+        if (id !== reqRef.current) return;
         setResults(data);
         setOpen(data.length > 0);
-      } catch { setResults([]); }
-      finally { setLoading(false); }
+      } catch { if (id === reqRef.current) setResults([]); }
+      finally { if (id === reqRef.current) setLoading(false); }
     }, 350);
-  }, []);
+  }, [countryCode]);
 
   const handleSelect = (item) => {
     setQuery(item.display_name);
@@ -95,6 +116,9 @@ function AddressSearch({ onSelect }) {
       lat: parseFloat(item.lat),
       lng: parseFloat(item.lon),
       address: item.display_name,
+      place: placeCountry(item.address),
+      state: item.address?.state || '',
+      city: item.address?.city || item.address?.town || item.address?.county || '',
     });
   };
 
@@ -109,12 +133,12 @@ function AddressSearch({ onSelect }) {
           value={query}
           onChange={e => { setQuery(e.target.value); search(e.target.value); }}
           onFocus={() => results.length > 0 && setOpen(true)}
-          placeholder="Search address, area, building..."
+          placeholder={t('locationPicker.search', 'Search address, area, building…')}
           className="location-search-input"
         />
         {loading && <span className="location-search-spinner" />}
         {query && !loading && (
-          <button className="location-search-clear" onClick={() => { setQuery(''); setResults([]); setOpen(false); }}><Xmark width={14} height={14} /></button>
+          <button type="button" className="location-search-clear" aria-label={t('locationPicker.clear_search', 'Clear the search')} onClick={() => { setQuery(''); setResults([]); setOpen(false); }}><Xmark width={14} height={14} /></button>
         )}
       </div>
       {open && results.length > 0 && (
@@ -134,7 +158,7 @@ function AddressSearch({ onSelect }) {
   );
 }
 
-/* ── Reverse geocode ─────────────────────────────────────────── */
+/* ── Reverse geocode: the address line, and Nominatim's address parts (null when the lookup fails) ── */
 async function reverseGeocode(lat, lng) {
   try {
     const r = await fetch(
@@ -142,9 +166,9 @@ async function reverseGeocode(lat, lng) {
       { headers: { 'Accept-Language': 'en' } }
     );
     const data = await r.json();
-    return data.display_name || `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    return { display: data.display_name || `${lat.toFixed(6)}, ${lng.toFixed(6)}`, details: data.address || null };
   } catch {
-    return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    return { display: `${lat.toFixed(6)}, ${lng.toFixed(6)}`, details: null };
   }
 }
 
@@ -153,27 +177,32 @@ async function reverseGeocode(lat, lng) {
    Props:
      lat, lng         — current coordinates
      address          — current address string
-     onChange({lat, lng, address}) — callback on change
+     onChange({lat, lng, address, place, state}) — callback on change. place = the pin's country
+                        ({ code: 'ZA', name: 'South Africa' }, null when unknown or cleared), state =
+                        the geocoder's region ('Western Cape'), so a form can follow where the pin is
      height           — map height (default 280)
      markerType       — key from MARKER_ICONS (default 'delivery')
      placeholder      — input placeholder
      readOnly         — disable interactions
+     countryCode      — ISO-2 searched first, everywhere when nothing matches there (default 'ae'; '' = everywhere)
+     defaultCenter    — [lat, lng] the map opens on before a pin is set (default Dubai)
    ══════════════════════════════════════════════════════════════ */
 export default function LocationPicker({
   lat, lng, address = '',
   onChange, height = 280, markerType = 'delivery',
   placeholder, readOnly = false,
+  countryCode = 'ae', defaultCenter = [25.2048, 55.2708],
 }) {
-  // UAE center default
-  const defaultCenter = [25.2048, 55.2708];
+  const { t } = useTranslation();
   const hasCoords = lat && lng && !isNaN(lat) && !isNaN(lng);
   const center = hasCoords ? [parseFloat(lat), parseFloat(lng)] : defaultCenter;
   const icon = MARKER_ICONS[markerType] || MARKER_ICONS.delivery;
 
   const handleMapClick = async (latlng) => {
     if (readOnly) return;
-    const addr = await reverseGeocode(latlng.lat, latlng.lng);
-    onChange?.({ lat: latlng.lat, lng: latlng.lng, address: addr });
+    const { display, details } = await reverseGeocode(latlng.lat, latlng.lng);
+    onChange?.({ lat: latlng.lat, lng: latlng.lng, address: display, place: placeCountry(details), state: details?.state || '',
+      city: details?.city || details?.town || details?.county || '' });
   };
 
   const handleSearch = (result) => {
@@ -183,7 +212,7 @@ export default function LocationPicker({
   return (
     <div className="location-picker">
       {!readOnly && (
-        <AddressSearch onSelect={handleSearch} />
+        <AddressSearch onSelect={handleSearch} countryCode={countryCode} />
       )}
       <div className="location-picker-map" style={{ height }}>
         <MapContainer
@@ -194,7 +223,7 @@ export default function LocationPicker({
           attributionControl={false}
         >
           <TileLayer
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
             attribution='&copy; OpenStreetMap'
           />
           {!readOnly && <ClickHandler onClick={handleMapClick} />}
@@ -205,16 +234,16 @@ export default function LocationPicker({
         </MapContainer>
         {!hasCoords && !readOnly && (
           <div className="location-picker-hint">
-            Click on the map or search to set location
+            {t('locationPicker.hint', 'Click on the map or search to set the location')}
           </div>
         )}
       </div>
       {hasCoords && (
         <div className="location-picker-coords">
-          <span><MapPin width={12} height={12} /> {parseFloat(lat).toFixed(6)}, {parseFloat(lng).toFixed(6)}</span>
+          <span dir="ltr"><MapPin width={12} height={12} /> {parseFloat(lat).toFixed(6)}, {parseFloat(lng).toFixed(6)}</span>
           {!readOnly && (
-            <button className="location-picker-clear" onClick={() => onChange?.({ lat: '', lng: '', address: '' })}>
-              Clear
+            <button type="button" className="location-picker-clear" onClick={() => onChange?.({ lat: '', lng: '', address: '' })}>
+              {t('locationPicker.clear', 'Clear')}
             </button>
           )}
         </div>

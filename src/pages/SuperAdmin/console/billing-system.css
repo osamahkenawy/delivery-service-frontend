@@ -1,0 +1,98 @@
+/*
+ * Billing (Figma "SA4 · Billing · Overview" 379:926), System (Figma "SA6 · System · Health" 381:1370) and the tab
+ * hub pages of the super admin console. The shared pieces are in console.css; classes here start with sxb- (Billing)
+ * or sxs- (System) so they never touch another page.
+ */
+
+/* A page section with the same 16px rhythm as .sx-content. The number cards bring their own 16px margin, which
+   would double the gap under them, so it is removed here. While a new month or a check loads, the old one fades. */
+.sxb-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; transition: opacity .15s; }
+.sxb-stack > .nc-wrap { margin-bottom: 0; }
+.sxb-stack.is-loading { opacity: .6; }
+
+/* Tabs with the month picker on the right */
+.sxb-tabs-bar { gap: 10px; }
+.sxb-tabs-bar .sx-tabs { min-width: 0; }
+
+/* Only for screen readers */
+.sxb-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ── Billing: movements ─────────────────────────────── */
+.sxb-count { font-weight: 500; color: var(--ad-text-secondary, #475569); }
+.sxb-amount { flex: 0 0 auto; font-size: 14px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sxb-total .sx-row-t b { font-weight: 600; }
+.sxb-total .sxb-amount { font-size: 16px; font-weight: 600; }
+
+/* ── Billing: revenue by currency ───────────────────── */
+.sxb-cur { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
+.sxb-cur:first-child { padding-top: 0; }
+.sxb-cur-top { display: flex; align-items: baseline; gap: 8px; }
+.sxb-cur-top b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sxb-cur-top span { font-size: 13px; color: var(--ad-text-secondary, #475569); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sxb-cur small { font-size: 12px; color: var(--ad-text-secondary, #475569); }
+.sxb-rates { margin: 0; font-size: 12px; line-height: 18px; color: var(--ad-text-muted, #64748b); }
+.sxb-rates span { white-space: nowrap; }
+
+/* ── Billing: tables ────────────────────────────────── */
+.sxb-link { color: var(--ad-text-primary, #0b1533); font-weight: 500; text-decoration: none; }
+.sxb-link:hover { text-decoration: underline; }
+.sxb-link:focus-visible { outline: 2px solid var(--ad-border-brand, #244066); outline-offset: 2px; border-radius: 4px; }
+.sxb-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.sxb-pad { padding: 0 20px 18px; }
+.sxb-nowrap { white-space: nowrap; }
+
+/* ── System: service cards ──────────────────────────── */
+.sxs-svcs {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px;
+}
+.sxs-svc { gap: 10px; padding: 16px; }
+.sxs-svc-head { display: flex; align-items: center; gap: 10px; }
+.sxs-svc-head .sx-tile { width: 32px; height: 32px; border-radius: 8px; }
+.sxs-svc-head h2 { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ad-text-primary, #0b1533); }
+.sxs-svc .sx-chip { align-self: flex-start; }
+.sxs-svc-lines { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ad-text-secondary, #475569); }
+.sxs-svc-lines > span:first-child { font-size: 14px; color: var(--ad-text-primary, #0b1533); }
+
+/* ── System: backups and sign in safety ─────────────── */
+.sxs-foot { margin: 0; font-size: 12px; line-height: 18px; color: var(--ad-text-muted, #64748b); }
+.sxs-sub { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ad-text-secondary, #475569); }
+.sxs-link { color: var(--ad-text-link, #244066); text-decoration: none; }
+.sxs-link:hover { text-decoration: underline; }
+.sxs-step > svg { flex: 0 0 auto; }
+.sxs-step > div { min-width: 160px; }
+.sxs-code { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--ad-bg-sunken, #f7f9fc); }
+.sxs-code-label { font-size: 13px; font-weight: 500; color: var(--ad-text-secondary, #475569); }
+.sxs-code-row { display: flex; gap: 8px; }
+.sxs-code-row input {
+  flex: 1; min-width: 0; height: 34px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--ad-border-default, #e2e8f0); background: #fff; color: var(--ad-text-primary, #0b1533);
+  font: inherit; font-size: 16px; letter-spacing: .3em; font-variant-numeric: tabular-nums;
+}
+.sxs-code-row input:focus { outline: 2px solid var(--ad-border-brand, #244066); outline-offset: -1px; }
+.sxs-code-row input[aria-invalid='true'] { border-color: var(--ad-danger-fg, #be123c); }
+.sxs-code-err { margin: 0; font-size: 13px; color: var(--ad-danger-fg, #be123c); }
+.sxs-code-links { display: flex; gap: 16px; flex-wrap: wrap; }
+.sxs-code-links button {
+  all: unset; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ad-text-link, #244066);
+}
+.sxs-code-links button:hover { text-decoration: underline; }
+.sxs-code-links button:focus-visible { outline: 2px solid var(--ad-border-brand, #244066); outline-offset: 2px; border-radius: 4px; }
+.sxs-code-links button[disabled] { opacity: .5; cursor: not-allowed; }
+
+@media (max-width: 640px) {
+  .sxs-svcs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .sxb-tabs-bar .sx-select { width: 100%; }
+  .sxb-tabs-bar .sx-select select { max-width: none; flex: 1; }
+  /* Tables scroll sideways on a phone instead of squeezing every cell */
+  .sxb-table th, .sxb-table td { white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  .sxs-svcs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sxb-stack { transition: none; }
+}

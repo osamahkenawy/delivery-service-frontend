@@ -1,0 +1,10 @@
+/* Settings › Cashflow rules › Hub cash (release 2.1c): the bank accounts list and its add row. Prefix hcs- */
+.hcs-banks { margin: 4px 0 8px; padding: 0; list-style: none; border: 1px solid #e3e8ef; border-radius: 10px; }
+.hcs-banks li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-top: 1px solid #eef2f6; font-size: 14px; }
+.hcs-banks li:first-child { border-top: 0; }
+.hcs-remove { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #e3e8ef; border-radius: 8px; background: #fff; color: #64748b; cursor: pointer; }
+.hcs-remove:hover:not(:disabled) { color: #b91c1c; border-color: #fecaca; }
+.hcs-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.hcs-add input { flex: 1 1 180px; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid #e3e8ef; border-radius: 9px; font: inherit; font-size: 14px; }
+.hcs-add button { flex: none; }
+.stg-grid.hcs-one { grid-template-columns: 1fr; }

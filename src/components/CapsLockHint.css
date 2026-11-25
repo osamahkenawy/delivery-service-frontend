@@ -1,0 +1,11 @@
+/* CapsLockHint — shown under password inputs while Caps Lock is on */
+.caps-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b45309;
+}
+.caps-hint svg { flex-shrink: 0; }

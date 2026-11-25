@@ -1,0 +1,167 @@
+/* Cashflow › Driver cash (release 2.1b, Figma C2 184:300). Prefix dcs-; the header (cfh-) and colours come from CashflowOverview.css */
+.dcs { --dcs-line: #e3e8ef; --dcs-soft: #f6f8fb; --dcs-red: #e11d48; --dcs-orange: #d97706; --dcs-blue: #2563eb; }
+
+.dcs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 16px; border: 1px solid var(--dcs-line); border-radius: 11px;
+  background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--cf-ink); cursor: pointer; white-space: nowrap; }
+.dcs-btn:hover:not(:disabled) { border-color: #b9c8dc; }
+.dcs-btn:disabled { opacity: 0.55; cursor: default; }
+.dcs-btn.primary { border-color: var(--cf-coral); background: var(--cf-coral); color: #fff; }
+.dcs-btn.primary:hover:not(:disabled) { background: #b9381f; border-color: #b9381f; }
+.dcs-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--cf-navy); cursor: pointer; }
+.dcs-link:hover { text-decoration: underline; }
+.dcs-error { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 14px; }
+.dcs-muted { color: var(--cf-muted); font-size: 13px; }
+.dcs-muted.small, .dcs-collect .small { font-size: 12.5px; line-height: 1.5; }
+.dcs-pad { padding: 18px; margin: 0; }
+.dcs-red { color: var(--dcs-red) !important; }
+
+.dcs-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 400px); gap: 16px; align-items: start; margin-top: 16px; }
+.dcs-card { border: 1px solid var(--dcs-line); border-radius: 14px; background: #fff; overflow: hidden; }
+.dcs-empty { padding: 36px 20px; text-align: center; }
+.dcs-empty b { display: block; font-size: 15px; }
+.dcs-empty p { margin: 6px 0 0; font-size: 13.5px; color: var(--cf-muted); }
+
+/* The drivers */
+.dcs-table { width: 100%; border-collapse: collapse; }
+.dcs-table th { padding: 12px 14px; border-bottom: 1px solid var(--dcs-line); background: var(--dcs-soft); font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; text-align: start; color: var(--cf-muted); white-space: nowrap; }
+.dcs-table td { padding: 11px 14px; border-bottom: 1px solid #eef2f6; font-size: 14px; vertical-align: middle; }
+.dcs-table tbody tr { cursor: pointer; }
+.dcs-table tbody tr:hover td { background: #fafbfd; }
+.dcs-table tbody tr.on td { background: #f2f6fc; }
+.dcs-table tbody tr:focus-visible { outline: 2px solid var(--cf-navy); outline-offset: -2px; }
+.dcs-table small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--cf-muted); }
+.dcs-c-driver { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dcs-c-driver b { font-weight: 600; }
+.dcs-avatar { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #eef2f7; font-size: 12px; font-weight: 700; color: var(--cf-text); }
+.dcs-c-held b { font-weight: 600; white-space: nowrap; }
+.dcs-c-oldest { white-space: nowrap; }
+.dcs-c-oldest.late { color: var(--dcs-orange); }
+.dcs-c-last { white-space: nowrap; color: var(--cf-text); }
+.dcs-bar { display: block; width: 110px; height: 6px; border-radius: 999px; background: #eef2f7; overflow: hidden; }
+.dcs-bar i { display: block; height: 100%; border-radius: 999px; background: var(--dcs-blue); }
+.dcs-bar.near i { background: var(--dcs-orange); }
+.dcs-bar.over i { background: var(--dcs-red); }
+.dcs-c-limit small { margin-top: 5px; white-space: nowrap; }
+.dcs-ph { display: none; }
+
+/* Collect cash */
+.dcs-collect { padding: 18px 18px 16px; }
+.dcs-collect h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.dcs-sub { margin: 4px 0 14px; font-size: 13px; color: var(--cf-muted); }
+.dcs-hub select { max-width: 170px; height: 28px; padding: 0 6px; border: 1px solid var(--dcs-line); border-radius: 7px; background: #fff; font: inherit; font-size: 13px; color: var(--cf-ink); }
+.dcs-orders { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--dcs-line); border-radius: 12px; font-size: 13.5px; }
+.dcs-orders th { padding: 10px 12px 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; text-align: start; color: var(--cf-muted); }
+.dcs-orders td { padding: 5px 12px; }
+.dcs-orders .n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dcs-orders td.n { direction: ltr; unicode-bidi: plaintext; }
+.dcs-orders tr.more { cursor: pointer; }
+.dcs-orders tfoot td { padding: 8px 12px 10px; font-weight: 700; }
+.dcs-count { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; font-size: 13px; color: var(--cf-text); }
+.dcs-input { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 1px solid var(--dcs-line); border-radius: 10px; background: var(--dcs-soft); }
+.dcs-input span { font-size: 14px; color: var(--cf-muted); }
+.dcs-input input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--cf-ink); outline: none; direction: ltr; text-align: start; }
+.dcs-input:focus-within { border-color: var(--cf-navy); background: #fff; }
+.dcs-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: #b45309; }
+.dcs-short { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--dcs-red); border-radius: 12px; }
+.dcs-short > b { display: block; font-size: 14px; font-weight: 600; color: var(--dcs-red); }
+.dcs-short p { margin: 4px 0 10px; font-size: 13px; line-height: 1.45; color: var(--cf-text); }
+.dcs-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13.5px; color: var(--cf-ink); cursor: pointer; }
+.dcs-switch input { flex: none; appearance: none; -webkit-appearance: none; position: relative; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: #cbd5e1; cursor: pointer; transition: background 0.15s; }
+.dcs-switch input::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: inset-inline-start 0.15s; }
+.dcs-switch input:checked { background: var(--cf-navy); }
+.dcs-switch input:checked::after { inset-inline-start: 19px; }
+.dcs-switch input:focus-visible { outline: 2px solid var(--cf-navy); outline-offset: 2px; }
+.dcs-actions { display: flex; gap: 10px; margin: 16px 0 10px; }
+.dcs-actions .dcs-btn.primary { flex: 1; height: 44px; font-size: 15px; }
+.dcs-actions .dcs-btn:not(.primary) { height: 44px; }
+.dcs-actions.is-receipt { flex-wrap: wrap; }
+.dcs-actions.is-receipt .dcs-btn.primary { flex: 1 1 100%; }
+.dcs-actions.is-receipt .dcs-btn:not(.primary) { flex: 1 1 0; }
+.dcs-done { display: flex; align-items: center; gap: 8px; margin: 10px 0 12px; font-size: 15px; font-weight: 600; color: var(--cf-green); }
+.dcs-kv { margin: 0; padding: 0; list-style: none; border: 1px solid var(--dcs-line); border-radius: 12px; }
+.dcs-kv li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-top: 1px solid #eef2f6; font-size: 13.5px; }
+.dcs-kv li:first-child { border-top: 0; }
+.dcs-kv b { white-space: nowrap; direction: ltr; unicode-bidi: plaintext; }
+
+/* Narrow screens: the panel under the list; phones: each driver a small card */
+@media (max-width: 1100px) {
+  .dcs-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .dcs-table thead { display: none; }
+  .dcs-table, .dcs-table tbody { display: block; }
+  .dcs-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'driver held' 'limit limit' 'oldest last'; gap: 8px 12px;
+    padding: 12px 14px; border-bottom: 1px solid #eef2f6; }
+  .dcs-table td { display: block; padding: 0; border: 0; background: transparent !important; }
+  .dcs-table tbody tr.on { background: #f2f6fc; }
+  .dcs-c-driver { grid-area: driver; display: flex; }
+  .dcs-c-held { grid-area: held; text-align: end; }
+  .dcs-c-limit { grid-area: limit; display: flex !important; align-items: center; gap: 10px; }
+  .dcs-c-limit small { margin-top: 0; }
+  .dcs-c-oldest { grid-area: oldest; font-size: 13px; }
+  .dcs-c-last { grid-area: last; font-size: 13px; text-align: end; }
+  .dcs-ph { display: inline; color: var(--cf-muted); }
+  .cfh-actions .dcs-btn { flex: 1 1 auto; }
+}
+
+/* How the customer paid at the door (Velora, Nov 19 2026): Paid by per order, totals per way of paying */
+.dcs-paid { height: 28px; max-width: 150px; padding: 0 6px; border: 1px solid var(--dcs-line); border-radius: 7px; background: #fff; font: inherit; font-size: 12.5px; color: var(--cf-ink); }
+/* Chosen at the door in the driver app: the transfer or receipt photo beside the method, and the amount not counted as cash */
+.dcs-proof { margin-inline-start: 8px; font-size: 12.5px; font-weight: 600; color: var(--cf-accent, #2563eb); white-space: nowrap; }
+.dcs-other { display: block; color: var(--cf-muted); font-size: 12px; white-space: nowrap; }
+.dcs-methods { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.dcs-methods li { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; border: 1px solid var(--dcs-line); border-radius: 999px; font-size: 12.5px; color: var(--cf-text); background: #fff; }
+.dcs-methods li.cash { border-color: var(--cf-navy); color: var(--cf-ink); }
+.dcs-methods b { direction: ltr; unicode-bidi: plaintext; font-variant-numeric: tabular-nums; color: var(--cf-ink); }
+.dcs-methods-note { margin: 6px 0 0; }
+/* The driver's own pay on the orders handed in (owner, Nov 21 2026): shown beside the cash, never taken off it */
+.dcs-commission { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 0; padding: 9px 12px; border: 1px solid var(--dcs-line); border-inline-start: 3px solid var(--cf-navy); border-radius: 10px; background: #f7f9fc; }
+.dcs-commission b { font-size: 13px; font-weight: 650; color: var(--cf-ink); }
+.dcs-commission small { font-size: 11.5px; line-height: 1.45; color: var(--cf-muted); }
+.dcs-orders td.dcs-ord .no { white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.dcs-orders td.dcs-ord .ar { display: block; font-size: 11.5px; line-height: 1.35; color: var(--cf-muted); }
+
+/* Collect cash fits its panel at every width (owner, Nov 19 2026: "paid by shows outside the screen"). Beside the drivers list
+   the panel is 330 to 400px and the four columns need about 450px, so the card clipped Paid by. When they don't fit, each
+   order takes two lines: the order and its amounts, then "Paid by" with its choice under them. */
+.dcs-collect { container: dcs-collect / inline-size; }
+.dcs-orders tr.more .dcs-link { text-align: start; }
+.dcs-pb-l { display: none; }
+.dcs-paid { min-width: 0; }
+@container dcs-collect (max-width: 519px) {
+  .dcs-orders { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .dcs-orders thead, .dcs-orders tbody, .dcs-orders tfoot, .dcs-orders tr { display: contents; }
+  .dcs-orders th, .dcs-orders td { padding-inline: 10px; }
+  .dcs-orders th.dcs-pb, .dcs-orders td.dcs-pb.dcs-pb-empty { display: none; }
+  .dcs-orders td.dcs-ord .no { white-space: normal; overflow-wrap: anywhere; }
+  .dcs-orders td.dcs-pb { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 2px; padding-bottom: 9px; }
+  .dcs-pb-l { display: inline; flex: none; font-size: 12px; color: var(--cf-muted); }
+  .dcs-orders td.dcs-pb .dcs-paid { flex: 0 1 180px; max-width: none; height: 30px; }
+  .dcs-orders tbody tr + tr > td:not(.dcs-pb) { border-top: 1px solid #eef2f6; padding-top: 9px; }
+  .dcs-orders tfoot td { border-top: 1px solid var(--dcs-line); }
+}
+/* The smallest phones (320px): the order number takes the whole first line, its area and amounts the second, Paid by the
+   third; Confirm and Print one under the other */
+@container dcs-collect (max-width: 340px) {
+  .dcs-orders th, .dcs-orders td { padding-inline: 7px; }
+  .dcs-orders td.n:nth-child(2) { grid-column: 2; }
+  .dcs-orders td.n:nth-child(3) { grid-column: 3; }
+  .dcs-orders td.dcs-ord { display: contents; }
+  .dcs-orders td.dcs-ord .no { grid-column: 1 / -1; padding: 5px 7px 0; white-space: nowrap; }
+  .dcs-orders td.dcs-ord .ar { grid-column: 1; align-self: center; padding: 0 7px; }
+  .dcs-orders tbody tr + tr > td:not(.dcs-pb) { border-top: 0; padding-top: 5px; }
+  .dcs-orders tbody tr + tr > td.dcs-ord .no, .dcs-orders tbody tr.more > td { border-top: 1px solid #eef2f6; padding-top: 9px; }
+  .dcs-actions { flex-wrap: wrap; }
+  .dcs-actions .dcs-btn, .dcs-actions .dcs-btn.primary { flex: 1 1 100%; height: auto; min-height: 44px; padding-block: 8px; white-space: normal; }
+}
+/* The drivers list beside the panel (about 560px at 1280) clipped "Last handed in" too: tighter cells and a shorter bar there.
+   Phones (720px and under) show each driver as a card instead. */
+.dcs-grid > .dcs-card:first-child { container: dcs-list / inline-size; }
+@media (min-width: 721px) {
+  @container dcs-list (max-width: 659px) {
+    .dcs-table th, .dcs-table td { padding-inline: 10px; }
+    .dcs-table th, .dcs-c-oldest, .dcs-c-last, .dcs-c-limit small { white-space: normal; }
+    .dcs-bar { width: 72px; }
+  }
+}

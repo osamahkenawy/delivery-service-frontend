@@ -1,0 +1,67 @@
+/* Which warehouse an order is in (the look of the failure reason dialog, In Transit blue) */
+.whp-overlay {
+  position: fixed; inset: 0; z-index: 10001;
+  background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.whp-modal {
+  width: 100%; max-width: 480px; max-height: calc(100vh - 40px);
+  display: flex; flex-direction: column;
+  background: #fff; border-radius: 20px; overflow: hidden;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+.whp-header { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 14px; border-bottom: 1px solid #f1f5f9; }
+.whp-header-icon {
+  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+  background: linear-gradient(135deg, #f0f9ff, #e0f2fe); color: #0369a1;
+  display: flex; align-items: center; justify-content: center;
+}
+.whp-title { font-size: 17px; font-weight: 800; color: #0f172a; margin: 0; line-height: 1.3; }
+.whp-subtitle { font-size: 13px; color: #64748b; margin: 3px 0 0; line-height: 1.4; }
+.whp-close {
+  margin-inline-start: auto; width: 32px; height: 32px; border-radius: 8px; border: none; flex-shrink: 0;
+  background: #f1f5f9; color: #64748b; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.whp-close:hover { background: #e2e8f0; color: #334155; }
+
+.whp-list { padding: 14px 20px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.whp-empty { margin: 8px 0; font-size: 14px; color: #64748b; }
+.whp-item {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 12px 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff;
+  cursor: pointer; text-align: start; font-family: inherit; transition: border-color 0.15s, background 0.15s;
+}
+.whp-item:hover:not(:disabled) { border-color: #cbd5e1; background: #f8fafc; }
+.whp-item.active { border-color: #0369a1; background: #f0f9ff; box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.12); }
+.whp-item.here { cursor: default; opacity: 0.6; }
+.whp-radio {
+  width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cbd5e1; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+}
+.whp-item.active .whp-radio { border-color: #0369a1; background: #0369a1; }
+.whp-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.whp-item-name { font-size: 14px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.whp-code { font-size: 11px; font-weight: 700; color: #0369a1; background: #e0f2fe; padding: 1px 6px; border-radius: 6px; }
+.whp-item-place { font-size: 12.5px; color: #64748b; }
+.whp-item-count { font-size: 12.5px; font-weight: 600; color: #475569; white-space: nowrap; }
+
+.whp-actions { display: flex; align-items: center; gap: 8px; padding: 14px 20px 18px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; }
+.whp-manage { font-size: 13px; font-weight: 600; color: #0369a1; text-decoration: none; }
+.whp-manage:hover { text-decoration: underline; }
+.whp-cancel, .whp-confirm {
+  padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.whp-cancel { border: 1px solid #e2e8f0; background: #fff; color: #334155; }
+.whp-cancel:hover { background: #f8fafc; }
+.whp-confirm { border: none; background: #0369a1; color: #fff; }
+.whp-confirm:hover:not(:disabled) { background: #075985; }
+.whp-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+.whp-cancel:focus-visible, .whp-confirm:focus-visible, .whp-item:focus-visible, .whp-close:focus-visible, .whp-manage:focus-visible {
+  outline: 2px solid #0369a1; outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .whp-overlay { padding: 12px; align-items: flex-end; }
+  .whp-modal { border-radius: 18px; }
+  .whp-item-count { display: none; }
+}

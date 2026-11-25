@@ -123,210 +123,7 @@
   border: 1.5px solid #fff;
 }
 
-/* ── Trial Banner (top of page) ─────────── */
-.trial-banner {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%);
-  color: #fff;
-  padding: 10px 20px;
-  font-size: 13px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  z-index: 100;
-  box-shadow: 0 2px 12px rgba(245, 158, 11, 0.25);
-  margin-bottom: 20px;
-  border-radius: 12px;
-}
-
-.trial-banner.expired {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%);
-  box-shadow: 0 2px 12px rgba(239, 68, 68, 0.3);
-}
-
-.trial-banner.urgent {
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #c2410c 100%);
-  box-shadow: 0 2px 12px rgba(249, 115, 22, 0.3);
-  animation: banner-pulse 2s ease-in-out infinite;
-}
-
-@keyframes banner-pulse {
-  0%, 100% { box-shadow: 0 2px 12px rgba(249, 115, 22, 0.3); }
-  50% { box-shadow: 0 2px 20px rgba(249, 115, 22, 0.5); }
-}
-
-/* Shimmer sweep */
-.trial-banner-shimmer {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 40%,
-    rgba(255, 255, 255, 0.15) 50%,
-    transparent 60%
-  );
-  animation: shimmer-sweep 3s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes shimmer-sweep {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-.trial-banner-inner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
-  position: relative;
-  z-index: 1;
-}
-
-.trial-banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  position: relative;
-  z-index: 1;
-}
-
-/* Countdown badge */
-.trial-banner-countdown {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 10px;
-  min-width: 44px;
-  height: 44px;
-  padding: 2px 6px;
-  flex-shrink: 0;
-}
-.countdown-number {
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.5px;
-}
-.countdown-label {
-  font-size: 9px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  opacity: 0.85;
-  line-height: 1;
-  margin-top: 1px;
-}
-
-/* Icon wrapper for expired / past due */
-.trial-banner-icon-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-}
-.trial-banner-icon-wrap.expired-icon {
-  animation: icon-shake 0.5s ease-in-out 1s 1;
-}
-@keyframes icon-shake {
-  0%, 100% { transform: rotate(0); }
-  20% { transform: rotate(-8deg); }
-  40% { transform: rotate(8deg); }
-  60% { transform: rotate(-4deg); }
-  80% { transform: rotate(4deg); }
-}
-
-.trial-banner-text {
-  flex: 1;
-  min-width: 0;
-  line-height: 1.4;
-}
-.trial-banner-text strong {
-  font-weight: 700;
-}
-
-.trial-banner-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.95);
-  color: #92400e;
-  border: none;
-  border-radius: 8px;
-  padding: 7px 18px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.2s ease;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-}
-.trial-banner-btn:hover {
-  background: #fff;
-  transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
-}
-.trial-banner-btn .btn-arrow {
-  transition: transform 0.2s ease;
-  font-size: 14px;
-}
-.trial-banner-btn:hover .btn-arrow {
-  transform: translateX(2px);
-}
-
-.trial-banner.expired .trial-banner-btn {
-  color: #dc2626;
-}
-.trial-banner.urgent .trial-banner-btn {
-  color: #ea580c;
-}
-
-.trial-banner-close {
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 6px;
-  cursor: pointer;
-  color: #fff;
-  font-size: 16px;
-  opacity: 0.75;
-  padding: 4px 8px;
-  transition: all 0.15s ease;
-  line-height: 1;
-}
-.trial-banner-close:hover {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.25);
-}
-
-@media (max-width: 640px) {
-  .trial-banner {
-    flex-direction: column;
-    padding: 10px 14px;
-    gap: 8px;
-    align-items: stretch;
-  }
-  .trial-banner-inner { gap: 8px; }
-  .trial-banner-actions { justify-content: flex-end; }
-  .trial-banner-countdown {
-    min-width: 38px;
-    height: 38px;
-  }
-  .countdown-number { font-size: 15px; }
-}
+/* The trial strip moved to TrialBanner.css (shell redesign, Oct 2026) */
 
 /* ── Upgrade Modal ─────────────────────── */
 .upgrade-overlay {
@@ -390,7 +187,7 @@
 .upgrade-close {
   position: absolute;
   top: 20px;
-  right: 20px;
+  inset-inline-end: 20px;
   background: rgba(255,255,255,0.8);
   border: 1px solid #e2e8f0;
   border-radius: 10px;
@@ -513,7 +310,7 @@
   .upgrade-plan-icon { width: 38px; height: 38px; }
   .upgrade-plan-btn { padding: 11px; font-size: 13px; }
   .upgrade-modal-footer { padding: 12px 16px 16px; font-size: 11px; }
-  .upgrade-close { top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 8px; }
+  .upgrade-close { top: 16px; inset-inline-end: 16px; width: 32px; height: 32px; border-radius: 8px; }
   .upgrade-support-section { margin: 0 16px 12px; padding: 14px 16px; }
   .upgrade-support-contacts { flex-direction: column; }
   .upgrade-support-link { justify-content: center; font-size: 11px; padding: 7px 12px; }

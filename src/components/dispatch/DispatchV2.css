@@ -1,0 +1,533 @@
+/* ─────────────────────────────────────────────────────────────────────
+   Dispatch v2 (docs/dispatch-v2-2026-11/SPEC.md, Figma RMbN 122:870). Prefix dv-.
+   Header, quick filter chips, tabs row with filter menus, the Map view's three columns (order list, the Live map,
+   the panel), and the optional MapCanvas pieces Dispatch uses (late pins, warehouse name pills, zone tags).
+   Logical properties only, so Arabic and Urdu mirror the page (the map itself never flips).
+   ───────────────────────────────────────────────────────────────────── */
+.dv-page {
+  --dv-ink: var(--ad-text-primary, #0b1533);
+  --dv-text: var(--ad-text-secondary, #334155);
+  --dv-muted: var(--ad-text-muted, #64748b);
+  --dv-line: #e3e8ef;
+  --dv-line-strong: #cbd5e1;
+  --dv-soft: #f6f8fb;
+  --dv-navy: #244066;
+  --dv-navy-soft: #eef3fa;
+  --dv-coral: #cf3f26;
+  --dv-coral-hover: #b9381f;
+  --dv-coral-soft: #fff4f1;
+  --dv-red: #be123c;
+  --dv-red-dot: #e11d48;
+  --dv-red-soft: #fff1f2;
+  --dv-amber: #c2410c;
+  --dv-amber-soft: #fff7ed;
+  --dv-green: #15803d;
+  --dv-list-w: 340px;
+  --dv-panel-w: 410px;
+  color: var(--dv-ink);
+}
+.page-container.dv-page { max-width: none; padding: 0; margin: 0; }
+.dv-page *, .dv-page *::before, .dv-page *::after { box-sizing: border-box; }
+.dv-ell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[dir="rtl"] .dv-flip { transform: scaleX(-1); }
+
+/* ── Buttons and menus ──────────────────────────────────────────────── */
+.dv-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding-inline: 14px;
+  border: 1px solid var(--dv-line); border-radius: 10px; background: #fff; color: var(--dv-ink);
+  font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.dv-btn:hover:not(:disabled) { border-color: #b9c8dc; background: #fbfcfe; }
+.dv-btn:focus-visible, .dv-chip:focus-visible, .dv-tab:focus-visible, .dv-fbtn:focus-visible, .dv-views button:focus-visible,
+.dv-card-main:focus-visible, .dv-dcard:focus-visible, .dv-link:focus-visible, .dv-maptools-bar button:focus-visible {
+  outline: 2px solid var(--dv-navy); outline-offset: 2px;
+}
+.dv-btn:disabled { opacity: .55; cursor: default; }
+.dv-btn-primary { border-color: var(--dv-coral); background: var(--dv-coral); color: #fff; }
+.dv-btn-primary:hover:not(:disabled) { border-color: var(--dv-coral-hover); background: var(--dv-coral-hover); }
+.dv-btn-icon { width: 40px; padding: 0; }
+.dv-btn-sm { height: 34px; padding-inline: 12px; font-size: 13px; }
+.dv-link {
+  display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--dv-navy); cursor: pointer; white-space: nowrap;
+}
+.dv-link:hover:not(:disabled) { text-decoration: underline; }
+.dv-link:disabled { opacity: .55; cursor: default; }
+
+.dv-menu { position: relative; }
+.dv-menu-list {
+  position: absolute; z-index: 1200; inset-block-start: calc(100% + 6px); inset-inline-end: 0; min-width: 230px; padding: 6px;
+  border: 1px solid var(--dv-line); border-radius: 12px; background: #fff; box-shadow: 0 16px 40px rgba(11, 21, 51, .14);
+}
+.dv-menu-list button {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 8px;
+  background: transparent; font: inherit; font-size: 14px; color: var(--dv-ink); text-align: start; cursor: pointer;
+}
+.dv-menu-list button:hover, .dv-menu-list button:focus-visible { background: var(--dv-soft); outline: none; }
+.dv-menu-list svg { flex: none; color: var(--dv-muted); }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+.dv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-block-end: 14px; }
+.dv-head-start { min-width: 0; }
+.dv-title { margin: 0; font-size: 24px; font-weight: 700; line-height: 30px; color: var(--dv-ink); }
+.dv-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 0; font-size: 13.5px; color: var(--dv-muted); }
+.dv-live { display: inline-flex; align-items: center; gap: 6px; color: var(--dv-green); font-weight: 600; }
+.dv-live i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .18); }
+.dv-head-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dv-views { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--dv-line); border-radius: 11px; background: var(--dv-soft); }
+.dv-views button {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding-inline: 12px; border: 0; border-radius: 8px;
+  background: transparent; font: inherit; font-size: 13.5px; font-weight: 500; color: var(--dv-text); cursor: pointer;
+}
+.dv-views button.on { background: #fff; color: var(--dv-ink); font-weight: 600; box-shadow: 0 1px 3px rgba(11, 21, 51, .12); }
+.dv-wh {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding-inline: 12px 10px;
+  border: 1px solid var(--dv-line); border-radius: 10px; background: #fff; color: var(--dv-muted); font-size: 13.5px; cursor: pointer;
+}
+.dv-wh select {
+  max-width: 190px; height: 100%; padding: 0; border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--dv-ink);
+  appearance: none; -webkit-appearance: none; cursor: pointer; outline: none;
+}
+.dv-wh:focus-within { border-color: var(--dv-navy); box-shadow: 0 0 0 3px rgba(36, 64, 102, .12); }
+
+/* ── Quick filter chips ─────────────────────────────────────────────── */
+.dv-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 14px; }
+.dv-chip {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding-inline: 14px 6px;
+  border: 1px solid var(--dv-line); border-radius: 999px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 500;
+  color: var(--dv-text); white-space: nowrap; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.dv-chip:hover { border-color: #b9c8dc; }
+.dv-chip-n {
+  min-width: 24px; padding-inline: 7px; border-radius: 999px; background: #f1f5f9; color: var(--dv-text);
+  font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.dv-chip-dot { width: 7px; height: 7px; margin-inline-end: -2px; border-radius: 50%; background: var(--dv-red-dot); }
+.dv-chip.is-attn .dv-chip-n { background: var(--dv-amber-soft); color: var(--dv-amber); }
+.dv-chip.is-late .dv-chip-n, .dv-chip.is-fail .dv-chip-n { background: var(--dv-red-soft); color: var(--dv-red); }
+.dv-chip.on { border-color: var(--dv-navy); background: var(--dv-navy-soft); color: var(--dv-navy); font-weight: 600; }
+.dv-chip.on .dv-chip-n { background: var(--dv-navy); color: #fff; }
+.dv-chip.is-static { cursor: default; }
+.dv-chip.is-static:hover { border-color: var(--dv-line); }
+
+/* ── Tabs row and its filters ───────────────────────────────────────── */
+.dv-tabsrow {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px;
+  margin-block-end: 14px; border-block-end: 1px solid var(--dv-line);
+}
+.dv-tabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.dv-tabs::-webkit-scrollbar { display: none; }
+.dv-tab {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding-inline: 10px; border: 0; background: none;
+  font: inherit; font-size: 14.5px; font-weight: 500; color: var(--dv-text); white-space: nowrap; cursor: pointer;
+}
+.dv-tab::after { content: ''; position: absolute; inset-inline: 6px; inset-block-end: -1px; height: 2px; border-radius: 2px; background: transparent; }
+.dv-tab:hover { color: var(--dv-ink); }
+.dv-tab.on { color: var(--dv-ink); font-weight: 600; }
+.dv-tab.on::after { background: var(--dv-navy); }
+.dv-tab-n {
+  min-width: 22px; padding-inline: 6px; border-radius: 999px; background: #f1f5f9; color: var(--dv-muted);
+  font-size: 11.5px; font-weight: 600; line-height: 19px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.dv-tab-n.is-badge { background: var(--dv-coral-soft); color: var(--dv-coral); }
+.dv-tabs-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block-end: 8px; }
+
+.dv-fmenu { position: relative; }
+.dv-fbtn {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding-inline: 10px 8px; border: 1px solid var(--dv-line);
+  border-radius: 10px; background: #fff; font: inherit; font-size: 13.5px; color: var(--dv-muted); white-space: nowrap; cursor: pointer;
+}
+.dv-fbtn:hover { border-color: #b9c8dc; }
+.dv-fbtn.is-open { border-color: var(--dv-navy); }
+.dv-fbtn.is-on { border-color: var(--dv-navy); background: var(--dv-navy-soft); }
+.dv-fbtn > svg { flex: none; }
+.dv-fbtn-value { max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--dv-ink); }
+.dv-pop {
+  position: absolute; z-index: 1200; inset-block-start: calc(100% + 6px); max-width: calc(100vw - 32px);
+  border: 1px solid var(--dv-line); border-radius: 12px; background: #fff; box-shadow: 0 16px 40px rgba(11, 21, 51, .14);
+}
+.dv-pop.is-end { inset-inline-end: 0; }
+.dv-pop.is-start { inset-inline-start: 0; }
+.dv-pop-pad { padding: 10px; }
+.dv-pop-empty { margin: 0; padding: 14px; font-size: 13px; color: var(--dv-muted); }
+.dv-picklist { list-style: none; margin: 0; padding: 6px; max-height: 300px; overflow-y: auto; }
+.dv-picklist button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px;
+  background: transparent; font: inherit; text-align: start; cursor: pointer;
+}
+.dv-picklist button:hover, .dv-picklist button:focus-visible { background: var(--dv-soft); outline: none; }
+.dv-picklist button.on { background: var(--dv-navy-soft); }
+.dv-pick-label { font-size: 14px; color: var(--dv-ink); }
+.dv-picklist button.on .dv-pick-label { font-weight: 600; color: var(--dv-navy); }
+.dv-pick-sub { font-size: 12px; color: var(--dv-muted); }
+/* The search above a PickList (Driver filter, Nov 17 2026). Under .dv-pop so the global RTL input padding loses */
+.dv-pop .dv-pick-search {
+  display: flex; align-items: center; gap: 8px; height: 36px; margin: 8px 8px 0; padding-inline: 10px 6px;
+  border: 1px solid var(--dv-line); border-radius: 9px; background: #fff; color: var(--dv-muted);
+}
+.dv-pop .dv-pick-search:focus-within { border-color: var(--dv-navy); box-shadow: 0 0 0 3px rgba(36, 64, 102, .12); }
+.dv-pop .dv-pick-search input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 14px; color: var(--dv-ink);
+}
+.dv-pop .dv-pick-search input::-webkit-search-cancel-button { display: none; }
+.dv-pop .dv-pick-search button { display: inline-flex; padding: 3px; border: 0; border-radius: 6px; background: var(--dv-soft); color: var(--dv-muted); cursor: pointer; }
+.dv-pop-form { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-block-start: 1px solid var(--dv-line); }
+.dv-pop-form:first-child { border-block-start: 0; }
+.dv-pop-form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--dv-muted); }
+.dv-pop-form select, .dv-pop-form input {
+  height: 38px; padding-inline: 10px; border: 1px solid var(--dv-line); border-radius: 9px; background: #fff;
+  font: inherit; font-size: 14px; font-weight: 400; color: var(--dv-ink);
+}
+.dv-clear { color: var(--dv-muted); }
+
+/* Search */
+.dv-search {
+  position: relative; display: flex; align-items: center; gap: 8px; height: 40px; padding-inline: 12px 6px;
+  border: 1px solid var(--dv-line); border-radius: 10px; background: #fff; color: var(--dv-muted);
+}
+.dv-search:focus-within { border-color: var(--dv-navy); box-shadow: 0 0 0 3px rgba(36, 64, 102, .1); }
+.dv-search > svg { flex: none; }
+.dv-search input {
+  flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--dv-ink); outline: none;
+}
+.dv-search input::-webkit-search-cancel-button { display: none; }
+.dv-search-x { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 0; border-radius: 7px; background: #f1f5f9; color: var(--dv-muted); cursor: pointer; }
+.dv-search.is-compact { width: 260px; height: 36px; }
+
+/* The hub line (At warehouse) */
+.dv-hubline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-end: 12px; font-size: 14px; }
+.dv-hubline-text { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--dv-navy); }
+.dv-hubline-text b { font-weight: 600; color: var(--dv-ink); }
+.dv-list .dv-hubline { margin: 0; padding: 10px 12px; border: 1px solid var(--dv-line); border-radius: 12px; background: #fff; }
+.dv-list .dv-hubline .dv-btn { width: 100%; }
+
+/* ── The Map view body: list | map and panel ────────────────────────── */
+.dv-body {
+  position: relative; display: grid; grid-template-columns: var(--dv-list-w) minmax(0, 1fr); gap: 16px;
+  height: var(--dv-h, 640px); min-height: 460px;
+}
+.dv-body.has-dock, .dv-body.has-side { grid-template-columns: var(--dv-list-w) minmax(0, 1fr) var(--dv-panel-w); }
+.dv-panes { display: none; }
+
+/* The order list */
+.dv-list { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.dv-list-head { display: flex; flex-direction: column; gap: 10px; padding-block-end: 8px; }
+.dv-subtabs { display: flex; gap: 4px; border-block-end: 1px solid var(--dv-line); }
+.dv-subtabs button, .dv-subtabs.is-single > span {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding-inline: 8px; border: 0; background: none;
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--dv-text); cursor: pointer; white-space: nowrap;
+}
+.dv-subtabs .on { color: var(--dv-ink); font-weight: 600; }
+.dv-subtabs .on::after { content: ''; position: absolute; inset-inline: 4px; inset-block-end: -1px; height: 2px; border-radius: 2px; background: var(--dv-navy); }
+.dv-subtabs.is-single > span { cursor: default; }
+.dv-selrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; padding-inline: 4px; }
+.dv-selall { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dv-text); cursor: pointer; user-select: none; }
+.dv-selall input, .dv-card-check { width: 16px; height: 16px; margin: 0; accent-color: var(--dv-navy); cursor: pointer; }
+.dv-list-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px;
+  padding-block-end: 8px; padding-inline-end: 4px; scrollbar-width: thin;
+}
+.dv-empty { margin: 24px 8px; font-size: 14px; color: var(--dv-muted); text-align: center; }
+.dv-empty.is-board { padding: 32px; border: 1px dashed var(--dv-line-strong); border-radius: 14px; background: #fff; }
+.dv-more-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; border: 1px dashed var(--dv-line-strong);
+  border-radius: 10px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--dv-text); cursor: pointer;
+}
+.dv-card-sk { flex: none; height: 140px; border-radius: 12px; background: linear-gradient(90deg, #f1f5f9, #f8fafc, #f1f5f9); background-size: 200% 100%; animation: dv-sk 1.2s linear infinite; }
+@keyframes dv-sk { to { background-position: -200% 0; } }
+
+/* Order card (Figma Dispatch/OrderCard) */
+.dv-card {
+  position: relative; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: 10px;
+  padding-inline-start: 12px; border: 1px solid var(--dv-line); border-radius: 12px; background: #fff;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.dv-card.is-nocheck { grid-template-columns: minmax(0, 1fr); }
+.dv-card:hover, .dv-card.is-hover { border-color: #b9c8dc; box-shadow: 0 4px 14px -6px rgba(11, 21, 51, .18); }
+.dv-card.is-selected { background: #f8fafc; }
+.dv-card.is-open { border-color: var(--dv-navy); box-shadow: 0 0 0 1px var(--dv-navy); }
+.dv-card-check { margin-block-start: 15px; }
+.dv-card-main {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-block: 12px; padding-inline: 0 12px; border: 0;
+  border-start-end-radius: 12px; border-end-end-radius: 12px; background: transparent; font: inherit; color: inherit; text-align: start; cursor: pointer;
+}
+.dv-card.is-nocheck .dv-card-main { padding-inline-start: 0; }
+.dv-card-r1, .dv-card-r2, .dv-card-r3 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dv-card-r1 { justify-content: space-between; }
+.dv-card-no { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--dv-ink); }
+/* The order number never breaks in two. A long status gives way first (cut, the full words on hover) and moves under
+   the number, still at the end, only when it would be narrower than 72px; only a reference longer than the card is cut */
+.dv-card .dv-card-r1 { flex-wrap: wrap; row-gap: 4px; }
+.dv-card .dv-card-no { max-width: 100%; white-space: nowrap; }
+.dv-card .dv-card-no > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dv-card-r1 > .dv-pill { flex: 1 0 72px; max-width: max-content; margin-inline-start: auto; }
+.dv-pinno {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 4px; border: 1.5px solid var(--dv-coral);
+  border-radius: 6px; color: var(--dv-coral); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.dv-pill { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 18px; }
+.dv-pill.is-amber { background: var(--dv-amber-soft); color: var(--dv-amber); }
+.dv-pill.is-attn { background: #ffedd5; color: #9a3412; }
+.dv-pill.is-late { background: var(--dv-red-soft); color: var(--dv-red); }
+.dv-pill.is-blue { background: #eff6ff; color: #1d4ed8; }
+.dv-pill.is-violet { background: #f5f3ff; color: #6d28d9; }
+.dv-card-r2 { gap: 4px; font-size: 13.5px; color: var(--dv-text); }
+.dv-card-r2 svg { flex: none; color: var(--dv-muted); }
+.dv-card-r3 { justify-content: space-between; font-size: 12.5px; color: var(--dv-muted); }
+/* The card's foot (outside the card button): service, waits and due time, the Assign button at the end in the line */
+.dv-card-main.has-foot { padding-block-end: 6px; }
+.dv-card-foot {
+  grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 20px;
+  padding-inline-end: 12px; padding-block-end: 12px; font-size: 12.5px; color: var(--dv-muted); cursor: pointer;
+}
+.dv-card-foot > .dv-card-money { flex: 1 1 auto; }
+.dv-card-money { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.dv-card-money > i { font-style: normal; color: var(--dv-line-strong); }
+.dv-card-money .is-warn { color: var(--dv-amber); font-weight: 600; }
+.dv-card-driver { display: inline-flex; align-items: center; gap: 4px; color: var(--dv-green); font-weight: 600; }
+.dv-card-due { flex: none; font-weight: 600; color: var(--dv-text); font-variant-numeric: tabular-nums; }
+.dv-card-due.is-late { color: var(--dv-red); }
+/* The money strip (moneyOf in orderBits.js): three small columns, label over amount, the same widths on every card so
+   they line up down the list: cash to collect (or how it is paid), the fee, the order total at the end */
+.dv-card-sum {
+  display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(max-content, .8fr) minmax(max-content, 1.3fr); column-gap: 10px;
+  padding: 4px 10px; border-radius: 8px; background: var(--dv-soft); font-variant-numeric: tabular-nums;
+}
+.dv-card.is-selected .dv-card-sum { background: #eef2f7; }
+.dv-sum-cell { display: flex; flex-direction: column; min-width: 0; }
+.dv-sum-cell > small { font-size: 11px; line-height: 13px; color: var(--dv-muted); white-space: nowrap; }
+.dv-sum-cell > b { font-size: 12.5px; line-height: 17px; font-weight: 600; color: var(--dv-text); white-space: nowrap; }
+.dv-sum-cell.is-muted > b { font-weight: 500; color: var(--dv-muted); }
+.dv-sum-cell.is-warn > b { color: var(--dv-amber); }
+.dv-sum-cell.is-total { align-items: flex-end; text-align: end; }
+.dv-sum-cell.is-total > b { font-size: 13px; font-weight: 700; color: var(--dv-ink); }
+/* In the foot's line; hidden (its room kept) until hover, focus or the card is open; -3px so it never makes the line taller */
+.dv-card-assign {
+  flex: none; margin-block: -3px; white-space: nowrap; height: 26px; padding-inline: 12px; border: 1px solid var(--dv-navy);
+  border-radius: 8px; background: var(--dv-navy); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  opacity: 0; pointer-events: none; transition: opacity .12s;
+}
+.dv-card:hover .dv-card-assign, .dv-card:focus-within .dv-card-assign, .dv-card.is-open .dv-card-assign { opacity: 1; pointer-events: auto; }
+.dv-card-assign:disabled { opacity: .6; cursor: wait; }
+@media (hover: none) { .dv-card-assign { opacity: 1; pointer-events: auto; } }
+
+/* Driver card (Figma Dispatch/DriverCard) */
+.dv-dcard {
+  flex: none; display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 1px solid var(--dv-line); border-radius: 12px;
+  background: #fff; font: inherit; color: inherit; text-align: start; cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+.dv-dcard:hover { border-color: #b9c8dc; box-shadow: 0 4px 14px -6px rgba(11, 21, 51, .18); }
+.dv-dcard.is-open { border-color: var(--dv-navy); box-shadow: 0 0 0 1px var(--dv-navy); }
+.dv-dcard.is-blocked { background: #fafbfc; }
+.dv-dcard.is-blocked .dv-dcard-main b { color: var(--dv-muted); }
+.dv-dcard-av {
+  position: relative; display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--dv-navy-soft); color: var(--dv-navy); font-size: 13px; font-weight: 700;
+}
+.dv-dcard-av i { position: absolute; inset-block-end: 0; inset-inline-end: 0; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; }
+.dv-dcard-main { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.dv-dcard-main b { font-size: 14px; font-weight: 600; color: var(--dv-ink); }
+.dv-dcard-main > span { font-size: 12.5px; color: var(--dv-muted); }
+.dv-dcard-seen { color: var(--dv-muted); }
+.dv-dcard-why { font-weight: 600; }
+.dv-dcard-end { display: flex; flex-direction: column; align-items: flex-end; flex: none; gap: 1px; text-align: end; }
+.dv-dcard-end small { font-size: 11.5px; color: var(--dv-muted); }
+.dv-dcard-end b { font-size: 13px; font-weight: 600; color: var(--dv-ink); white-space: nowrap; }
+
+/* Failed today on the board */
+.dv-failed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+
+/* ── The stage: the map and the panel share one frame ───────────────── */
+.dv-stage {
+  position: relative; display: flex; min-width: 0; min-height: 0; overflow: hidden;
+  border: 1px solid var(--dv-line); border-radius: 16px; background: #e8ecf1;
+}
+.dv-map {
+  /* the Live map's tokens (LiveMap.css sets them on its own page) */
+  --lv-coral: var(--ad-action-primary, #cf3f26); --lv-coral-hover: #b9381f; --lv-navy: #244066; --lv-ink: #0b1533;
+  --lv-text: #475569; --lv-muted: #64748b; --lv-line: #e2e8f0; --lv-line-strong: #cbd5e1; --lv-surface: #fff; --lv-sunken: #f7f9fc;
+  --lv-input: #f1f5f9; --lv-available: #22c55e; --lv-busy: #f97316; --lv-break: #0ea5e9; --lv-offline: #94a3b8;
+  --lv-gap: 12px;
+  position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; isolation: isolate;
+}
+.dv-map:fullscreen { width: 100vw; height: 100vh; background: #e8ecf1; }
+.dv-map .lv-map-notices { inset-block-start: 64px; }
+.dv-map .lv-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 5px 12px; border: 1px solid var(--lv-line-strong);
+  border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--lv-ink); cursor: pointer;
+}
+
+/* The map toolbar (Figma Dispatch/MapToolbar) */
+.dv-maptools { position: absolute; z-index: 5; inset-block-start: 12px; inset-inline-start: 12px; max-width: calc(100% - 80px); }
+.dv-maptools-bar {
+  display: flex; gap: 2px; padding: 4px; border: 1px solid var(--dv-line); border-radius: 12px; background: rgba(255, 255, 255, .97);
+  box-shadow: 0 6px 18px rgba(11, 21, 51, .12); overflow-x: auto; scrollbar-width: none;
+}
+.dv-maptools-bar::-webkit-scrollbar { display: none; }
+.dv-maptools-bar button {
+  display: inline-flex; flex: none; align-items: center; gap: 6px; height: 34px; padding-inline: 11px; border: 0; border-radius: 9px;
+  background: transparent; font: inherit; font-size: 13.5px; font-weight: 500; color: var(--dv-text); white-space: nowrap; cursor: pointer;
+}
+.dv-maptools-bar button:hover { background: #f1f5f9; }
+.dv-maptools-bar button.on { background: var(--dv-coral-soft); color: var(--dv-coral); font-weight: 600; }
+.dv-mapopts {
+  position: absolute; inset-block-start: calc(100% + 8px); inset-inline-start: 0; width: 290px; max-height: min(440px, 62vh); overflow-y: auto;
+  padding: 12px 14px; border: 1px solid var(--dv-line); border-radius: 14px; background: #fff; box-shadow: 0 16px 40px rgba(11, 21, 51, .16);
+}
+.dv-mapopts h4 { margin: 4px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--dv-muted); }
+.dv-mapopts h4 + .dv-switch { margin-block-start: 0; }
+.dv-mapopts .dv-stylechips { margin-block-end: 2px; }
+.dv-switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; color: var(--dv-ink); cursor: pointer; }
+.dv-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.dv-switch i { flex: none; position: relative; width: 36px; height: 20px; border-radius: 999px; background: #d6dde7; transition: background .15s; }
+.dv-switch i::after { content: ''; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: inset-inline-start .15s; }
+.dv-switch input:checked + i { background: var(--dv-navy); }
+.dv-switch input:checked + i::after { inset-inline-start: 19px; }
+.dv-switch input:focus-visible + i { box-shadow: 0 0 0 3px rgba(36, 64, 102, .25); }
+.dv-stylechips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dv-stylechips button { padding: 5px 11px; border: 1px solid var(--dv-line); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; color: var(--dv-text); cursor: pointer; }
+.dv-stylechips button.on { border-color: var(--dv-navy); background: var(--dv-navy-soft); color: var(--dv-navy); font-weight: 600; }
+
+/* Select hint */
+.dv-maphint {
+  position: absolute; z-index: 5; inset-block-start: 64px; inset-inline-start: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding-block: 6px; padding-inline: 14px 6px;
+  border-radius: 999px; background: #0b1533; color: #fff; font-size: 13px; box-shadow: 0 8px 24px rgba(11, 21, 51, .25);
+}
+[dir="rtl"] .dv-maphint { transform: translateX(50%); }
+.dv-maphint button { flex: none; height: 30px; padding-inline: 12px; border: 0; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #0b1533; cursor: pointer; }
+.dv-map.is-selecting .lv-map-leaflet { cursor: pointer; }
+
+/* The legend strip */
+.dv-legend {
+  position: absolute; z-index: 4; inset-block-end: 10px; inset-inline-start: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  max-width: calc(100% - 140px); margin: 0; padding: 6px 12px; list-style: none; border: 1px solid var(--dv-line); border-radius: 10px;
+  background: rgba(255, 255, 255, .95); font-size: 12px; color: var(--dv-text); box-shadow: 0 4px 12px rgba(11, 21, 51, .08);
+}
+.dv-legend li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dv-legend i { display: inline-grid; place-items: center; flex: none; font-style: normal; }
+.dv-legend i.is-waiting, .dv-legend i.is-late { width: 16px; height: 16px; border-radius: 5px; background: #cf3f26; color: #fff; font-size: 9px; font-weight: 700; }
+.dv-legend i.is-late { background: var(--dv-red-dot); }
+.dv-legend i.is-moving, .dv-legend i.is-done { width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #244066; box-shadow: 0 0 0 1px rgba(11, 21, 51, .2); }
+.dv-legend i.is-done { background: #22c55e; }
+.dv-legend i.is-driver { width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 1px rgba(11, 21, 51, .2); }
+.dv-legend i.is-place { width: 14px; height: 12px; border-radius: 3px; background: #0b1533; }
+
+/* The panel column: the order, driver, merchant or warehouse panel, else the setup checklist. No z-index here: the
+   panels' own dialogs (Collect cash) are fixed overlays and must stay above the whole page. */
+.dv-dock, .dv-side {
+  position: relative; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--dv-line); border-radius: 16px; background: #f8fafc;
+}
+.dv-side { padding: 12px; }
+.dv-side .setup-checklist { margin: 0; }
+.dv-dock-order { min-height: 100%; }
+.dv-dock-order .od-embedded { padding: 14px 14px 24px; }
+/* The panels are drawers elsewhere; in this column they are part of the page */
+.dv-dock .drp-backdrop, .dv-dock .whp-backdrop { display: none; }
+.dv-dock > .drp, .dv-dock > .whp {
+  position: relative; inset: auto; z-index: auto; width: 100%; max-width: none; min-height: 100%; overflow: visible; box-shadow: none;
+}
+
+/* ── Optional MapCanvas pieces (Dispatch only) ──────────────────────── */
+/* Late: a red badge, a red dot */
+.lv-map-pin--waiting.is-late .lv-map-pin-badge { background: var(--dv-red-dot, #e11d48); }
+.lv-map-pin--waiting.is-late .lv-map-pin-badge::after { border-block-start-color: var(--dv-red-dot, #e11d48); }
+.lv-map-pin--waiting.is-late.is-selected .lv-map-pin-badge { background: var(--lv-navy, #244066); box-shadow: 0 0 0 3px rgba(225, 29, 72, .45), 0 4px 10px -2px rgba(14, 38, 77, .4); }
+.lv-map-pin--waiting.is-late.is-selected .lv-map-pin-badge::after { border-block-start-color: var(--lv-navy, #244066); }
+.lv-map-pin--moving.is-late { background: var(--dv-red-dot, #e11d48); }
+/* Warehouse name pill (Figma Dispatch/WarehousePin): sits above its point */
+.lv-map .leaflet-marker-icon.lv-map-icon--tag { overflow: visible; }
+.lv-map-whpin {
+  position: absolute; inset-block-end: 6px; inset-inline-start: 0; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 7px; height: 30px; padding-inline: 4px 8px; border: 2px solid #fff; border-radius: 9px;
+  background: #0b1533; color: #fff; font-family: var(--ad-font, 'Poppins', 'Cairo', sans-serif); font-size: 12px; font-weight: 600; line-height: 1;
+  white-space: nowrap; box-shadow: 0 4px 12px -2px rgba(14, 38, 77, .45); cursor: pointer;
+}
+.lv-map-whpin::after {
+  content: ''; position: absolute; inset-block-start: 100%; inset-inline-start: 50%; margin-inline-start: -5px;
+  border-inline: 5px solid transparent; border-block-start: 6px solid #0b1533;
+}
+.lv-map-whpin-ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #fff; color: #0b1533; }
+.lv-map-whpin-ico svg { width: 15px; height: 15px; }
+.lv-map-whpin-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.lv-map-whpin-n { min-width: 18px; height: 18px; padding-inline: 5px; border-radius: 999px; background: #cf3f26; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.lv-map-whpin.is-main { background: #244066; }
+.lv-map-whpin.is-main::after { border-block-start-color: #244066; }
+.lv-map-whpin.is-main .lv-map-whpin-ico { color: #244066; }
+.lv-map-whpin.is-active { box-shadow: 0 0 0 3px rgba(207, 63, 38, .55), 0 6px 14px -2px rgba(14, 38, 77, .45); }
+.lv-map .leaflet-marker-icon.lv-map-icon--tag:focus-visible { outline: none; }
+.lv-map .leaflet-marker-icon.lv-map-icon--tag:focus-visible .lv-map-whpin { outline: 2px solid #244066; outline-offset: 2px; }
+/* Zone name tags */
+.lv-map .leaflet-tooltip.lv-map-zone-tag {
+  padding: 2px 8px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, .9); box-shadow: none;
+  font-family: var(--ad-font, 'Poppins', 'Cairo', sans-serif); font-size: 11.5px; font-weight: 600; color: #244066; white-space: nowrap;
+}
+.lv-map .leaflet-tooltip.lv-map-zone-tag::before { display: none; }
+/* A click on a zone lists the zones under that point (MapCanvas; names only on click since Nov 14 2026) */
+.lv-map .leaflet-tooltip.lv-map-zone-pop { gap: 4px; padding: 8px 10px; }
+.lv-map-zone-row { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; font-weight: 600; color: #0b1533; }
+.lv-map-zone-row > i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.lv-map-zone-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-map-zone-more { font-size: 12px; font-weight: 600; color: #64748b; }
+
+/* Returns inside Dispatch */
+.dv-returns { padding: 4px 0 16px; }
+
+/* ── Laptop screens (up to 1679px, with the sidebar the content is under 1450px): the panel floats over the end of the map
+   instead of taking a column, so the map never shrinks to a strip (browser check Nov 13: at 1440 the map was 350px wide) ── */
+@media (max-width: 1679px) {
+  .dv-body.has-dock, .dv-body.has-side { grid-template-columns: var(--dv-list-w) minmax(0, 1fr); }
+  .dv-dock, .dv-side {
+    position: absolute; inset-block: 0; inset-inline-end: 0; width: min(410px, calc(100% - var(--dv-list-w) - 16px));
+    box-shadow: -10px 0 32px rgba(11, 21, 51, .16);
+  }
+  [dir="rtl"] .dv-dock, [dir="rtl"] .dv-side { box-shadow: 10px 0 32px rgba(11, 21, 51, .16); }
+}
+/* ── Medium screens ── */
+@media (max-width: 1279px) {
+  .dv-page { --dv-list-w: 310px; }
+  .dv-body.has-dock, .dv-body.has-side { grid-template-columns: var(--dv-list-w) minmax(0, 1fr); }
+  .dv-dock, .dv-side {
+    position: absolute; inset-block: 0; inset-inline-end: 0; width: min(400px, calc(100% - var(--dv-list-w) - 16px));
+    box-shadow: -10px 0 32px rgba(11, 21, 51, .16);
+  }
+  [dir="rtl"] .dv-dock, [dir="rtl"] .dv-side { box-shadow: 10px 0 32px rgba(11, 21, 51, .16); }
+  .dv-search.is-compact { width: 200px; }
+}
+@media (max-width: 1023px) {
+  .dv-page { --dv-list-w: 280px; }
+  .dv-views button span { display: none; }
+  .dv-views button { padding-inline: 10px; }
+}
+
+/* ── Phones: header wraps, chips scroll sideways, one column with a List | Map switch, the panel full screen ── */
+@media (max-width: 760px) {
+  .dv-head { align-items: flex-start; }
+  .dv-head-end { width: 100%; }
+  .dv-head-end .dv-btn-primary { margin-inline-start: auto; }
+  .dv-head-end .dv-btn:not(.dv-btn-primary):not(.dv-btn-icon) span { display: none; }
+  .dv-head-end .dv-btn:not(.dv-btn-primary):not(.dv-btn-icon) { width: 40px; padding: 0; }
+  .dv-wh { flex: 1 1 100%; }
+  .dv-wh select { max-width: none; flex: 1; }
+  .dv-chips:not(.is-static) { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+  .dv-chips::-webkit-scrollbar { display: none; }
+  .dv-chip { flex: none; }
+  .dv-tabsrow { align-items: stretch; }
+  .dv-tabs { width: 100%; }
+  .dv-tabs-end { width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .dv-tabs-end::-webkit-scrollbar { display: none; }
+  .dv-search.is-compact { width: 100%; flex: none; min-width: 200px; }
+  .dv-pop { position: fixed; inset-block-start: auto; inset-block-end: 12px; inset-inline: 12px; width: auto !important; max-height: 70vh; overflow-y: auto; }
+  .dv-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .dv-panes { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--dv-line); border-radius: 11px; background: var(--dv-soft); }
+  .dv-panes button { flex: 1; height: 34px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: var(--dv-text); cursor: pointer; }
+  .dv-panes button.on { background: #fff; color: var(--dv-ink); font-weight: 600; box-shadow: 0 1px 3px rgba(11, 21, 51, .12); }
+  .dv-body[data-pane="list"] .dv-stage { display: none; }
+  .dv-body[data-pane="map"] .dv-list { display: none; }
+  .dv-body.has-dock, .dv-body.has-side { grid-template-columns: minmax(0, 1fr); }
+  .dv-dock { position: fixed; inset: 0; z-index: 9991; width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .dv-side { display: none; }
+  .dv-legend { max-width: calc(100% - 70px); font-size: 11px; gap: 3px 8px; }
+  .dv-maphint { inset-block-start: 60px; }
+}

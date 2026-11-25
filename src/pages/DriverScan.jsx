@@ -10,13 +10,18 @@ import api from '../lib/api';
 import { AuthContext } from '../context/AuthContext';
 import './CRMPages.css';
 
-/* ── Status transition rules ─────────────────────────────────────── */
+/* ── Status steps: next step only. The page offers the server's next_statuses (lib/driver-steps.js, Nov 13 2026);
+   this copy is only for an older server ─────────────────────────────── */
 const VALID_NEXT = {
   pending:    ['confirmed', 'cancelled'],
   confirmed:  ['picked_up', 'cancelled'],
   assigned:   ['picked_up', 'cancelled'],
-  picked_up:  ['in_transit', 'failed', 'returned'],
-  in_transit: ['delivered', 'failed', 'returned'],
+  accepted:   ['picked_up', 'cancelled'],
+  pickup_assigned: ['picked_up', 'cancelled'],
+  picked_up:  ['out_for_delivery', 'failed', 'returned'],
+  delivery_assigned: ['out_for_delivery', 'failed', 'returned'],
+  in_transit: ['out_for_delivery', 'delivered', 'failed', 'returned'],
+  out_for_delivery: ['delivered', 'failed', 'returned'],
   delivered:  [],
   failed:     ['returned', 'confirmed'],
   returned:   [],
@@ -27,8 +32,11 @@ const STATUS_META = {
   pending:    { color: '#f59e0b', labelKey: 'pending'     },
   confirmed:  { color: '#10b981', labelKey: 'confirmed'   },
   assigned:   { color: '#6366f1', labelKey: 'assigned'    },
+  pickup_assigned: { color: '#a855f7', labelKey: 'pickup_assigned' },
+  delivery_assigned: { color: '#4338ca', labelKey: 'delivery_assigned' },
   picked_up:  { color: '#3b82f6', labelKey: 'picked_up'   },
-  in_transit: { color: '#f97316', labelKey: 'in_transit'  },
+  in_transit: { color: '#0369a1', labelKey: 'in_transit'  },
+  out_for_delivery: { color: '#f97316', labelKey: 'out_for_delivery' },
   delivered:  { color: '#16a34a', labelKey: 'delivered'   },
   failed:     { color: '#dc2626', labelKey: 'failed'      },
   returned:   { color: '#8b5cf6', labelKey: 'returned'    },
@@ -38,7 +46,8 @@ const STATUS_META = {
 const STATUS_FLOW = {
   confirmed:  { actionKey: 'confirmed', scan_type: 'warehouse_in',  bg: '#10b981' },
   picked_up:  { actionKey: 'picked_up', scan_type: 'pickup_scan',   bg: '#3b82f6' },
-  in_transit: { actionKey: 'in_transit',scan_type: 'driver_scan',   bg: '#f97316' },
+  in_transit: { actionKey: 'in_transit',scan_type: 'driver_scan',   bg: '#0369a1' },
+  out_for_delivery: { actionKey: 'out_for_delivery', scan_type: 'driver_scan', bg: '#f97316' },
   delivered:  { actionKey: 'delivered', scan_type: 'delivery_scan', bg: '#16a34a' },
   failed:     { actionKey: 'failed',    scan_type: 'driver_scan',   bg: '#dc2626' },
   returned:   { actionKey: 'returned',  scan_type: 'warehouse_in',  bg: '#8b5cf6' },
@@ -70,7 +79,7 @@ function OrderCard({ order, onStatusUpdate, onScan, loading, scannedPackageId })
   const hasPackages = packages.length > 0;
   const deliveredPkgs = packages.filter(p => p.status === 'delivered').length;
 
-  const nextStatuses = VALID_NEXT[order.status] || [];
+  const nextStatuses = Array.isArray(order.next_statuses) ? order.next_statuses : (VALID_NEXT[order.status] || []);
   const meta = STATUS_META[order.status] || {};
   const statusLabel = t(`orders.status.${meta.labelKey}`, { defaultValue: meta.labelKey || order.status });
 
@@ -218,7 +227,7 @@ function OrderCard({ order, onStatusUpdate, onScan, loading, scannedPackageId })
         )}
 
         {/* COD Collection */}
-        {order.payment_method === 'cod' && order.status === 'in_transit' && (
+        {order.payment_method === 'cod' && ['in_transit', 'out_for_delivery'].includes(order.status) && (
           <div style={{ background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: 10, padding: '12px 14px', marginBottom: 14 }}>
             <div style={{ fontSize: '.75rem', fontWeight: 700, color: '#92400e', marginBottom: 8 }}>
               {t('driverScan.cod_collect')}

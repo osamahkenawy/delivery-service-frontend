@@ -1,0 +1,106 @@
+/* Settings › Cashflow rules (CashflowRules.jsx, FeePayerSettings.jsx; Nov 14 2026). Prefix cfr-. Navy structure, coral main
+   action, the field fill of the newer forms. Two classes wherever a rule meets an input (the global [dir="rtl"] input rules). */
+.cfr { --cfr-navy: #244066; --cfr-ink: #0b1533; --cfr-text: #334155; --cfr-muted: #64748b; --cfr-line: #e3e8ef; --cfr-soft: #eef2f6;
+  --cfr-field: #f8fafc; --cfr-field-line: #cbd5e1; --cfr-coral: #cf3f26; --cfr-brand: #f3f7fe; --cfr-ok: #15803d; --cfr-bad: #be123c;
+  display: flex; flex-direction: column; gap: 16px; color: var(--cfr-ink); container-type: inline-size; }
+
+.cfr-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.cfr-head p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--cfr-muted); }
+.cfr-foot { display: flex; justify-content: flex-end; }
+.cfr-save { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border: 0;
+  border-radius: 10px; background: var(--cfr-coral); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.cfr-save:hover:not(:disabled) { background: #b9381f; }
+.cfr-save:disabled { opacity: 0.6; cursor: default; }
+
+.cfr-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+/* Two columns only when the settings area is wide enough for them */
+@container (min-width: 1080px) { .cfr-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.cfr-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* Cards */
+.cfr-card { background: #fff; border: 1px solid var(--cfr-line); border-radius: 14px; overflow: hidden; }
+.cfr-card-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--cfr-soft); }
+.cfr-card-icon { flex: none; width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  background: #eef3fa; color: var(--cfr-navy); }
+.cfr-card-title { flex: 1; min-width: 0; }
+.cfr-card-title h3 { margin: 0; font-size: 15px; font-weight: 650; color: var(--cfr-ink); }
+.cfr-card-title p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--cfr-muted); }
+.cfr-card-body { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 18px; }
+
+/* Fields: the unit sits inside the box, at the end */
+.cfr-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.cfr-row.one { grid-template-columns: minmax(0, 1fr); }
+.cfr-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cfr-field > label { font-size: 12.5px; font-weight: 600; color: var(--cfr-text); }
+.cfr-input { display: flex; align-items: stretch; height: 40px; border: 1px solid var(--cfr-field-line); border-radius: 10px; background: var(--cfr-field); overflow: hidden; }
+.cfr-input:focus-within { border-color: var(--cfr-navy); background: #fff; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.cfr .cfr-input input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0 12px; border: 0; border-radius: 0; background: transparent;
+  font: inherit; font-size: 14px; color: var(--cfr-ink); outline: none; box-shadow: none; text-align: start; }
+[dir="rtl"] .cfr .cfr-input input { text-align: right; }
+.cfr-unit { flex: none; display: inline-flex; align-items: center; padding: 0 12px; border-inline-start: 1px solid var(--cfr-line);
+  background: var(--cfr-soft); font-size: 12.5px; font-weight: 600; color: var(--cfr-muted); }
+.cfr-hint, .cfr-warn { margin: 0; font-size: 12px; line-height: 1.5; color: var(--cfr-muted); }
+.cfr-warn { color: #b45309; }
+.cfr-muted { margin: 0; font-size: 13px; line-height: 1.5; color: var(--cfr-muted); }
+.cfr-error { margin: 0; font-size: 13px; font-weight: 600; color: var(--cfr-bad); }
+.cfr-done { margin: 0; font-size: 13px; font-weight: 600; color: var(--cfr-ok); }
+
+/* A switch on a line */
+.cfr-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--cfr-soft); }
+.cfr-line b { display: block; font-size: 13.5px; font-weight: 600; }
+.cfr-line span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--cfr-muted); }
+.cfr-switch { flex: none; position: relative; width: 40px; height: 22px; padding: 0; border: 0; border-radius: 999px; background: var(--cfr-field-line); cursor: pointer; transition: background 0.15s; }
+.cfr-switch i { position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(11, 21, 51, 0.25); transition: inset-inline-start 0.15s; }
+.cfr-switch.on { background: var(--cfr-navy); }
+.cfr-switch.on i { inset-inline-start: 21px; }
+
+/* Who pays the delivery fee: two choices */
+.cfr-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cfr-choice { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid var(--cfr-line); border-radius: 12px;
+  background: #fff; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.cfr-choice:hover:not(:disabled) { border-color: #b9c8dc; }
+.cfr-choice.on { border-color: var(--cfr-navy); background: var(--cfr-brand); box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.1); }
+.cfr-choice:disabled { cursor: default; }
+.cfr-choice-icon { flex: none; width: 38px; height: 38px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center;
+  background: #eef3fa; color: var(--cfr-navy); }
+.cfr-choice.on .cfr-choice-icon { background: var(--cfr-navy); color: #fff; }
+.cfr-choice-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-inline-end: 20px; }
+.cfr-choice-text b { font-size: 14px; font-weight: 600; color: var(--cfr-ink); }
+.cfr-choice-text small { font-size: 12.5px; line-height: 1.5; color: var(--cfr-muted); }
+.cfr-choice-check { position: absolute; top: 12px; inset-inline-end: 12px; color: var(--cfr-navy); }
+
+/* Driver pay: fixed or a share */
+.cfr-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px; border-radius: 12px; background: #f1f5f9; }
+.cfr-seg-opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 9px; background: transparent;
+  font: inherit; color: var(--cfr-text); text-align: start; cursor: pointer; }
+.cfr-seg-opt > span { display: flex; flex-direction: column; min-width: 0; }
+.cfr-seg-opt b { font-size: 13.5px; font-weight: 600; }
+.cfr-seg-opt small { font-size: 12px; color: var(--cfr-muted); }
+.cfr-seg-opt.on { background: #fff; color: var(--cfr-navy); box-shadow: 0 1px 3px rgba(11, 21, 51, 0.12); }
+/* Three choices, each with a sentence under it: one per line reads better than three squeezed columns */
+.cfr-seg.cfr-seg-col { grid-template-columns: minmax(0, 1fr); }
+
+/* Examples */
+.cfr-example { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border: 1px dashed var(--cfr-field-line); border-radius: 12px;
+  background: var(--cfr-field); font-size: 13px; line-height: 1.55; color: var(--cfr-text); }
+.cfr-example > svg { flex: none; margin-top: 2px; color: var(--cfr-navy); }
+.cfr-example b { color: var(--cfr-ink); }
+
+.cfr-switch:focus-visible, .cfr-choice:focus-visible, .cfr-seg-opt:focus-visible, .cfr-save:focus-visible { outline: 2px solid var(--cfr-navy); outline-offset: 2px; }
+
+/* Hub cash (HubCashSettings keeps its markup): the same card look */
+.cfr-hub .stg-section { background: #fff; border: 1px solid var(--cfr-line); border-radius: 14px; }
+.cfr-hub .stg-section-head { align-items: flex-start; padding: 16px 18px; border-bottom: 1px solid var(--cfr-soft); }
+.cfr-hub .stg-section-icon { background: #eef3fa; color: var(--cfr-navy); border-radius: 10px; }
+.cfr-hub .stg-section-title { font-size: 15px; font-weight: 650; color: var(--cfr-ink); }
+.cfr-hub .stg-section-sub { font-size: 12.5px; line-height: 1.5; }
+.cfr-hub .stg-grid { padding: 16px 18px 18px; }
+.cfr-hub .stg-field label { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; color: var(--cfr-text); }
+.cfr-hub .stg-field input, .cfr-hub .stg-field select { border: 1px solid var(--cfr-field-line); border-radius: 10px; background: var(--cfr-field); }
+.cfr-hub .stg-field input:focus, .cfr-hub .stg-field select:focus { border-color: var(--cfr-navy); background: #fff; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+
+@container (max-width: 560px) {
+  .cfr-head { flex-direction: column; align-items: stretch; }
+  .cfr-row, .cfr-choices, .cfr-seg { grid-template-columns: minmax(0, 1fr); }
+}

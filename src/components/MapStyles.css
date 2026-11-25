@@ -1036,9 +1036,15 @@
 .zf-header-actions { display: flex; gap: 8px; }
 
 /* ── Zone Form Layout — Map left, form right ─────────────────── */
+/* Height = viewport minus what sits above (topbar, trial banner, form header) and the fixed
+   54px footer below, so the map's bottom edge isn't hidden behind the footer */
 .zf-layout {
   display: grid; grid-template-columns: 1fr 340px;
-  gap: 20px; height: calc(100vh - 200px); min-height: 480px;
+  gap: 20px; height: calc(100vh - 366px); min-height: 300px;
+}
+/* No trial/billing banner above the form: use the extra room (browsers without :has() keep the shorter map) */
+@media (min-width: 1101px) {
+  .main-content:not(:has(.trial-banner)) .zf-layout { height: calc(100vh - 282px); }
 }
 @media (max-width: 1100px) {
   .zf-layout { grid-template-columns: 1fr; height: auto; gap: 16px; }
@@ -1047,62 +1053,47 @@
   .zf-layout { gap: 12px; }
 }
 
-/* Map column */
+/* Map column: shape bar on top, then the map area (search floating over the map) */
 .zf-map-col {
-  display: flex; flex-direction: column; gap: 0; position: relative;
+  display: flex; flex-direction: column; gap: 0; position: relative; min-height: 0;
+}
+.zf-map-area {
+  flex: 1; min-height: 0; position: relative;
+  display: flex; flex-direction: column;
 }
 @media (max-width: 1100px) {
   .zf-map-col {
+    order: -1; /* Map on top in mobile */
+  }
+  /* Fixed height on the map itself, so the shape bar above it never squeezes it */
+  .zf-map-area {
+    flex: none;
     height: 400px;
     min-height: 350px;
-    order: -1; /* Map on top in mobile */
   }
 }
 @media (max-width: 480px) {
-  .zf-map-col {
+  .zf-map-area {
     height: 300px;
     min-height: 260px;
   }
 }
-.zf-map-search {
-  position: absolute; top: 12px; left: 12px; right: 12px;
-  z-index: 600;
-}
 .zf-map-wrap {
-  flex: 1; border-radius: 14px; overflow: hidden; position: relative;
+  flex: 1; min-height: 0; border-radius: 14px; overflow: hidden; position: relative;
   border: 2px solid var(--gray-200, #e2e8f0);
   box-shadow: 0 2px 16px rgba(0,0,0,0.08);
-}
-/* Push zoom controls below the search bar overlay */
-.zf-map-wrap .leaflet-control-zoom {
-  margin-top: 54px !important;
 }
 .zf-map-hint {
   position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
   background: rgba(36,64,102,0.88); color: #fff;
   padding: 10px 22px; border-radius: 24px; font-size: 0.82rem;
   font-weight: 500; z-index: 500; pointer-events: none;
-  white-space: nowrap; backdrop-filter: blur(4px);
+  width: max-content; max-width: calc(100% - 32px); /* long hints wrap instead of running off the map */
+  backdrop-filter: blur(4px);
   box-shadow: 0 2px 8px rgba(0,0,0,0.18);
   display: flex; align-items: center; gap: 8px;
 }
-.zf-radius-bar {
-  display: flex; align-items: center; gap: 12px;
-  background: #fff; padding: 10px 16px; margin-top: 8px;
-  border-radius: 10px; border: 1px solid var(--gray-200, #e2e8f0);
-}
-@media (max-width: 480px) {
-  .zf-radius-bar { padding: 8px 12px; gap: 8px; }
-}
-.zf-radius-bar label {
-  font-size: 0.78rem; font-weight: 600; color: var(--gray-500, #64748b);
-  white-space: nowrap;
-}
-.zf-radius-bar .radius-slider { flex: 1; margin: 0; }
-.zf-radius-val {
-  font-size: 0.82rem; font-weight: 700;
-  color: var(--primary, #244066); min-width: 52px; text-align: right;
-}
+.zf-map-hint svg { flex-shrink: 0; }
 
 /* Form column */
 .zf-form-col {
@@ -1174,22 +1165,6 @@
 }
 .zf-field input::placeholder { color: var(--gray-400, #94a3b8); }
 .zf-field select { cursor: pointer; }
-
-.zf-coords {
-  display: flex; align-items: center; gap: 6px; margin-top: 8px;
-  background: var(--gray-50, #f8fafc); padding: 6px 10px; border-radius: 6px;
-  font-size: 0.75rem; color: var(--gray-500, #64748b);
-  font-family: 'SF Mono', 'Fira Code', monospace;
-}
-.zf-coords svg { flex-shrink: 0; color: var(--primary, #244066); }
-.zf-coords span { flex: 1; }
-.zf-coords button {
-  background: none; border: 1px solid var(--danger, #ef4444);
-  color: var(--danger, #ef4444); font-size: 0.68rem; font-weight: 600;
-  padding: 2px 8px; border-radius: 5px; cursor: pointer;
-  transition: all 0.15s;
-}
-.zf-coords button:hover { background: var(--danger, #ef4444); color: #fff; }
 
 .zf-status-row {
   display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
@@ -1408,9 +1383,6 @@
 
 /* Form map search bar on mobile */
 @media (max-width: 600px) {
-  .zf-map-search {
-    top: 8px; left: 8px; right: 8px;
-  }
   .loc-search-bar { padding: 7px 10px; }
   .loc-search-bar input { font-size: 0.8rem; }
 }
@@ -1429,72 +1401,5 @@
     padding: 8px 14px;
     border-radius: 16px;
   }
-  .zf-radius-bar label { font-size: 0.72rem; }
-  .zf-radius-val { font-size: 0.76rem; min-width: 42px; }
 }
 
-/* ════════════════════════════════════════════════════════
-   ZONES — Tile / map-type switcher (top-right floater)
-   Used on both the create/edit form map and the list map.
-   ════════════════════════════════════════════════════════ */
-.zones-tile-switcher {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 700;
-  display: inline-flex;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 3px;
-  gap: 2px;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10),
-              0 1px 3px rgba(15, 23, 42, 0.06);
-}
-[dir="rtl"] .zones-tile-switcher { right: auto; left: 12px; }
-
-.zones-tile-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  background: transparent;
-  border: none;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #64748b;
-  cursor: pointer;
-  transition: background-color .15s ease, color .15s ease;
-  white-space: nowrap;
-}
-.zones-tile-btn:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-}
-.zones-tile-btn.active {
-  background: #0f172a;
-  color: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, .15);
-}
-.zones-tile-btn.active:hover {
-  background: #1e293b;
-  color: #ffffff;
-}
-.zones-tile-label { line-height: 1; }
-
-/* Tighter on small screens — show icons only */
-@media (max-width: 640px) {
-  .zones-tile-switcher { top: 8px; right: 8px; padding: 2px; gap: 1px; }
-  [dir="rtl"] .zones-tile-switcher { right: auto; left: 8px; }
-  .zones-tile-btn { padding: 6px 8px; }
-  .zones-tile-label { display: none; }
-}
-
-/* Push leaflet zoom controls down so the switcher doesn't clash visually
-   on the list map (where there's no top search bar) */
-.zones-map-panel .leaflet-control-zoom {
-  margin-top: 50px !important;
-}

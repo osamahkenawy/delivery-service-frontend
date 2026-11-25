@@ -1,0 +1,54 @@
+/* Merchant picker with search (ClientSearchSelect): the order wizard's field look, usable anywhere */
+.css-wrap { position: relative; width: 100%; }
+.css-icon {
+  position: absolute; top: 50%; inset-inline-start: 12px; transform: translateY(-50%);
+  display: flex; color: #94a3b8; pointer-events: none;
+}
+.css-wrap .css-input {
+  width: 100%; margin: 0; box-sizing: border-box; padding-inline: 36px 34px;
+  border: 1px solid #e2e8f0; border-radius: 10px; background: #fff;
+  font: inherit; color: #0f172a; text-align: start; outline: none; text-overflow: ellipsis;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.css-wrap.css-md .css-input { height: 38px; font-size: 13px; }
+.css-wrap.css-lg .css-input { height: 46px; font-size: 14px; border-radius: 11px; padding-inline-start: 42px; }
+.css-lg .css-icon { inset-inline-start: 14px; }
+.css-wrap .css-input::placeholder { color: #94a3b8; }
+.css-wrap .css-input:hover { border-color: #cbd5e1; }
+.css-wrap .css-input:focus { border-color: #f97316; box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.12); }
+.css-clear {
+  position: absolute; top: 50%; inset-inline-end: 8px; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border: none; border-radius: 6px; background: transparent; color: #64748b; cursor: pointer;
+}
+.css-clear:hover, .css-clear:focus-visible { background: #f1f5f9; color: #0f172a; outline: none; }
+.css-list {
+  position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 1300;
+  margin: 0; padding: 0; list-style: none; min-width: 260px;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16); max-height: 300px; overflow-y: auto;
+}
+.css-opt { padding: 9px 14px; border-bottom: 1px solid #f1f5f9; cursor: pointer; text-align: start; }
+.css-opt.is-active { background: #fff7ed; }
+.css-opt.is-none .css-main { font-weight: 600; color: #475569; }
+.css-main { font-size: 13.5px; font-weight: 700; color: #0f172a; }
+.css-company { font-weight: 500; color: #475569; }
+.css-sub { margin-top: 2px; font-size: 12px; color: #64748b; }
+.css-badge {
+  display: inline-block; margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px;
+  background: #f1f5f9; color: #64748b; font-size: 10.5px; font-weight: 700; vertical-align: middle;
+}
+.css-note { padding: 10px 14px; font-size: 12.5px; color: #64748b; }
+
+/* "Add a new merchant" at the end of the list, and the empty state (onCreate, Nov 10 2026) */
+.css-opt.css-create { display: flex; align-items: center; gap: 10px; position: sticky; bottom: 0; background: #fff; border-top: 1px solid #e2e8f0; border-bottom: 0; }
+.css-opt.css-create.is-active { background: #fef4f1; }
+.css-create-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; background: #fef4f1; color: #cf3f26; }
+.css-opt.css-create.is-active .css-create-icon { background: #cf3f26; color: #fff; }
+.css-create-text { display: flex; flex-direction: column; min-width: 0; }
+.css-create .css-main { color: #cf3f26; }
+.css-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 16px 14px; text-align: center; }
+.css-empty-art { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 14px; background: #f3f7fe; color: #244066; }
+.css-empty b { font-size: 14px; color: #0f172a; }
+.css-empty span { font-size: 12.5px; line-height: 1.45; color: #64748b; max-width: 300px; }
+

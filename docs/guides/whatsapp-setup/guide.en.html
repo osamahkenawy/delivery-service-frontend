@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Connect your WhatsApp Business number to Traseallo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+@page { size: A4; margin: 14mm 14mm 16mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: 'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif; color: #1e293b; font-size: 10.5pt; line-height: 1.55; }
+[dir=rtl] body, body[dir=rtl] { font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif; font-size: 10.5pt; line-height: 1.75; }
+a { color: #1d4ed8; text-decoration: none; white-space: nowrap; }
+b.ui { font-weight: 650; color: #0f172a; background: #f1f5f9; border-radius: 4px; padding: 0 3px; white-space: nowrap; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 3px solid #213c66; }
+.head img { height: 34px; }
+.head .tag { font-size: 9pt; color: #64748b; text-align: end; }
+h1 { font-size: 19pt; line-height: 1.25; margin: 16px 0 4px; color: #213c66; }
+.meta { color: #64748b; font-size: 9.5pt; margin-bottom: 10px; }
+.intro { margin: 0 0 14px; font-size: 11pt; }
+.box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; break-inside: avoid; }
+.box h2 { font-size: 11.5pt; margin: 0 0 6px; color: #213c66; }
+.check { list-style: none; margin: 0; padding: 0; }
+.check li { position: relative; padding-inline-start: 22px; margin: 4px 0; }
+.check li::before { content: ''; position: absolute; inset-inline-start: 0; top: 4px; width: 12px; height: 12px; border: 1.5px solid #94a3b8; border-radius: 3px; }
+.step { border: 1px solid #e2e8f0; border-radius: 12px; margin: 0 0 12px; }
+.step ol li, .note, .warn, .done, .form { break-inside: avoid; }
+.step-h { break-after: avoid; border-radius: 12px 12px 0 0; display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+.num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #ef5a3c; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 11pt; }
+.step-h h3 { margin: 0; font-size: 12pt; color: #0f172a; flex: 1; }
+.time { font-size: 9pt; color: #475569; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.step ol { margin: 8px 0 8px; padding-inline-start: 34px; padding-inline-end: 14px; }
+.step ol li { margin: 4px 0; padding-inline-start: 2px; }
+.note, .warn, .done { margin: 0 14px 10px; padding: 7px 10px; border-radius: 8px; font-size: 9.8pt; }
+.note { background: #f0f9ff; color: #075985; }
+.warn { background: #fff7ed; color: #9a3412; }
+.done { background: #f0fdf4; color: #166534; font-weight: 600; }
+.form { margin: 2px 14px 12px; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px 12px; background: #fff; break-inside: avoid; }
+.form .cap { font-size: 9pt; color: #64748b; margin-bottom: 6px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.f label { display: block; font-size: 8.8pt; font-weight: 600; color: #334155; margin-bottom: 3px; }
+.f .in { height: 26px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 8px; display: flex; align-items: center; font-family: ui-monospace, Menlo, monospace; font-size: 9pt; color: #94a3b8; direction: ltr; }
+.f.full { grid-column: 1 / -1; }
+.btn { display: inline-block; margin-top: 9px; background: #213c66; color: #fff; border-radius: 7px; padding: 5px 14px; font-size: 9.5pt; font-weight: 600; }
+.chips { display: flex; gap: 12px; font-size: 9pt; margin-top: 8px; color: #334155; align-items: center; }
+.chips span::before { content: '☑ '; color: #213c66; }
+.bubbles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bubble { background: #e7fbe6; border-radius: 10px; padding: 8px 10px; font-size: 9.5pt; break-inside: avoid; }
+.bubble .k { font-size: 8.5pt; color: #166534; font-weight: 700; margin-bottom: 2px; }
+.bubble .bt { margin-top: 6px; border-top: 1px solid #bbe5ba; padding-top: 5px; text-align: center; color: #0b7f62; font-weight: 600; font-size: 9pt; }
+.know li { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+th, td { text-align: start; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+th { background: #f8fafc; color: #334155; font-size: 9pt; }
+td.msg { font-family: ui-monospace, Menlo, monospace; font-size: 8.6pt; color: #9f1239; width: 42%; text-align: left; }
+td.msg-local { color: #9f1239; width: 42%; font-weight: 600; }
+.help { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: #213c66; color: #fff; break-inside: avoid; }
+.help a { color: #fde68a; }
+.pb { break-before: page; }
+</style>
+</head>
+<body dir="ltr">
+  <div class="head"><img src="file:///Users/usama/Desktop/traseallo/delivery_service/delivery-service-frontend/public/assets/images/logos/logo-full-color%403x.png" alt="Traseallo"><div class="tag">WhatsApp Business · Cloud API</div></div>
+  <h1>Connect your WhatsApp Business number to Traseallo</h1>
+  <div class="meta">Step-by-step guide · about 20 minutes · updated October 2026</div>
+  <p class="intro">Once connected, your customers automatically get WhatsApp messages from <b>your own number</b> when an order is received, when it is on the way (with a “Track your order” button), when it is delivered, and when a delivery fails. Meta bills you directly for each message; Traseallo adds no fee.</p>
+  <div class="box"><h2>Before you start</h2><ul class="check"><li>A Facebook account that is an admin of your company’s business portfolio on Meta. No portfolio yet? Create one at <a href="https://business.facebook.com"><bdi>business.facebook.com</bdi></a>.</li><li>A phone number for the messages that can receive an SMS or a call and is <b>not</b> used on the WhatsApp or WhatsApp Business app. If it is, first delete that WhatsApp account on the phone (WhatsApp › Settings › Account › Delete my account); its chats are lost.</li><li>A credit or debit card for Meta’s message fees (Meta usually refuses prepaid and virtual cards).</li><li>Your Traseallo admin login.</li></ul></div>
+  
+      <section class="step">
+        <div class="step-h"><span class="num">1</span><h3>Step 1 · Create a Meta app</h3><span class="time">3 min</span></div>
+        <ol><li>Open <a href="https://developers.facebook.com/apps"><bdi>developers.facebook.com/apps</bdi></a> and log in with your Facebook account.</li><li>Click <b class="ui"><bdi>Create app</bdi></b>.</li><li>Enter an app name (for example “YourCompany – Traseallo”) and your email, then click <b class="ui"><bdi>Next</bdi></b>.</li><li>Choose the use case <b class="ui"><bdi>Connect with customers through WhatsApp</bdi></b>, then click <b class="ui"><bdi>Next</bdi></b>.</li><li>Select your business portfolio, then <b class="ui"><bdi>Next</bdi></b> and <b class="ui"><bdi>Create app</bdi></b>. Enter your Facebook password if Meta asks for it.</li></ol>
+      </section>
+      <section class="step">
+        <div class="step-h"><span class="num">2</span><h3>Step 2 · Add your business number and copy two IDs</h3><span class="time">5 min</span></div>
+        <ol><li>In your new app, open <b class="ui"><bdi>Connect on WhatsApp</bdi></b> › <b class="ui"><bdi>Quickstart</bdi></b> and click <b class="ui"><bdi>Start using the API</bdi></b>. You can always come back to this page from the left menu: <b class="ui"><bdi>WhatsApp</bdi></b> › <b class="ui"><bdi>API Setup</bdi></b>.</li><li>Choose your WhatsApp Business account, or click <b class="ui"><bdi>Create a WhatsApp Business account</bdi></b>.</li><li>In the <b class="ui"><bdi>Send and receive messages</bdi></b> section, open the <b class="ui"><bdi>From</bdi></b> list and choose <b class="ui"><bdi>Add phone number</bdi></b>.</li><li>Enter the display name your customers will see (it must match your business; Meta reviews it), a category and the phone number. Verify the number with the 6-digit code Meta sends by SMS or voice call.</li><li>Select your new number in the <b class="ui"><bdi>From</bdi></b> list. Copy the two numbers shown under it and keep them for step 5: <b class="ui"><bdi>Phone number ID</bdi></b> and <b class="ui"><bdi>WhatsApp Business Account ID</bdi></b>.</li></ol><div class="note">Don’t use the <b class="ui"><bdi>Generate access token</bdi></b> button on this page: that token stops working after about 24 hours. Step 3 gives you a permanent one.</div>
+      </section>
+      <section class="step">
+        <div class="step-h"><span class="num">3</span><h3>Step 3 · Create a permanent access token</h3><span class="time">5 min</span></div>
+        <ol><li>Open Business Settings at <a href="https://business.facebook.com/latest/settings"><bdi>business.facebook.com/latest/settings</bdi></a> and choose your business portfolio.</li><li>In the left menu, under <b class="ui"><bdi>Users</bdi></b>, click <b class="ui"><bdi>System users</bdi></b>, then <b class="ui"><bdi>Add</bdi></b>.</li><li>Name it (for example “Traseallo”), set the role to <b class="ui"><bdi>Admin</bdi></b> and click <b class="ui"><bdi>Create system user</bdi></b>.</li><li>Select the new system user and click <b class="ui"><bdi>Assign assets</bdi></b>: under <b class="ui"><bdi>Apps</bdi></b> select your app and turn on <b class="ui"><bdi>Manage app</bdi></b> (<b class="ui"><bdi>Full control</bdi></b>); under <b class="ui"><bdi>WhatsApp accounts</bdi></b> select your account and turn on <b class="ui"><bdi>Manage WhatsApp Business accounts</bdi></b> (<b class="ui"><bdi>Full control</bdi></b>). Click <b class="ui"><bdi>Assign assets</bdi></b>.</li><li>Click <b class="ui"><bdi>Generate token</bdi></b> and choose your app. When asked when the token should expire, choose <b class="ui"><bdi>Never</bdi></b>. Tick these permissions: <b class="ui"><bdi>whatsapp_business_messaging</bdi></b>, <b class="ui"><bdi>whatsapp_business_management</bdi></b> and <b class="ui"><bdi>business_management</bdi></b>, then generate the token.</li><li>Copy the token right away: Meta shows it only once.</li></ol><div class="warn">Keep the token private. Don’t send it by email, WhatsApp or chat, not even to us. You paste it only into Traseallo (step 5), where it is stored encrypted.</div>
+      </section>
+      <section class="step">
+        <div class="step-h"><span class="num">4</span><h3>Step 4 · Add a payment method</h3><span class="time">3 min</span></div>
+        <ol><li>In Business Settings, open <b class="ui"><bdi>Accounts</bdi></b> › <b class="ui"><bdi>WhatsApp accounts</bdi></b> and select your account.</li><li>Open the <b class="ui"><bdi>Settings</bdi></b> tab and click <b class="ui"><bdi>Payment settings</bdi></b>.</li><li>Add a credit or debit card. Meta charges you directly for each message; the price depends on your customer’s country.</li></ol>
+      </section>
+      <section class="step">
+        <div class="step-h"><span class="num">5</span><h3>Step 5 · Connect in Traseallo</h3><span class="time">2 min</span></div>
+        <ol><li>Sign in to Traseallo as an admin and open <b class="ui"><bdi>Settings</bdi></b> › <b class="ui"><bdi>WhatsApp</bdi></b>, or go straight to <a href="https://dispatch.traseallo.com/settings?tab=whatsapp"><bdi>dispatch.traseallo.com/settings?tab=whatsapp</bdi></a></li><li>Paste the <b class="ui"><bdi>Phone number ID</bdi></b>, the <b class="ui"><bdi>WhatsApp Business Account ID</bdi></b> and the <b class="ui"><bdi>Permanent access token</bdi></b>.</li><li>Enter a <b class="ui"><bdi>6-digit PIN</bdi></b>. A new number has no two-step verification PIN yet: choose any 6 digits and write them down. Traseallo uses the PIN to register your number with Meta’s API, which Meta’s own pages can’t do. If your number already has a PIN, enter that one.</li><li>Choose the <b class="ui"><bdi>Message languages</bdi></b> and click <b class="ui"><bdi>Connect WhatsApp</bdi></b>.</li><li>Traseallo checks your details with Meta, registers your number and creates 4 message templates in your account. Meta usually approves them within minutes; click <b class="ui"><bdi>Check approval</bdi></b> to see their status.</li><li>When they show <b class="ui"><bdi>Approved</bdi></b>, send a message to your own phone with <b class="ui"><bdi>Send test</bdi></b>.</li></ol>
+    <div class="form">
+      <div class="cap">Where to paste the values in Traseallo · Settings › WhatsApp</div>
+      <div class="grid">
+        <div class="f"><label>Phone number ID</label><div class="in">123456789012345</div></div>
+        <div class="f"><label>WhatsApp Business Account ID</label><div class="in">109876543210987</div></div>
+        <div class="f full"><label>Permanent access token</label><div class="in">EAAG••••••••••••••••••••••••••••••••</div></div>
+        <div class="f"><label>6-digit PIN</label><div class="in">••••••</div></div>
+      </div>
+      <div class="chips"><b>Message languages:</b><span>English</span><span>العربية</span></div>
+      <div class="btn">Connect WhatsApp</div>
+    </div><div class="done">Done. From now on your customers get WhatsApp updates automatically. You can switch each message type on or off on the same page.</div>
+      </section>
+  <div class="box"><h2>What your customers receive <span style="font-weight:400;color:#64748b;font-size:9pt">(Example)</span></h2><div class="bubbles"><div class="bubble"><div class="k">Order received</div>Hello Mariam, your order ORD-2026-04511 from Your company has been received. We will let you know when it is on its way.<div class="bt">↗ Track your order</div></div><div class="bubble"><div class="k">On the way</div>Hello Mariam, your order ORD-2026-04511 from Your company is on its way to you. Tap the button below to follow it live.<div class="bt">↗ Track your order</div></div><div class="bubble"><div class="k">Delivered</div>Hello Mariam, your order ORD-2026-04511 from Your company has been delivered. Thank you!</div><div class="bubble"><div class="k">Not delivered</div>Hello Mariam, we could not deliver your order ORD-2026-04511 from Your company today. We will contact you to arrange a new delivery time.<div class="bt">↗ Track your order</div></div></div></div>
+  <div class="box know"><h2>Good to know</h2><ul><li><b>Message limit:</b> a new business portfolio can message 250 different customers in 24 hours (outside a customer’s 24-hour reply window). Complete Meta’s business verification in Business Settings › Security Center to raise it to 2,000; after that it grows automatically with good message quality.</li><li><b>One number, one place:</b> the connected number works through the API only, so it can’t be used in the WhatsApp app at the same time. Use another number for chatting with customers.</li><li><b>Replies:</b> Traseallo sends updates only. Customer replies to these messages are not shown in Traseallo.</li><li><b>Disconnect anytime:</b> <b class="ui"><bdi>Settings</bdi></b> › <b class="ui"><bdi>WhatsApp</bdi></b> › <b class="ui"><bdi>Disconnect</bdi></b>. Nothing changes in your Meta account.</li></ul></div>
+  <div class="box"><h2>If something goes wrong</h2>
+    <table><thead><tr><th>Message in Traseallo</th><th>What to do</th></tr></thead><tbody><tr><td class="msg" dir="ltr">The access token is not valid or has expired</td><td>Create the token again (step 3) with expiry “Never”, then paste the new one.</td></tr><tr><td class="msg" dir="ltr">The access token is missing permissions</td><td>In step 3, assign both assets with Full control, tick the 3 permissions and generate a new token.</td></tr><tr><td class="msg" dir="ltr">This phone number isn’t in that WhatsApp Business Account</td><td>Copy both IDs again from the same API Setup page (step 2, item 5).</td></tr><tr><td class="msg" dir="ltr">That PIN doesn’t match the two-step verification PIN</td><td>The number already has a PIN: enter it, or change it in WhatsApp Manager › Account tools › Phone numbers › your number › Two-step verification.</td></tr><tr><td class="msg" dir="ltr">A message type shows “Not approved”</td><td>Click “Create missing templates”. If Meta rejects it again, contact us.</td></tr></tbody></table>
+  </div>
+  <div class="help">Need help? Email <a href="mailto:support@traseallo.com"><bdi>support@traseallo.com</bdi></a> and we’ll connect it with you on a short call.</div>
+</body>
+</html>

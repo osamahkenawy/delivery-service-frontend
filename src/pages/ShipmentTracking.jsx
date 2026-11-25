@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
+import { useState, useEffect, useCallback, useMemo, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search, Package, DeliveryTruck, MapPin, Clock, Check, Xmark,
@@ -10,37 +10,51 @@ import { api } from '../lib/api';
 import './ShipmentTracking.css';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../context/AuthContext';
+import ShipmentTimeline, { EtaNotice, parseServerDate } from '../components/tracking/ShipmentTimeline';
+import { payLabel } from '../lib/paymentMethods';
 
-const STATUS_FLOW = ['pending','confirmed','assigned','picked_up','in_transit','delivered'];
+const FINAL_STATUSES = ['delivered', 'failed', 'returned', 'cancelled'];
+const LIVE_STATUSES = ['picked_up', 'in_transit', 'out_for_delivery'];
 const STATUS_LABELS = {
   pending: 'Pending', confirmed: 'Confirmed', assigned: 'Assigned', accepted: 'Accepted',
-  picked_up: 'Picked Up', in_transit: 'In Transit', delivered: 'Delivered',
-  failed: 'Failed', returned: 'Returned', cancelled: 'Cancelled'
+  picked_up: 'Picked Up', in_transit: 'In Transit', out_for_delivery: 'Out for Delivery', delivered: 'Delivered',
+  failed: 'Failed', returned: 'Returned', cancelled: 'Cancelled',
+  pickup_assigned: 'Assigned Pickup', delivery_assigned: 'Assigned Delivery',
 };
 const STATUS_ICONS = {
   pending: Clock, confirmed: Check, assigned: User, accepted: Check, picked_up: Cube,
-  in_transit: DeliveryTruck, delivered: Check, failed: Xmark,
-  returned: ArrowDown, cancelled: Xmark
+  in_transit: DeliveryTruck, out_for_delivery: DeliveryTruck, delivered: Check, failed: Xmark,
+  returned: ArrowDown, cancelled: Xmark, pickup_assigned: User, delivery_assigned: User,
 };
 const STATUS_COLORS = {
   pending: '#94a3b8', confirmed: '#2563eb', assigned: '#7c3aed', accepted: '#1565C0',
-  picked_up: '#be185d', in_transit: '#0369a1', delivered: '#16a34a',
-  failed: '#dc2626', returned: '#ea580c', cancelled: '#64748b'
+  picked_up: '#be185d', in_transit: '#0369a1', out_for_delivery: '#c2410c', delivered: '#16a34a',
+  failed: '#dc2626', returned: '#ea580c', cancelled: '#64748b',
+  pickup_assigned: '#7e22ce', delivery_assigned: '#4338ca',
 };
 
 function getProgressPercent(status) {
-  const map = { pending: 10, confirmed: 25, assigned: 40, picked_up: 55, in_transit: 75, delivered: 100, failed: 80, returned: 90, cancelled: 0 };
+  const map = { pending: 10, confirmed: 25, assigned: 40, accepted: 45, pickup_assigned: 40, picked_up: 55, in_transit: 70, delivery_assigned: 77, out_for_delivery: 85, delivered: 100, failed: 80, returned: 90, cancelled: 0 };
   return map[status] || 0;
 }
 
+const DATE_OPTS = { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+
+// created_at is already shifted to local (Dubai) time by the API
 function formatDate(d) {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return new Date(d).toLocaleDateString('en-US', DATE_OPTS);
+}
+
+// status-log / *_at columns are raw UTC DATETIMEs — convert to the viewer's time
+function formatUtc(d) {
+  const date = parseServerDate(d);
+  return date ? date.toLocaleDateString('en-US', DATE_OPTS) : '—';
 }
 
 export default function ShipmentTracking() {
   const { t, i18n } = useTranslation();
-  const isRTL = i18n.language === 'ar';
+  const isRTL = i18n.dir() === 'rtl';
   const navigate = useNavigate();
   const { tenant } = useContext(AuthContext);
   const cur = tenant?.currency || 'AED';
@@ -58,7 +72,10 @@ export default function ShipmentTracking() {
   const [quickTrack, setQuickTrack] = useState('');
   const [quickResult, setQuickResult] = useState(null);
   const [quickLoading, setQuickLoading] = useState(false);
+  const [quickError, setQuickError] = useState('');
+  const [loadError, setLoadError] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const quickInputRef = useRef(null);
   const limit = 30;
 
   const showToast = useCallback((msg, type = 'success') => {
@@ -67,26 +84,58 @@ export default function ShipmentTracking() {
     setTimeout(() => setToasts(prev => prev.filter(x => x.id !== id)), 3000);
   }, []);
 
+  const statusLabel = (s) => t('shipmentTracking.status.' + s, STATUS_LABELS[s] || s);
+
+  const writeClipboard = async (text, okMsg) => {
+    try {
+      if (!text) throw new Error('nothing to copy');
+      await navigator.clipboard.writeText(text);
+      showToast(okMsg);
+    } catch {
+      showToast(t('shipmentTracking.copy_failed', 'Could not copy to the clipboard. Please copy it manually.'), 'error');
+    }
+  };
+
   const copyPublicLink = (token) => {
-    const url = `${window.location.origin}/track/${token}`;
-    navigator.clipboard.writeText(url);
-    showToast(t('shipmentTracking.link_copied'));
+    if (!token) { showToast(t('shipmentTracking.copy_failed', 'Could not copy to the clipboard. Please copy it manually.'), 'error'); return; }
+    writeClipboard(`${window.location.origin}/track/${encodeURIComponent(token)}`, t('shipmentTracking.link_copied'));
   };
 
   const openPublicTracking = (token) => {
-    window.open(`/track/${token}`, '_blank');
+    if (!token) return;
+    window.open(`/track/${encodeURIComponent(token)}`, '_blank', 'noopener');
   };
 
   const doQuickTrack = async () => {
-    if (!quickTrack.trim()) return;
+    const q = quickTrack.trim();
+    if (!q) {
+      setQuickError(t('shipmentTracking.enter_token_first', 'Enter a tracking token or order number first.'));
+      quickInputRef.current?.focus();
+      return;
+    }
     setQuickLoading(true);
     setQuickResult(null);
+    setQuickError('');
     try {
-      const res = await api.get(`/tracking/${quickTrack.trim()}`);
-      if (res.success) setQuickResult(res.data);
-      else showToast(t('shipmentTracking.not_found'), 'error');
-    } catch { showToast(t('shipmentTracking.token_not_found'), 'error'); }
-    finally { setQuickLoading(false); }
+      let token = q;
+      let res = await api.get(`/tracking/${encodeURIComponent(q)}`);
+      if (!res?.success) {
+        // Not a tracking token — try it as one of this tenant's order numbers
+        const lookup = await api.get(`/tracking?order_number=${encodeURIComponent(q)}`);
+        if (lookup?.success && lookup.data?.tracking_token) {
+          token = lookup.data.tracking_token;
+          res = await api.get(`/tracking/${encodeURIComponent(token)}`);
+        }
+      }
+      if (res?.success && res.data) {
+        // the public tracking payload omits the token — keep the one we looked up for Copy Link / Live Track
+        setQuickResult({ ...res.data, tracking_token: res.data.tracking_token || token });
+      } else {
+        setQuickError(t('shipmentTracking.no_match', 'No shipment matches this tracking token or order number. Check it and try again.'));
+      }
+    } catch {
+      setQuickError(t('shipmentTracking.quick_track_failed', 'Could not reach the tracking service. Check your connection and try again.'));
+    } finally { setQuickLoading(false); }
   };
 
   const loadOrders = useCallback(async () => {
@@ -99,10 +148,12 @@ export default function ShipmentTracking() {
         api.get(`/orders?${params}`),
         api.get('/orders/stats')
       ]);
+      if (!ordersRes?.success) throw new Error(ordersRes?.message || 'Failed to load orders');
       setOrders(ordersRes?.data || []);
       setTotal(ordersRes?.pagination?.total || 0);
       setStats(statsRes?.data || {});
-    } catch (err) { console.error(err); }
+      setLoadError(false);
+    } catch (err) { console.error(err); setLoadError(true); }
     finally { setLoading(false); }
   }, [search, statusFilter, page]);
 
@@ -113,18 +164,26 @@ export default function ShipmentTracking() {
     setDrawerLoading(true);
     try {
       const res = await api.get(`/orders/${order.id}`);
-      setOrderDetail(res?.data || null);
-    } catch (err) { console.error(err); }
+      setOrderDetail(res?.success === false ? null : (res?.data || null)); // null → "Unable to load" + Retry
+    } catch (err) { console.error(err); setOrderDetail(null); }
     finally { setDrawerLoading(false); }
   };
 
   const closeDrawer = () => { setSelectedOrder(null); setOrderDetail(null); };
 
+  useEffect(() => {
+    if (!selectedOrder) return;
+    const onKey = (e) => { if (e.key === 'Escape') closeDrawer(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedOrder]);
+
   const tabCounts = useMemo(() => {
     const s = stats;
     return {
       all: parseInt(s.total || 0),
-      active: parseInt(s.picked_up || 0) + parseInt(s.in_transit || 0) + parseInt(s.assigned || 0),
+      active: parseInt(s.picked_up || 0) + parseInt(s.in_transit || 0) + parseInt(s.out_for_delivery || 0) + parseInt(s.assigned || 0)
+        + parseInt(s.pickup_assigned || 0) + parseInt(s.delivery_assigned || 0),
       delivered: parseInt(s.delivered || 0),
       failed: parseInt(s.failed || 0) + parseInt(s.returned || 0),
       pending: parseInt(s.pending || 0) + parseInt(s.confirmed || 0),
@@ -143,16 +202,13 @@ export default function ShipmentTracking() {
     else setStatusFilter('');
   };
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    showToast(t('shipmentTracking.copied_clipboard'));
-  };
+  const copyToClipboard = (text) => writeClipboard(text, t('shipmentTracking.copied_clipboard'));
 
   const totalPages = Math.ceil(total / limit);
 
   const statCards = [
     { label: t('shipmentTracking.stats.total'), value: stats.total || 0, color: 'primary', bg: '#fff7ed', iconColor: '#f97316', icon: Package },
-    { label: t('shipmentTracking.stats.in_transit'), value: parseInt(stats.in_transit || 0) + parseInt(stats.picked_up || 0), color: 'warning', bg: '#fef3c7', iconColor: '#d97706', icon: DeliveryTruck },
+    { label: t('shipmentTracking.stats.in_transit'), value: parseInt(stats.in_transit || 0) + parseInt(stats.delivery_assigned || 0) + parseInt(stats.out_for_delivery || 0) + parseInt(stats.picked_up || 0), color: 'warning', bg: '#fef3c7', iconColor: '#d97706', icon: DeliveryTruck },
     { label: t('shipmentTracking.stats.delivered'), value: stats.delivered || 0, color: 'success', bg: '#dcfce7', iconColor: '#16a34a', icon: Check },
     { label: t('shipmentTracking.stats.failed_returned'), value: parseInt(stats.failed || 0) + parseInt(stats.returned || 0), color: 'danger', bg: '#fee2e2', iconColor: '#ef4444', icon: WarningCircle },
     { label: t('shipmentTracking.stats.today'), value: stats.today || 0, color: 'info', bg: '#eff6ff', iconColor: '#2563eb', icon: Calendar },
@@ -161,7 +217,7 @@ export default function ShipmentTracking() {
   return (
     <div className="trk-page">
       {/* Toast Notifications */}
-      <div style={{ position: 'fixed', top: 24, [isRTL?'left':'right']: 24, zIndex: 9999, display: 'flex', flexDirection: 'column', gap: 10, pointerEvents: 'none' }}>
+      <div role="status" aria-live="polite" style={{ position: 'fixed', top: 24, [isRTL?'left':'right']: 24, zIndex: 9999, display: 'flex', flexDirection: 'column', gap: 10, pointerEvents: 'none' }}>
         {toasts.map(toast => (
           <div key={toast.id} style={{
             display: 'flex', alignItems: 'center', gap: 10, padding: '12px 18px',
@@ -201,64 +257,83 @@ export default function ShipmentTracking() {
         background: 'linear-gradient(135deg, #1e293b, #334155)', borderRadius: 16, padding: 20,
         marginBottom: 24, display: 'flex', flexDirection: 'column', gap: 12,
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fff' }}>
-          <Search width={18} height={18} />
-          <span style={{ fontWeight: 800, fontSize: 16 }}>{t("shipmentTracking.quick_track")}</span>
-          <span style={{ fontSize: 12, color: '#94a3b8', [isRTL?'marginRight':'marginLeft']: 4 }}>{t("shipmentTracking.enter_token")}</span>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, color: '#fff' }}>
+          <Search width={18} height={18} aria-hidden="true" />
+          <label htmlFor="trk-quick-input" style={{ fontWeight: 800, fontSize: 16, margin: 0 }}>{t("shipmentTracking.quick_track")}</label>
+          <span style={{ fontSize: 12, color: '#94a3b8', marginInlineStart: 4 }}>{t('shipmentTracking.enter_token_or_order', 'Enter a tracking token or order number to get instant status')}</span>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <form role="search" style={{ display: 'flex', gap: 8 }} onSubmit={e => { e.preventDefault(); doQuickTrack(); }}>
           <input
-            value={quickTrack} onChange={e => setQuickTrack(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && doQuickTrack()}
+            id="trk-quick-input"
+            ref={quickInputRef}
+            value={quickTrack} onChange={e => { setQuickTrack(e.target.value); if (quickError) setQuickError(''); }}
             placeholder={t("shipmentTracking.paste_token")}
+            aria-invalid={quickError ? 'true' : undefined}
+            aria-describedby={quickError ? 'trk-quick-error' : undefined}
+            autoComplete="off" spellCheck={false}
             style={{
-              flex: 1, padding: '12px 16px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.15)',
+              flex: 1, minWidth: 0, padding: '12px 16px', borderRadius: 10,
+              border: `1px solid ${quickError ? '#f87171' : 'rgba(255,255,255,0.15)'}`,
               background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: 14, fontFamily: 'monospace',
             }}
           />
-          <button onClick={doQuickTrack} disabled={quickLoading}
+          <button type="submit" disabled={quickLoading} aria-busy={quickLoading || undefined}
             style={{
               padding: '12px 24px', borderRadius: 10, border: 'none',
-              background: '#f97316', color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer',
-              display: 'flex', alignItems: 'center', gap: 6,
+              background: '#f97316', color: '#fff', fontWeight: 700, fontSize: 14, cursor: quickLoading ? 'wait' : 'pointer',
+              display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0,
             }}>
-            {quickLoading ? t('shipmentTracking.tracking_loading') : <><Search width={14} height={14} /> {t('shipmentTracking.track_btn')}</>}
+            {quickLoading ? t('shipmentTracking.tracking_loading') : <><Search width={14} height={14} aria-hidden="true" /> {t('shipmentTracking.track_btn')}</>}
           </button>
-        </div>
+        </form>
+        {quickError && (
+          <div id="trk-quick-error" role="alert" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#fecaca', fontSize: 13, fontWeight: 600 }}>
+            <WarningCircle width={15} height={15} aria-hidden="true" style={{ flexShrink: 0 }} /> {quickError}
+          </div>
+        )}
 
         {/* Quick Track Result */}
         {quickResult && (
-          <div style={{
+          <div aria-live="polite" style={{
             background: 'rgba(255,255,255,0.08)', borderRadius: 12, padding: 16, marginTop: 4,
             border: '1px solid rgba(255,255,255,0.1)', animation: 'slideInRight 0.3s ease',
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <span style={{ fontWeight: 800, fontSize: 16, color: '#fff' }}>{quickResult.order_number}</span>
                 <span style={{
-                  display: 'inline-block', [isRTL?'marginRight':'marginLeft']: 10, padding: '3px 10px', borderRadius: 8,
+                  display: 'inline-block', padding: '3px 10px', borderRadius: 8,
                   fontSize: 11, fontWeight: 700, textTransform: 'uppercase',
-                  background: STATUS_COLORS[quickResult.status] + '30',
+                  background: (STATUS_COLORS[quickResult.status] || '#94a3b8') + '30',
                   color: STATUS_COLORS[quickResult.status] || '#fff',
                 }}>
-                          {t('shipmentTracking.status.' + quickResult.status)}
+                  {statusLabel(quickResult.status)}
                 </span>
+                {LIVE_STATUSES.includes(quickResult.status) && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: '#fde68a' }}>
+                    <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: '#f59e0b' }} />
+                    {t('trackingPublic.driver_en_route')}
+                  </span>
+                )}
               </div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button onClick={() => copyPublicLink(quickResult.tracking_token)}
-                  style={{ background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', color: '#fff', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600 }}>
-                  <Copy width={12} height={12} /> {t('shipmentTracking.copy_link')}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => copyPublicLink(quickResult.tracking_token)}
+                  style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 8, padding: '8px 12px', cursor: 'pointer', color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600 }}>
+                  <Copy width={14} height={14} aria-hidden="true" /> {t('shipmentTracking.copy_link')}
                 </button>
-                <button onClick={() => openPublicTracking(quickResult.tracking_token)}
-                  style={{ background: '#f97316', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', color: '#fff', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600 }}>
-                  <OpenNewWindow width={12} height={12} /> {t('shipmentTracking.live_track')}
+                <button type="button" onClick={() => openPublicTracking(quickResult.tracking_token)}
+                  style={{ background: '#f97316', border: 'none', borderRadius: 8, padding: '8px 14px', cursor: 'pointer', color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, boxShadow: '0 2px 10px rgba(249,115,22,0.35)' }}>
+                  <OpenNewWindow width={14} height={14} aria-hidden="true" /> {t('shipmentTracking.live_track')}
                 </button>
               </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+            {!FINAL_STATUSES.includes(quickResult.status) && quickResult.eta && (
+              <EtaNotice eta={quickResult.eta} theme="dark" className="trk-quick-eta" />
+            )}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
               <div style={{ fontSize: 12, color: '#94a3b8' }}>
                 <div style={{ fontWeight: 600, marginBottom: 2 }}>{t('shipmentTracking.recipient')}</div>
-                <div style={{ color: '#fff', fontWeight: 700 }}>{quickResult.recipient_name}</div>
+                <div style={{ color: '#fff', fontWeight: 700 }}>{quickResult.recipient_name || '—'}</div>
               </div>
               <div style={{ fontSize: 12, color: '#94a3b8' }}>
                 <div style={{ fontWeight: 600, marginBottom: 2 }}>{t('shipmentTracking.driver_label')}</div>
@@ -269,14 +344,15 @@ export default function ShipmentTracking() {
                 <div style={{ color: '#fff', fontWeight: 700 }}>{quickResult.recipient_area || quickResult.recipient_emirate || '—'}</div>
               </div>
             </div>
-            {/* Mini progress */}
-            <div style={{ marginTop: 10, background: 'rgba(255,255,255,0.1)', borderRadius: 6, height: 6, overflow: 'hidden' }}>
-              <div style={{
-                height: '100%', borderRadius: 6, transition: 'width 0.5s',
-                width: `${getProgressPercent(quickResult.status)}%`,
-                background: quickResult.status === 'delivered' ? '#22c55e' : ['failed','returned','cancelled'].includes(quickResult.status) ? '#ef4444' : '#f97316',
-              }} />
-            </div>
+            {/* Status timeline */}
+            <ShipmentTimeline
+              className="trk-quick-timeline"
+              variant="horizontal" theme="dark"
+              status={quickResult.status}
+              timeline={quickResult.timeline}
+              statusLogs={quickResult.status_logs}
+              pickedUpAt={quickResult.picked_up_at}
+            />
           </div>
         )}
       </div>
@@ -326,6 +402,15 @@ export default function ShipmentTracking() {
       {/* Loading */}
       {loading ? (
         <div className="trk-spinner" />
+      ) : loadError ? (
+        <div className="trk-empty" role="alert">
+          <div className="trk-empty-icon" style={{ background: '#fee2e2', color: '#dc2626' }}><WarningCircle size={28} aria-hidden="true" /></div>
+          <h3>{t('shipmentTracking.load_failed', 'Could not load shipments')}</h3>
+          <p>{t('shipmentTracking.please_try_again')}</p>
+          <button type="button" className="module-btn module-btn-outline on-light" style={{ marginTop: 12 }} onClick={loadOrders}>
+            <RefreshDouble size={16} aria-hidden="true" /> {t('common.retry')}
+          </button>
+        </div>
       ) : orders.length === 0 ? (
         <div className="trk-empty">
           <div className="trk-empty-icon"><Package size={28} /></div>
@@ -366,8 +451,8 @@ export default function ShipmentTracking() {
                           <span style={{ fontSize: 12, color: '#64748b', fontFamily: 'monospace' }}>
                             {order.tracking_token?.substring(0, 8)}...
                           </span>
-                          <button className="trk-copy-btn" onClick={e => { e.stopPropagation(); copyToClipboard(order.tracking_token); }} title={t('shipmentTracking.copy_token')}>
-                            <Copy size={12} />
+                          <button type="button" className="trk-copy-btn" onClick={e => { e.stopPropagation(); copyToClipboard(order.tracking_token); }} title={t('shipmentTracking.copy_token')} aria-label={t('shipmentTracking.copy_token')}>
+                            <Copy size={12} aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -380,7 +465,7 @@ export default function ShipmentTracking() {
                       <td>
                         <span className={`trk-status ${order.status}`}>
                           <span className="trk-status-dot" />
-                          {t('shipmentTracking.status.' + order.status) || order.status}
+                          {statusLabel(order.status)}
                         </span>
                       </td>
                       <td>
@@ -393,8 +478,8 @@ export default function ShipmentTracking() {
                       </td>
                       <td style={{ fontSize: 12, color: '#64748b' }}>{order.zone_name || '—'}</td>
                       <td>
-                        <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', color: order.payment_method === 'cod' ? '#d97706' : '#2563eb' }}>
-                          {order.payment_method || t('shipmentTracking.na')}
+                        <span style={{ fontSize: 11, fontWeight: 600, color: order.payment_method === 'cod' ? '#d97706' : '#2563eb' }}>
+                          {payLabel(t, order.payment_method) || t('shipmentTracking.na')}
                         </span>
                       </td>
                       <td style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap' }}>
@@ -402,16 +487,16 @@ export default function ShipmentTracking() {
                       </td>
                       <td>
                         <div className="trk-actions" onClick={e => e.stopPropagation()}>
-                          <button className="trk-action-btn view" onClick={() => openDrawer(order)} title={t('shipmentTracking.view_details')}>
-                            <Eye size={14} />
+                          <button type="button" className="trk-action-btn view" onClick={() => openDrawer(order)} title={t('shipmentTracking.view_details')} aria-label={t('shipmentTracking.view_details')}>
+                            <Eye size={14} aria-hidden="true" />
                           </button>
-                          <button className="trk-action-btn" onClick={() => copyPublicLink(order.tracking_token)} title={t('shipmentTracking.copy_public_link')}
+                          <button type="button" className="trk-action-btn" onClick={() => copyPublicLink(order.tracking_token)} title={t('shipmentTracking.copy_public_link')} aria-label={t('shipmentTracking.copy_public_link')}
                             style={{ background: '#f0fdf4', color: '#16a34a' }}>
-                            <ShareAndroid size={14} />
+                            <ShareAndroid size={14} aria-hidden="true" />
                           </button>
-                          <button className="trk-action-btn" onClick={() => openPublicTracking(order.tracking_token)} title={t('shipmentTracking.open_tracking')}
+                          <button type="button" className="trk-action-btn" onClick={() => openPublicTracking(order.tracking_token)} title={t('shipmentTracking.open_tracking')} aria-label={t('shipmentTracking.open_tracking')}
                             style={{ background: '#eff6ff', color: '#2563eb' }}>
-                            <OpenNewWindow size={14} />
+                            <OpenNewWindow size={14} aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -437,23 +522,23 @@ export default function ShipmentTracking() {
       {selectedOrder && (
         <>
           <div className="trk-drawer-overlay" onClick={closeDrawer} />
-          <div className="trk-drawer">
+          <div className="trk-drawer" role="dialog" aria-labelledby="trk-drawer-title">
             <div className="trk-drawer-header">
-              <h3><Package size={20} /> {t('shipmentTracking.drawer.title')}</h3>
+              <h3 id="trk-drawer-title"><Package size={20} aria-hidden="true" /> {t('shipmentTracking.drawer.title')}</h3>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {selectedOrder.tracking_token && (
                   <>
-                    <button onClick={() => copyPublicLink(selectedOrder.tracking_token)}
+                    <button type="button" onClick={() => copyPublicLink(selectedOrder.tracking_token)}
                       style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, color: '#16a34a' }}>
-                      <Copy size={12} /> {t('shipmentTracking.copy_link')}
+                      <Copy size={12} aria-hidden="true" /> {t('shipmentTracking.copy_link')}
                     </button>
-                    <button onClick={() => openPublicTracking(selectedOrder.tracking_token)}
+                    <button type="button" onClick={() => openPublicTracking(selectedOrder.tracking_token)}
                       style={{ background: '#f97316', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, color: '#fff' }}>
-                      <OpenNewWindow size={12} /> {t('shipmentTracking.live_track')}
+                      <OpenNewWindow size={12} aria-hidden="true" /> {t('shipmentTracking.live_track')}
                     </button>
                   </>
                 )}
-                <button className="trk-drawer-close" onClick={closeDrawer}><Xmark size={18} /></button>
+                <button type="button" className="trk-drawer-close" onClick={closeDrawer} title={t('common.close')} aria-label={t('common.close')}><Xmark size={18} aria-hidden="true" /></button>
               </div>
             </div>
             <div className="trk-drawer-body">
@@ -476,15 +561,15 @@ export default function ShipmentTracking() {
                         <div className="trk-detail-value">
                           <span className={`trk-status ${orderDetail.status}`}>
                             <span className="trk-status-dot" />
-                            {t('shipmentTracking.status.' + orderDetail.status)}
+                            {statusLabel(orderDetail.status)}
                           </span>
                         </div>
                       </div>
                       <div className="trk-detail-item">
                         <div className="trk-detail-label">{t('shipmentTracking.tracking_token')}</div>
-                        <div className="trk-detail-value" style={{ fontSize: 12, fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <div className="trk-detail-value" style={{ fontSize: 12, fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: 6, overflowWrap: 'anywhere' }}>
                           {orderDetail.tracking_token}
-                          <button className="trk-copy-btn" onClick={() => copyToClipboard(orderDetail.tracking_token)}><Copy size={12} /></button>
+                          <button type="button" className="trk-copy-btn" onClick={() => copyToClipboard(orderDetail.tracking_token)} title={t('shipmentTracking.copy_token')} aria-label={t('shipmentTracking.copy_token')}><Copy size={12} aria-hidden="true" /></button>
                         </div>
                       </div>
                       <div className="trk-detail-item">
@@ -493,7 +578,7 @@ export default function ShipmentTracking() {
                       </div>
                       <div className="trk-detail-item">
                         <div className="trk-detail-label">{t('shipmentTracking.payment')}</div>
-                        <div className="trk-detail-value" style={{ textTransform: 'uppercase' }}>{orderDetail.payment_method}</div>
+                        <div className="trk-detail-value">{payLabel(t, orderDetail.payment_method)}</div>
                       </div>
                       <div className="trk-detail-item">
                         <div className="trk-detail-label">{t("shipmentTracking.cod_amount")}</div>
@@ -506,35 +591,15 @@ export default function ShipmentTracking() {
                   <div className="trk-detail-section">
                     <div className="trk-detail-section-title"><Timer size={14} /> {t('shipmentTracking.section.progress')}</div>
                     <div style={{ background: '#f8fafc', borderRadius: 12, padding: 16, border: '1px solid #f1f5f9' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                        {STATUS_FLOW.map((s, i) => {
-                          const Icon = STATUS_ICONS[s];
-                          const current = STATUS_FLOW.indexOf(orderDetail.status);
-                          const isActive = i <= current && !['failed','returned','cancelled'].includes(orderDetail.status);
-                          return (
-                            <div key={s} style={{ textAlign: 'center', flex: 1 }}>
-                              <div style={{
-                                width: 28, height: 28, borderRadius: '50%', margin: '0 auto 4px',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                background: isActive ? '#f97316' : '#e2e8f0',
-                                color: isActive ? '#fff' : '#94a3b8',
-                                transition: 'all 0.3s'
-                              }}>
-                                <Icon size={14} />
-                              </div>
-                              <span style={{ fontSize: 9, color: isActive ? '#f97316' : '#94a3b8', fontWeight: 600, textTransform: 'uppercase' }}>
-                                {t('shipmentTracking.status_short.' + s)}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <div className="trk-progress-wrap">
-                        <div
-                          className={`trk-progress-bar ${['failed','returned','cancelled'].includes(orderDetail.status) ? 'red' : orderDetail.status === 'delivered' ? 'green' : 'orange'}`}
-                          style={{ width: `${getProgressPercent(orderDetail.status)}%` }}
-                        />
-                      </div>
+                      {!FINAL_STATUSES.includes(orderDetail.status) && (orderDetail.eta || orderDetail.estimated_delivery_at) && (
+                        <EtaNotice eta={orderDetail.eta || orderDetail.estimated_delivery_at} className="trk-drawer-eta" />
+                      )}
+                      <ShipmentTimeline
+                        status={orderDetail.status}
+                        timeline={orderDetail.timeline}
+                        statusLogs={orderDetail.status_logs}
+                        pickedUpAt={orderDetail.picked_up_at}
+                      />
                     </div>
                   </div>
 
@@ -548,7 +613,7 @@ export default function ShipmentTracking() {
                       </div>
                       <div className="trk-detail-item">
                         <div className="trk-detail-label">{t('shipmentTracking.phone_label')}</div>
-                        <div className="trk-detail-value">{orderDetail.recipient_phone}</div>
+                        <div className="trk-detail-value"><bdi dir="ltr">{orderDetail.recipient_phone}</bdi></div>
                       </div>
                       <div className="trk-detail-item trk-detail-wide">
                         <div className="trk-detail-label">{t('shipmentTracking.address_label')}</div>
@@ -572,7 +637,7 @@ export default function ShipmentTracking() {
                         </div>
                         <div className="trk-detail-item">
                           <div className="trk-detail-label">{t('shipmentTracking.phone_label')}</div>
-                          <div className="trk-detail-value">{orderDetail.driver_phone || '—'}</div>
+                          <div className="trk-detail-value"><bdi dir="ltr">{orderDetail.driver_phone || '—'}</bdi></div>
                         </div>
                         <div className="trk-detail-item">
                           <div className="trk-detail-label">{t('shipmentTracking.vehicle_label')}</div>
@@ -591,7 +656,7 @@ export default function ShipmentTracking() {
                     <div className="trk-detail-section">
                       <div className="trk-detail-section-title">
                         <Package size={14} /> {t('shipmentTracking.section.packages', { defaultValue: 'Packages' })}
-                        <span style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 8, fontSize: 11, fontWeight: 700, background: '#fff7ed', color: '#f97316' }}>
+                        <span style={{ marginInlineStart: 8, padding: '2px 8px', borderRadius: 8, fontSize: 11, fontWeight: 700, background: '#fff7ed', color: '#f97316' }}>
                           {orderDetail.packages.filter(p => p.status === 'delivered').length}/{orderDetail.packages.length}
                         </span>
                       </div>
@@ -629,31 +694,37 @@ export default function ShipmentTracking() {
                       {orderDetail.picked_up_at && (
                         <div className="trk-detail-item">
                           <div className="trk-detail-label">{t('shipmentTracking.timestamp.picked_up')}</div>
-                          <div className="trk-detail-value" style={{ fontSize: 12 }}>{formatDate(orderDetail.picked_up_at)}</div>
+                          <div className="trk-detail-value" style={{ fontSize: 12 }}>{formatUtc(orderDetail.picked_up_at)}</div>
                         </div>
                       )}
                       {orderDetail.in_transit_at && (
                         <div className="trk-detail-item">
                           <div className="trk-detail-label">{t('shipmentTracking.timestamp.in_transit')}</div>
-                          <div className="trk-detail-value" style={{ fontSize: 12 }}>{formatDate(orderDetail.in_transit_at)}</div>
+                          <div className="trk-detail-value" style={{ fontSize: 12 }}>{formatUtc(orderDetail.in_transit_at)}</div>
+                        </div>
+                      )}
+                      {orderDetail.out_for_delivery_at && (
+                        <div className="trk-detail-item">
+                          <div className="trk-detail-label">{t('shipmentTracking.timestamp.out_for_delivery', 'Out for delivery')}</div>
+                          <div className="trk-detail-value" style={{ fontSize: 12 }}>{formatUtc(orderDetail.out_for_delivery_at)}</div>
                         </div>
                       )}
                       {orderDetail.delivered_at && (
                         <div className="trk-detail-item">
                           <div className="trk-detail-label">{t('shipmentTracking.timestamp.delivered')}</div>
-                          <div className="trk-detail-value" style={{ fontSize: 12, color: '#16a34a' }}>{formatDate(orderDetail.delivered_at)}</div>
+                          <div className="trk-detail-value" style={{ fontSize: 12, color: '#16a34a' }}>{formatUtc(orderDetail.delivered_at)}</div>
                         </div>
                       )}
                       {orderDetail.failed_at && (
                         <div className="trk-detail-item">
                           <div className="trk-detail-label">{t('shipmentTracking.timestamp.failed')}</div>
-                          <div className="trk-detail-value" style={{ fontSize: 12, color: '#ef4444' }}>{formatDate(orderDetail.failed_at)}</div>
+                          <div className="trk-detail-value" style={{ fontSize: 12, color: '#ef4444' }}>{formatUtc(orderDetail.failed_at)}</div>
                         </div>
                       )}
                       {orderDetail.returned_at && (
                         <div className="trk-detail-item">
                           <div className="trk-detail-label">{t('shipmentTracking.timestamp.returned')}</div>
-                          <div className="trk-detail-value" style={{ fontSize: 12, color: '#c62828' }}>{formatDate(orderDetail.returned_at)}</div>
+                          <div className="trk-detail-value" style={{ fontSize: 12, color: '#c62828' }}>{formatUtc(orderDetail.returned_at)}</div>
                         </div>
                       )}
                     </div>
@@ -673,10 +744,10 @@ export default function ShipmentTracking() {
                                 <LogIcon size={16} />
                               </div>
                               <div className="trk-timeline-content">
-                                <div className="trk-timeline-title">{t('shipmentTracking.status.' + log.status) || log.status}</div>
+                                <div className="trk-timeline-title">{statusLabel(log.status)}</div>
                                 {log.note && <div className="trk-timeline-note">{log.note}</div>}
                                 <div className="trk-timeline-meta">
-                                  <span><Clock size={10} /> {formatDate(log.created_at)}</span>
+                                  <span><Clock size={10} /> {formatUtc(log.created_at)}</span>
                                   {log.changed_by_name && <span><User size={10} /> {log.changed_by_name}</span>}
                                   {log.lat && log.lng && <span><MapPin size={10} /> {parseFloat(log.lat).toFixed(4)}, {parseFloat(log.lng).toFixed(4)}</span>}
                                 </div>
@@ -706,8 +777,8 @@ export default function ShipmentTracking() {
                           <div className="trk-pod-sig-label">{t('shipmentTracking.pod.signed_by')}</div>
                           <div className="trk-pod-sig-name">{orderDetail.pod_signer || orderDetail.recipient_name}</div>
                         </div>
-                        <span style={{ fontSize: 11, color: '#94a3b8', [isRTL?'marginRight':'marginLeft']: 'auto' }}>
-                          {formatDate(orderDetail.delivered_at)}
+                        <span style={{ fontSize: 11, color: '#94a3b8', marginInlineStart: 'auto' }}>
+                          {formatUtc(orderDetail.delivered_at)}
                         </span>
                       </div>
                     </div>
@@ -768,9 +839,12 @@ export default function ShipmentTracking() {
                   </div>
                 </>
               ) : (
-                <div className="trk-empty">
+                <div className="trk-empty" role="alert">
                   <h3>{t('shipmentTracking.unable_to_load')}</h3>
                   <p>{t('shipmentTracking.please_try_again')}</p>
+                  <button type="button" className="module-btn module-btn-outline on-light" style={{ marginTop: 12 }} onClick={() => openDrawer(selectedOrder)}>
+                    <RefreshDouble size={16} aria-hidden="true" /> {t('common.retry', 'Retry')}
+                  </button>
                 </div>
               )}
             </div>

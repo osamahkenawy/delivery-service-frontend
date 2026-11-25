@@ -1,0 +1,428 @@
+/* ─────────────────────────────────────────────────────────────────────
+   Live map control room (lv-*). Page frame and the shared pieces every
+   panel uses. Panels add their own files (lv-orders.css, …).
+   Tokens come from styles/admin-tokens.css (--ad-*). Logical properties
+   only, so Arabic and Urdu mirror the panels (the map itself never flips).
+   ───────────────────────────────────────────────────────────────────── */
+
+/* The shell's main area loses its padding on this page (Layout adds sh-main--bleed) */
+.main-content.sh-main.sh-main--bleed {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: var(--ad-topbar-h) 0 0;
+  overflow: hidden;
+}
+.sh-main--bleed > .trial-banner { flex: none; margin: 12px 16px 0; }
+
+.lv {
+  --lv-panel-w: 360px;
+  --lv-gap: 16px;
+  --lv-coral: var(--ad-action-primary, #cf3f26);
+  --lv-coral-hover: var(--ad-action-primary-hover, #b9381f);
+  --lv-coral-soft: #fdf0ec;
+  --lv-navy: var(--ad-action-secondary, #244066);
+  --lv-navy-deep: #152748;
+  --lv-ink: var(--ad-text-primary, #0b1533);
+  --lv-text: var(--ad-text-secondary, #475569);
+  --lv-muted: var(--ad-text-muted, #64748b);
+  --lv-faint: #94a3b8;
+  --lv-line: var(--ad-border-default, #e2e8f0);
+  --lv-line-strong: var(--ad-border-strong, #cbd5e1);
+  --lv-surface: #ffffff;
+  --lv-sunken: #f7f9fc;
+  --lv-input: #f1f5f9;
+  --lv-shadow: 0 12px 32px -6px rgba(14, 38, 77, 0.18), 0 2px 6px rgba(14, 38, 77, 0.06);
+  --lv-radius: 16px;
+  --lv-available: #22c55e;
+  --lv-busy: #f97316;
+  --lv-break: #0ea5e9;
+  --lv-offline: #94a3b8;
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--lv-sunken);
+  color: var(--lv-ink);
+  font-family: var(--ad-font, 'Poppins', 'Cairo', sans-serif);
+}
+.lv *, .lv *::before, .lv *::after { box-sizing: border-box; }
+.lv:fullscreen { width: 100vw; height: 100vh; }
+
+/* Stage: the map fills it, panels float on top */
+.lv-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* ── Floating cards ─────────────────────────────────────────────────── */
+.lv-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: var(--lv-radius);
+  background: var(--lv-surface);
+  box-shadow: var(--lv-shadow);
+}
+.lv-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px 12px;
+}
+.lv-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--lv-ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.lv-card-sub { margin: 2px 0 0; color: var(--lv-muted); font-size: 13px; line-height: 18px; }
+.lv-card-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.lv-card-foot {
+  flex: none;
+  padding: 12px 18px 16px;
+  border-top: 1px solid var(--lv-line);
+}
+
+/* The start side panel (Orders, Drivers, Routes) */
+.lv-side {
+  position: absolute;
+  z-index: 500;
+  inset-block: var(--lv-gap);
+  inset-inline-start: var(--lv-gap);
+  width: var(--lv-panel-w);
+  max-width: calc(100% - 2 * var(--lv-gap));
+  pointer-events: none;
+}
+.lv-side > .lv-card { height: 100%; pointer-events: auto; }
+.lv-side > .lv-card.is-short { height: auto; max-height: 100%; }
+
+/* ── Buttons ────────────────────────────────────────────────────────── */
+.lv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--lv-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.lv-btn:focus-visible, .lv-iconbtn:focus-visible, .lv-tab:focus-visible, .lv-seg-btn:focus-visible {
+  outline: 2px solid var(--lv-navy);
+  outline-offset: 2px;
+}
+.lv-btn:disabled { cursor: not-allowed; opacity: .55; }
+.lv-btn--primary { background: var(--lv-coral); color: #fff; }
+.lv-btn--primary:hover:not(:disabled) { background: var(--lv-coral-hover); }
+.lv-btn--secondary { background: var(--lv-navy); color: #fff; }
+.lv-btn--secondary:hover:not(:disabled) { background: var(--lv-navy-deep); }
+.lv-btn--outline { border-color: var(--lv-line-strong); background: #fff; color: var(--lv-ink); }
+.lv-btn--outline:hover:not(:disabled) { border-color: var(--lv-navy); background: var(--lv-sunken); }
+.lv-btn--ghost { color: var(--lv-navy); }
+.lv-btn--ghost:hover:not(:disabled) { background: var(--lv-input); }
+.lv-btn--link { min-height: 32px; padding: 4px 8px; color: var(--lv-coral); }
+.lv-btn--link:hover:not(:disabled) { color: var(--lv-coral-hover); text-decoration: underline; }
+.lv-btn--sm { min-height: 32px; padding: 5px 12px; border-radius: 8px; font-size: 13px; line-height: 18px; }
+.lv-btn--block { width: 100%; }
+
+.lv-iconbtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--lv-text);
+  cursor: pointer;
+}
+.lv-iconbtn:hover { background: var(--lv-input); color: var(--lv-ink); }
+.lv-iconbtn.is-on { background: var(--lv-navy); color: #fff; }
+
+/* ── Chips ──────────────────────────────────────────────────────────── */
+.lv-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lv-input);
+  color: var(--lv-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.lv-chip--cash { background: #fdf3e7; color: #a4520b; }
+.lv-chip--paid { background: #eef4ff; color: #1d4ed8; }
+.lv-chip--sample { background: var(--lv-coral-soft); color: #ab331f; }
+.lv-chip--ok { background: var(--ad-success-bg, #f0fdf4); color: var(--ad-success-fg, #15803d); }
+.lv-chip--warn { background: var(--ad-warning-bg, #fffbeb); color: var(--ad-warning-fg, #b45309); }
+.lv-chip--danger { background: var(--ad-danger-bg, #fff1f2); color: var(--ad-danger-fg, #be123c); }
+.lv-chip--info { background: var(--ad-info-bg, #f0f9ff); color: var(--ad-info-fg, #0369a1); }
+.lv-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: currentColor; }
+.lv-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--lv-coral-soft);
+  color: #ab331f;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* ── Tabs (inside a card) ───────────────────────────────────────────── */
+.lv-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 14px 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--lv-input);
+}
+.lv-tab {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--lv-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lv-tab:hover { color: var(--lv-ink); }
+.lv-tab.is-active { background: #fff; color: var(--lv-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(14, 38, 77, .12); }
+.lv-tab .lv-tab-n { color: var(--lv-muted); font-weight: 500; }
+
+/* ── Rows, empty and loading ────────────────────────────────────────── */
+.lv-row {
+  display: block;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  border-top: 1px solid var(--lv-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.lv-row:hover { background: var(--lv-sunken); }
+.lv-row.is-active { background: #f3f7fe; box-shadow: inset 3px 0 0 var(--lv-navy); }
+[dir="rtl"] .lv-row.is-active { box-shadow: inset -3px 0 0 var(--lv-navy); }
+.lv-row-title { color: var(--lv-ink); font-size: 15px; font-weight: 600; line-height: 22px; }
+.lv-row-sub { color: var(--lv-muted); font-size: 13px; line-height: 20px; }
+
+.lv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 24px 32px;
+  text-align: center;
+}
+.lv-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--lv-input);
+  color: var(--lv-muted);
+}
+.lv-empty-title { margin: 4px 0 0; color: var(--lv-ink); font-size: 15px; font-weight: 600; line-height: 22px; }
+.lv-empty-text { margin: 0; color: var(--lv-muted); font-size: 13px; line-height: 20px; }
+
+.lv-skel {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef2f7 25%, #f6f8fb 50%, #eef2f7 75%);
+  background-size: 200% 100%;
+  animation: lv-shimmer 1.3s linear infinite;
+}
+@keyframes lv-shimmer { to { background-position: -200% 0; } }
+
+/* Checkbox used in lists */
+.lv-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.5px solid var(--lv-line-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: #fff;
+  cursor: pointer;
+}
+.lv-check.is-on { border-color: var(--lv-navy); background: var(--lv-navy); }
+
+/* Inputs inside the page: undo the global RTL input padding (styles/rtl.css) */
+.lv input.lv-input, [dir="rtl"] .lv input.lv-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--lv-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--lv-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+}
+.lv input.lv-input:focus { border-color: var(--lv-navy); outline: 2px solid rgba(36, 64, 102, .15); }
+
+/* ── Toast at the top of the map ────────────────────────────────────── */
+.lv-toast {
+  position: absolute;
+  z-index: 900;
+  top: var(--lv-gap);
+  left: 50%;
+  max-width: min(520px, calc(100% - 32px));
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--lv-navy-deep);
+  box-shadow: var(--lv-shadow);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  transform: translateX(-50%);
+}
+.lv-toast--error { background: #9f1239; }
+.lv-toast--ok { background: #166534; }
+
+/* Sample pill at the bottom of the map */
+.lv-sample-pill {
+  position: absolute;
+  z-index: 600;
+  bottom: 24px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  padding: 8px 16px;
+  border: 1px solid #f3b8aa;
+  border-radius: 999px;
+  background: #fff8f6;
+  box-shadow: var(--lv-shadow);
+  color: #ab331f;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  transform: translateX(-50%);
+}
+.lv-sample-pill .lv-dot { color: var(--lv-coral); }
+
+/* The bulk bar floats above the map */
+.lv-bulk {
+  position: absolute;
+  z-index: 950;
+  bottom: 20px;
+  left: 50%;
+  width: min(760px, calc(100% - 32px));
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-skel { animation: none; }
+}
+
+/* ── Phones and small tablets ───────────────────────────────────────── */
+@media (max-width: 767px) {
+  .lv { --lv-gap: 10px; }
+  .lv-side {
+    inset-block: auto 0;
+    inset-inline: 0;
+    width: 100%;
+    max-width: none;
+    height: min(52%, 460px);
+  }
+  .lv-side > .lv-card { border-radius: 18px 18px 0 0; }
+  /* The orders sheet already says the orders are samples; the pill would cover the pins */
+  .lv-sample-pill { display: none; }
+}
+
+/* ── Fixes from the review ──────────────────────────────────────────── */
+/* An action result shows under an arrival banner instead of being hidden by it */
+.lv-toast.is-second { top: calc(var(--lv-gap) + 52px); }
+
+/* Layout.css gives every list in Arabic and Urdu a 20px start padding; these lists run edge to edge */
+[dir="rtl"] .lv ul.lv-drv-list { padding: 0; }
+[dir="rtl"] .lv .lv-setup-steps { padding: 2px 8px 8px; }
+
+/* The bulk bar sits over the map, clear of the side panel */
+.lv-stage.has-side .lv-bulk {
+  left: auto;
+  right: auto;
+  inset-inline-start: calc(var(--lv-panel-w) + 2 * var(--lv-gap));
+  inset-inline-end: var(--lv-gap);
+  width: auto;
+  max-width: 760px;
+  transform: none;
+}
+
+/* Outside the edge to edge layout (the 2.0 preview shell) the page still needs a height */
+:not(.sh-main--bleed) > .lv { height: calc(100dvh - var(--ad-topbar-h, 64px)); min-height: 480px; }
+
+@media (max-width: 767px) {
+  /* On phones the bar goes to the top of the map, above the orders sheet, and scrolls if it wraps */
+  .lv-bulk,
+  .lv-stage.has-side .lv-bulk {
+    top: 8px;
+    bottom: auto;
+    inset-inline: 8px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 45%;
+    overflow-y: auto;
+    transform: none;
+  }
+}

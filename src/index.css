@@ -16,12 +16,37 @@
   --gray-100: #f3f4f6;
   --gray-200: #e5e7eb;
   --gray-300: #d1d5db;
-  --gray-400: #9ca3af;
-  --gray-500: #6b7280;
+  --gray-400: #627084;   /* a11y: was #9ca3af (2.5:1) — now 5.0:1 on white, >=4.5:1 on light tints */
+  --gray-500: #556274;   /* a11y: was #6b7280 — now 6.2:1 on white, >=5.6:1 on light tints */
   --gray-600: #4b5563;
   --gray-700: #374151;
   --gray-800: #1f2937;
   --gray-900: #111827;
+
+  /* Keyboard focus ring (>=3:1 against white / light surfaces) */
+  --focus-ring: #2563eb;
+  --focus-ring-offset: 2px;
+}
+
+/* Page stylesheets (e.g. CRMPages.css) redeclare the grey scale on :root with the
+   low-contrast slate values (#94a3b8 = 2.6:1). `html:root` out-ranks a plain `:root`
+   regardless of load order, so grey helper/secondary text stays WCAG AA everywhere. */
+html:root {
+  --gray-400: #627084;
+  --gray-500: #556274;
+}
+
+/* Dark surfaces: a light ring stays visible on navy/slate backgrounds. */
+.custom-sidebar,
+.module-hero,
+.sa-sidebar,
+[data-surface="dark"] {
+  --focus-ring: #93c5fd;
+}
+/* Sidebar links sit in a scrolling column — draw the ring inside so it isn't clipped. */
+.custom-sidebar,
+.sa-sidebar {
+  --focus-ring-offset: -2px;
 }
 
 * {
@@ -50,6 +75,78 @@ button {
 
 input, textarea, select {
   font-family: inherit;
+}
+
+/* ─────────────────────────────────────────
+   Accessibility — visible keyboard focus
+   ───────────────────────────────────────── */
+/* Buttons, links and other controls. :focus-visible only matches keyboard focus, so
+   mouse users see no change. Kept at low specificity (0,1,0) on purpose: it replaces the
+   browser default and element-level `outline: none` resets, while a component's own
+   deliberate `.x:focus-visible { outline: … }` style still wins. */
+:where(
+  a[href], button, summary, [tabindex]:not([tabindex="-1"]),
+  [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="option"],
+  [role="switch"], [role="checkbox"], [role="radio"]
+):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Native non-text controls (checkbox, radio, range slider, file, colour, input buttons). */
+input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"],
+         [type="button"], [type="submit"], [type="reset"]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Text fields: default ring (pages with their own :focus border/shadow keep it). */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* Fields whose only focus cue was removed by an inline style={{ outline: 'none' }}
+   (inline styles can't express :focus, so these showed nothing at all). */
+input[style*="outline: none"]:focus-visible,
+input[style*="outline:none"]:focus-visible,
+input[style*="outline: 0"]:focus-visible,
+input[style*="outline-style: none"]:focus-visible,
+select[style*="outline: none"]:focus-visible,
+select[style*="outline: 0"]:focus-visible,
+textarea[style*="outline: none"]:focus-visible,
+textarea[style*="outline: 0"]:focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 1px !important;
+}
+
+/* A dialog container that receives programmatic focus doesn't need a ring. */
+[role="dialog"]:focus:not(:focus-visible),
+[role="alertdialog"]:focus:not(:focus-visible),
+[role="dialog"][tabindex="-1"]:focus,
+[role="alertdialog"][tabindex="-1"]:focus {
+  outline: none !important;
+}
+
+/* Visually hidden but announced by screen readers (e.g. extra labels). */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* AA-contrast grey text for helper / secondary copy (use instead of #94a3b8 / #9ca3af). */
+.text-muted,
+.helper-text {
+  color: var(--gray-500) !important;
 }
 
 /* Utility classes */
@@ -134,7 +231,7 @@ input, textarea, select {
 .form-control:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.1);
+  box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.2);
 }
 
 /* Card styles */
@@ -432,6 +529,19 @@ input, textarea, select {
   background: rgba(255,255,255,0.2);
   border-color: rgba(255,255,255,0.45);
   transform: translateY(-1px);
+}
+/* module-btn-outline is white-on-glass for the dark hero; add .on-light when the button sits on a
+   white or pale surface (modal, drawer, card, filter bar), otherwise it's invisible */
+.module-btn-outline.on-light {
+  background: #fff;
+  color: #334155;
+  border-color: #e2e8f0;
+  backdrop-filter: none;
+}
+.module-btn-outline.on-light:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
 }
 .module-btn-outline.btn-print:hover,
 .module-btn-outline.btn-print:hover svg {

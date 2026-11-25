@@ -1,0 +1,387 @@
+/* ─────────────────────────────────────────────────────────────────────
+   Live map: Drivers and Routes panels (lv-drv-*). Built on the shared
+   primitives in LiveMap.css (.lv-card, .lv-row, .lv-btn, .lv-chip …).
+   Logical properties only, so Arabic and Urdu mirror on their own.
+   ───────────────────────────────────────────────────────────────────── */
+
+/* Status colour families (set --lv-drv-c, used by dots, rings, chips) */
+.lv-drv-tone-available { --lv-drv-c: var(--lv-available); }
+.lv-drv-tone-busy { --lv-drv-c: var(--lv-busy); }
+.lv-drv-tone-break { --lv-drv-c: var(--lv-break); }
+.lv-drv-tone-offline { --lv-drv-c: var(--lv-offline); }
+.lv-drv-tone-all { --lv-drv-c: var(--lv-navy); }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+.lv-drv .lv-card-head { padding-bottom: 10px; }
+.lv-drv-headtext { flex: 1 1 auto; min-width: 0; }
+.lv-drv-headtext .lv-card-title { display: flex; align-items: center; gap: 8px; }
+.lv-drv-title-n { flex: none; }
+.lv-drv a.lv-iconbtn { text-decoration: none; }
+
+/* ── Status chips (wrap onto a second line rather than hide behind a scroll) ── */
+.lv-drv-chips {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 18px 12px;
+}
+.lv-drv-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: 0;
+  padding: 5px 11px;
+  border: 1px solid var(--lv-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--lv-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.lv-drv-chip .lv-dot { color: var(--lv-drv-c); }
+.lv-drv-chip-n { color: var(--lv-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lv-drv-chip:hover { border-color: var(--lv-line-strong); color: var(--lv-ink); }
+.lv-drv-chip.is-active { border-color: var(--lv-navy); background: var(--lv-navy); color: #fff; }
+.lv-drv-chip.is-active .lv-drv-chip-n { color: rgba(255, 255, 255, .78); }
+.lv-drv-chip.is-active.lv-drv-tone-all .lv-dot { color: #fff; }
+.lv-drv-chip:focus-visible { outline: 2px solid var(--lv-navy); outline-offset: 1px; }
+
+/* ── List and rows ──────────────────────────────────────────────────── */
+.lv-drv-body { border-top: 1px solid var(--lv-line); }
+.lv-drv-list { margin: 0; padding: 0; list-style: none; }
+.lv-drv-body > .lv-drv-list > .lv-drv-item:first-child > .lv-drv-row,
+.lv-drv-body > .lv-drv-group:first-child { border-top: 0; }
+
+.lv-drv-item { position: relative; margin: 0; padding: 0; }
+.lv-drv-item.is-open { background: #f3f7fe; }
+.lv-drv-item.is-open::before {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--lv-navy);
+  content: '';
+}
+.lv-drv .lv-drv-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 18px;
+}
+.lv-drv .lv-drv-item.is-open > .lv-drv-row:hover { background: transparent; }
+.lv-drv .lv-drv-row:focus-visible { outline: 2px solid var(--lv-navy); outline-offset: -2px; }
+
+.lv-drv-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--lv-drv-c, var(--lv-offline));
+  border-radius: 50%;
+  background: var(--lv-input);
+  background: color-mix(in srgb, var(--lv-drv-c, #94a3b8) 14%, #fff);
+  box-shadow: inset 0 0 0 2px #fff;
+  color: var(--lv-navy);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.lv-drv-main { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+.lv-drv-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lv-drv-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--lv-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lv-drv-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--lv-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.lv-drv-status .lv-dot { color: var(--lv-drv-c); }
+
+.lv-drv-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--lv-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+.lv-drv-zone { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-drv-sep { flex: none; color: var(--lv-faint); }
+.lv-drv-age { display: inline-flex; flex: none; align-items: center; gap: 4px; white-space: nowrap; }
+.lv-drv-age.is-stale { color: var(--ad-warning-fg, #b45309); font-weight: 500; }
+.lv-drv-age svg { flex: none; }
+
+/* Current order line: number, phase, distance and ETA */
+.lv-drv-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+}
+.lv-drv-order-icon { flex: none; color: var(--lv-navy); }
+.lv-drv-order-n { color: var(--lv-navy); font-size: 13px; font-weight: 600; }
+.lv-drv-phase {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.lv-drv-phase--pending { background: #f3efff; color: #6d28d9; }
+.lv-drv-phase--pickup { background: var(--ad-info-bg, #f0f9ff); color: var(--ad-info-fg, #0369a1); }
+.lv-drv-phase--stop,
+.lv-drv-phase--delivery { background: #fff4ec; color: #c2410c; }
+.lv-drv-trip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lv-text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lv-drv-trip.is-straight { color: var(--lv-muted); font-weight: 400; }
+
+/* ── Expanded driver ────────────────────────────────────────────────── */
+.lv-drv-detail { padding-block: 0 14px; padding-inline: 68px 18px; }
+.lv-drv-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.lv-drv-facts:last-child { margin-bottom: 0; }
+.lv-drv-fact { min-width: 0; margin: 0; }
+.lv-drv-fact--wide { grid-column: 1 / -1; }
+.lv-drv-fact dt { margin: 0; color: var(--lv-muted); font-size: 11px; font-weight: 500; line-height: 16px; }
+.lv-drv-fact dd {
+  margin: 0;
+  overflow: hidden;
+  color: var(--lv-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lv-drv-nogps { margin: 0 0 12px; color: var(--lv-muted); font-size: 12px; line-height: 18px; }
+.lv-drv-nogps:last-child { margin-bottom: 0; }
+.lv-drv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lv-drv a.lv-btn { text-decoration: none; }
+.lv-drv a.lv-btn--outline { color: var(--lv-ink); }
+.lv-drv a.lv-btn--primary { color: #fff; }
+.lv-drv .lv-btn svg { flex: none; }
+.lv-drv-result {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.lv-drv-result.is-ok { background: var(--ad-success-bg, #f0fdf4); color: var(--ad-success-fg, #15803d); }
+.lv-drv-result.is-error { background: var(--ad-danger-bg, #fff1f2); color: var(--ad-danger-fg, #be123c); }
+
+/* ── "Not sharing location yet" group ───────────────────────────────── */
+.lv-drv-group { border-top: 1px solid var(--lv-line); }
+.lv-drv-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 18px;
+  border: 0;
+  background: var(--lv-sunken);
+  color: var(--lv-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: start;
+  cursor: pointer;
+}
+.lv-drv-group-head:hover { color: var(--lv-ink); }
+.lv-drv-group-head:focus-visible { outline: 2px solid var(--lv-navy); outline-offset: -2px; }
+.lv-drv-group-title { flex: 1 1 auto; min-width: 0; }
+.lv-drv-caret { flex: none; color: var(--lv-muted); transition: transform .15s; }
+.lv-drv-group-head[aria-expanded="true"] .lv-drv-caret { transform: rotate(180deg); }
+.lv-drv-hint {
+  margin: 0;
+  padding: 0 18px 12px;
+  background: var(--lv-sunken);
+  color: var(--lv-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* ── Loading and empty ──────────────────────────────────────────────── */
+.lv-drv-skel { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--lv-line); }
+.lv-drv-skel:first-child { border-top: 0; }
+.lv-drv .lv-drv-skel-avatar { flex: none; width: 38px; height: 38px; border-radius: 50%; }
+.lv-drv-skel-lines { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-width: 0; }
+.lv-drv .lv-drv-skel-w1 { width: 55%; }
+.lv-drv .lv-drv-skel-w2 { width: 42%; }
+.lv-drv .lv-drv-skel-w3 { width: 74%; height: 10px; }
+.lv-drv-empty-cta { margin-top: 8px; }
+.lv-drv-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Busy spinner inside buttons */
+.lv-drv-spin {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: lv-drv-spin .8s linear infinite;
+}
+@keyframes lv-drv-spin { to { transform: rotate(360deg); } }
+
+/* ── Routes panel ───────────────────────────────────────────────────── */
+.lv-drv-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 4px;
+  background: var(--lv-navy);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4px var(--lv-line);
+}
+.lv-drv-swatch.is-empty { background: var(--lv-line-strong); }
+.lv-drv .lv-drv-to { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-drv-rt-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: 0 12px;
+  padding-inline: 42px 18px;
+}
+.lv-drv-rt-foot .lv-drv-result { align-self: stretch; }
+.lv-drv-rt-foot .lv-btn + .lv-drv-result { margin-top: 8px; }
+.lv-drv-rt-foot .lv-drv-result:first-child { margin-top: 0; }
+
+/* "Show on map" switch */
+.lv-drv-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--lv-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lv-drv-switch:hover { color: var(--lv-ink); }
+.lv-drv-switch:focus-visible { outline: 2px solid var(--lv-navy); outline-offset: 2px; }
+.lv-drv-switch-track {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--lv-line-strong);
+  transition: background-color .15s;
+}
+.lv-drv-switch-thumb {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(14, 38, 77, .25);
+  transition: inset-inline-start .15s;
+}
+.lv-drv-switch.is-on .lv-drv-switch-track { background: var(--lv-navy); }
+.lv-drv-switch.is-on .lv-drv-switch-thumb { inset-inline-start: 18px; }
+
+/* Straight line note in the footer */
+.lv-drv-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--lv-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+.lv-drv-note p { margin: 0; }
+.lv-drv-note svg { flex: none; margin-top: 1px; color: var(--lv-faint); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-drv-spin { animation-duration: 2.4s; }
+  .lv-drv-chip, .lv-drv-caret, .lv-drv-switch-track, .lv-drv-switch-thumb { transition: none; }
+}
+
+/* ── Phones (the panel becomes a bottom sheet in LiveMap.css) ───────── */
+@media (max-width: 767px) {
+  .lv-drv .lv-card-head { padding: 12px 14px 8px; }
+  .lv-drv-chips { padding-inline: 14px; scroll-padding-inline: 14px; }
+  .lv-drv .lv-drv-row { min-height: 56px; padding: 12px 14px; }
+  .lv-drv-detail { padding-inline: 64px 14px; }
+  .lv-drv-actions .lv-btn { flex: 1 1 auto; min-height: 40px; }
+  .lv-drv-group-head { padding-inline: 14px; }
+  .lv-drv-hint { padding-inline: 14px; }
+  .lv-drv-skel { padding-inline: 14px; }
+  .lv-drv-rt-foot { padding-inline: 38px 14px; }
+  .lv-drv-switch { padding-inline: 4px; }
+}
+@media (max-width: 380px) {
+  .lv-drv-detail { padding-inline: 14px; }
+  .lv-drv-facts { grid-template-columns: minmax(0, 1fr); }
+  .lv-drv-switch-label { font-size: 12px; }
+}

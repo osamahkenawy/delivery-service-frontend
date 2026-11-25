@@ -9,15 +9,40 @@ import api from '../lib/api';
 import { CardListSkeleton } from '../components/Loader';
 import { useTranslation } from 'react-i18next';
 import Toast, { useToast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmDialog';
+import { isRtlLang } from '../lib/rtl';
 import { AuthContext } from '../context/AuthContext';
 import { fmtCurrency } from '../utils/currency';
+import { formatServerDate } from '../lib/dates';
+import InvoicePayDialog from '../components/invoices/InvoicePayDialog';
+import { INVOICE_PAY_METHODS, payMethodLabel } from '../components/invoices/periodInvoiceDocs';
+import { PAY_METHODS, payLabel } from '../lib/paymentMethods';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
+
+/**
+ * The Payment line of an order invoice, in the reader's language (Nov 21 2026, seen in the QuickBooks videos: the card
+ * printed the raw value, BANK_TRANSFER, and "COD" for any invoice without one). invoices.payment_method holds the order's
+ * payment method from when the invoice was made (cod, prepaid, credit...) until a payment is recorded; then it holds how
+ * the invoice was paid (bank_transfer, cash, card, cheque, other, balance), or cod_netting when a payout took it from
+ * the COD. Nothing there shows a dash, never a made up COD.
+ */
+const PAID_WITH = [...INVOICE_PAY_METHODS, 'balance'];
+export function invoicePayLabel(t, inv) {
+  const m = String(inv?.payment_method || '').trim().toLowerCase();
+  if (!m) return '—';
+  if (m === 'cod_netting') return t('merchantStatement.method.cod_netting', 'Netted from COD');
+  const paid = Number(inv.amount_paid) > 0 || ['paid', 'partially_paid'].includes(inv.status);
+  if (paid && PAID_WITH.includes(m)) return payMethodLabel(t, m);
+  if (PAY_METHODS.includes(m)) return payLabel(t, m);
+  return payMethodLabel(t, m);
+}
 
 /* ── Status config ─────────────────────────────────────────────────────────── */
 const STATUS_CONFIG = {
   draft:          { color: '#3b82f6', bg: '#eff6ff', label: 'Draft',     Icon: Page },
-  sent:           { color: '#d97706', bg: '#fef3c7', label: 'Sent',      Icon: SendDiagonalSolid },
+  // 'sent' = issued: order invoices are issued when the order gets its driver, not emailed
+  sent:           { color: '#d97706', bg: '#fef3c7', label: 'Issued',    Icon: SendDiagonalSolid },
   paid:           { color: '#16a34a', bg: '#dcfce7', label: 'Paid',      Icon: CheckCircleSolid },
   partially_paid: { color: '#7c3aed', bg: '#f3e8ff', label: 'Partial',   Icon: FlashSolid },
   overdue:        { color: '#ef4444', bg: '#fee2e2', label: 'Overdue',   Icon: WarningCircleSolid },
@@ -28,9 +53,7 @@ const STATUS_CONFIG = {
 /* ═══════════════════════════ MAIN COMPONENT ═══════════════════════════ */
 export default function Invoices() {
   const { t, i18n } = useTranslation();
-  const isRTL = i18n.language === 'ar';
-  const { tenant } = useContext(AuthContext);
-  const cur = tenant?.currency || 'AED';
+  const isRTL = isRtlLang(i18n.language);
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -40,8 +63,10 @@ export default function Invoices() {
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [confirmDlg, setConfirmDlg] = useState(null);
+  const [paying, setPaying] = useState(null); // Mark paid: Record payment (amount, how, the shipper's balance), Velora Nov 19 2026
+  const { confirm, confirmDialog } = useConfirm();
   const { toasts, showToast } = useToast();
+  const { tenant } = useContext(AuthContext);
   const PER_PAGE = 12;
 
   useEffect(() => { fetchInvoices(); }, []);
@@ -49,14 +74,18 @@ export default function Invoices() {
   const fetchInvoices = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await api.get('/invoices');
+      // All of them: the page filters, counts and pages them itself, and the API's default page (20)
+      // hid every older invoice, so Overdue (old by definition) always counted 0
+      const res = await api.get('/invoices?limit=5000');
       if (res.success) setInvoices(res.data || []);
+      else showToast(res.message || t('invoices.load_failed', 'Couldn’t load invoices. Please try again.'), 'error');
     } catch (err) {
       console.error('Failed to fetch invoices:', err);
+      showToast(t('invoices.load_failed', 'Couldn’t load invoices. Please try again.'), 'error');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [showToast, t]);
 
   const generateMissing = async () => {
     try {
@@ -67,7 +96,11 @@ export default function Invoices() {
         if (created > 0) {
           showToast(t('invoices.generate_success', { count: created }), 'success');
           fetchInvoices();
-        } else {
+        }
+        // "Nothing to generate" was shown even when every invoice had failed
+        if (failed > 0) {
+          showToast(t('invoices.generate_partial_failed', '{{count}} invoice(s) could not be created. Please try again in a minute.', { count: failed }), 'error');
+        } else if (!created) {
           showToast(t('invoices.generate_none'), 'warning');
         }
       } else {
@@ -82,13 +115,26 @@ export default function Invoices() {
   };
 
   const handleStatusChange = async (invoiceId, newStatus) => {
+    // Mark paid asks how it was paid: bank transfer, cash, the shipper's balance… (Velora, Nov 19 2026)
+    if (newStatus === 'paid') {
+      const inv = (selectedInvoice?.id === invoiceId ? selectedInvoice : null) || invoices.find(i => i.id === invoiceId);
+      if (inv) { setPaying(inv); return; }
+    }
     try {
       const res = await api.patch(`/invoices/${invoiceId}/status`, { status: newStatus });
       if (res.success) {
+        showToast(newStatus === 'paid'
+          ? t('invoices.marked_paid', 'Invoice marked as paid')
+          : t('invoices.status_updated', 'Invoice status updated'), 'success');
         fetchInvoices();
         if (showDetails) setShowDetails(false);
+      } else {
+        showToast(res.message || t('invoices.status_update_failed', 'Couldn’t update the invoice status.'), 'error');
       }
-    } catch (err) { console.error('Failed to update status:', err); }
+    } catch (err) {
+      console.error('Failed to update status:', err);
+      showToast(t('invoices.status_update_failed', 'Couldn’t update the invoice status.'), 'error');
+    }
   };
 
   const downloadPDF = async (inv) => {
@@ -105,7 +151,10 @@ export default function Invoices() {
       a.download = `${inv.invoice_number || 'invoice-' + inv.id}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch (err) { console.error('Error downloading PDF:', err); }
+    } catch (err) {
+      console.error('Error downloading PDF:', err);
+      showToast(t('invoices.pdf_failed'), 'error');
+    }
   };
 
   const viewDetails = async (inv) => {
@@ -122,23 +171,26 @@ export default function Invoices() {
     }
   };
 
-  const deleteInvoice = (invoiceId) => {
-    setConfirmDlg({
+  const deleteInvoice = async (invoiceId) => {
+    const ok = await confirm({
+      title: t('invoices.delete_title', 'Delete invoice?'),
       message: t('invoices.delete_confirm'),
-      onConfirm: async () => {
-        setConfirmDlg(null);
-        try {
-          const res = await api.delete(`/invoices/${invoiceId}`);
-          if (res.success) {
-            showToast(t('invoices.deleted_success') || 'Invoice deleted', 'success');
-            fetchInvoices();
-          }
-        } catch (err) {
-          console.error('Failed to delete invoice:', err);
-          showToast(t('invoices.delete_failed') || 'Failed to delete', 'error');
-        }
-      },
+      confirmLabel: t('common.delete', 'Delete'),
+      tone: 'danger',
     });
+    if (!ok) return;
+    try {
+      const res = await api.delete(`/invoices/${invoiceId}`);
+      if (res.success) {
+        showToast(t('invoices.deleted_success', 'Invoice deleted'), 'success');
+        fetchInvoices();
+      } else {
+        showToast(res.message || t('invoices.delete_failed', 'Failed to delete'), 'error');
+      }
+    } catch (err) {
+      console.error('Failed to delete invoice:', err);
+      showToast(t('invoices.delete_failed', 'Failed to delete'), 'error');
+    }
   };
 
   /* ── Filter & Paginate ── */
@@ -155,23 +207,9 @@ export default function Invoices() {
   const paged = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
 
-  /* ── Stats ── */
-  const totalAmount = invoices.reduce((s, i) => s + parseFloat(i.total_amount || 0), 0);
-  const paidAmount = invoices.filter(i => i.status === 'paid').reduce((s, i) => s + parseFloat(i.total_amount || 0), 0);
-  const pendingAmount = invoices.filter(i => ['draft', 'sent', 'partially_paid'].includes(i.status)).reduce((s, i) => s + parseFloat(i.total_amount || 0), 0);
-  const overdueAmount = invoices.filter(i => i.status === 'overdue').reduce((s, i) => s + parseFloat(i.total_amount || 0), 0);
-  const paidPct = totalAmount > 0 ? ((paidAmount / totalAmount) * 100).toFixed(0) : 0;
-
   /* ── Helpers ── */
-  const fmtDate = (d) => d ? new Date(d).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+  const fmtDate = (d) => (d && formatServerDate(d, { day: '2-digit', month: 'short', year: 'numeric' }, i18n.language === 'ar' ? 'ar-EG' : 'en-GB')) || '—';
   const fmtMoney = (v) => parseFloat(v || 0).toFixed(2);
-
-  const statCards = [
-    { label: t('invoices.stats.total'), value: `${cur} ${fmtMoney(totalAmount)}`, sub: t('invoices.invoices_count', { count: invoices.length }), cardColor: 'primary', bg: '#fff7ed', iconColor: '#f97316', Icon: DollarCircle },
-    { label: t('invoices.stats.collected'), value: `${cur} ${fmtMoney(paidAmount)}`, sub: t('invoices.collection_rate', { rate: paidPct }), cardColor: 'success', bg: '#dcfce7', iconColor: '#16a34a', Icon: CheckCircleSolid },
-    { label: t('invoices.stats.pending'), value: `${cur} ${fmtMoney(pendingAmount)}`, sub: t('invoices.invoices_count', { count: invoices.filter(i => ['draft','sent','partially_paid'].includes(i.status)).length }), cardColor: 'warning', bg: '#fef3c7', iconColor: '#d97706', Icon: ClockSolid },
-    { label: t('invoices.stats.overdue'), value: `${cur} ${fmtMoney(overdueAmount)}`, sub: t('invoices.invoices_count', { count: invoices.filter(i => i.status === 'overdue').length }), cardColor: 'danger', bg: '#fee2e2', iconColor: '#ef4444', Icon: WarningTriangle },
-  ];
 
   /* ═══════════════════════════ RENDER ═══════════════════════════ */
   return (
@@ -202,49 +240,6 @@ export default function Invoices() {
         </div>
       </div>
 
-      {/* ── Stat Cards (same style as ShipmentTracking) ── */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-        gap: 16,
-        marginBottom: 24,
-      }}>
-        {statCards.map((s, i) => (
-          <div key={i} style={{
-            background: '#fff',
-            border: '1px solid #f1f5f9',
-            borderRadius: 14,
-            padding: '18px 20px',
-            position: 'relative',
-            overflow: 'hidden',
-            transition: 'transform 0.2s, box-shadow 0.2s',
-          }}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.06)'; }}
-            onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
-          >
-            {/* Color top bar */}
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: s.iconColor }} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{
-                width: 46, height: 46,
-                borderRadius: 12,
-                background: s.bg,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}>
-                <s.Icon width={22} height={22} color={s.iconColor} />
-              </div>
-              <div>
-                <span style={{ fontSize: 22, fontWeight: 800, color: '#1e293b', display: 'block' }}>{s.value}</span>
-                <span style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>{s.label}</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* ── Search & Filters ── */}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 20, alignItems: 'center' }}>
         <div style={{ position: 'relative', flex: 1, minWidth: 200, maxWidth: 360 }}>
@@ -257,7 +252,7 @@ export default function Invoices() {
             style={{
               width: '100%',
               height: 38,
-              padding: '0 14px 0 38px',
+              padding: isRTL ? '0 38px 0 14px' : '0 14px 0 38px',
               border: '1px solid #e0e0e0',
               borderRadius: 10,
               fontSize: 13,
@@ -297,7 +292,7 @@ export default function Invoices() {
           <Page width={44} height={44} color="#94a3b8" style={{ marginBottom: 14 }} />
           <h3 style={{textAlign: 'center', margin: '0 0 8px', fontSize: 17, fontWeight: 700, color: '#1e293b' }}>{t("invoices.no_invoices")}</h3>
           <p style={{ margin: 0, fontSize: 13, color: '#94a3b8', maxWidth: 380, marginInline: 'auto', lineHeight: 1.6 }}>
-            {t('invoices.empty_hint')}
+            {t('invoices.empty_hint', { button: t('invoices.generate_invoices') })}
           </p>
         </div>
       ) : (
@@ -326,12 +321,12 @@ export default function Invoices() {
       <Toast toasts={toasts} />
 
       {/* ── Confirm Dialog ── */}
-      {confirmDlg && (
-        <ConfirmDialog
-          message={confirmDlg.message}
-          onConfirm={confirmDlg.onConfirm}
-          onCancel={() => setConfirmDlg(null)}
-        />
+      {confirmDialog}
+
+      {paying && (
+        <InvoicePayDialog invoice={paying} currency={tenant?.currency || ''} showToast={showToast}
+          onClose={() => setPaying(null)}
+          onDone={() => { setPaying(null); fetchInvoices(); if (showDetails) { setShowDetails(false); setSelectedInvoice(null); } }} />
       )}
 
       {/* ── Detail Modal ── */}
@@ -402,6 +397,8 @@ function PgBtn({ active, disabled, onClick, children }) {
 /* ── Invoice Card ── */
 function InvoiceCard({ inv, onView, onDownload, onDelete, onStatusChange }) {
   const { t, i18n } = useTranslation();
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   const cfg = STATUS_CONFIG[inv.status] || STATUS_CONFIG.draft;
   const StatusIcon = cfg.Icon;
   const [hovered, setHovered] = useState(false);
@@ -487,16 +484,22 @@ function InvoiceCard({ inv, onView, onDownload, onDelete, onStatusChange }) {
         </div>
 
         {/* Details row */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14, fontSize: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 14, fontSize: 12 }}>
           <div>
             <div style={{ color: '#94a3b8', fontWeight: 600, fontSize: 10, textTransform: 'uppercase', marginBottom: 2 }}>{t('invoices.created')}</div>
             <div style={{ color: '#1e293b', fontWeight: 600 }}>
-              {inv.created_at ? new Date(inv.created_at).toLocaleDateString(i18n.language === 'ar' ? 'ar-EG' : 'en-GB', { day: '2-digit', month: 'short' }) : '—'}
+              {inv.created_at ? formatServerDate(inv.created_at, { day: '2-digit', month: 'short' }, i18n.language === 'ar' ? 'ar-EG' : 'en-GB') : '—'}
+            </div>
+          </div>
+          <div>
+            <div style={{ color: '#94a3b8', fontWeight: 600, fontSize: 10, textTransform: 'uppercase', marginBottom: 2 }}>{t('invoices.due', 'Due')}</div>
+            <div style={{ color: inv.status === 'overdue' ? '#dc2626' : '#1e293b', fontWeight: 600 }}>
+              {inv.due_date ? formatServerDate(inv.due_date, { day: '2-digit', month: 'short' }, i18n.language === 'ar' ? 'ar-EG' : 'en-GB') : '—'}
             </div>
           </div>
           <div>
             <div style={{ color: '#94a3b8', fontWeight: 600, fontSize: 10, textTransform: 'uppercase', marginBottom: 2 }}>{t('invoices.payment')}</div>
-            <div style={{ color: '#1e293b', fontWeight: 600, textTransform: 'uppercase' }}>{inv.payment_method || 'COD'}</div>
+            <div style={{ color: '#1e293b', fontWeight: 600 }}>{invoicePayLabel(t, inv)}</div>
           </div>
         </div>
 
@@ -513,9 +516,11 @@ function InvoiceCard({ inv, onView, onDownload, onDelete, onStatusChange }) {
               <Check width={14} height={14} />
             </ActionBtn>
           )}
-          <ActionBtn onClick={() => onDelete(inv.id)} color="#ef4444" flex={0} title={t('common.delete')}>
-            <Trash width={14} height={14} />
-          </ActionBtn>
+          {!['paid', 'partially_paid'].includes(inv.status) && !(parseFloat(inv.amount_paid) > 0) && (
+            <ActionBtn onClick={() => onDelete(inv.id)} color="#ef4444" flex={0} title={t('common.delete')}>
+              <Trash width={14} height={14} />
+            </ActionBtn>
+          )}
         </div>
       </div>
     </div>
@@ -527,8 +532,10 @@ function ActionBtn({ onClick, color, flex, children, title }) {
   const [h, setH] = useState(false);
   return (
     <button
+      type="button"
       onClick={onClick}
       title={title}
+      aria-label={title}
       onMouseEnter={() => setH(true)}
       onMouseLeave={() => setH(false)}
       style={{
@@ -556,7 +563,9 @@ function ActionBtn({ onClick, color, flex, children, title }) {
 /* ── Detail Modal ── */
 function DetailModal({ invoice, loading, onClose, onDownload, onStatusChange, fmtDate, fmtMoney }) {
   const { t, i18n } = useTranslation();
-  const isRTL = i18n.language === 'ar';
+  const isRTL = isRtlLang(i18n.language);
+  const { tenant } = useContext(AuthContext);
+  const cur = tenant?.currency || 'AED';
   if (!invoice && !loading) return null;
   const cfg = invoice ? (STATUS_CONFIG[invoice.status] || STATUS_CONFIG.draft) : STATUS_CONFIG.draft;
   const StatusIcon = cfg.Icon;
@@ -625,7 +634,7 @@ function DetailModal({ invoice, loading, onClose, onDownload, onStatusChange, fm
                   <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, letterSpacing: '-0.5px' }}>{invoice.invoice_number}</h2>
                 </div>
               </div>
-              <button onClick={onClose} style={{
+              <button type="button" onClick={onClose} title={t('common.close')} aria-label={t('common.close')} style={{
                 background: 'rgba(255,255,255,0.1)',
                 border: '1px solid rgba(255,255,255,0.15)',
                 color: '#fff',
@@ -637,7 +646,7 @@ function DetailModal({ invoice, loading, onClose, onDownload, onStatusChange, fm
                 alignItems: 'center',
                 justifyContent: 'center',
               }}>
-                <Xmark width={18} height={18} />
+                <Xmark width={18} height={18} aria-hidden="true" />
               </button>
             </div>
 
@@ -732,7 +741,7 @@ function DetailModal({ invoice, loading, onClose, onDownload, onStatusChange, fm
                 </div>
                 <div style={{ background: '#f8fafc', padding: 14, borderRadius: 10, border: '1px solid #f1f5f9' }}>
                   <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', marginBottom: 6 }}>{t('invoices.payment')}</div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: '#1e293b', textTransform: 'uppercase' }}>{invoice.payment_method || 'COD'}</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: '#1e293b' }}>{invoicePayLabel(t, invoice)}</div>
                   {invoice.paid_at && <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 3 }}>{t('invoices.paid_at')} {fmtDate(invoice.paid_at)}</div>}
                 </div>
               </div>
@@ -810,66 +819,6 @@ function MInfoBlock({ label, value, sub }) {
       <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>{label}</div>
       <div style={{ fontSize: 15, fontWeight: 700, color: '#1e293b' }}>{value}</div>
       {sub && <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{sub}</div>}
-    </div>
-  );
-}
-
-/* ── Confirm Dialog ── */
-function ConfirmDialog({ message, onConfirm, onCancel }) {
-  const { t } = useTranslation();
-  return (
-    <div
-      onClick={onCancel}
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
-        backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center',
-        justifyContent: 'center', zIndex: 1100, padding: 20,
-        animation: 'invFadeIn 0.2s ease',
-      }}
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          background: '#fff', borderRadius: 16, padding: '28px 24px',
-          maxWidth: 400, width: '100%',
-          boxShadow: '0 24px 80px rgba(0,0,0,0.18)',
-          animation: 'invSlideUp 0.3s ease',
-          textAlign: 'center',
-        }}
-      >
-        <div style={{
-          width: 52, height: 52, borderRadius: 14, background: '#fee2e2',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          margin: '0 auto 16px',
-        }}>
-          <WarningTriangle width={24} height={24} color="#ef4444" />
-        </div>
-        <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 700, color: '#1e293b' }}>
-          {t('invoices.confirm_title') || 'Confirm Action'}
-        </h3>
-        <p style={{ margin: '0 0 24px', fontSize: 14, color: '#64748b', lineHeight: 1.5 }}>
-          {message}
-        </p>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={onCancel} style={{
-            flex: 1, padding: '11px 18px', borderRadius: 10,
-            border: '1px solid #e2e8f0', background: '#fff',
-            color: '#64748b', fontSize: 14, fontWeight: 600,
-            cursor: 'pointer', transition: 'all 0.2s',
-          }}>
-            {t('common.cancel') || 'Cancel'}
-          </button>
-          <button onClick={onConfirm} style={{
-            flex: 1, padding: '11px 18px', borderRadius: 10,
-            border: 'none', background: 'linear-gradient(135deg, #ef4444, #dc2626)',
-            color: '#fff', fontSize: 14, fontWeight: 700,
-            cursor: 'pointer', boxShadow: '0 2px 8px rgba(239,68,68,0.3)',
-            transition: 'all 0.2s',
-          }}>
-            {t('common.delete') || 'Delete'}
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

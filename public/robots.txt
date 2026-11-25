@@ -1,5 +1,5 @@
 # Traseallo - Delivery Management System
-# https://app.traseallo.com
+# https://dispatch.traseallo.com
 # Built by Trasealla Solutions
 
 User-agent: *
@@ -36,4 +36,4 @@ Disallow: /super-admin
 Disallow: /api
 
 # Sitemap
-Sitemap: https://app.traseallo.com/sitemap.xml
+Sitemap: https://dispatch.traseallo.com/sitemap.xml

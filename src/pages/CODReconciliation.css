@@ -5,45 +5,6 @@
 
 .cod-page { padding: 24px; }
 
-/* ── Stats Grid ────────────────────────────────────────── */
-.cod-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-.cod-stat-card {
-  background: #fff;
-  border: 1px solid #f1f5f9;
-  border-radius: 14px;
-  padding: 18px 20px;
-  transition: transform 0.2s, box-shadow 0.2s;
-  position: relative;
-  overflow: hidden;
-}
-.cod-stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-}
-.cod-stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
-.cod-stat-card.primary::before { background: #f97316; }
-.cod-stat-card.success::before { background: #16a34a; }
-.cod-stat-card.warning::before { background: #d97706; }
-.cod-stat-card.info::before    { background: #667eea; }
-.cod-stat-card.danger::before  { background: #ef4444; }
-.cod-stat-card-row { display: flex; align-items: center; gap: 14px; }
-.cod-stat-icon {
-  width: 46px; height: 46px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.cod-stat-body { flex: 1; }
-.cod-stat-val { font-size: 22px; font-weight: 800; color: #1e293b; display: block; }
-.cod-stat-lbl { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
-.cod-stat-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
 
 /* ── Tabs ──────────────────────────────────────────────── */
 .cod-tabs {
@@ -132,6 +93,8 @@
 .cod-amount.collected { color: #16a34a; }
 .cod-amount.pending   { color: #d97706; }
 .cod-amount.settled   { color: #2563eb; }
+/* the planned COD under the cash a driver took, when less was collected */
+.cod-amount-planned { display: block; font-size: 11px; color: #94a3b8; font-weight: 500; }
 
 /* ── Settlement Status ─────────────────────────────────── */
 .cod-settlement-status {
@@ -239,7 +202,7 @@
 .cod-modal-overlay {
   position: fixed; inset: 0;
   background: rgba(0,0,0,0.35);
-  z-index: 999;
+  z-index: 1100; /* above the fixed sidebar (1065) / topbar (1060) */
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
   animation: cod-fadeIn 0.2s;
@@ -346,7 +309,6 @@
 /* ── Responsive ────────────────────────────────────────── */
 @media (max-width: 768px) {
   .cod-page { padding: 16px; }
-  .cod-stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .cod-driver-grid { grid-template-columns: 1fr; }
   .cod-modal { max-width: 95vw; }
   .cod-filters { flex-direction: column; }

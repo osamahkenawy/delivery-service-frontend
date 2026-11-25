@@ -1,0 +1,135 @@
+/* Orders › By shipper (ShipperGroups.jsx, Nov 21 2026). Prefix shp- (checked against every stylesheet: all CSS is one bundle).
+   Inside .ord, so the Orders page's colours (--ord-*) apply. Two class selectors where the app's global [dir=rtl] rules win. */
+
+/* The List / By shipper switch, in the filters row */
+.ord .ord-mode { display: inline-flex; padding: 3px; border: 1px solid var(--ord-line); border-radius: 10px; background: #f8fafc; }
+.ord .ord-mode button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 0; border-radius: 7px; background: none;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ord-muted); cursor: pointer; white-space: nowrap; }
+.ord .ord-mode button[aria-pressed="true"] { background: #fff; color: var(--ord-ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1); }
+
+/* The bar on top: tick all, how many, and the downloads (every shipper, or the ones ticked) */
+.shp-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; border-bottom: 1px solid var(--ord-line); background: #fbfcfe; }
+.shp-check { display: inline-flex; align-items: center; margin: 0; cursor: pointer; }
+.shp-check input { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--ord-navy); }
+.shp-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 14px; color: var(--ord-muted); }
+.shp-sum b { font-weight: 700; color: var(--ord-ink); }
+.shp-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
+.shp-bulk-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--ord-text); }
+.shp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--ord-line);
+  border-radius: 9px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ord-ink); cursor: pointer; white-space: nowrap; }
+.shp-btn:hover:not(:disabled) { border-color: var(--ord-navy); color: var(--ord-navy); }
+.shp-btn:disabled { opacity: 0.55; cursor: default; }
+.shp-btn.wa { border-color: #1fa855; background: #1fa855; color: #fff; }
+.shp-btn.wa:hover:not(:disabled) { border-color: #178a45; background: #178a45; color: #fff; }
+.shp-btn.icon { width: 34px; padding: 0; }
+.shp-btn.icon.off { border-style: dashed; background: #fff; color: var(--ord-muted); opacity: 0.45; cursor: default; }
+.shp-clear { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none;
+  color: var(--ord-muted); cursor: pointer; }
+.shp-clear:hover { background: #f1f5f9; color: var(--ord-ink); }
+
+/* A line per shipper: tick, who (opens their orders), orders, cash, fees, files and WhatsApp */
+.shp-head, .shp-row { display: grid; grid-template-columns: 22px minmax(190px, 2.3fr) minmax(130px, 1.5fr) minmax(110px, 1fr) minmax(100px, 0.9fr) auto;
+  align-items: center; gap: 12px; padding: 0 16px; }
+.shp-head { padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--ord-line); font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ord-muted); }
+.ord .shp-list { margin: 0; padding: 0; list-style: none; }
+.shp-item { border-bottom: 1px solid var(--ord-soft); }
+.shp-item.sel > .shp-row { background: #f3f7fd; }
+.shp-row { min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+.shp-row:hover { background: #f8fafc; }
+.shp-who { display: flex; align-items: center; gap: 10px; min-width: 0; padding-block: 4px; padding-inline: 0 6px; border: 0; border-radius: 10px; background: none; font: inherit;
+  color: inherit; text-align: start; cursor: pointer; }
+.shp-who:focus-visible { outline: 2px solid var(--ord-navy); outline-offset: 2px; }
+.shp-caret { flex: none; color: var(--ord-muted); transform: rotate(-90deg); transition: transform 0.15s; }
+[dir="rtl"] .shp-caret { transform: rotate(90deg); }
+.shp-item.open .shp-caret { transform: none; }
+.shp-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px;
+  background: #e7edf6; font-size: 12px; font-weight: 700; color: var(--ord-navy); }
+.shp-avatar.us { background: #fdf0ec; color: var(--ord-brand); font-size: 18px; }
+/* By status: a dot in the status's colour (the list's chip colours) */
+.shp-avatar.st i { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+.shp-avatar.st.amber { background: #fffbeb; color: #d97706; }
+.shp-avatar.st.blue { background: #eff6ff; color: #2563eb; }
+.shp-avatar.st.green { background: #f0fdf4; color: #16a34a; }
+.shp-avatar.st.red { background: #fff1f2; color: #e11d48; }
+.shp-avatar.st.grey { background: #f1f5f9; color: #64748b; }
+.shp-more:disabled { opacity: 0.6; cursor: default; text-decoration: none; }
+.shp-name { display: flex; flex-direction: column; min-width: 0; }
+.shp-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; color: var(--ord-ink); }
+.shp-name small { font-size: 12px; color: var(--ord-muted); text-align: start; }
+.shp-n { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.shp-n > b { font-size: 16px; font-weight: 700; color: var(--ord-ink); font-variant-numeric: tabular-nums; }
+.shp-mini { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.shp-n .shp-n-word { display: none; font-size: 11.5px; color: var(--ord-muted); }
+.shp-money { display: flex; flex-direction: column; min-width: 0; }
+.shp-money b { font-size: 14px; font-weight: 600; color: var(--ord-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.shp-money small { display: none; font-size: 11.5px; color: var(--ord-muted); }
+.shp-acts { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+
+/* Their orders under the line, as the list shows them; a press opens the order */
+.shp-orders { padding-block: 4px 14px; padding-inline: calc(16px + 22px + 12px) 16px; background: #fbfcfe; border-top: 1px solid var(--ord-soft); }
+.ord .shp-order-list { margin: 0; padding: 0; list-style: none; }
+/* A serial first (owner, Nov 22 2026: in place of the time) */
+.shp-order { display: grid; grid-template-columns: 34px 1.1fr 1.1fr 1.4fr 1fr 1fr; align-items: center; gap: 10px; width: 100%; padding: 9px 10px;
+  border: 0; border-bottom: 1px solid var(--ord-soft); background: none; font: inherit; font-size: 13px; color: var(--ord-text); text-align: start; cursor: pointer; }
+.shp-order:hover { background: #fff; }
+.shp-order:focus-visible { outline: 2px solid var(--ord-navy); outline-offset: -2px; }
+.shp-order > span { display: flex; flex-direction: column; min-width: 0; }
+.shp-order b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ord-ink); }
+.shp-order small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ord-muted); }
+.shp-order .so-num b { font-weight: 600; text-align: start; }
+.shp-order .so-st { flex-direction: row; }
+.shp-order .so-serial { align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: #eef2f8; }
+.shp-order .so-serial b { font-size: 12.5px; font-weight: 600; color: var(--ord-navy); font-variant-numeric: tabular-nums; }
+/* By status: each order names its shipper (a column of its own); the address shows its start in any language */
+.shp-order.with-ship { grid-template-columns: 34px 1.1fr 1.1fr 1.1fr 1.3fr 1fr 1fr; }
+.shp-order .so-ship b { font-weight: 600; }
+.shp-order .so-ship b.us { font-weight: 500; color: var(--ord-muted); }
+.shp-order .so-where b, .shp-order .so-where small { text-align: match-parent; }
+.shp-order .so-ref { font-weight: 600; color: var(--ord-navy); }
+/* Inside an opened status: Shipper (all, or one with its count) and that shipper's PDF and CSV */
+.shp-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0 8px; }
+.shp-sub-pick { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; color: var(--ord-text); }
+.ord .shp-sub-pick select { height: 34px; max-width: 280px; padding: 0 10px; border: 1px solid var(--ord-line); border-radius: 9px; background: #fff;
+  font: inherit; font-size: 13.5px; font-weight: 500; color: var(--ord-ink); }
+.shp-sub-files { display: inline-flex; gap: 6px; }
+.shp-more { margin-top: 10px; padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ord-navy); cursor: pointer; }
+.shp-more:hover { text-decoration: underline; }
+.shp-note { margin: 0; padding: 14px 0; font-size: 13.5px; color: var(--ord-muted); }
+.shp-note.bad { color: #b91c1c; }
+.shp[aria-busy="true"] .shp-list { opacity: 0.6; transition: opacity 0.2s; }
+
+/* Tablets: the money columns get narrower, the buttons keep their words */
+@media (max-width: 1100px) {
+  .shp-head, .shp-row { grid-template-columns: 22px minmax(170px, 2fr) minmax(110px, 1.3fr) minmax(100px, 1fr) minmax(90px, 0.9fr) auto; gap: 10px; }
+  .shp-acts .shp-btn:not(.icon) span { display: none; }
+  .shp-acts .shp-btn:not(.icon) { width: 34px; padding: 0; }
+}
+
+/* Phones: each shipper is a card; the numbers sit in a row under the name with their words, the buttons below */
+@media (max-width: 720px) {
+  /* List | By shipper | By status: the full row, three equal parts */
+  .ord .ord-mode { display: flex; width: 100%; }
+  .ord .ord-mode button { flex: 1 1 0; justify-content: center; min-width: 0; padding: 0 6px; }
+  .ord .ord-mode button svg { display: none; }
+  .shp-top { padding: 12px; }
+  .shp-bulk { width: 100%; margin-inline-start: 0; }
+  .shp-head { display: none; }
+  .shp-row { grid-template-columns: 22px 1fr 1fr 1fr; grid-template-areas: "ck who who who" ". n cash fees" ". acts acts acts"; gap: 8px 14px; padding: 12px; }
+  .shp-row > .shp-check { grid-area: ck; }
+  .shp-row > .shp-who { grid-area: who; }
+  .shp-row > .shp-n { grid-area: n; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .shp-row > .shp-money.cash { grid-area: cash; }
+  .shp-row > .shp-money.fees { grid-area: fees; }
+  .shp-row > .shp-acts { grid-area: acts; justify-content: flex-start; }
+  .shp-money small, .shp-n .shp-n-word { display: block; }
+  .shp-acts .shp-btn:not(.icon) span { display: inline; }
+  .shp-acts .shp-btn:not(.icon) { width: auto; padding: 0 12px; }
+  .shp-orders { padding-block: 4px 12px; padding-inline: 12px; }
+  .shp-order { grid-template-columns: 30px 1fr 1fr; gap: 6px 10px; }
+  .shp-order .so-where { display: none; }
+  .shp-order .so-serial { grid-row: span 2; align-self: start; }
+  .shp-order.with-ship { grid-template-columns: 30px 1fr 1fr; }
+  .shp-sub-pick { flex: 1 1 100%; }
+  .ord .shp-sub-pick select { flex: 1; min-width: 0; max-width: none; }
+}

@@ -1,10 +1,11 @@
 import { useState, useEffect, useContext, useRef, useMemo } from 'react';
+import { useSearchParams, useNavigate, useParams } from 'react-router-dom';
 import {
   User, Phone, Mail, MapPin, Star, Package, DeliveryTruck, Check, Xmark,
   Plus, Search, EditPencil, Eye, EyeClosed, Refresh, NavArrowLeft, NavArrowRight,
   StatsReport, Medal, Timer, TruckLength, Clock, Calendar, Bicycle, XmarkCircle,
-  MoreHoriz, Prohibition, Gps, DollarCircle, ArrowRight, Copy,
-  Motorcycle, Car, Truck, Bus, Key as KeyIcon, InfoCircle,
+  MoreHoriz, Prohibition, Gps, DollarCircle, ArrowRight, Copy, Upload,
+  Motorcycle, Car, Truck, Bus, Key as KeyIcon, InfoCircle, WarningTriangle, Notes,
 } from 'iconoir-react';
 import { AuthContext } from '../context/AuthContext';
 import api from '../lib/api';
@@ -13,8 +14,21 @@ import { dispatchPlanUpdate } from '../hooks/usePlanUsage';
 import UpgradeModal from '../components/dashboard/UpgradeModal';
 import MapView from '../components/MapView';
 import './CRMPages.css';
-import PhoneInput, { PHONE_CODES } from '../components/PhoneInput';
+import PhoneInput, { PHONE_CODES, getPhoneCodeForCountry } from '../components/PhoneInput';
 import { fmtCurrency } from '../utils/currency';
+import Toast, { useToast } from '../components/Toast';
+import { classifyDriver } from '../lib/driverAvailability';
+import RunSheetDialog from '../components/run-sheet/RunSheetDialog';
+import MoveZoneDialog, { moveToastText } from '../components/drivers/MoveZoneDialog';
+import ZoneHistory from '../components/drivers/ZoneHistory';
+import ZoneBoard from '../components/drivers/ZoneBoard';
+// The Drivers list with health and the customers' ratings (release 1.9a, D1 and D50; docs/drivers-1.9a-2026-11)
+import DriversTable, { DriverAttention, DriversEmpty, DriverAvatar, RatingStars, sortDrivers, isActiveDriver, onTheRoad } from '../components/drivers/DriversList';
+import DriverReviews from '../components/drivers/DriverReviews';
+import DriverProfile from '../components/drivers/DriverProfile';
+import DriverSheet, { SECTION_FIELDS } from '../components/drivers/DriverSheet';
+import DriversJoining from '../components/drivers/DriversJoining';
+import UploadOrdersWindow from '../components/imports/UploadOrdersWindow';
 
 /* Helper to extract country code from a full phone number */
 function parsePhoneCode(fullPhone) {
@@ -30,13 +44,16 @@ function parsePhoneCode(fullPhone) {
   return { code: '+971', local: p.replace(/^\+?\d{1,4}\s*/, '') };
 }
 import { useTranslation } from 'react-i18next';
+import { isRtlLang } from '../lib/rtl';
+import { passwordError } from '../lib/validation';
+import { formatServerDate, parseServerDate, fmtServerDateTime } from '../lib/dates';
 
 /* ─── Constants ─────────────────────────────────────────────── */
 const STATUS_META = {
   available: { label: 'Available', bg: '#dcfce7', color: '#16a34a', pulse: true },
   busy:      { label: 'Busy',      bg: '#fce7f3', color: '#be185d', pulse: false },
   on_break:  { label: 'On Break',  bg: '#fef3c7', color: '#d97706', pulse: false },
-  offline:   { label: 'Offline',   bg: '#f1f5f9', color: '#94a3b8', pulse: false },
+  offline:   { label: 'Offline',   bg: '#f1f5f9', color: 'var(--gray-500)', pulse: false },
 };
 
 const VEHICLE_META = {
@@ -50,16 +67,18 @@ const VEHICLE_META = {
 const EMPTY_FORM = {
   full_name: '', phone: '', phone_code: '+971', email: '', national_id: '',
   vehicle_type: 'motorcycle', vehicle_plate: '', vehicle_model: '',
-  vehicle_color: '', license_number: '', zone_id: '', password: '',
+  vehicle_color: '', license_number: '', zone_ids: [], password: '', // zone_ids: main zone first (Nov 17 2026)
   joined_at: '', notes: '', status: 'available',
+  pay_type: 'fixed', pay_rate: '', pay_pickup: '', // own commission (empty = the company's rates)
 };
 
 /* ─── Helpers ────────────────────────────────────────────────── */
-const fmtDate  = d => d ? new Date(d).toLocaleDateString('en-AE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+// Server timestamps are UTC (DATE columns stay calendar days): shown in the company's time zone
+const fmtDate  = d => (d && formatServerDate(d, { day: '2-digit', month: 'short', year: 'numeric' }, 'en-AE')) || '—';
 const fmtPct   = (a, b) => b > 0 ? `${Math.round((a / b) * 100)}%` : '—';
 const fmtPing  = d => {
   if (!d) return 'Never';
-  const mins = Math.floor((Date.now() - new Date(d)) / 60000);
+  const mins = Math.floor((Date.now() - (parseServerDate(d)?.getTime() ?? Date.now())) / 60000);
   if (mins < 1)  return 'Just now';
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
@@ -93,7 +112,62 @@ const StatusBadge = ({ status, size = 'sm' }) => {
   );
 };
 
-const StarRating = ({ value }) => {
+/* Centered confirm dialog for driver actions (reset login, deactivate, risky status change).
+   tone picks the badge palette ('key' | 'danger' | 'warning'); danger turns the confirm button red. */
+const DriverConfirmDialog = ({ tone = 'key', icon: Icon, title, driver, children, confirmLabel, danger, busy, onCancel, onConfirm }) => {
+  const { t } = useTranslation();
+  /* The title already names the driver, so the pill shows which login/phone this is. */
+  const HandleIcon = driver?.username ? KeyIcon : driver?.phone ? Phone : null;
+  const handle = driver?.username || driver?.phone || driver?.full_name;
+  return (
+    <div className="drv-confirm-overlay" onClick={() => !busy && onCancel()}>
+      <div className={`drv-confirm drv-confirm--${tone}`} role="alertdialog" aria-modal="true"
+        aria-labelledby="drv-confirm-title" aria-describedby="drv-confirm-desc" onClick={e => e.stopPropagation()}>
+        <button type="button" className="drv-confirm-close" onClick={onCancel} disabled={busy}
+          title={t('common.close')} aria-label={t('common.close')}><Xmark width={16} height={16} /></button>
+
+        <div className="drv-confirm-hero">
+          <div className="drv-confirm-badge-wrap" aria-hidden="true">
+            <span className="drv-confirm-ring" />
+            <span className="drv-confirm-ring drv-confirm-ring--late" />
+            <span className="drv-confirm-badge"><Icon width={26} height={26} strokeWidth={2} /></span>
+          </div>
+          <h3 id="drv-confirm-title" className="drv-confirm-title">{title}</h3>
+          {driver && (
+            <div className="drv-confirm-who">
+              <span className="drv-confirm-avatar">{initialOf(driver.full_name)}</span>
+              <span className="drv-confirm-who-text" title={driver.full_name}>
+                {HandleIcon && <HandleIcon width={13} height={13} aria-hidden="true" />}
+                <span dir={HandleIcon ? 'ltr' : undefined}>{handle}</span>
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div id="drv-confirm-desc" className="drv-confirm-body">{children}</div>
+
+        <div className="drv-confirm-actions">
+          <button type="button" className="drv-confirm-btn drv-confirm-btn--ghost" onClick={onCancel} disabled={busy}>
+            {t('common.cancel')}
+          </button>
+          <button type="button" className={`drv-confirm-btn ${danger ? 'drv-confirm-btn--danger' : 'drv-confirm-btn--primary'}`}
+            autoFocus disabled={busy} onClick={onConfirm}>
+            {busy ? <span className="drv-confirm-spinner" aria-hidden="true" /> : <Icon width={16} height={16} strokeWidth={2} />}
+            {busy ? t('common.loading') : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* drivers.rating starts at 5.00, so a new driver showed 5.0★ with no delivery: without a single
+   rating (rating_count 0) say so instead */
+const StarRating = ({ value, count }) => {
+  const { t } = useTranslation();
+  if (count !== undefined && count !== null && Number(count) === 0) {
+    return <span className="drv-stars drv-stars-none">{t('drivers.no_ratings', 'No ratings yet')}</span>;
+  }
   const filled = Math.round(parseFloat(value) || 0);
   return (
     <div className="drv-stars">
@@ -126,9 +200,12 @@ const SkeletonGrid = () => (
 const miniStatus = {
   delivered:  { bg: '#dcfce7', color: '#16a34a' },
   in_transit: { bg: '#e0f2fe', color: '#0369a1' },
+  delivery_assigned: { bg: '#e0e7ff', color: '#4338ca' },
+  out_for_delivery: { bg: '#ffedd5', color: '#c2410c' },
   failed:     { bg: '#fee2e2', color: '#dc2626' },
   cancelled:  { bg: '#f1f5f9', color: '#64748b' },
   pending:    { bg: '#fef3c7', color: '#d97706' },
+  pickup_assigned: { bg: '#f3e8ff', color: '#7e22ce' },
 };
 
 /* ═══════════════════════════════════════════════════════════════
@@ -136,7 +213,7 @@ const miniStatus = {
    ═══════════════════════════════════════════════════════════════ */
 export default function Drivers() {
   const { t, i18n } = useTranslation();
-  const isRTL = i18n.language === 'ar';
+  const isRTL = isRtlLang(i18n.language);
   const { user, tenant } = useContext(AuthContext);
   const cur = tenant?.currency || 'AED';
   const fmtAED = v => fmtCurrency(v, cur);
@@ -147,39 +224,119 @@ export default function Drivers() {
   const [viewDriver, setViewDriver] = useState(null);
   const [viewDetail, setViewDetail] = useState(null); /* full detail with recent orders */
   const [detailLoading, setDetailLoading] = useState(false);
+  const [runSheetFor, setRunSheetFor] = useState(null); // driver id while the run sheet dialog is open
+  const [moveFor, setMoveFor] = useState(null);         // drivers while the Move to zone dialog is open
+  const [zoneHistoryKey, setZoneHistoryKey] = useState(0);
+  const [view, setView] = useState('list');             // 'list' | 'zones' (By zone)
+  // Release 1.9a: the list's facts per driver (GET /drivers/health), the tab, the column sort, rows shown, Import
+  const [health, setHealth] = useState(null);
+  const [healthError, setHealthError] = useState(false);
+  const healthAtRef = useRef(0);
+  // 'all' | 'road' | 'attention' | 'inactive' | 'joining' (release 1.9c-a; the bell links ?tab=joining&req=<id>)
+  const [listTab, setListTab] = useState(() => (new URLSearchParams(window.location.search).get('tab') === 'joining' ? 'joining' : 'all'));
+  const [joinReq] = useState(() => new URLSearchParams(window.location.search).get('req'));
+  const [joiningCount, setJoiningCount] = useState(0);
+  const [sortBy, setSortBy] = useState(null);           // { key, dir } or null (on the road first)
+  const [rowsShown, setRowsShown] = useState(100);
+  const [importOpen, setImportOpen] = useState(false);
   const [activeTab,  setActiveTab]  = useState('profile');
   const [showForm,   setShowForm]   = useState(false);
+  const [formSection, setFormSection] = useState('all'); // 'all' | 'vehicle' | 'work' | 'contact' (the side sheet, Nov 14)
   const [selected,   setSelected]   = useState(null);
   const [form,       setForm]       = useState(EMPTY_FORM);
   const [credentialsModal, setCredentialsModal] = useState(null);
   const [zones,      setZones]      = useState([]);
   const [saving,     setSaving]     = useState(false);
   const [error,      setError]      = useState('');
-  const [filters,    setFilters]    = useState({ search: '', status: '', vehicle_type: '', is_active: '', sort: 'status' });
+  // ?search=<name>&id=<id> deep links (command palette) seed the search and open that driver
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  // /drivers/:id is one driver's page (release 1.9b, D2)
+  const { id: routeId } = useParams();
+  // ?driver=<id>: the team's bell for a low rating (release 1.9a) opens that driver on Reviews
+  const deepLinkDriver = searchParams.get('driver');
+  const deepLinkId = searchParams.get('id') || deepLinkDriver;
+  const deepLinkSearch = searchParams.get('search');
+  // ?status=available|busy|on_break|offline (Pulse links, docs/pulse-2026-11) sets the status filter
+  const deepLinkStatus = STATUS_META[searchParams.get('status')] ? searchParams.get('status') : '';
+  const [filters,    setFilters]    = useState(() => ({ search: deepLinkSearch || '', status: deepLinkStatus, vehicle_type: '', zone: '', is_active: '', sort: 'status' }));
+  // A later ?status= link sets it too; then the link is cleaned like ?search= and ?id= (the dropdown owns the filter after that).
+  // Declared before the ?search=/?id= effect so its own clean up of the link runs last.
+  useEffect(() => {
+    if (!searchParams.has('status')) return;
+    if (deepLinkStatus) setFilters(f => (f.status === deepLinkStatus ? f : { ...f, status: deepLinkStatus }));
+    setSearchParams(prev => { const n = new URLSearchParams(prev); n.delete('status'); return n; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams.get('status')]);
+  const [loadError,  setLoadError]  = useState('');
   const [selectedIds, setSelectedIds] = useState([]); /* F5 — multi-select for bulk actions */
   const [slowNetwork, setSlowNetwork] = useState(false); /* F11 */
   const [confirmStatus, setConfirmStatus] = useState(null); /* F1 — { driver, newStatus } */
   const [showPwd,    setShowPwd]    = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null); /* { title, message, confirmLabel, danger, driver, onConfirm } */
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [resettingId, setResettingId] = useState(null);     /* driver whose login is being reset */
+  const [copiedField, setCopiedField] = useState(null);     /* 'username' | 'password' | 'both' in the credentials modal */
+  const { toasts, showToast } = useToast();
   const debounceRef = useRef(null);
   const searchInputRef = useRef(null); /* F8 — focus on '/' */
+  const listRowsRef = useRef(null);    /* the rows on the open tab, for Select all visible */
 
-  useEffect(() => { fetchDrivers(); fetchZones(); }, []);
+  useEffect(() => { fetchDrivers(); fetchZones(); fetchJoining(); }, []);
+
+  // Several fetches can fail together on mount — toast once, keep the inline error until a load succeeds
+  const loadErrorShownRef = useRef(false);
+  const reportLoadError = () => {
+    const msg = t('drivers.load_failed', 'Couldn’t load drivers. Check your connection and try again.');
+    setLoadError(msg);
+    if (!loadErrorShownRef.current) { loadErrorShownRef.current = true; showToast(msg, 'error'); }
+  };
+
+  // The list's facts (release 1.9a): read again when older than 15 seconds, or on Refresh
+  const fetchHealth = async (force = false) => {
+    if (!force && Date.now() - healthAtRef.current < 15000) return;
+    healthAtRef.current = Date.now();
+    try {
+      const res = await api.get('/drivers/health');
+      if (res?.success) { setHealth(res.data); setHealthError(false); }
+      else setHealthError(true);
+    } catch { setHealthError(true); }
+  };
+  const fetchJoining = async () => { try { const r = await api.get('/drivers/joining'); if (r?.success) setJoiningCount(r.data.waiting || 0); } catch { /* the tab shows its own error */ } };
+  const refreshAll = () => { fetchDrivers(); fetchHealth(true); fetchJoining(); };
 
   const fetchDrivers = async () => {
+    fetchHealth();
     setLoading(true);
     setSlowNetwork(false);
     // F11 — show "slow network" badge if request takes > 3 s
     const slowTimer = setTimeout(() => setSlowNetwork(true), 3000);
     try {
-      const params = new URLSearchParams({ limit: 100 });
+      const params = new URLSearchParams({ limit: 500 });
       if (filters.status)       params.append('status',       filters.status);
       if (filters.vehicle_type) params.append('vehicle_type', filters.vehicle_type);
+      if (filters.zone)         params.append('zone_id',      filters.zone);
       if (filters.search)       params.append('search',       filters.search);
       if (filters.is_active !== '')   params.append('is_active', filters.is_active);
       if (filters.sort)         params.append('sort',         filters.sort);
       const res = await api.get(`/drivers?${params}`);
-      if (res.success) setDrivers(res.data || []);
-    } catch (e) { console.error(e); }
+      if (res.success) {
+        // Every driver, not just the first 100: the zone board and the numbers need the whole team
+        let all = res.data || [];
+        const total = parseInt(res.pagination?.total, 10) || all.length;
+        for (let page = 2; all.length < total && page <= 20; page++) {
+          params.set('page', String(page));
+          const more = await api.get(`/drivers?${params}`);
+          if (!more.success || !(more.data || []).length) break;
+          all = all.concat(more.data);
+        }
+        setDrivers(all); setLoadError(''); loadErrorShownRef.current = false;
+      }
+      else reportLoadError();
+    } catch (e) {
+      console.error(e);
+      reportLoadError();
+    }
     finally { clearTimeout(slowTimer); setSlowNetwork(false); setLoading(false); }
   };
 
@@ -193,7 +350,11 @@ export default function Drivers() {
     try {
       const res = await api.get(`/drivers/${id}`);
       if (res.success) setViewDetail(res.data);
-    } catch (e) { console.error(e); }
+      else showToast(t('drivers.detail_load_failed', 'Couldn’t load this driver’s details — showing the basic profile.'), 'error');
+    } catch (e) {
+      console.error(e);
+      showToast(t('drivers.detail_load_failed', 'Couldn’t load this driver’s details — showing the basic profile.'), 'error');
+    }
     finally { setDetailLoading(false); }
   };
 
@@ -204,7 +365,7 @@ export default function Drivers() {
     return () => clearTimeout(debounceRef.current);
   }, [filters.search]);
 
-  useEffect(() => { fetchDrivers(); }, [filters.status, filters.vehicle_type, filters.is_active, filters.sort]);
+  useEffect(() => { fetchDrivers(); }, [filters.status, filters.vehicle_type, filters.zone, filters.is_active, filters.sort]);
 
   /* F8 — global keyboard shortcuts: '/' focuses search, 'n' opens new driver, 'Esc' closes drawer/modal. */
   useEffect(() => {
@@ -218,7 +379,10 @@ export default function Drivers() {
         e.preventDefault();
         openNew();
       } else if (e.key === 'Escape') {
-        if (confirmStatus) setConfirmStatus(null);
+        if (moveFor) return; // the dialog closes itself
+        if (confirmAction) { if (!confirmBusy) setConfirmAction(null); }
+        else if (credentialsModal) setCredentialsModal(null);
+        else if (confirmStatus) { if (!confirmBusy) setConfirmStatus(null); }
         else if (viewDriver) setViewDriver(null);
         else if (showForm) closeForm();
       }
@@ -226,7 +390,7 @@ export default function Drivers() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showForm, viewDriver, confirmStatus]);
+  }, [showForm, viewDriver, confirmStatus, confirmAction, confirmBusy, credentialsModal, moveFor]);
 
   /* Filtered list (client-side vehicle_type since backend may not filter it) */
   const visibleDrivers = useMemo(() => {
@@ -234,20 +398,22 @@ export default function Drivers() {
     return drivers.filter(d => d.vehicle_type === filters.vehicle_type);
   }, [drivers, filters.vehicle_type]);
 
-  /* Stats */
-  const stats = useMemo(() => {
-    const s = { total: drivers.length, available: 0, busy: 0, on_break: 0, offline: 0 };
-    drivers.forEach(d => { if (s[d.status] !== undefined) s[d.status]++; });
-    return s;
-  }, [drivers]);
-
   /* Open a driver in the view drawer */
-  const openView = (driver) => {
-    setViewDriver(driver);
-    setViewDetail(null);
-    setActiveTab('profile');
-    fetchDetail(driver.id);
+  // A driver opens their own page (release 1.9b); the old drawer's Reviews is the page's Performance tab
+  const openView = (driver, tab = 'profile') => {
+    const t2 = tab === 'reviews' ? 'performance' : tab === 'profile' ? '' : tab;
+    navigate(`/drivers/${driver.id}${t2 ? `?tab=${t2}` : ''}`);
   };
+
+  /* Deep link: apply ?search= and clean the URL; ?id= and ?driver= open the driver's page */
+  useEffect(() => {
+    if (deepLinkSearch == null && !deepLinkId) return;
+    if (deepLinkSearch != null) setFilters(f => (f.search === deepLinkSearch ? f : { ...f, search: deepLinkSearch }));
+    if (!deepLinkId) { setSearchParams({}, { replace: true }); return; }
+    // Old links (?id=, the bell's ?driver=) open the driver's page; the bell lands on Performance, where the reviews are
+    navigate(`/drivers/${encodeURIComponent(deepLinkId)}${deepLinkDriver ? '?tab=performance' : ''}`, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deepLinkId, deepLinkSearch, loading]);
 
   const handleStatusChange = async (driverId, status) => {
     // F1 — guard rails: confirm before flipping a busy driver to offline mid-shift.
@@ -257,41 +423,172 @@ export default function Drivers() {
       setConfirmStatus({ driver, newStatus: status });
       return;
     }
-    await api.patch(`/drivers/${driverId}/status`, { status });
+    try {
+      const res = await api.patch(`/drivers/${driverId}/status`, { status });
+      if (res?.success === false) {
+        showToast(res.message || t('drivers.status_update_failed', 'Could not update the status. Please try again.'), 'error');
+      } else {
+        showToast(t('drivers.status_updated', { name: driver?.full_name || '', status: t(`drivers.status.${status}`, { defaultValue: STATUS_META[status]?.label || status }), defaultValue: '{{name}} is now {{status}}' }));
+        if (viewDriver?.id === driverId) setViewDriver(v => ({ ...v, status }));
+      }
+    } catch {
+      showToast(t('drivers.status_update_failed', 'Could not update the status. Please try again.'), 'error');
+    }
     fetchDrivers();
-    if (viewDriver?.id === driverId) setViewDriver(v => ({ ...v, status }));
   };
 
   /* F1 confirmation handler */
   const confirmStatusChange = async (force = false) => {
     if (!confirmStatus) return;
     const { driver, newStatus } = confirmStatus;
-    await api.patch(`/drivers/${driver.id}/status`, { status: newStatus, force });
+    try {
+      const res = await api.patch(`/drivers/${driver.id}/status`, { status: newStatus, force });
+      if (res?.success === false) {
+        showToast(res.message || t('drivers.status_update_failed', 'Could not update the status. Please try again.'), 'error');
+      } else {
+        showToast(t('drivers.status_updated', { name: driver.full_name, status: t(`drivers.status.${newStatus}`, { defaultValue: STATUS_META[newStatus]?.label || newStatus }), defaultValue: '{{name}} is now {{status}}' }));
+        if (viewDriver?.id === driver.id) setViewDriver(v => ({ ...v, status: newStatus }));
+      }
+    } catch {
+      showToast(t('drivers.status_update_failed', 'Could not update the status. Please try again.'), 'error');
+    }
     setConfirmStatus(null);
     fetchDrivers();
-    if (viewDriver?.id === driver.id) setViewDriver(v => ({ ...v, status: newStatus }));
   };
 
   /* F5 — bulk operations on selected drivers */
   const toggleSelected = (id) => setSelectedIds(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
   const clearSelection = () => setSelectedIds([]);
-  const selectAllVisible = () => setSelectedIds(visibleDrivers.map(d => d.id));
+  const selectAllVisible = () => setSelectedIds((listRowsRef.current || visibleDrivers).map(d => d.id));
+  const handleZoneMoved = (r) => {
+    showToast(moveToastText(t, r), r.not_released ? 'warning' : 'success');
+    const ids = moveFor.map(d => d.id);
+    setMoveFor(null);
+    clearSelection();
+    setViewDriver(v => (v && ids.includes(v.id) ? {
+      ...v, zone_id: r.to_zone_id, zone_name: r.to_zone_name, zone_ids: undefined, zone_names: undefined, return_at: r.ends_at,
+      return_zone_name: r.ends_at ? (v.return_at ? v.return_zone_name : v.zone_name) : null,
+    } : v));
+    setZoneHistoryKey(k => k + 1);
+    fetchDrivers();
+  };
   const bulkSetStatus = async (status) => {
     if (!selectedIds.length) return;
-    const res = await api.patch('/drivers/bulk-status', { ids: selectedIds, status });
-    if (res?.success) {
-      clearSelection();
-      fetchDrivers();
-    } else {
-      alert(res?.message || 'Bulk update failed');
+    try {
+      const res = await api.patch('/drivers/bulk-status', { ids: selectedIds, status });
+      if (res?.success) {
+        const updated = Number.isFinite(res.updated) ? res.updated : selectedIds.length;
+        const skipped = Array.isArray(res.blocked) ? res.blocked.length : 0;
+        const msg = t('drivers.bulk_status_updated', { count: updated, status: t(`drivers.status.${status}`, { defaultValue: STATUS_META[status]?.label || status }), defaultValue: '{{count}} driver(s) set to {{status}}' })
+          + (skipped ? ` — ${t('drivers.bulk_status_skipped', { count: skipped, defaultValue: '{{count}} skipped (they have active orders)' })}` : '');
+        showToast(msg, skipped ? 'warning' : 'success');
+        clearSelection();
+        fetchDrivers();
+      } else {
+        showToast(res?.message || t('drivers.bulk_update_failed', 'Bulk update failed. Please try again.'), 'error');
+      }
+    } catch {
+      showToast(t('drivers.bulk_update_failed', 'Bulk update failed. Please try again.'), 'error');
     }
   };
 
-  const handleToggleActive = async (driver) => {
+  const doToggleActive = async (driver) => {
     const newActive = !driver.is_active;
-    await api.put(`/drivers/${driver.id}`, { ...driver, is_active: newActive ? 1 : 0 });
-    fetchDrivers();
-    if (viewDriver?.id === driver.id) setViewDriver(v => ({ ...v, is_active: newActive }));
+    try {
+      const res = await api.put(`/drivers/${driver.id}`, { ...driver, is_active: newActive ? 1 : 0 });
+      if (res?.success === false) {
+        showToast(res.message || t('drivers.update_failed', 'Could not update the driver. Please try again.'), 'error');
+        return;
+      }
+      showToast(newActive
+        ? t('drivers.activated', { name: driver.full_name, defaultValue: '{{name}} was reactivated' })
+        : t('drivers.deactivated', { name: driver.full_name, defaultValue: '{{name}} was deactivated' }));
+      if (viewDriver?.id === driver.id) setViewDriver(v => ({ ...v, is_active: newActive ? 1 : 0 }));
+      fetchDrivers();
+    } catch {
+      showToast(t('drivers.update_failed', 'Could not update the driver. Please try again.'), 'error');
+    }
+  };
+
+  /* Deactivating removes the driver from Dispatch and the Live Map — confirm first */
+  const handleToggleActive = (driver) => {
+    if (!driver.is_active) { doToggleActive(driver); return; }
+    setConfirmAction({
+      title: t('drivers.deactivate_confirm_title', { name: driver.full_name, defaultValue: 'Deactivate {{name}}?' }),
+      message: t('drivers.deactivate_confirm_body', "They won't appear in Dispatch or on the Live Map and can't be assigned orders. You can reactivate them any time."),
+      confirmLabel: t('drivers.deactivate'),
+      danger: true,
+      driver,
+      onConfirm: () => doToggleActive(driver),
+    });
+  };
+
+  /* Reset login (C2): new random password, emailed to the driver when they have an email.
+     The new credentials are shown once; the login can be reset again any time. */
+  const doResetCredentials = async (driver) => {
+    setResettingId(driver.id);
+    try {
+      const res = await api.post(`/drivers/${driver.id}/reset-credentials`, {});
+      if (res?.success && res.password) {
+        setCopiedField(null);
+        setCredentialsModal({
+          mode: 'reset',
+          driverName: driver.full_name,
+          username: res.username,
+          password: res.password,
+          email: driver.email || null,
+          emailed: !!res.emailed,
+        });
+        showToast(res.emailed
+          ? t('drivers.reset_login.success_emailed', { name: driver.full_name, defaultValue: 'New login created and emailed to {{name}}' })
+          : t('drivers.reset_login.success', { name: driver.full_name, defaultValue: 'New login created for {{name}}' }));
+        fetchDrivers();
+      } else {
+        showToast(res?.message || t('drivers.reset_login.failed', 'Could not reset the login. Please try again.'), 'error');
+      }
+    } catch {
+      showToast(t('drivers.reset_login.failed', 'Could not reset the login. Please try again.'), 'error');
+    } finally {
+      setResettingId(null);
+    }
+  };
+
+  const handleResetCredentials = (driver) => {
+    setConfirmAction({
+      title: driver.email
+        ? t('drivers.reset_login.confirm_title_email', { name: driver.full_name, defaultValue: 'Resend login details to {{name}}?' })
+        : t('drivers.reset_login.confirm_title', { name: driver.full_name, defaultValue: 'Reset login for {{name}}?' }),
+      message: driver.email
+        ? t('drivers.reset_login.confirm_body_email', { email: driver.email, defaultValue: 'A new password will be generated and emailed to {{email}}. Their current password will stop working immediately.' })
+        : t('drivers.reset_login.confirm_body', 'A new password will be generated and shown once so you can share it with the driver. Their current password will stop working immediately.'),
+      confirmLabel: driver.email
+        ? t('drivers.reset_login.resend', 'Resend credentials')
+        : t('drivers.reset_login.action', 'Reset login'),
+      danger: false,
+      driver,
+      onConfirm: () => doResetCredentials(driver),
+    });
+  };
+
+  const runConfirmAction = async () => {
+    if (!confirmAction) return;
+    setConfirmBusy(true);
+    try { await confirmAction.onConfirm(); }
+    finally { setConfirmBusy(false); setConfirmAction(null); }
+  };
+
+  const copyCredential = (field, text) => {
+    try {
+      const p = navigator.clipboard?.writeText(text);
+      if (p && p.then) {
+        p.then(() => { setCopiedField(field); setTimeout(() => setCopiedField(f => (f === field ? null : f)), 1800); })
+         .catch(() => showToast(t('drivers.credentials.copy_failed', 'Could not copy — select the text and copy it manually.'), 'error'));
+      } else {
+        showToast(t('drivers.credentials.copy_failed', 'Could not copy — select the text and copy it manually.'), 'error');
+      }
+    } catch {
+      showToast(t('drivers.credentials.copy_failed', 'Could not copy — select the text and copy it manually.'), 'error');
+    }
   };
 
   const openNew = () => {
@@ -299,10 +596,13 @@ export default function Drivers() {
       setShowUpgradeModal(true);
       return;
     }
-    setSelected(null); setForm(EMPTY_FORM); setError(''); setShowForm(true);
+    // The company's own calling code, never a fixed +971 (country aware, Nov 9)
+    setSelected(null); setFormSection('all'); setForm({ ...EMPTY_FORM, phone_code: getPhoneCodeForCountry(tenant?.country) || EMPTY_FORM.phone_code }); setError(''); setShowForm(true);
   };
-  const openEdit = (driver) => {
+  // section: 'all' (header, list) or one part of the profile (vehicle, work, contact): the sheet shows and sends only that part
+  const openEdit = (driver, section = 'all') => {
     setSelected(driver);
+    setFormSection(SECTION_FIELDS[section] ? section : 'all');
     const parsed = parsePhoneCode(driver.phone);
     setForm({
       full_name:      driver.full_name      || '',
@@ -315,50 +615,92 @@ export default function Drivers() {
       vehicle_model:  driver.vehicle_model  || '',
       vehicle_color:  driver.vehicle_color  || '',
       license_number: driver.license_number || '',
-      zone_id:        driver.zone_id        || '',
+      // Several zones per driver, the main one first (older APIs send only zone_id)
+      zone_ids:       Array.isArray(driver.zone_ids) ? driver.zone_ids.map(String) : driver.zone_id ? [String(driver.zone_id)] : [],
       password:       '',
       joined_at:      driver.joined_at ? driver.joined_at.split('T')[0] : '',
       notes:          driver.notes          || '',
       status:         driver.status         || 'offline',
+      pay_type:       driver.pay_type       || 'fixed',
+      pay_rate:       driver.pay_rate   != null ? String(Number(driver.pay_rate)) : '',
+      pay_pickup:     driver.pay_pickup != null ? String(Number(driver.pay_pickup)) : '',
     });
     setError(''); setShowForm(true);
   };
-  const closeForm = () => { setShowForm(false); setSelected(null); setForm(EMPTY_FORM); setError(''); setShowPwd(false); };
+  const closeForm = () => { setShowForm(false); setSelected(null); setForm(EMPTY_FORM); setError(''); setShowPwd(false); setFormSection('all'); };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSaving(true);
     try {
-      const payload = { ...form };
+      let payload = { ...form };
       // Combine phone_code + phone into full phone number
       payload.phone = `${form.phone_code} ${form.phone}`.trim();
+      payload.zone_ids = (form.zone_ids || []).map(Number).filter(Boolean); // the main zone first
       payload.phone_code = form.phone_code;
       if (!payload.password) delete payload.password;
+      else if (!selected) {
+        // Same policy the server enforces for an admin-chosen password (blank = auto-generated)
+        const pwError = passwordError(payload.password.trim(), t);
+        if (pwError) { setError(pwError); return; }
+      }
+      // A section edit sends only its own fields: the server changes only what it is sent (editing the vehicle no longer
+      // moves the zone or resets the status)
+      if (selected && SECTION_FIELDS[formSection]) {
+        payload = Object.fromEntries(SECTION_FIELDS[formSection].filter(k => k in payload).map(k => [k, payload[k]]));
+      }
       const res = selected
         ? await api.put(`/drivers/${selected.id}`, payload)
         : await api.post('/drivers', payload);
       if (res.success) {
         // Show driver account credentials on new creation
         if (!selected && res.account) {
-          setCredentialsModal(res.account);
+          setCopiedField(null);
+          // The API reports whether the welcome email actually went out (older APIs: assume it did when an email was entered)
+          setCredentialsModal({ ...res.account, mode: 'created', driverName: form.full_name, email: form.email || null, emailed: typeof res.emailed === 'boolean' ? res.emailed : !!form.email });
+        }
+        showToast(selected
+          ? t('drivers.updated_toast', { name: form.full_name, defaultValue: '{{name}} updated' })
+          : t('drivers.created_toast', { name: form.full_name, defaultValue: '{{name}} added' }));
+        // The new email is already another Traseallo login, so the driver still signs in with the old one
+        if (selected && (res.warnings || []).includes('LOGIN_EMAIL_IN_USE')) {
+          showToast(t('drivers.login_email_in_use', 'Saved. That email is already used by another login, so the driver still signs in with the old one.'), 'warning');
         }
         closeForm();
         fetchDrivers();
+        fetchHealth(true); // the new or changed driver's facts right away (not after the 15 second pause)
         refreshPlan(); // refresh plan usage counts
         dispatchPlanUpdate(); // notify sidebar plan badge
       } else if (res.upgrade_required) {
         closeForm();
         setShowUpgradeModal(true);
       } else {
-        setError(res.message || 'Failed to save driver');
+        setError(res.message || t('drivers.save_failed', 'Could not save the driver. Please try again.'));
       }
-    } catch { setError('Network error. Please try again.'); }
+    } catch { setError(t('drivers.network_error', 'Network error. Please try again.')); }
     finally { setSaving(false); }
   };
 
-  const clearFilters = () => setFilters({ search: '', status: '', vehicle_type: '', is_active: '', sort: 'status' });
-  const hasFilters   = filters.search || filters.status || filters.vehicle_type || filters.is_active;
+  const clearFilters = () => setFilters({ search: '', status: '', vehicle_type: '', zone: '', is_active: '', sort: 'status' });
+  const hasFilters   = filters.search || filters.status || filters.vehicle_type || filters.zone || filters.is_active;
+
+  /* Release 1.9a: tabs, counts and the Needs attention cards from the drivers shown and their facts */
+  const healthMap = health?.drivers || {};
+  const driverById = useMemo(() => new Map(drivers.map(d => [d.id, d])), [drivers]);
+  const needsAttention = (d) => isActiveDriver(d) && (healthMap[d.id]?.attention?.length || 0) > 0;
+  const tabTest = { all: isActiveDriver, road: onTheRoad, attention: needsAttention, inactive: (d) => !isActiveDriver(d) };
+  const listTabs = [
+    ['all', t('drivers.list.tab_all', 'All drivers'), visibleDrivers.filter(tabTest.all).length],
+    ['road', t('drivers.list.tab_road', 'On the road now'), visibleDrivers.filter(tabTest.road).length],
+    ['attention', t('drivers.list.tab_attention', 'Needs attention'), visibleDrivers.filter(tabTest.attention).length],
+    ['joining', t('drivers.join.tab', 'Joining'), joiningCount],
+    ['inactive', t('drivers.list.tab_inactive', 'Not active'), visibleDrivers.filter(tabTest.inactive).length],
+  ];
+  const listRows = sortDrivers(visibleDrivers.filter(tabTest[listTab] || tabTest.all), healthMap, sortBy);
+  listRowsRef.current = listRows;
+  const shownIds = new Set(visibleDrivers.map(d => d.id));
+  const attentionItems = (health?.attention || []).filter(a => shownIds.has(a.driver_id) && isActiveDriver(driverById.get(a.driver_id) || {}));
 
   /* ══════════════════════════════════════════════════════════
      RENDER
@@ -366,20 +708,30 @@ export default function Drivers() {
   return (
     <div className="page-container">
 
-      {/* ── Header ── */}
-      <div className="module-hero">
-        <div className="module-hero-left">
-          <h2 className="module-hero-title">{t('drivers.title')}</h2>
-          <p className="module-hero-sub">{t('drivers.registered_drivers', { count: stats.total })}</p>
+      {routeId ? (
+        <DriverProfile driverId={routeId} refreshKey={drivers} currency={cur} resettingId={resettingId}
+          onEdit={openEdit} onResetLogin={handleResetCredentials} onToggleActive={handleToggleActive}
+          onMove={(d) => setMoveFor([d])} onRunSheet={(d) => setRunSheetFor(d.id)} onStatus={handleStatusChange} />
+      ) : (
+      <div className="drl">
+      {/* ── Header (release 1.9a, Figma D1 234:2030) ── */}
+      <div className="drl-head">
+        <div>
+          <h2>{t('drivers.title')}</h2>
+          <p>{t('drivers.list.subtitle', 'Your team on the road: who is out, what they carry and how they are doing')}</p>
         </div>
-        <div className="module-hero-actions">
-          <button className="module-btn module-btn-outline" onClick={fetchDrivers}>
-            <Refresh width={15} height={15} /> {t('common.refresh')}
+        <div className="drl-head-actions">
+          <button type="button" className="drl-btn icon" onClick={refreshAll} title={t('common.refresh')} aria-label={t('common.refresh')}>
+            <Refresh width={16} height={16} />
           </button>
-          <button className="module-btn module-btn-primary" onClick={openNew}
-            style={isAtUserLimit ? { background: '#9ca3af', cursor: 'not-allowed' } : undefined}
-            title={isAtUserLimit ? `User limit reached (${usage.active_users}/${usage.users_limit}). Upgrade to add more.` : ''}
-          >
+          <button type="button" className="drl-btn" onClick={() => setImportOpen(true)}>
+            <Upload width={16} height={16} /> {t('drivers.list.import', 'Import')}
+          </button>
+          <button type="button" className="drl-btn" onClick={() => { setView('list'); setListTab('joining'); }}>
+            {t('drivers.join.link_btn', 'Join link')}
+          </button>
+          <button type="button" className={`drl-btn primary${isAtUserLimit ? ' is-blocked' : ''}`} onClick={openNew}
+            title={isAtUserLimit ? `User limit reached (${usage.active_users}/${usage.users_limit}). Upgrade to add more.` : ''}>
             <Plus width={16} height={16} /> {t('drivers.add_driver')}
           </button>
         </div>
@@ -416,244 +768,156 @@ export default function Drivers() {
         </div>
       )}
 
-      {/* ── Stat Cards ── */}
-      <div className="ord-stats-row">
-        <div className="ord-stat-card">
-          <div className="ord-stat-icon" style={{ background: '#244066' + '18', color: '#244066' }}>
-            <User width={18} height={18} />
+      {/* ── Tabs and filters ── */}
+      <div className="drl-bar">
+        {view === 'list' ? (
+          <div className="drl-tabs" role="tablist" aria-label={t('drivers.title')}>
+            {listTabs.map(([k, label, n]) => (
+              <button key={k} type="button" role="tab" aria-selected={listTab === k}
+                className={`${listTab === k ? 'on' : ''}${k === 'attention' && n > 0 ? ' is-attn' : ''}`}
+                onClick={() => { setListTab(k); setRowsShown(100); }}>
+                {label} <span className="drl-count">{n}</span>
+              </button>
+            ))}
           </div>
-          <div className="ord-stat-info">
-            <div className="ord-stat-value">{stats.total}</div>
-            <div className="ord-stat-label">{t('drivers.total_drivers')}</div>
-          </div>
-        </div>
-        {Object.entries(STATUS_META).map(([key, m]) => (
-          <div key={key} className="ord-stat-card drv-stat-clickable"
-            onClick={() => setFilters(f => ({ ...f, status: f.status === key ? '' : key }))}>
-            <div className="ord-stat-icon" style={{ background: m.bg, color: m.color }}>
-              {key === 'available' ? <Check width={18} height={18} /> :
-               key === 'busy'      ? <DeliveryTruck width={18} height={18} /> :
-               key === 'on_break'  ? <Clock width={18} height={18} /> :
-               <Prohibition width={18} height={18} />}
-            </div>
-            <div className="ord-stat-info">
-              <div className="ord-stat-value" style={{ color: m.color }}>{stats[key]}</div>
-              <div className="ord-stat-label">{t(`drivers.status.${key}`, { defaultValue: m.label })}</div>
-            </div>
-            {filters.status === key && <div className="drv-stat-active-pip" style={{ background: m.color }} />}
-          </div>
-        ))}
-      </div>
-
-      {/* ── Filter Bar ── */}
-      <div className="filter-bar">
-        <div className="search-box">
-          <Search width={15} height={15} className="search-icon" />
-          <input ref={searchInputRef} type="text" placeholder={t("drivers.search_placeholder")}
-            value={filters.search}
-            onChange={e => setFilters(f => ({ ...f, search: e.target.value }))}
-            className="search-input" />
-          {filters.search && (
-            <button className="search-clear" onClick={() => setFilters(f => ({ ...f, search: '' }))}>
-              <XmarkCircle width={15} height={15} />
+        ) : <span />}
+        <div className="drl-filters">
+          {view === 'list' && listTab !== 'joining' && (
+            <>
+              <label className="drl-search">
+                <Search width={15} height={15} aria-hidden="true" />
+                <input ref={searchInputRef} type="text" placeholder={t('drivers.list.search_ph', 'Name, phone or plate')}
+                  aria-label={t('drivers.search_placeholder')}
+                  value={filters.search} onChange={e => setFilters(f => ({ ...f, search: e.target.value }))} />
+                {filters.search && (
+                  <button type="button" onClick={() => setFilters(f => ({ ...f, search: '' }))} title={t('common.clear')} aria-label={t('common.clear')}>
+                    <XmarkCircle width={15} height={15} />
+                  </button>
+                )}
+              </label>
+              <select value={filters.zone} onChange={e => setFilters(f => ({ ...f, zone: e.target.value }))}
+                aria-label={t('drivers.zone_filter', 'Zone')}>
+                <option value="">{t('drivers.all_zones', 'All zones')}</option>
+                <option value="none">{t('drivers.zone_history.no_zone', 'No zone')}</option>
+                {zones.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
+              </select>
+              <select value={filters.vehicle_type} onChange={e => setFilters(f => ({ ...f, vehicle_type: e.target.value }))}
+                aria-label={t('drivers.list.vehicle_filter', 'Vehicle')}>
+                <option value="">{t('drivers.all_vehicles')}</option>
+                {Object.entries(VEHICLE_META).map(([k, v]) => (
+                  <option key={k} value={k}>{t(`drivers.vehicle.${k}`, { defaultValue: v.label })}</option>
+                ))}
+              </select>
+              <select value={filters.status} onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}
+                aria-label={t('drivers.list.status_filter', 'Status')}>
+                <option value="">{t('drivers.list.all_statuses', 'Any status')}</option>
+                {Object.entries(STATUS_META).map(([k, m]) => (
+                  <option key={k} value={k}>{t(`drivers.status.${k}`, { defaultValue: m.label })}</option>
+                ))}
+              </select>
+            </>
+          )}
+          <div className="drl-viewtoggle" role="group" aria-label={t('drivers.view_label', 'View')}>
+            <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}>
+              {t('drivers.list.view_list', 'List')}
             </button>
+            <button type="button" className={view === 'zones' ? 'on' : ''} aria-pressed={view === 'zones'} onClick={() => setView('zones')}>
+              {t('drivers.view_by_zone', 'By zone')}
+            </button>
+          </div>
+          {slowNetwork && (
+            <span className="drl-slow"><Clock width={12} height={12} /> {t('common.slow_network', { defaultValue: 'Slow network…' })}</span>
           )}
         </div>
-        <select className="filter-select"
-          value={filters.vehicle_type}
-          onChange={e => setFilters(f => ({ ...f, vehicle_type: e.target.value }))}>
-          <option value="">{t("drivers.all_vehicles")}</option>
-          {Object.entries(VEHICLE_META).map(([k, v]) => (
-          <option key={k} value={k}>{t(`drivers.vehicle.${k}`, { defaultValue: v.label })}</option>
-          ))}
-        </select>
-        {/* F6 — active/inactive filter */}
-        <select className="filter-select"
-          value={filters.is_active}
-          onChange={e => setFilters(f => ({ ...f, is_active: e.target.value }))}
-          title={t('drivers.activity_filter', { defaultValue: 'Activity' })}>
-          <option value="">{t('drivers.all_activity', { defaultValue: 'All drivers' })}</option>
-          <option value="true">{t('drivers.active_only', { defaultValue: 'Active only' })}</option>
-          <option value="false">{t('drivers.inactive_only', { defaultValue: 'Inactive only' })}</option>
-        </select>
-        {/* F3 — sort dropdown */}
-        <select className="filter-select"
-          value={filters.sort}
-          onChange={e => setFilters(f => ({ ...f, sort: e.target.value }))}
-          title={t('drivers.sort_by', { defaultValue: 'Sort by' })}>
-          <option value="status">{t('drivers.sort_status', { defaultValue: 'Sort: Status' })}</option>
-          <option value="name">{t('drivers.sort_name', { defaultValue: 'Sort: Name' })}</option>
-          <option value="rating">{t('drivers.sort_rating', { defaultValue: 'Sort: Rating' })}</option>
-          <option value="deliveries">{t('drivers.sort_deliveries', { defaultValue: 'Sort: Deliveries' })}</option>
-          <option value="joined">{t('drivers.sort_joined', { defaultValue: 'Sort: Joined' })}</option>
-          <option value="last_ping">{t('drivers.sort_last_ping', { defaultValue: 'Sort: Last ping' })}</option>
-        </select>
-        {hasFilters && (
-          <button className="module-btn module-btn-outline" onClick={clearFilters}>
-            <Xmark width={14} height={14} /> {t('common.clear')}
-          </button>
-        )}
-        <span className="filter-count">{t('drivers.filter_count', { count: visibleDrivers.length })}</span>
-        {slowNetwork && (
-          <span className="drv-slow-net-badge" title="Slow network">
-            <Clock width={12} height={12} /> {t('common.slow_network', { defaultValue: 'Slow network…' })}
-          </span>
-        )}
       </div>
 
-      {/* F5 — bulk action bar (visible when something is selected) */}
-      {selectedIds.length > 0 && (
-        <div className="drv-bulk-bar">
-          <span className="drv-bulk-count">
-            {t('drivers.bulk_selected', { count: selectedIds.length, defaultValue: `${selectedIds.length} selected` })}
-          </span>
-          <button className="module-btn module-btn-outline" onClick={selectAllVisible}>
-            {t('drivers.select_all_visible', { defaultValue: 'Select all visible' })}
-          </button>
-          <span style={{ flex: 1 }} />
-          <span style={{ fontSize: 13, color: '#64748b' }}>{t('drivers.set_status_to', { defaultValue: 'Set status to' })}:</span>
-          {Object.entries(STATUS_META).map(([k, m]) => (
-            <button key={k} className="module-btn module-btn-outline"
-              onClick={() => bulkSetStatus(k)}
-              style={{ borderColor: m.color, color: m.color }}>
-              {t(`drivers.status.${k}`, { defaultValue: m.label })}
+      {view === 'list' && listTab === 'joining' ? (
+        <DriversJoining tenant={tenant} zones={zones} currency={cur} initialReq={joinReq} onChanged={() => { fetchJoining(); fetchDrivers(); fetchHealth(true); }} />
+      ) : view === 'zones' ? (
+        <ZoneBoard zones={zones}
+          onMoved={(r) => { showToast(moveToastText(t, r), r.not_released ? 'warning' : 'success'); fetchDrivers(); }}
+          onShowNoZone={() => { setFilters(f => ({ ...f, zone: 'none' })); setView('list'); }} />
+      ) : (
+        <>
+        {/* Needs attention: cash over the limit, papers, a low rating this week (All and Needs attention tabs) */}
+        {(listTab === 'all' || listTab === 'attention') && !loading && (
+          <DriverAttention items={attentionItems} byId={driverById} health={healthMap} currency={health?.currency || cur} cashLimit={health?.cash_limit}
+            onCollect={(d) => navigate(`/cod?driver=${d.id}`)} onOpen={(d, tab) => openView(d, tab)}
+            onShowAll={() => { setListTab('attention'); setRowsShown(100); }} />
+        )}
+        {healthError && !loading && drivers.length > 0 && (
+          <div className="drl-error" role="status">
+            <span>{t('drivers.list.health_failed', 'Some columns did not load (today, on time, rating, cash, papers).')}</span>
+            <button type="button" onClick={() => fetchHealth(true)}>{t('common.retry', 'Retry')}</button>
+          </div>
+        )}
+
+        {/* F5 — bulk action bar (visible when something is selected) */}
+        {selectedIds.length > 0 && (
+          <div className="drv-bulk-bar">
+            <span className="drv-bulk-count">
+              {t('drivers.bulk_selected', { count: selectedIds.length, defaultValue: `${selectedIds.length} selected` })}
+            </span>
+            <button className="module-btn module-btn-outline on-light" onClick={selectAllVisible}>
+              {t('drivers.select_all_visible', { defaultValue: 'Select all visible' })}
             </button>
-          ))}
-          <button className="module-btn module-btn-outline" onClick={clearSelection}>
-            <Xmark width={14} height={14} /> {t('common.cancel')}
-          </button>
-        </div>
+            <button className="module-btn module-btn-outline on-light"
+              onClick={() => setMoveFor(drivers.filter(d => selectedIds.includes(d.id)))}>
+              <MapPin width={14} height={14} /> {t('drivers.move.title', 'Move to zone')}
+            </button>
+            <span style={{ flex: 1 }} />
+            <span style={{ fontSize: 13, color: '#64748b' }}>{t('drivers.set_status_to', { defaultValue: 'Set status to' })}:</span>
+            {Object.entries(STATUS_META).map(([k, m]) => (
+              <button key={k} className="module-btn module-btn-outline"
+                onClick={() => bulkSetStatus(k)}
+                style={{ borderColor: m.color, color: m.color }}>
+                {t(`drivers.status.${k}`, { defaultValue: m.label })}
+              </button>
+            ))}
+            <button className="module-btn module-btn-outline on-light" onClick={clearSelection}>
+              <Xmark width={14} height={14} /> {t('common.cancel')}
+            </button>
+          </div>
+        )}
+
+        {/* ── The list (cards on phones) ── */}
+        {loading && drivers.length === 0 ? (
+          <div className="drl-card" aria-busy="true">{[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="drl-skel" />)}</div>
+        ) : (loadError && drivers.length === 0) ? (
+          <div className="ord-empty" role="alert">
+            <div className="ord-empty-icon" style={{ color: '#dc2626' }}><WarningTriangle width={48} height={48} /></div>
+            <h3>{t('drivers.load_failed_title', 'Drivers didn’t load')}</h3>
+            <p>{loadError}</p>
+            <button className="module-btn module-btn-primary" onClick={fetchDrivers}>
+              <Refresh width={16} height={16} /> {t('common.retry', 'Retry')}
+            </button>
+          </div>
+        ) : drivers.length === 0 && !hasFilters ? (
+          <DriversEmpty kind="first" onAdd={openNew} onImport={() => setImportOpen(true)} />
+        ) : listRows.length === 0 ? (
+          <div className="drl-card"><DriversEmpty kind={hasFilters ? 'filtered' : listTab} onClear={clearFilters} /></div>
+        ) : (
+          <DriversTable rows={listRows.slice(0, rowsShown)} health={healthMap} currency={health?.currency || cur}
+            sort={sortBy} onSort={(k) => setSortBy(sb => (sb?.key === k ? (sb.dir === 'desc' ? { key: k, dir: 'asc' } : null) : { key: k, dir: k === 'name' ? 'asc' : 'desc' }))}
+            selectedIds={selectedIds} onToggle={toggleSelected} onToggleAll={(ids) => setSelectedIds(ids)}
+            onOpen={(d, tab) => openView(d, tab)} onEdit={openEdit} onMove={(d) => setMoveFor([d])} onRunSheet={(d) => setRunSheetFor(d.id)}
+            onStatus={handleStatusChange}
+            statusOptions={Object.entries(STATUS_META).map(([k, m]) => [k, t(`drivers.status.${k}`, { defaultValue: m.label })])}
+            footer={listRows.length > rowsShown ? (
+              <div className="drl-more">
+                <span>{t('drivers.list.more_rows', { n: listRows.length - rowsShown, defaultValue: '{{n}} more drivers' })}</span>
+                <button type="button" className="drl-btn" onClick={() => setRowsShown(listRows.length)}>{t('drivers.list.show_all', 'Show all')}</button>
+              </div>
+            ) : null} />
+        )}
+        </>
+      )}
+      </div>
       )}
 
-      {/* ── Drivers Grid ── */}
-      {loading ? <SkeletonGrid /> : visibleDrivers.length === 0 ? (
-        <div className="ord-empty">
-          <div className="ord-empty-icon"><User width={48} height={48} /></div>
-          <h3>{t("drivers.no_drivers")}</h3>
-          <p>{hasFilters ? t('drivers.adjust_filters') : t('drivers.no_drivers_hint')}</p>
-          {!hasFilters && (
-            <button className="module-btn module-btn-primary" onClick={openNew}>
-              <Plus width={16} height={16} /> {t('drivers.add_driver')}
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="drv-grid">
-          {visibleDrivers.map(driver => {
-            const sm  = STATUS_META[driver.status]  || STATUS_META.offline;
-            const vm  = VEHICLE_META[driver.vehicle_type] || VEHICLE_META.motorcycle;
-            const pct = driver.total_orders > 0
-              ? Math.round((driver.delivered_orders / driver.total_orders) * 100)
-              : null;
-            const isInactive = driver.is_active === 0 || driver.is_active === false;
-            return (
-              <div key={driver.id} className={`drv-card ${isInactive ? 'inactive' : ''} ${selectedIds.includes(driver.id) ? 'selected' : ''}`}
-                onClick={() => openView(driver)}>
-
-                {/* Status accent strip */}
-                <div className="drv-card-strip" style={{ background: sm.color }} />
-
-                {/* F5 — selection checkbox */}
-                <label className="drv-card-select" onClick={e => e.stopPropagation()}>
-                  <input type="checkbox"
-                    checked={selectedIds.includes(driver.id)}
-                    onChange={() => toggleSelected(driver.id)}
-                    aria-label={`Select ${driver.full_name}`} />
-                </label>
-
-                {/* Header: avatar + status */}
-                <div className="drv-card-header">
-                  <div className="drv-avatar-wrap">
-                    <div className="drv-avatar" style={{ background: sm.bg, color: sm.color }}>
-                      {initialOf(driver.full_name)}
-                    </div>
-                    <span className={`drv-dot ${sm.pulse ? 'pulse' : ''}`}
-                      style={{ background: sm.color }} />
-                  </div>
-                  <div className="drv-card-title">
-                    <div className="drv-card-name">{driver.full_name}</div>
-                    <div className="drv-card-phone">{driver.phone}</div>
-                    {driver.username && <div className="drv-card-username"><KeyIcon width={11} height={11} /> {driver.username}</div>}
-                    {driver.email && <div className="drv-card-email">{driver.email}</div>}
-                  </div>
-                  <select value={driver.status}
-                    onClick={e => e.stopPropagation()}
-                    onChange={e => { e.stopPropagation(); handleStatusChange(driver.id, e.target.value); }}
-                    className="drv-status-select"
-                    style={{ background: sm.bg, color: sm.color }}>
-                    {Object.entries(STATUS_META).map(([k, m]) => (
-                      <option key={k} value={k}>{t(`drivers.status.${k}`, { defaultValue: m.label })}</option>
-                    ))}  
-                  </select>
-                </div>
-
-                {/* Vehicle + Zone */}
-                <div className="drv-card-tags">
-                  <span className="drv-tag vehicle" style={{ background: vm.color + '15', color: vm.color }}>
-                    {vm.Icon && <vm.Icon width={13} height={13} />} {t(`drivers.vehicle.${driver.vehicle_type}`, { defaultValue: vm.label })}
-                    {driver.vehicle_plate && <> · {driver.vehicle_plate}</>}
-                  </span>
-                  {driver.zone_name && (
-                    <span className="drv-tag zone">
-                      <MapPin width={11} height={11} /> {driver.zone_name}
-                    </span>
-                  )}
-                  {isInactive && <span className="drv-tag inactive">{t('drivers.inactive')}</span>}
-                </div>
-
-                {/* Rating + Active orders */}
-                <div className="drv-card-mid">
-                  <StarRating value={driver.rating} />
-                  {driver.active_orders > 0 && (
-                    <span className="drv-active-badge">
-                      <DeliveryTruck width={12} height={12} />
-                      {t('drivers.active_orders', { count: driver.active_orders })}
-                    </span>
-                  )}
-                </div>
-
-                {/* Metrics */}
-                <div className="drv-metrics">
-                  <div className="drv-metric">
-                    <div className="drv-metric-val">{driver.total_deliveries || driver.total_orders || 0}</div>
-                    <div className="drv-metric-lbl">{t('drivers.metric_total')}</div>
-                  </div>
-                  <div className="drv-metric">
-                    <div className="drv-metric-val" style={{ color: '#0369a1' }}>{driver.orders_today || 0}</div>
-                    <div className="drv-metric-lbl">{t('drivers.metric_today')}</div>
-                  </div>
-                  <div className="drv-metric">
-                    <div className="drv-metric-val" style={{ color: '#16a34a' }}>
-                      {pct !== null ? `${pct}%` : '—'}
-                    </div>
-                    <div className="drv-metric-lbl">{t('drivers.metric_success')}</div>
-                  </div>
-                </div>
-
-                {/* Footer */}
-                <div className="drv-card-footer" onClick={e => e.stopPropagation()}>
-                  <div className="drv-card-date">
-                    {driver.joined_at ? (
-                      <><Calendar width={11} height={11} /> {t('drivers.joined', { date: fmtDate(driver.joined_at) })}</>
-                    ) : (
-                      <span style={{ color: '#94a3b8' }}>{t("drivers.no_join_date")}</span>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button className="action-btn view" title={t('drivers.view_details')}
-                      onClick={e => { e.stopPropagation(); openView(driver); }}>
-                      <Eye width={13} height={13} />
-                    </button>
-                    <button className="action-btn edit" title={t('common.edit')}
-                      onClick={e => { e.stopPropagation(); openEdit(driver); }}>
-                      <EditPencil width={13} height={13} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      {importOpen && (
+        <UploadOrdersWindow open={importOpen} initialTab="drivers" isAdmin={user?.role === 'admin'}
+          onClose={() => { setImportOpen(false); refreshAll(); }} onDone={() => refreshAll()} />
       )}
 
       {/* ══════════════════════════════════════════════════════════
@@ -665,14 +929,12 @@ export default function Drivers() {
 
             {/* Header */}
             <div className="ord-drawer-header drv-drawer-hero">
-              <div className="drv-drawer-avatar"
-                style={{ background: STATUS_META[viewDriver.status]?.bg, color: STATUS_META[viewDriver.status]?.color }}>
-                {initialOf(viewDriver.full_name)}
-              </div>
+              <DriverAvatar driver={viewDriver} size={56} />
               <div className="drv-drawer-hero-text">
                 <h3>{viewDriver.full_name}</h3>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
                   <StatusBadge status={viewDriver.status} size="sm" />
+                  {healthMap[viewDriver.id] && <span className="drl-tokens"><RatingStars rating={healthMap[viewDriver.id].rating} /></span>}
                   {viewDriver.vehicle_type && (
                     <span className="drv-tag vehicle" style={{
                       background: (VEHICLE_META[viewDriver.vehicle_type]?.color || '#666') + '18',
@@ -683,7 +945,7 @@ export default function Drivers() {
                   )}
                 </div>
               </div>
-              <button className="modal-close" onClick={() => setViewDriver(null)}>
+              <button className="modal-close" onClick={() => setViewDriver(null)} title={t('common.close')} aria-label={t('common.close')}>
                 <Xmark width={18} height={18} />
               </button>
             </div>
@@ -693,6 +955,11 @@ export default function Drivers() {
               <button className={`drv-tab ${activeTab === 'profile' ? 'active' : ''}`}
                 onClick={() => setActiveTab('profile')}>
                 <User width={14} height={14} /> {t('drivers.tab_profile')}
+              </button>
+              <button className={`drv-tab ${activeTab === 'reviews' ? 'active' : ''}`}
+                onClick={() => setActiveTab('reviews')}>
+                <Star width={14} height={14} /> {t('drivers.reviews.tab', 'Reviews')}
+                {healthMap[viewDriver.id]?.rating?.count > 0 && <span className="drv-tab-badge">{healthMap[viewDriver.id].rating.count}</span>}
               </button>
               <button className={`drv-tab ${activeTab === 'orders' ? 'active' : ''}`}
                 onClick={() => setActiveTab('orders')}>
@@ -712,6 +979,8 @@ export default function Drivers() {
                   <div className="skeleton-pulse" style={{ height: 120, borderRadius: 12, marginBottom: 12 }} />
                   <div className="skeleton-pulse" style={{ height: 60, borderRadius: 12 }} />
                 </div>
+              ) : activeTab === 'reviews' ? (
+                <DriverReviews driverId={viewDriver.id} />
               ) : activeTab === 'profile' ? (
                 <>
                   {/* Performance metrics */}
@@ -737,7 +1006,7 @@ export default function Drivers() {
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-                      <StarRating value={viewDetail?.rating} />
+                      <StarRating value={viewDetail?.rating} count={viewDetail?.rating_count} />
                       {viewDetail?.last_ping && (
                         <span className="drv-ping-chip">
                           <Gps width={12} height={12} /> {fmtPing(viewDetail.last_ping)}
@@ -754,6 +1023,25 @@ export default function Drivers() {
                         <div className="ord-view-row">
                           <span className="ord-view-label">{t('drivers.credentials.username')}</span>
                           <span className="ord-view-value" style={{ fontFamily: 'monospace', fontWeight: 600 }}>{viewDriver.username || viewDetail?.username}</span>
+                        </div>
+                      )}
+                      {!(viewDriver.is_active === 0 || viewDriver.is_active === false) && (
+                        <div className="ord-view-row" style={{ alignItems: 'center' }}>
+                          <span className="ord-view-label">{t('drivers.reset_login.label', 'Login')}</span>
+                          <span className="ord-view-value" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
+                            <button type="button" className="module-btn module-btn-outline"
+                              style={{ padding: '4px 10px', fontSize: 12, color: '#ea580c', borderColor: '#fed7aa' }}
+                              disabled={resettingId === viewDriver.id}
+                              onClick={() => handleResetCredentials(viewDriver)}>
+                              <KeyIcon width={13} height={13} />
+                              {resettingId === viewDriver.id
+                                ? t('common.loading')
+                                : viewDriver.email ? t('drivers.reset_login.resend', 'Resend credentials') : t('drivers.reset_login.action', 'Reset login')}
+                            </button>
+                            <span style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 400 }}>
+                              {t('drivers.reset_login.anytime', 'Lost the password? You can reset it any time.')}
+                            </span>
+                          </span>
                         </div>
                       )}
                       <div className="ord-view-row">
@@ -819,54 +1107,63 @@ export default function Drivers() {
                   </div>
 
                   {/* Zone + Last Location */}
-                  {(viewDriver.zone_name || viewDetail?.last_lat) && (
-                    <div className="ord-view-section">
-                      <div className="ord-view-section-title"><MapPin width={14} height={14} /> Location</div>
-                      {viewDriver.zone_name && (
-                        <div className="ord-view-card" style={{ marginBottom: 8 }}>
-                          <div className="ord-view-row">
-                            <span className="ord-view-label">{t("drivers.assigned_zone")}</span>
-                            <span className="ord-view-value bold">{viewDriver.zone_name}</span>
-                          </div>
-                        </div>
-                      )}
-                      {viewDetail?.last_lat && viewDetail?.last_lng && (
-                        <div className="ord-view-map">
-                          <MapView
-                            markers={[{
-                              lat: parseFloat(viewDetail.last_lat),
-                              lng: parseFloat(viewDetail.last_lng),
-                              type: 'driver',
-                              label: viewDriver.full_name,
-                              popup: (
-                                <div style={{ minWidth: 180, fontFamily: 'Inter, system-ui, sans-serif', fontSize: '0.82rem' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', fontWeight: 700, fontSize: '0.9rem' }}>
-                                    <span style={{ width: 28, height: 28, borderRadius: '50%', background: '#16a34a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.75rem' }}>
-                                      {viewDriver.full_name?.charAt(0)}
-                                    </span>
-                                    {viewDriver.full_name}
-                                  </div>
-                                  {viewDriver.vehicle_type && (
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#374151', marginTop: 4 }}>
-                                      <DeliveryTruck width={14} height={14} style={{ flexShrink: 0 }} />
-                                      <span style={{ textTransform: 'capitalize' }}>{viewDriver.vehicle_type}</span>
-                                      <span style={{ color: '#9ca3af' }}>•</span>
-                                      <span style={{ fontFamily: 'monospace', fontWeight: 600, background: '#f3f4f6', padding: '1px 6px', borderRadius: 4 }}>{viewDriver.vehicle_plate || '—'}</span>
-                                    </div>
-                                  )}
-                                  {viewDetail.last_ping && (
-                                    <div style={{ marginTop: 6, color: '#6b7280', fontSize: '0.76rem', display: 'flex', alignItems: 'center', gap: 4 }}>
-                                      <MapPin width={11} height={11} /> Last ping: {fmtPing(viewDetail.last_ping)}
-                                    </div>
-                                  )}
-                                </div>
-                              )
-                            }]}
-                            height={160} zoom={14} />
-                        </div>
+                  <div className="ord-view-section">
+                    <div className="ord-view-section-title"><MapPin width={14} height={14} /> Location</div>
+                    <div className="ord-view-card" style={{ marginBottom: 8 }}>
+                      <div className="ord-view-row dz-zone-row">
+                        <span className="ord-view-label">{t("drivers.assigned_zone")}</span>
+                        <span className="ord-view-value bold">{viewDriver.zone_name || t('drivers.no_zone_assigned')}</span>
+                        {!(viewDriver.is_active === 0 || viewDriver.is_active === false) && (
+                          <button type="button" className="module-btn module-btn-outline on-light" onClick={() => setMoveFor([viewDriver])}>
+                            {t('drivers.move.title', 'Move to zone')}
+                          </button>
+                        )}
+                      </div>
+                      {viewDriver.return_at && (
+                        <p className="dz-note">{t('drivers.move.cover_now', {
+                          time: fmtServerDateTime(viewDriver.return_at, 'en-AE'), zone: viewDriver.return_zone_name || t('drivers.zone_history.no_zone', 'No zone'),
+                          defaultValue: 'On cover until {{time}}, then back to {{zone}}',
+                        })}</p>
                       )}
                     </div>
-                  )}
+                    {viewDetail?.last_lat && viewDetail?.last_lng && (
+                      <div className="ord-view-map">
+                        <MapView
+                          markers={[{
+                            lat: parseFloat(viewDetail.last_lat),
+                            lng: parseFloat(viewDetail.last_lng),
+                            type: 'driver',
+                            label: viewDriver.full_name,
+                            popup: (
+                              <div style={{ minWidth: 180, fontFamily: 'Inter, system-ui, sans-serif', fontSize: '0.82rem' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', fontWeight: 700, fontSize: '0.9rem' }}>
+                                  <span style={{ width: 28, height: 28, borderRadius: '50%', background: '#16a34a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.75rem' }}>
+                                    {viewDriver.full_name?.charAt(0)}
+                                  </span>
+                                  {viewDriver.full_name}
+                                </div>
+                                {viewDriver.vehicle_type && (
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#374151', marginTop: 4 }}>
+                                    <DeliveryTruck width={14} height={14} style={{ flexShrink: 0 }} />
+                                    <span style={{ textTransform: 'capitalize' }}>{viewDriver.vehicle_type}</span>
+                                    <span style={{ color: '#9ca3af' }}>•</span>
+                                    <span style={{ fontFamily: 'monospace', fontWeight: 600, background: '#f3f4f6', padding: '1px 6px', borderRadius: 4 }}>{viewDriver.vehicle_plate || '—'}</span>
+                                  </div>
+                                )}
+                                {viewDetail.last_ping && (
+                                  <div style={{ marginTop: 6, color: '#6b7280', fontSize: '0.76rem', display: 'flex', alignItems: 'center', gap: 4 }}>
+                                    <MapPin width={11} height={11} /> Last ping: {fmtPing(viewDetail.last_ping)}
+                                  </div>
+                                )}
+                              </div>
+                            )
+                          }]}
+                          height={160} zoom={14} />
+                      </div>
+                    )}
+                  </div>
+
+                  <ZoneHistory driverId={viewDriver.id} refreshKey={zoneHistoryKey} />
 
                   {/* Notes */}
                   {viewDriver.notes && (
@@ -884,7 +1181,7 @@ export default function Drivers() {
                 /* ── Orders Tab ── */
                 <div className="ord-view-section">
                   {!viewDetail?.recent_orders?.length ? (
-                    <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                    <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--gray-500)' }}>
                       <Package width={36} height={36} style={{ marginBottom: 8 }} />
                       <p>{t("drivers.no_orders_yet")}</p>
                     </div>
@@ -923,12 +1220,21 @@ export default function Drivers() {
             <div className="ord-drawer-footer">
               <button className="module-btn module-btn-outline drv-deactivate"
                 onClick={() => handleToggleActive(viewDriver)}
-                style={{ color: viewDriver.is_active === 0 ? '#16a34a' : '#dc2626',
-                         borderColor: viewDriver.is_active === 0 ? '#bbf7d0' : '#fecaca' }}>
-                {viewDriver.is_active === 0 ? <><Check width={14} height={14} /> {t('drivers.activate')}</> : <><Prohibition width={14} height={14} /> {t('drivers.deactivate')}</>}
+                style={{ color: !viewDriver.is_active ? '#16a34a' : '#dc2626',
+                         borderColor: !viewDriver.is_active ? '#bbf7d0' : '#fecaca' }}>
+                {!viewDriver.is_active ? <><Check width={14} height={14} /> {t('drivers.activate')}</> : <><Prohibition width={14} height={14} /> {t('drivers.deactivate')}</>}
               </button>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button className="module-btn module-btn-outline" onClick={() => setViewDriver(null)}>{t('common.close')}</button>
+              <div className="drv-drawer-actions">
+                <button className="module-btn module-btn-outline on-light" onClick={() => setViewDriver(null)}>{t('common.close')}</button>
+                {/* Their pickups and deliveries with commissions (Driver Earnings › Statements) */}
+                <button className="module-btn module-btn-outline on-light"
+                  onClick={() => navigate(`/driver-earnings?tab=statements&driver=${viewDriver.id}`)}>
+                  {t('drivers.statement', 'Statement')}
+                </button>
+                {/* Their orders for a day, printed for the driver to take */}
+                <button className="module-btn module-btn-outline on-light" onClick={() => setRunSheetFor(viewDriver.id)}>
+                  <Notes width={14} height={14} /> {t('runSheet.button', 'Run sheet')}
+                </button>
                 <button className="module-btn module-btn-primary"
                   onClick={() => { setViewDriver(null); openEdit(viewDriver); }}>
                   <EditPencil width={14} height={14} /> {t('drivers.edit_driver')}
@@ -939,174 +1245,17 @@ export default function Drivers() {
         </div>
       )}
 
-      {/* ══════════════════════════════════════════════════════════
-         CREATE / EDIT MODAL
-         ══════════════════════════════════════════════════════════ */}
+      {/* A driver's run sheet for a day */}
+      {runSheetFor && (
+        <RunSheetDialog open initialDriverId={runSheetFor} onClose={() => setRunSheetFor(null)} />
+      )}
+
+      {/* Add or edit: the sheet (Nov 14 2026; full screen since Nov 17), the whole form or one section */}
       {showForm && (
-        <div className="modal-overlay" onClick={closeForm}>
-          <div className="modal-container large drv-form-modal" onClick={e => e.stopPropagation()}>
-            <div className="modal-header drv-form-header">
-              <div className="drv-form-header-icon">
-                {selected
-                  ? <EditPencil width={20} height={20} />
-                  : <User width={20} height={20} />}
-              </div>
-              <div className="drv-form-header-text">
-                <h3>{selected ? t('drivers.edit_title', { name: selected.full_name }) : t('drivers.add_driver_title')}</h3>
-                <p>{selected
-                  ? t('drivers.edit_subtitle', { defaultValue: 'Update profile, vehicle and assignment details.' })
-                  : t('drivers.add_subtitle', { defaultValue: 'Create a driver profile, login and vehicle in one step.' })}
-                </p>
-              </div>
-              <button className="modal-close" onClick={closeForm}><Xmark width={18} height={18} /></button>
-            </div>
-            <form onSubmit={handleSubmit}>
-              <div className="modal-body">
-                {error && (
-                  <div className="alert-error" style={{ marginBottom: '1rem' }}>
-                    <Prohibition width={16} height={16} /> {error}
-                  </div>
-                )}
-
-                {/* Personal */}
-                <div className="drv-form-section">
-                <div className="form-section-title">
-                  <User width={15} height={15} style={{ verticalAlign: 'middle', [isRTL?'marginLeft':'marginRight']: 6 }} />
-                  {t('drivers.personal_info')}
-                </div>
-                <div className="form-grid-2">
-                  <div className="form-field">
-                    <label>{t('drivers.full_name_required')}</label>
-                    <input required type="text" value={form.full_name}
-                      onChange={e => setForm(f => ({ ...f, full_name: e.target.value }))}
-                      placeholder={t("drivers.name_placeholder")} />
-                  </div>
-                  <div className="form-field">
-                    <label>{t('drivers.phone_required')}</label>
-                    <PhoneInput
-                      required
-                      value={form.phone}
-                      onChange={v => setForm(f => ({ ...f, phone: v }))}
-                      phoneCode={form.phone_code}
-                      onPhoneCodeChange={c => setForm(f => ({ ...f, phone_code: c }))}
-                      placeholder="50 000 0000"
-                    />
-                  </div>
-                  <div className="form-field">
-                    <label>{t('common.email')}</label>
-                    <input type="email" value={form.email}
-                      onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                      placeholder="driver@example.com" />
-                  </div>
-                  <div className="form-field">
-                    <label>{t("drivers.national_id")}</label>
-                    <input type="text" value={form.national_id}
-                      onChange={e => setForm(f => ({ ...f, national_id: e.target.value }))}
-                      placeholder={t("drivers.national_id_placeholder")} />
-                  </div>
-                  <div className="form-field">
-                    <label>{t("drivers.joined_date")}</label>
-                    <input type="date" value={form.joined_at}
-                      max={new Date().toISOString().split('T')[0]}
-                      onChange={e => setForm(f => ({ ...f, joined_at: e.target.value }))} />
-                  </div>
-                  <div className="form-field">
-                    <label>{t('drivers.status_label')}</label>
-                    <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))}>
-                      {Object.entries(STATUS_META).map(([k, m]) => (
-                        <option key={k} value={k}>{t(`drivers.status.${k}`, { defaultValue: m.label })}</option>
-                      ))}
-                    </select>
-                  </div>
-                  {!selected && (
-                    <div className="form-field">
-                      <label>{t('common.password') || 'Password'}</label>
-                      <div className="drv-pwd-wrap">
-                        <input type={showPwd ? 'text' : 'password'} value={form.password}
-                          onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-                          placeholder={t("drivers.password_placeholder")} autoComplete="new-password" />
-                        <button type="button" className="drv-pwd-toggle"
-                          onClick={() => setShowPwd(s => !s)}
-                          aria-label={showPwd ? 'Hide password' : 'Show password'}
-                          tabIndex={-1}>
-                          {showPwd ? <EyeClosed width={16} height={16} /> : <Eye width={16} height={16} />}
-                        </button>
-                      </div>
-                      <span className="drv-field-hint">
-                        <InfoCircle width={11} height={11} /> {t('drivers.password_hint', { defaultValue: 'Min 6 characters — driver will use this to log in.' })}
-                      </span>
-                    </div>
-                  )}
-                </div>
-                </div>
-
-                {/* Vehicle */}
-                <div className="drv-form-section">
-                <div className="form-section-title">
-                  <Car width={15} height={15} style={{ verticalAlign: 'middle', [isRTL?'marginLeft':'marginRight']: 6 }} />
-                  {t('drivers.vehicle_info')}
-                </div>
-                <div className="form-grid-2">
-                  <div className="form-field">
-                    <label>{t('drivers.vehicle_type')}</label>
-                    <select value={form.vehicle_type} onChange={e => setForm(f => ({ ...f, vehicle_type: e.target.value }))}>
-                      {Object.entries(VEHICLE_META).map(([k, v]) => (
-                        <option key={k} value={k}>{t(`drivers.vehicle.${k}`, { defaultValue: v.label })}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="form-field">
-                    <label>{t('drivers.plate_number')}</label>
-                    <input type="text" value={form.vehicle_plate}
-                      onChange={e => setForm(f => ({ ...f, vehicle_plate: e.target.value }))}
-                      placeholder="e.g. A 12345 Dubai" />
-                  </div>
-                  <div className="form-field">
-                    <label>{t('drivers.vehicle_model_label')}</label>
-                    <input type="text" value={form.vehicle_model}
-                      onChange={e => setForm(f => ({ ...f, vehicle_model: e.target.value }))}
-                      placeholder="e.g. Honda CB150" />
-                  </div>
-                  <div className="form-field">
-                    <label>{t('drivers.vehicle_color_label')}</label>
-                    <input type="text" value={form.vehicle_color}
-                      onChange={e => setForm(f => ({ ...f, vehicle_color: e.target.value }))}
-                      placeholder="e.g. Red" />
-                  </div>
-                  <div className="form-field">
-                    <label>{t("drivers.license_number")}</label>
-                    <input type="text" value={form.license_number}
-                      onChange={e => setForm(f => ({ ...f, license_number: e.target.value }))}
-                      placeholder={t("drivers.license_placeholder")} />
-                  </div>
-                  <div className="form-field">
-                    <label>{t("drivers.assigned_zone")}</label>
-                    <select value={form.zone_id} onChange={e => setForm(f => ({ ...f, zone_id: e.target.value }))}>
-                      <option value="">{t("drivers.no_zone_assigned")}</option>
-                      {zones.map(z => (
-                        <option key={z.id} value={z.id}>{z.name} — {z.emirate}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="form-field span-2">
-                    <label>{t('common.notes')}</label>
-                    <textarea rows={3} value={form.notes}
-                      onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-                      placeholder={t("drivers.notes_placeholder")} />
-                  </div>
-                </div>
-                </div>
-              </div>
-
-              <div className="modal-footer">
-                <button type="button" className="module-btn module-btn-outline" onClick={closeForm}>{t('common.cancel')}</button>
-                <button type="submit" className="module-btn module-btn-primary" disabled={saving}>
-                  {saving ? t('common.loading') : selected ? t('drivers.update_driver') : t('drivers.add_driver')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <DriverSheet mode={selected ? 'edit' : 'new'} section={formSection} driverName={selected?.full_name || ''}
+          form={form} setForm={setForm} zones={zones} saving={saving} error={error} showPwd={showPwd} setShowPwd={setShowPwd}
+          zoneNames={selected?.zone_ids ? Object.fromEntries(selected.zone_ids.map((z, i) => [z, selected.zone_names?.[i]]).filter(([, n]) => n)) : {}}
+          onSubmit={handleSubmit} onClose={() => { if (!saving) closeForm(); }} />
       )}
 
       {/* ── Driver Credentials Modal ── */}
@@ -1135,6 +1284,7 @@ export default function Drivers() {
 
           <div
             onClick={e => e.stopPropagation()}
+            role="dialog" aria-modal="true" aria-labelledby="drv-cred-title"
             style={{
               width: '100%', maxWidth: 420,
               background: '#fff',
@@ -1194,85 +1344,97 @@ export default function Drivers() {
                 </div>
               </div>
 
-              <h3 style={{ margin:0, fontSize:'1.3rem', fontWeight:800, color:'#fff', letterSpacing:'-0.02em' }}>
-                {t('drivers.credentials.title')}
+              <h3 id="drv-cred-title" style={{ margin:0, fontSize:'1.3rem', fontWeight:800, color:'#fff', letterSpacing:'-0.02em' }}>
+                {credentialsModal.mode === 'reset'
+                  ? t('drivers.credentials.reset_title', 'New login created')
+                  : t('drivers.credentials.title')}
               </h3>
               <p style={{ margin:'6px 0 0', color:'rgba(255,255,255,0.62)', fontSize:'0.83rem', fontWeight:500 }}>
-                {credentialsModal.isDefault
-                  ? t('drivers.credentials.default_password')
-                  : t('drivers.credentials.custom_password')}
+                {credentialsModal.mode === 'reset'
+                  ? t('drivers.credentials.reset_subtitle', { name: credentialsModal.driverName || '', defaultValue: 'For {{name}} — the old password no longer works' })
+                  : credentialsModal.isDefault
+                    ? t('drivers.credentials.default_password')
+                    : t('drivers.credentials.custom_password')}
               </p>
             </div>
 
             {/* ── Credential rows ── */}
             <div style={{ padding:'24px 24px 20px' }}>
 
-              {/* Username row */}
-              <div
-                className="cred-row-copy"
-                onClick={() => navigator.clipboard?.writeText(credentialsModal.username)}
-                title="Click to copy"
-                style={{
-                  display:'flex', alignItems:'center', justifyContent:'space-between',
-                  padding:'13px 14px', borderRadius:14, marginBottom:10,
-                  background:'#f8fafc', border:'1.5px solid #e2e8f0',
-                  cursor:'pointer', transition:'background 0.15s',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize:10, fontWeight:700, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:3 }}>
-                    {t('drivers.credentials.username')}
-                  </div>
-                  <div style={{ fontSize:'1rem', fontWeight:700, fontFamily:'monospace', color:'#0f172a', letterSpacing:'0.03em' }}>
-                    {credentialsModal.username}
-                  </div>
-                </div>
-                <div style={{
-                  width:30, height:30, borderRadius:8,
-                  background:'#e2e8f0', display:'flex', alignItems:'center', justifyContent:'center',
-                  flexShrink:0,
+              {[
+                { field: 'username', label: t('drivers.credentials.username'), value: credentialsModal.username, rowBg: '#f8fafc', rowBorder: '#e2e8f0', labelColor: 'var(--gray-500)', btnBg: '#e2e8f0', btnColor: '#64748b', spacing: '0.03em', mb: 10 },
+                { field: 'password', label: t('drivers.credentials.password'), value: credentialsModal.password, rowBg: 'linear-gradient(135deg, #fff7ed, #fff)', rowBorder: '#fed7aa', labelColor: '#f97316', btnBg: '#fed7aa', btnColor: '#f97316', spacing: '0.05em', mb: 14 },
+              ].map(r => (
+                <div key={r.field} style={{
+                  display:'flex', alignItems:'center', justifyContent:'space-between', gap: 10,
+                  padding:'13px 14px', borderRadius:14, marginBottom: r.mb,
+                  background: r.rowBg, border:`1.5px solid ${r.rowBorder}`,
                 }}>
-                  <Copy width={14} height={14} color="#64748b" />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize:10, fontWeight:700, color: r.labelColor, textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:3 }}>
+                      {r.label}
+                    </div>
+                    <div style={{ fontSize:'1rem', fontWeight:700, fontFamily:'monospace', color:'#0f172a', letterSpacing: r.spacing, wordBreak: 'break-all', userSelect: 'all' }}>
+                      {r.value}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="cred-row-copy"
+                    onClick={() => copyCredential(r.field, r.value)}
+                    title={t('drivers.credentials.copy_field', { field: r.label, defaultValue: 'Copy {{field}}' })}
+                    aria-label={t('drivers.credentials.copy_field', { field: r.label, defaultValue: 'Copy {{field}}' })}
+                    style={{
+                      display:'inline-flex', alignItems:'center', gap: 5, flexShrink: 0,
+                      padding: '6px 10px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                      background: copiedField === r.field ? '#dcfce7' : r.btnBg,
+                      color: copiedField === r.field ? '#16a34a' : r.btnColor,
+                      fontSize: 12, fontWeight: 700, transition: 'background 0.15s',
+                    }}
+                  >
+                    {copiedField === r.field
+                      ? <><Check width={13} height={13} /> {t('common.copied')}</>
+                      : <><Copy width={13} height={13} /> {t('common.copy')}</>}
+                  </button>
                 </div>
-              </div>
+              ))}
 
-              {/* Password row */}
-              <div
-                className="cred-row-copy"
-                onClick={() => navigator.clipboard?.writeText(credentialsModal.password)}
-                title="Click to copy"
-                style={{
-                  display:'flex', alignItems:'center', justifyContent:'space-between',
-                  padding:'13px 14px', borderRadius:14, marginBottom:16,
-                  background: 'linear-gradient(135deg, #fff7ed, #fff)',
-                  border:'1.5px solid #fed7aa',
-                  cursor:'pointer', transition:'background 0.15s',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize:10, fontWeight:700, color:'#f97316', textTransform:'uppercase', letterSpacing:'0.08em', marginBottom:3 }}>
-                    {t('drivers.credentials.password')}
-                  </div>
-                  <div style={{ fontSize:'1rem', fontWeight:700, fontFamily:'monospace', color:'#0f172a', letterSpacing:'0.05em' }}>
-                    {credentialsModal.password}
-                  </div>
-                </div>
-                <div style={{
-                  width:30, height:30, borderRadius:8,
-                  background:'#fed7aa', display:'flex', alignItems:'center', justifyContent:'center',
-                  flexShrink:0,
+              {/* Emailed to driver / no email on file */}
+              {credentialsModal.emailed ? (
+                <div role="status" style={{
+                  display:'flex', gap:8, alignItems:'center', marginBottom:12,
+                  padding:'9px 12px', borderRadius:12, background:'#f0fdf4', border:'1px solid #bbf7d0',
+                  color:'#166534', fontSize:'0.8rem', fontWeight:600,
                 }}>
-                  <Copy width={14} height={14} color="#f97316" />
+                  <Mail width={15} height={15} style={{ flexShrink: 0 }} />
+                  <span>
+                    {credentialsModal.email
+                      ? t('drivers.credentials.emailed_to', { email: credentialsModal.email, defaultValue: 'Emailed to driver at {{email}}' })
+                      : t('drivers.credentials.emailed', 'Emailed to driver')}
+                  </span>
                 </div>
-              </div>
+              ) : (
+                <div style={{
+                  display:'flex', gap:8, alignItems:'center', marginBottom:12,
+                  padding:'9px 12px', borderRadius:12, background:'#f8fafc', border:'1px solid #e2e8f0',
+                  color:'#475569', fontSize:'0.8rem', fontWeight:500,
+                }}>
+                  <Mail width={15} height={15} style={{ flexShrink: 0, color: '#94a3b8' }} />
+                  <span>
+                    {credentialsModal.email
+                      ? t('drivers.credentials.not_emailed', "Couldn't email these details — share them with the driver securely.")
+                      : t('drivers.credentials.no_email', 'No email on file — share these details with the driver securely.')}
+                  </span>
+                </div>
+              )}
 
               {/* Warning strip */}
-              {credentialsModal.isDefault && (
+              {credentialsModal.isDefault && credentialsModal.mode !== 'reset' && (
                 <div style={{
                   background:'linear-gradient(135deg, #fff7ed, #fef3c7)',
                   border:'1px solid #fde68a', borderRadius:12,
                   padding:'10px 14px', display:'flex', gap:10, alignItems:'flex-start',
-                  marginBottom:18,
+                  marginBottom:12,
                 }}>
                   <span style={{ fontSize:16, flexShrink:0, marginTop:1 }}><KeyIcon width={16} height={16} /></span>
                   <p style={{ margin:0, fontSize:'0.78rem', color:'#92400e', lineHeight:1.55, fontWeight:500 }}>
@@ -1281,13 +1443,22 @@ export default function Drivers() {
                 </div>
               )}
 
+              {/* Shown once — but can be reset any time */}
+              <p style={{ margin:'0 0 16px', fontSize:'0.76rem', color:'#64748b', lineHeight:1.5, display:'flex', gap:6, alignItems:'flex-start' }}>
+                <InfoCircle width={14} height={14} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{t('drivers.credentials.reset_anytime', "The password is shown only once. If it's lost, reset the login any time from the driver's card (key icon) or their profile.")}</span>
+              </p>
+
               {/* Copy & Close button */}
               <button
                 className="cred-btn-copy"
                 onClick={() => {
-                  const text = `Username: ${credentialsModal.username}\nPassword: ${credentialsModal.password}`;
-                  navigator.clipboard?.writeText(text);
-                  setCredentialsModal(null);
+                  const text = `${t('drivers.credentials.username')}: ${credentialsModal.username}\n${t('drivers.credentials.password')}: ${credentialsModal.password}`;
+                  const copied = navigator.clipboard?.writeText(text);
+                  if (!copied) { showToast(t('drivers.credentials.copy_failed', 'Could not copy — select the text and copy it manually.'), 'error'); return; }
+                  copied
+                    .then(() => { showToast(t('drivers.credentials.copied_toast', 'Login details copied')); setCredentialsModal(null); })
+                    .catch(() => showToast(t('drivers.credentials.copy_failed', 'Could not copy — select the text and copy it manually.'), 'error'));
                 }}
                 style={{
                   width:'100%', padding:'13px',
@@ -1325,52 +1496,78 @@ export default function Drivers() {
       {showUpgradeModal && (
         <UpgradeModal
           onClose={() => setShowUpgradeModal(false)}
-          triggerReason="User limit reached. Drivers count as users. Please upgrade your plan to add more."
+          reason="limit_users"
         />
       )}
 
       {/* F1 — confirm dangerous status flips (e.g. busy driver → offline mid-shift) */}
       {confirmStatus && (
-        <div className="modal-overlay" onClick={() => setConfirmStatus(null)}>
-          <div className="modal-card" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
-            <div className="modal-header" style={{ background: '#fef3c7', borderBottom: '1px solid #fde68a' }}>
-              <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#92400e' }}>
-                <Prohibition width={18} height={18} />
-                {t('drivers.confirm_status_title', { defaultValue: 'Confirm status change' })}
-              </h3>
-              <button className="modal-close" onClick={() => setConfirmStatus(null)}><Xmark width={16} height={16} /></button>
-            </div>
-            <div className="modal-body" style={{ padding: 20, lineHeight: 1.55 }}>
-              <p style={{ margin: 0, color: '#1f2937' }}>
-                <strong>{confirmStatus.driver.full_name}</strong>
-                {' '}{t('drivers.confirm_status_currently', { defaultValue: 'is currently' })}{' '}
-                <strong>{t(`drivers.status.${confirmStatus.driver.status}`, { defaultValue: confirmStatus.driver.status })}</strong>
-                {confirmStatus.driver.active_orders > 0 && (
-                  <> {t('drivers.confirm_status_with_orders', {
-                    count: confirmStatus.driver.active_orders,
-                    defaultValue: `with ${confirmStatus.driver.active_orders} active order(s)`,
-                  })}</>
-                )}.
-              </p>
-              <p style={{ marginTop: 12, color: '#b45309' }}>
-                {t('drivers.confirm_status_warning', {
-                  defaultValue: 'Setting status to offline will block new assignments. Active orders will not be reassigned automatically.',
-                })}
-              </p>
-            </div>
-            <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: 16 }}>
-              <button className="module-btn module-btn-outline" onClick={() => setConfirmStatus(null)}>
-                {t('common.cancel')}
-              </button>
-              <button className="module-btn module-btn-primary"
-                style={{ background: '#dc2626', borderColor: '#dc2626' }}
-                onClick={() => confirmStatusChange(true)}>
-                {t('drivers.confirm_status_proceed', { defaultValue: 'Proceed anyway' })}
-              </button>
-            </div>
+        <DriverConfirmDialog
+          tone="warning"
+          icon={WarningTriangle}
+          title={t('drivers.confirm_status_title', { defaultValue: 'Confirm status change' })}
+          driver={confirmStatus.driver}
+          confirmLabel={t('drivers.confirm_status_proceed', { defaultValue: 'Proceed anyway' })}
+          danger
+          busy={confirmBusy}
+          onCancel={() => !confirmBusy && setConfirmStatus(null)}
+          onConfirm={async () => {
+            setConfirmBusy(true);
+            try { await confirmStatusChange(true); } finally { setConfirmBusy(false); }
+          }}
+        >
+          <div className="drv-confirm-flip">
+            <StatusBadge status={confirmStatus.driver.status} />
+            <NavArrowRight className="drv-confirm-flip-arrow" width={16} height={16} aria-hidden="true" />
+            <StatusBadge status={confirmStatus.newStatus} />
           </div>
-        </div>
+          <p>
+            <strong>{confirmStatus.driver.full_name}</strong>
+            {' '}{t('drivers.confirm_status_currently', { defaultValue: 'is currently' })}{' '}
+            <strong>{t(`drivers.status.${confirmStatus.driver.status}`, { defaultValue: confirmStatus.driver.status })}</strong>
+            {confirmStatus.driver.active_orders > 0 && (
+              <> {t('drivers.confirm_status_with_orders', {
+                count: confirmStatus.driver.active_orders,
+                defaultValue: `with ${confirmStatus.driver.active_orders} active order(s)`,
+              })}</>
+            )}.
+          </p>
+          <p className="drv-confirm-note">
+            <WarningTriangle width={15} height={15} aria-hidden="true" />
+            <span>{t('drivers.confirm_status_warning', {
+              defaultValue: 'Setting status to offline will block new assignments. Active orders will not be reassigned automatically.',
+            })}</span>
+          </p>
+        </DriverConfirmDialog>
       )}
+
+      {/* Generic confirm (deactivate driver, reset login) */}
+      {confirmAction && (
+        <DriverConfirmDialog
+          tone={confirmAction.danger ? 'danger' : 'key'}
+          icon={confirmAction.danger ? Prohibition : KeyIcon}
+          title={confirmAction.title}
+          driver={confirmAction.driver}
+          confirmLabel={confirmAction.confirmLabel}
+          danger={confirmAction.danger}
+          busy={confirmBusy}
+          onCancel={() => !confirmBusy && setConfirmAction(null)}
+          onConfirm={runConfirmAction}
+        >
+          <p>{confirmAction.message}</p>
+        </DriverConfirmDialog>
+      )}
+
+      <MoveZoneDialog open={!!moveFor} drivers={moveFor || []} zones={zones}
+        onClose={() => setMoveFor(null)} onMoved={handleZoneMoved} />
+
+      <Toast toasts={toasts} />
+      <style>{`
+        .drv-avail-hint {
+          display: flex; align-items: center; gap: 5px; margin: 6px 0 0; padding: 4px 8px;
+          border-radius: 8px; font-size: 11px; font-weight: 600; line-height: 1.35;
+        }
+      `}</style>
     </div>
   );
 }

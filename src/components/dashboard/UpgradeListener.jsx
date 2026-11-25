@@ -24,7 +24,9 @@ export default function UpgradeListener() {
   return (
     <UpgradeModal
       onClose={() => setUpgradeInfo(null)}
-      triggerReason={upgradeInfo.message || 'Plan limit reached. Please upgrade.'}
+      // limit_type comes from plan-gate's 403 (max_orders_per_month / max_users / max_drivers); anything else is a feature gate
+      reason={upgradeInfo.limit_type === 'max_orders_per_month' ? 'limit_orders'
+        : (upgradeInfo.limit_type === 'max_users' || upgradeInfo.limit_type === 'max_drivers') ? 'limit_users' : 'feature'}
     />
   );
 }

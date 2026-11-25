@@ -1,0 +1,89 @@
+/* Upload orders window over Dispatch (release 1.3, Figma I1 to I4). Buttons, chips and inputs come from
+   NewOrderSheet.css (nos-*); this file lays the window out. */
+
+.uow-overlay { position: fixed; inset: 0; z-index: 9990; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(11, 21, 51, 0.36); }
+.uow {
+  --nos-navy: #244066; --nos-coral: #cf3f26; --nos-coral-hover: #b9381f; --nos-ink: #0b1533;
+  --nos-text: #334155; --nos-muted: #64748b; --nos-line: #e2e8f0; --nos-soft: #f7f9fc;
+  width: min(1100px, 100%); height: min(780px, calc(100vh - 48px)); display: flex; flex-direction: column;
+  background: #fff; border-radius: 18px; box-shadow: 0 30px 80px rgba(11, 21, 51, 0.28); color: var(--nos-ink); font-size: 14px; overflow: hidden;
+}
+.uow .nos-input { width: 100%; height: 38px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--nos-line); border-radius: 9px; background: #fff; font: inherit; font-size: 13.5px; color: var(--nos-ink); }
+.uow-head { display: flex; align-items: flex-start; gap: 16px; padding: 18px 22px 14px; border-bottom: 1px solid var(--nos-line); }
+.uow-head > div:first-child { flex: 1; }
+.uow-head h2 { margin: 0; font-size: 19px; font-weight: 700; }
+.uow-head p { margin: 3px 0 0; font-size: 13px; color: var(--nos-muted); }
+.uow-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+.uow-steps li { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 13px; color: var(--nos-muted); }
+.uow-steps li span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #cbd5e1; font-size: 11px; font-weight: 700; }
+.uow-steps li.on { background: #eef3fa; color: var(--nos-ink); font-weight: 600; }
+.uow-steps li.on span { background: var(--nos-navy); border-color: var(--nos-navy); color: #fff; }
+.uow-steps li.done span { background: #22c55e; border-color: #22c55e; color: #fff; }
+.uow-tabs { display: flex; gap: 4px; padding: 0 22px; border-bottom: 1px solid var(--nos-line); overflow-x: auto; }
+.uow-tabs button { padding: 11px 10px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: 14px; color: var(--nos-muted); cursor: pointer; white-space: nowrap; }
+.uow-tabs button.on { color: var(--nos-ink); font-weight: 600; border-bottom-color: var(--nos-navy); }
+.uow-body { flex: 1; overflow-y: auto; padding: 18px 22px; }
+.uow-muted { color: var(--nos-muted); font-size: 12.5px; }
+.uow-warn { color: #b45309; }
+.uow-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+.uow-up { display: grid; grid-template-columns: 1fr 320px; gap: 16px; min-height: 100%; }
+.uow-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 28px; border: 1.5px dashed #cbd5e1; border-radius: 16px; background: var(--nos-soft); text-align: center; color: var(--nos-navy); }
+.uow-drop h3 { margin: 4px 0 0; font-size: 16px; color: var(--nos-ink); }
+.uow-drop p { margin: 0; max-width: 420px; font-size: 13px; color: var(--nos-muted); }
+.uow-file { position: relative; display: inline-flex; align-items: center; overflow: hidden; }
+.uow-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.uow-paste { width: 100%; min-height: 220px; padding: 12px; border: 1px solid var(--nos-line); border-radius: 12px; font: inherit; font-size: 13px; resize: vertical; box-sizing: border-box; }
+.uow-side { display: flex; flex-direction: column; gap: 12px; }
+.uow-card { padding: 14px; border: 1px solid var(--nos-line); border-radius: 14px; background: #fff; }
+.uow-card > b { display: block; margin-bottom: 4px; font-size: 14px; }
+.uow-card > p { margin: 0 0 10px; font-size: 12.5px; color: var(--nos-muted); line-height: 1.45; }
+.uow-run { display: flex; flex-direction: column; padding: 6px 0; border-top: 1px solid #f1f5f9; font-size: 13px; }
+.uow-run:first-of-type { border-top: 0; }
+.uow-run small { color: var(--nos-muted); }
+.uow-kv { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+
+.uow-file-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; border-radius: 10px; background: var(--nos-soft); font-size: 13px; }
+.uow-file-line .nos-chip { margin-inline-start: auto; }
+.uow-table { width: 100%; border-collapse: collapse; border: 1px solid var(--nos-line); border-radius: 12px; overflow: hidden; }
+.uow-table th { padding: 9px 10px; text-align: start; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--nos-muted); background: #fff; border-bottom: 1px solid var(--nos-line); }
+.uow-table td { padding: 9px 10px; border-bottom: 1px solid #eef2f6; vertical-align: top; font-size: 13.5px; }
+.uow-table td select.nos-input { max-width: 260px; }
+.uow-merchant { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--nos-soft); }
+.uow-merchant > span { font-size: 13px; font-weight: 600; color: var(--nos-text); }
+.uow-merchant > div { flex: 1 1 260px; }
+.uow-remember { margin-top: 14px; }
+/* Several packages per order (release 1.5d): the step 2 option, and a grouped order's rows in the check */
+.uow-group { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; padding: 12px 14px; border: 1px solid #c7d6ea; border-radius: 12px; background: #f2f6fc; cursor: pointer; }
+.uow-group input { width: 17px; height: 17px; margin: 2px 0 0; flex: none; accent-color: var(--nos-navy); }
+.uow-group b { display: block; font-size: 13.5px; color: var(--nos-ink); }
+.uow-group small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--nos-muted); }
+.uow-pkg { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #eef3fa; font-size: 11.5px; font-weight: 600; color: var(--nos-navy); }
+.uow-table tr.uow-sub td { background: #fbfcfe; }
+.uow-table tr.uow-sub td:nth-child(2) { padding-inline-start: 26px; box-shadow: inset 3px 0 0 #dbe5f2; }
+[dir='rtl'] .uow-table tr.uow-sub td:nth-child(2) { box-shadow: inset -3px 0 0 #dbe5f2; }
+
+.uow-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.uow-split { display: grid; grid-template-columns: 1fr 280px; gap: 14px; align-items: start; }
+.uow-list { min-width: 0; }
+.uow-fix { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.uow-fix .nos-input { width: 170px; }
+.uow-fix .nos-btn { height: 34px; padding: 0 12px; font-size: 13px; }
+.uow-progress { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 60px 20px; text-align: center; }
+.uow-bar { width: min(420px, 100%); height: 8px; border-radius: 999px; background: #eef2f6; overflow: hidden; }
+.uow-bar i { display: block; height: 100%; background: var(--nos-navy); transition: width 0.2s; }
+
+.uow-done { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 0; text-align: center; }
+.uow-done h3 { margin: 6px 0 0; font-size: 20px; }
+.uow-done-mark { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #22c55e; color: #fff; }
+.uow-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; width: min(820px, 100%); margin-top: 8px; text-align: start; }
+
+@media (max-width: 860px) {
+  .uow-overlay { padding: 0; }
+  .uow { height: 100%; border-radius: 0; }
+  .uow-up, .uow-split { grid-template-columns: 1fr; }
+  .uow-head { flex-wrap: wrap; }
+  /* Three footer buttons (Back, Download problems, Create) wrap instead of running off the screen */
+  .uow .nos-foot-end { flex-wrap: wrap; }
+  .uow .nos-foot-end .nos-btn { flex: 1 1 auto; min-width: 0; }
+}

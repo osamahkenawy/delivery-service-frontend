@@ -18,30 +18,37 @@ import { CheckCircle, WarningTriangle } from 'iconoir-react';
 /* ── Component ────────────────────────────────────────────────── */
 export default function Toast({ toasts = [] }) {
   return (
-    <div style={{
-      position: 'fixed', top: 24, right: 24, zIndex: 9999,
-      display: 'flex', flexDirection: 'column', gap: 10,
-      pointerEvents: 'none',
-    }}>
+    <div
+      aria-live="polite"
+      aria-atomic="false"
+      style={{
+        /* above page modals (z 10000–11000) and ConfirmDialog (100000) so feedback is never hidden */
+        position: 'fixed', top: 24, right: 24, zIndex: 100001,
+        display: 'flex', flexDirection: 'column', gap: 10,
+        pointerEvents: 'none',
+      }}
+    >
       {toasts.map(t => (
         <div
           key={t.id}
+          role={t.type === 'error' ? 'alert' : 'status'}
           style={{
             display: 'flex', alignItems: 'center', gap: 10,
             padding: '13px 18px', borderRadius: 12, fontWeight: 600,
             fontSize: 14, minWidth: 260, maxWidth: 380,
             boxShadow: '0 8px 30px rgba(0,0,0,0.15)',
+            /* white text needs >=4.5:1 — #15803d 5.0, #dc2626 4.8, #c2410c 5.2 */
             background:
-              t.type === 'success' ? '#16a34a'
+              t.type === 'success' ? '#15803d'
               : t.type === 'error'  ? '#dc2626'
-              : '#f97316',          /* warning / default */
+              : '#c2410c',          /* warning / default */
             color: '#fff',
             animation: 'toastSlideIn 0.3s ease',
           }}
         >
           {t.type === 'success'
-            ? <CheckCircle width={18} height={18} />
-            : <WarningTriangle width={18} height={18} />}
+            ? <CheckCircle width={18} height={18} aria-hidden="true" />
+            : <WarningTriangle width={18} height={18} aria-hidden="true" />}
           {t.msg}
         </div>
       ))}

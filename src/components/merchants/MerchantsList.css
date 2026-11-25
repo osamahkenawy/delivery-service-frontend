@@ -1,0 +1,101 @@
+/* The Merchants list with health (release 1.8a, Figma M1). Prefix mrl- */
+.mrl { --mrl-ink: #0b1533; --mrl-text: #334155; --mrl-muted: #64748b; --mrl-line: #e3e8ef; --mrl-navy: #244066;
+  --mrl-green: #15803d; --mrl-red: #be123c; --mrl-orange: #c2410c; color: var(--mrl-ink); }
+
+.mrl-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--mrl-line); }
+.mrl-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.mrl-tabs::-webkit-scrollbar { display: none; }
+.mrl-tabs button { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 10px 10px 12px; border: 0; border-bottom: 2px solid transparent;
+  background: none; font: inherit; font-size: 14.5px; font-weight: 500; color: var(--mrl-text); cursor: pointer; white-space: nowrap; }
+.mrl-tabs button.on { border-bottom-color: var(--mrl-ink); color: var(--mrl-ink); font-weight: 600; }
+.mrl-count { padding: 1px 7px; border-radius: 999px; background: #eef2f7; font-size: 12px; font-weight: 600; color: var(--mrl-muted); }
+.mrl-tabs button.on .mrl-count { background: #e7edf6; color: var(--mrl-navy); }
+.mrl-filters { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; }
+/* .mrl prefix: the app's global [dir=rtl] label, input and select rules would win over one class */
+.mrl .mrl-filters select, .mrl .mrl-search { height: 38px; border: 1px solid var(--mrl-line); border-radius: 10px; background: #fff; font: inherit; font-size: 13.5px; color: var(--mrl-ink); }
+.mrl .mrl-filters select { padding: 0 10px; text-align: start; }
+.mrl .mrl-search { display: inline-flex; align-items: center; gap: 7px; padding: 0 10px; color: var(--mrl-muted); text-align: start; }
+.mrl .mrl-search input { width: 180px; padding: 0; border: 0; outline: none; background: none; font: inherit; color: var(--mrl-ink); text-align: start; }
+
+.mrl-alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.mrl-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid #f59e0b; border-radius: 12px; background: #fff; }
+.mrl-alert.is-returns, .mrl-alert.is-quiet, .mrl-alert.is-overdue, .mrl-alert.is-over_limit, .mrl-alert.is-claim { border-color: #f43f5e; }
+.mrl-alert > div:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mrl-alert b { font-size: 14px; font-weight: 600; }
+.mrl-alert span { font-size: 13px; color: var(--mrl-text); }
+.mrl-alert-act a, .mrl-alert-act button { flex: none; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--mrl-navy);
+  cursor: pointer; text-decoration: none; white-space: nowrap; }
+.mrl-alert-act a:hover, .mrl-alert-act button:hover { text-decoration: underline; }
+/* A sign up waiting for your OK (release 1.8e): navy as the sign up box on the Add merchant sheet, and OK beside Open */
+.mrl-alert.is-signup { border-color: var(--mrl-navy); }
+.mrl-alert-act { display: flex; flex: none; align-items: center; gap: 14px; }
+/* OK, Decline and Open (or See them) take their own line on a narrow card, in Arabic most of all; a long name wraps, so
+   the verb and the whole name show in every language and direction (a cut lands on the name's start in Arabic, or on
+   the verb where the name comes first) */
+.mrl-alert.is-signup { flex-wrap: wrap; row-gap: 8px; }
+.mrl-alert.is-signup .mrl-alert-act { flex-wrap: wrap; row-gap: 6px; max-width: 100%; }
+.mrl-alert.is-signup .mrl-alert-act button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+
+.mrl-card { border: 1px solid var(--mrl-line); border-radius: 14px; background: #fff; overflow: hidden; }
+.mrl-error { margin: 12px; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13.5px; }
+.mrl-scroll { overflow-x: auto; }
+.mrl-table { width: 100%; min-width: 900px; border-collapse: collapse; }
+.mrl-table th { padding: 12px 14px; border-bottom: 1px solid var(--mrl-line); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--mrl-muted); text-align: start; white-space: nowrap; }
+.mrl-table td { padding: 11px 14px; border-bottom: 1px solid #eef1f5; font-size: 14px; color: var(--mrl-text); text-align: start; vertical-align: middle; }
+.mrl-table td > b { display: block; font-weight: 500; color: var(--mrl-ink); }
+.mrl-table tbody tr { cursor: pointer; }
+.mrl-table tbody tr:hover { background: #f8fafc; }
+.mrl-table tbody tr:focus-visible { outline: 2px solid var(--mrl-navy); outline-offset: -2px; }
+.mrl-table tbody tr.is-off td { color: #94a3b8; }
+.mrl-name { display: block; font-weight: 600 !important; color: var(--mrl-ink); }
+.mrl-sub { display: block; margin-top: 1px; font-size: 12.5px; color: var(--mrl-muted); }
+.mrl-sub.is-good { color: var(--mrl-green); }
+.mrl-sub.is-bad { color: var(--mrl-red); }
+.mrl-sub.is-warn, .mrl-table td.is-warn { color: var(--mrl-orange); }
+.mrl-table td.is-bad { color: var(--mrl-red); }
+.mrl-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.mrl-chip.is-ok { background: #f0fdf4; color: var(--mrl-green); }
+.mrl-chip.is-warn { background: #fff1f2; color: var(--mrl-red); }
+.mrl-chip.is-off { background: #f1f5f9; color: var(--mrl-muted); }
+.mrl-empty { margin: 0; padding: 26px 16px; text-align: center; font-size: 14px; color: var(--mrl-muted); }
+.mrl-more { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; font-size: 13.5px; color: var(--mrl-muted); }
+.mrl-more button { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--mrl-navy); cursor: pointer; }
+
+@media (max-width: 640px) {
+  .mrl-bar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .mrl-filters { min-width: 0; padding-bottom: 12px; }
+  .mrl .mrl-search { flex: 1 1 100%; min-width: 0; }
+  .mrl .mrl-search input { flex: 1; width: auto; min-width: 0; }
+  .mrl .mrl-filters select { flex: 1 1 calc(50% - 4px); width: 0; min-width: 0; }
+}
+
+/* The page header on Merchants (Clients.jsx) */
+.mrl-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.mrl-head h2 { margin: 0; font-size: 26px; font-weight: 700; color: #0b1533; }
+.mrl-head p { margin: 4px 0 0; font-size: 14px; color: #64748b; }
+.mrl-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mrl-btn { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 16px; border: 1px solid #e3e8ef; border-radius: 11px; background: #fff;
+  font: inherit; font-size: 14px; font-weight: 600; color: #0b1533; cursor: pointer; white-space: nowrap; }
+.mrl-btn:hover:not(:disabled) { border-color: #b9c8dc; }
+.mrl-btn:disabled { opacity: 0.6; cursor: default; }
+.mrl-btn.on { border-color: #244066; background: #eef3fa; color: #244066; }
+.mrl-btn.primary { border-color: #cf3f26; background: #cf3f26; color: #fff; }
+.mrl-btn.primary:hover { background: #b9381f; }
+@media (max-width: 640px) {
+  .mrl-head-actions { width: 100%; }
+  .mrl-head-actions .mrl-btn { flex: 1 1 auto; justify-content: center; height: 40px; padding: 0 12px; }
+}
+
+/* Send statements (Velora, Nov 19 2026): the boxes and the bar above the table */
+.mrl-table .mrl-pick { width: 36px; padding-inline-end: 0; }
+.mrl-table .mrl-pick input { width: 17px; height: 17px; margin: 0; cursor: pointer; accent-color: #0f2747; }
+.mrl-table tr.is-chosen td { background: #f2f6fb; }
+.mrl-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #e3e8ef; background: #0f2747; color: #fff; font-size: 13.5px; font-weight: 600; }
+.mrl-bulk span { margin-inline-end: auto; }
+.mrl-bulk button { height: 34px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 9px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer; }
+.mrl-bulk button.primary { border-color: #fff; background: #fff; color: #0f2747; }
+
+/* The standing discount under the price list, so you see at a glance who gets one */
+.mrl-sub.mrl-off { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px;
+  background: #f0fdf4; color: var(--mrl-green); font-weight: 600; }

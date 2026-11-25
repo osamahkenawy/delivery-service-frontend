@@ -1,0 +1,94 @@
+/* Merchant statement of account (MerchantStatement.jsx): the Closing tab's look, navy #1B2A4A accents */
+.mst { display: flex; flex-direction: column; gap: 14px; }
+.mst-card { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 4px 12px rgba(0,0,0,.03); overflow: hidden; }
+.mst-error { margin: 0 18px 14px; padding: 10px 14px; border-radius: 12px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; font-weight: 600; }
+.mst-loading { display: flex; justify-content: center; padding: 50px; }
+.mst-muted { color: #64748b; }
+.mst-muted.small { font-size: 12px; margin: 10px 0 0; }
+
+/* ── Period and exports ── */
+.mst-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 14px 18px; }
+.mst-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.mst-chip { padding: 7px 13px; border-radius: 99px; border: 1.5px solid #e2e8f0; background: #fff; color: #334155; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.mst-chip:hover { border-color: #1B2A4A; }
+.mst-chip.on { background: #1B2A4A; border-color: #1B2A4A; color: #fff; }
+/* .mst prefix: beats the global `[dir="rtl"] label { display: block }` and `[dir="rtl"] input { padding }` (Layout.css) */
+.mst .mst-range { display: flex; flex-wrap: wrap; gap: 10px; }
+.mst .mst-range label { display: flex; flex-direction: column; gap: 4px; }
+.mst .mst-range span { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .05em; }
+.mst .mst-range input { padding: 7px 10px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; color: #0f172a; font-family: inherit; background: #fff; }
+.mst-actions { display: flex; gap: 8px; margin-inline-start: auto; }
+.mst-btn { padding: 8px 14px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; color: #1B2A4A; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: inherit; }
+.mst-btn:hover:not(:disabled) { border-color: #1B2A4A; }
+.mst-btn:disabled { opacity: .5; cursor: not-allowed; }
+.mst-btn-dark { background: #1B2A4A; border-color: #1B2A4A; color: #fff; }
+.mst-btn-dark:hover:not(:disabled) { background: #2d4a7a; }
+
+/* ── Balances ── */
+.mst-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.mst-box { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid #eef2f7; box-shadow: 0 1px 3px rgba(0,0,0,.03); min-width: 0; }
+.mst-box span { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .05em; }
+.mst-box b { font-size: 20px; color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mst-box small { font-size: 12px; color: #64748b; }
+.mst-box.in b { color: #047857; }
+.mst-box.out b { color: #be123c; }
+.mst-box.total { background: #eef2f8; border-color: #dbe4f0; }
+.mst-box.total.neg b { color: #be123c; }
+
+/* ── Lines ── */
+.mst-scroll { overflow-x: auto; }
+.mst-table { width: 100%; border-collapse: collapse; }
+.mst-table th { padding: 11px 14px; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .05em; background: #f8fafc; border-bottom: 1px solid #e2e8f0; text-align: start; white-space: nowrap; }
+.mst-table td { padding: 10px 14px; font-size: 13px; color: #334155; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+.mst-table tbody tr:hover { background: #f8fafc; }
+.mst-table .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mst-table .num.in { color: #047857; }
+.mst-table .num.out { color: #be123c; }
+.mst-table .num.neg { color: #be123c; font-weight: 700; }
+.mst-table .nowrap { white-space: nowrap; }
+/* A serial and each order's delivery fee (Nov 22 2026): both quiet, the fee is shown only */
+.mst-table th.serial, .mst-table td.serial { width: 1%; padding-inline: 12px 4px; text-align: center; color: #94a3b8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mst-table .num.fee { color: #475569; }
+/* The net amount (Nov 24 2026): the number the shipper reads first on an order line; a 0 cell is quiet */
+.mst-table .num.net { font-weight: 700; color: #0f172a; }
+.mst-table .num.net.minus { color: #be123c; }
+.mst-table td.num.zero { color: #94a3b8; font-weight: 400; }
+.mst-cur { padding: 10px 18px 0; font-size: 12px; color: #94a3b8; text-align: end; }
+.mst-table .mst-ref { font-weight: 600; color: #1e3a8a; }
+/* Seven columns on a phone: the table keeps room for Details and scrolls sideways in .mst-scroll */
+@media (max-width: 640px) { .mst-table { min-width: 920px; } .mst-table td:nth-child(3) { min-width: 220px; } }
+.mst-table b { color: #0f172a; font-weight: 700; }
+.mst-table tr.edge td { background: #f8fafc; font-weight: 700; color: #0f172a; }
+.mst-table tr.total td { border-top: 2px solid #e2e8f0; font-weight: 800; }
+.mst-empty { padding: 30px 14px !important; text-align: center; color: #94a3b8 !important; font-weight: 600; }
+.mst-link { color: #1B2A4A; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.mst-link:hover { text-decoration: underline; }
+.mst-note { margin: 0; padding: 10px 18px 14px; font-size: 12px; color: #94a3b8; }
+
+/* ── The balance now ── */
+.mst-now { padding: 16px 18px; }
+.mst-now h3 { margin: 0 0 10px; font-size: 15px; color: #0f172a; }
+.mst-now dl { margin: 0; display: flex; flex-direction: column; gap: 6px; max-width: 520px; }
+.mst-now dl > div { display: flex; justify-content: space-between; gap: 16px; font-size: 13.5px; color: #334155; }
+.mst-now dt { margin: 0; }
+.mst-now dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mst-now dl > div.neg dd { color: #be123c; }
+.mst-now-total { display: flex; justify-content: space-between; gap: 16px; max-width: 520px; margin-top: 10px; padding-top: 10px; border-top: 2px solid #e2e8f0; font-size: 15px; }
+.mst-now-total b { color: #047857; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mst-now-total.neg b { color: #be123c; }
+
+@media (max-width: 640px) {
+  .mst-bar { padding: 12px; }
+  .mst-actions { margin-inline-start: 0; width: 100%; }
+  .mst-actions .mst-btn { flex: 1; }
+  .mst-box b { font-size: 18px; }
+}
+
+/* The Day filter (Velora, Nov 19 2026): one day with the day before and after beside it */
+.mst .mst-dayf { display: flex; flex-direction: column; gap: 4px; }
+.mst .mst-step { display: flex; align-items: center; gap: 6px; }
+.mst .mst-step button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; color: #1B2A4A; cursor: pointer; font-family: inherit; }
+.mst .mst-step button:hover:not(:disabled) { border-color: #1B2A4A; }
+.mst .mst-step button:disabled { opacity: .4; cursor: default; }
+.mst .mst-step button:focus-visible { outline: 2px solid #1B2A4A; outline-offset: 2px; }
+[dir="rtl"] .mst .mst-step svg { transform: scaleX(-1); }

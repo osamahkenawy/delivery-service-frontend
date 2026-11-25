@@ -386,7 +386,7 @@ data['integrations'].update({
     "delivery_log_title": "Webhook Delivery Log",
     "no_deliveries": "No deliveries yet",
     "no_deliveries_hint": "Webhook events appear here once triggered",
-    "hmac_hint": "Requests signed with X-Trasealla-Signature HMAC-SHA256.",
+    "hmac_hint": "Requests signed with X-Traseallo-Signature HMAC-SHA256.",
     "create_webhook": "Create Webhook",
     "modal": {"edit_webhook": "Edit Webhook", "add_webhook": "Add Webhook Endpoint"},
     "form": {

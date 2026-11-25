@@ -1,0 +1,52 @@
+/* ZoneMultiSelect (Add, Edit and Approve driver, Nov 17 2026): chips of the chosen zones in a box that looks like the form's
+   fields, a search box at their end and the matching zones in a list under it. Rules that meet the input or the list carry
+   two classes: the app's global [dir="rtl"] input and ul rules (rtl.css, Layout.css) outrank one. Sides are logical. */
+.zms { --zms-navy: #244066; --zms-ink: #0b1533; --zms-text: #334155; --zms-muted: #64748b; --zms-line: #cbd5e1; --zms-field: #f1f5f9;
+  --zms-soft: #f4f6fa; --zms-navy-soft: #eef3fa; position: relative; }
+
+.zms .zms-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 38px; box-sizing: border-box; padding: 4px 8px;
+  border: 1px solid var(--zms-line); border-radius: 8px; background: var(--zms-field); cursor: text; transition: border-color .15s, box-shadow .15s, background .15s; }
+.zms.is-open .zms-box, .zms .zms-box:focus-within { border-color: var(--zms-navy); background: #fff; box-shadow: 0 0 0 3px rgba(36, 64, 102, .12); }
+.zms.is-off .zms-box { opacity: .6; cursor: default; }
+
+.zms-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-height: 26px; padding-inline: 4px 2px; border-radius: 999px;
+  background: #fff; border: 1px solid #d5dde8; color: var(--zms-ink); font-size: 12.5px; font-weight: 600; }
+.zms-chip.is-main { background: var(--zms-navy); border-color: var(--zms-navy); color: #fff; padding-inline-start: 8px; }
+.zms-chip bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.zms-main { margin-inline-end: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: 10.5px; font-weight: 700;
+  letter-spacing: .02em; }
+.zms .zms-chip-name { display: inline-flex; min-width: 0; padding: 2px 4px 2px 6px; border: 0; border-radius: 999px; background: none;
+  font: inherit; color: inherit; cursor: pointer; }
+.zms .zms-chip-name:hover:not(:disabled) { text-decoration: underline; }
+.zms .zms-chip-x { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: inherit; opacity: .7; cursor: pointer; }
+.zms .zms-chip-x:hover:not(:disabled) { opacity: 1; background: rgba(11, 21, 51, .08); }
+.zms-chip.is-main .zms-chip-x:hover:not(:disabled) { background: rgba(255, 255, 255, .18); }
+.zms .zms-chip-x:focus-visible, .zms .zms-chip-name:focus-visible { outline: 2px solid var(--zms-navy); outline-offset: 1px; }
+
+.zms-type { display: flex; align-items: center; gap: 6px; flex: 1 1 140px; min-width: 120px; color: #94a3b8; }
+.zms .zms-type input { flex: 1; min-width: 0; height: 28px; margin: 0; padding: 0; border: 0; outline: none; background: none; box-shadow: none;
+  font: inherit; font-size: 13px; color: var(--zms-ink); text-align: start; }
+.zms .zms-type input::placeholder { color: #94a3b8; }
+
+.zms .zms-list { position: absolute; z-index: 30; inset-inline: 0; inset-block-start: calc(100% + 4px); max-height: 280px; overflow-y: auto;
+  margin: 0; padding: 6px; list-style: none; border: 1px solid #e3e8ef; border-radius: 12px; background: #fff;
+  box-shadow: 0 16px 40px rgba(11, 21, 51, .16); }
+.zms-empty { padding: 14px 10px; font-size: 13px; color: var(--zms-muted); text-align: center; }
+.zms-opt { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; color: var(--zms-text); }
+.zms-opt.is-active { background: var(--zms-soft); }
+.zms-opt.is-on { background: var(--zms-navy-soft); }
+.zms-opt.is-on.is-active { background: #e2eaf6; }
+.zms-opt.is-on .zms-opt-name { font-weight: 600; color: var(--zms-navy); }
+.zms-tick { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid #c3ccd8; border-radius: 5px;
+  background: #fff; color: #fff; }
+.zms-opt.is-on .zms-tick { border-color: var(--zms-navy); background: var(--zms-navy); }
+.zms-opt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.zms-opt-name { font-size: 13.5px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zms-opt-sub { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; color: var(--zms-muted); }
+.zms-opt-tag { flex: none; padding: 1px 7px; border-radius: 999px; background: var(--zms-navy); color: #fff; font-size: 10.5px; font-weight: 700; }
+
+@media (max-width: 640px) {
+  .zms .zms-list { max-height: 240px; }
+  .zms-chip bdi { max-width: 160px; }
+}

@@ -1,0 +1,45 @@
+/* CorrectDelivery (Nov 23 2026): the order panel's "Correct this delivery" and its confirm with the reason. The card uses the
+   panel's Next step look (.od-next); the dialog is its own, above the panel and the bulk bar. */
+.cdl-card .cdl-lock { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: #b45309; }
+.cdl-card .cdl-lock.quiet { color: #64748b; }
+
+.cdl-overlay {
+  position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+}
+.cdl-dialog {
+  width: 460px; max-width: 100%; max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box;
+  padding: 20px 22px 18px; border-radius: 16px; background: #fff; color: #0b1533; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.22);
+}
+.cdl-dialog h2 { margin: 0 0 12px; font-size: 17px; font-weight: 800; line-height: 1.35; }
+.cdl-steps { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; border: 0; }
+.cdl-steps legend { margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 700; color: #475569; }
+.cdl-steps label {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1.5px solid #dbe3ee; border-radius: 12px; cursor: pointer;
+}
+.cdl-steps label.on { border-color: #244066; background: #eef3fa; }
+.cdl-steps input { margin: 3px 0 0; accent-color: #244066; }
+.cdl-steps span { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+.cdl-steps small { font-size: 12.5px; color: #64748b; }
+.cdl-lines { margin: 0 0 12px; padding-inline-start: 18px; font-size: 13.5px; line-height: 1.55; color: #334155; }
+.cdl-lines li + li { margin-top: 4px; }
+.cdl-reason { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: #475569; }
+.cdl-reason textarea {
+  width: 100%; box-sizing: border-box; min-height: 64px; padding: 10px 12px; border: 1px solid #dbe3ee; border-radius: 10px;
+  font: inherit; font-size: 13.5px; font-weight: 400; color: #0b1533; resize: vertical; background: #f8fafc;
+}
+.cdl-reason textarea:focus { outline: none; border-color: #244066; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); background: #fff; }
+.cdl-reason textarea[aria-invalid='true'] { border-color: #dc2626; }
+.cdl-error { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 12.5px; color: #b91c1c; }
+.cdl-dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.cdl-btn {
+  min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #dbe3ee; background: #fff; color: #0b1533;
+  font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+.cdl-btn.primary { border-color: #cf3f26; background: #cf3f26; color: #fff; }
+.cdl-btn:disabled { opacity: 0.6; cursor: default; }
+@media (max-width: 480px) {
+  .cdl-dialog { padding: 18px 16px 16px; }
+  .cdl-dialog footer { flex-direction: column-reverse; }
+  .cdl-btn { width: 100%; }
+}

@@ -1,0 +1,39 @@
+/* Send statements to several shippers on WhatsApp (Velora, Nov 19 2026): a side sheet, the RMbN look */
+.sst-overlay { position: fixed; inset: 0; z-index: 1100; display: flex; justify-content: flex-end; background: rgba(15, 23, 42, 0.45); }
+.sst { display: flex; flex-direction: column; width: 100%; max-width: 560px; height: 100%; background: #fff; color: #0b1533; box-shadow: -12px 0 40px rgba(15, 23, 42, 0.18); }
+.sst-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; background: #0f2747; color: #fff; }
+.sst-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.sst-head p { margin: 4px 0 0; font-size: 13px; color: #c7d2e3; }
+.sst-x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.12); color: #fff; cursor: pointer; }
+.sst-body { flex: 1; overflow: auto; padding: 18px 20px; }
+.sst-field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.sst-label { font-size: 12.5px; font-weight: 700; color: #334155; }
+.sst-field select, .sst-range input { height: 40px; padding: 0 10px; border: 1px solid #e3e8ef; border-radius: 9px; background: #fff; font: inherit; font-size: 14px; color: #0b1533; box-sizing: border-box; }
+.sst-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sst-chips button { height: 34px; padding: 0 14px; border: 1px solid #e3e8ef; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; color: #334155; cursor: pointer; }
+.sst-chips button.on { border-color: #0f2747; background: #0f2747; color: #fff; }
+.sst-range { display: flex; flex-wrap: wrap; gap: 10px; }
+.sst-range label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #64748b; }
+.sst-names { margin: 0; font-size: 13.5px; line-height: 1.5; color: #0b1533; }
+.sst-note, .sst-muted { margin: 0 0 12px; font-size: 12.5px; line-height: 1.5; color: #64748b; }
+.sst-error { margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
+.sst-line { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; font-weight: 600; color: #15803d; }
+.sst-list { margin: 8px 0 0; padding: 0; list-style: none; border: 1px solid #e3e8ef; border-radius: 12px; }
+.sst-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 14px; border-top: 1px solid #eef2f6; }
+.sst-list li:first-child { border-top: 0; }
+.sst-list li.done { background: #f6fbf7; }
+.sst-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sst-who b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sst-who span { font-size: 12.5px; color: #64748b; }
+.sst-bal { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sst-bal span { font-size: 11.5px; font-weight: 600; }
+.sst-bal.pos span { color: #15803d; }
+.sst-bal.neg span { color: #b91c1c; }
+.sst-bal.muted span { color: #64748b; }
+.sst-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.sst-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #e3e8ef; border-radius: 9px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #0b1533; text-decoration: none; cursor: pointer; }
+.sst-btn.primary { border-color: #128c4a; background: #128c4a; color: #fff; }
+.sst-foot .sst-btn.primary { border-color: #0f2747; background: #0f2747; }
+.sst-btn:disabled { opacity: 0.55; cursor: default; }
+.sst-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #e3e8ef; }
+@media (max-width: 600px) { .sst { max-width: none; } }

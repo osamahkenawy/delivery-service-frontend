@@ -1839,6 +1839,10 @@ textarea.form-control {
   color: #f59e0b;
   margin-left: 4px;
 }
+.drv-stars-none {
+  font-size: 12px;
+  color: #64748b;
+}
 
 /* ── Metrics row ── */
 .drv-metrics {
@@ -2005,7 +2009,7 @@ textarea.form-control {
 .drv-order-date    { font-size: 11px; color: #94a3b8; white-space: nowrap; }
 
 /* ── Deactivate button ── */
-.drv-deactivate { margin-right: auto !important; }
+.drv-deactivate { margin-inline-end: auto !important; }
 
 /* ── Detail loading ── */
 .drv-detail-loading { padding: 8px 0; }
@@ -2231,6 +2235,12 @@ textarea.form-control {
 
 /* ─── DRAWER — modern minimal pass ─────────────────────── */
 .drv-drawer { width: 540px !important; }
+/* Five buttons don't fit one row: they wrap, or the first one is pushed off the edge */
+.drv-drawer .ord-drawer-footer { flex-wrap: wrap; }
+.drv-drawer-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
+/* .modal-close is white, for dark headers: this header is white */
+.drv-drawer .modal-close { background: #f1f5f9; color: #64748b; }
+.drv-drawer .modal-close:hover { background: #e2e8f0; color: #334155; }
 .drv-drawer-hero {
   padding: 20px 24px 18px !important;
   background:
@@ -2428,6 +2438,9 @@ textarea.form-control {
   align-items: center;
   gap: 6px;
 }
+/* A short explanation under a section title (driver form › Commission) */
+.drv-form-modal .drv-form-hint { margin: -4px 0 12px; font-size: 12.5px; line-height: 1.45; color: #64748b; }
+
 
 /* Inputs: cleaner, tighter, more breath */
 .drv-form-modal .form-grid-2 { gap: 14px 14px; }
@@ -2768,3 +2781,203 @@ textarea.form-control {
 .drv-status-chip-busy      { background: var(--drv-status-busy-bg);      color: var(--drv-status-busy-fg); }
 .drv-status-chip-on_break  { background: var(--drv-status-on_break-bg);  color: var(--drv-status-on_break-fg); }
 .drv-status-chip-offline   { background: var(--drv-status-offline-bg);   color: var(--drv-status-offline-fg); }
+
+/* ─── Driver confirm dialog (reset login, deactivate, risky status change) ─── */
+.drv-confirm-overlay {
+  position: fixed; inset: 0; z-index: 1200; /* above the driver drawer (1100) */
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background: rgba(10, 18, 35, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: drv-confirm-fade 0.2s ease;
+}
+.drv-confirm {
+  --dc-a: #fb923c; --dc-b: #f2421b; --dc-soft: #ffedd5; --dc-ring: rgba(249, 115, 22, 0.42);
+  position: relative;
+  width: 100%; max-width: 420px;
+  background: #fff;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(2, 6, 23, 0.35), 0 8px 24px rgba(2, 6, 23, 0.12);
+  animation: drv-confirm-pop 0.34s cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+.drv-confirm--danger  { --dc-a: #f87171; --dc-b: #dc2626; --dc-soft: #fee2e2; --dc-ring: rgba(220, 38, 38, 0.38); }
+.drv-confirm--warning { --dc-a: #fbbf24; --dc-b: #ea580c; --dc-soft: #fef3c7; --dc-ring: rgba(217, 119, 6, 0.4); }
+
+.drv-confirm-close {
+  position: absolute; top: 14px; inset-inline-end: 14px; z-index: 2;
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border: none; border-radius: 10px;
+  background: rgba(15, 23, 42, 0.05);
+  color: #475569;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.drv-confirm-close:hover:not(:disabled) { background: rgba(15, 23, 42, 0.1); color: #0f172a; }
+.drv-confirm-close:disabled { opacity: 0.5; cursor: default; }
+
+.drv-confirm-hero {
+  position: relative;
+  padding: 34px 28px 6px;
+  text-align: center;
+  background:
+    radial-gradient(140px 140px at 88% -10%, var(--dc-soft) 0%, transparent 70%),
+    radial-gradient(120% 100% at 50% 0%, var(--dc-soft) 0%, #fff 62%);
+}
+.drv-confirm-badge-wrap {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 92px; height: 92px;
+  margin-bottom: 14px;
+}
+.drv-confirm-ring {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--dc-ring);
+  animation: drv-confirm-ring 2.2s ease-in-out infinite;
+}
+.drv-confirm-ring--late { inset: 11px; animation-delay: 0.45s; }
+.drv-confirm-badge {
+  position: relative; z-index: 1;
+  width: 60px; height: 60px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--dc-a), var(--dc-b));
+  color: #fff;
+  box-shadow: 0 12px 26px var(--dc-ring), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: rotate(-6deg);
+  animation: drv-confirm-badge 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both;
+}
+.drv-confirm--key .drv-confirm-badge svg { animation: drv-confirm-key 0.9s ease-in-out 0.45s both; }
+
+.drv-confirm-title {
+  margin: 0;
+  padding: 0 6px;
+  font-size: 1.22rem; font-weight: 800; line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+.drv-confirm-who {
+  display: inline-flex; align-items: center; gap: 8px;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 4px 12px 4px 4px;
+  padding-inline: 4px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+.drv-confirm-avatar {
+  flex-shrink: 0;
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #244066, #1a3d5c);
+  color: #fff;
+  font-size: 12px; font-weight: 800;
+}
+.drv-confirm-who-text {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-width: 0;
+  font-size: 12.5px; font-weight: 600; color: #334155;
+}
+.drv-confirm-who-text svg { flex-shrink: 0; color: #94a3b8; }
+.drv-confirm-who-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.drv-confirm-body {
+  padding: 14px 28px 0;
+  text-align: center;
+  font-size: 14.5px; line-height: 1.6;
+  color: #475569;
+}
+.drv-confirm-body p { margin: 0 0 10px; }
+.drv-confirm-body p:last-child { margin-bottom: 0; }
+.drv-confirm-body strong { color: #0f172a; }
+.drv-confirm-note {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #fde68a; border-radius: 12px;
+  background: #fffbeb;
+  text-align: start;
+  font-size: 13px; font-weight: 500; line-height: 1.5;
+  color: #92400e;
+}
+.drv-confirm-note svg { flex-shrink: 0; margin-top: 2px; }
+.drv-confirm-flip {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin-bottom: 12px;
+}
+.drv-confirm-flip-arrow { color: #94a3b8; }
+[dir="rtl"] .drv-confirm-flip-arrow { transform: scaleX(-1); }
+
+.drv-confirm-actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  padding: 22px 24px 24px;
+}
+.drv-confirm-btn {
+  position: relative; overflow: hidden;
+  min-height: 46px; min-width: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 14px;
+  border: none; border-radius: 14px;
+  font-size: 14.5px; font-weight: 700; line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.drv-confirm-btn:focus-visible { outline: 3px solid rgba(249, 115, 22, 0.35); outline-offset: 2px; }
+.drv-confirm-btn--danger:focus-visible { outline-color: rgba(220, 38, 38, 0.3); }
+.drv-confirm-btn:disabled { cursor: default; opacity: 0.75; }
+.drv-confirm-btn--ghost { background: #f1f5f9; color: #334155; }
+.drv-confirm-btn--ghost:hover:not(:disabled) { background: #e2e8f0; color: #0f172a; }
+.drv-confirm-btn--primary {
+  background: linear-gradient(135deg, #f97316 0%, #f2421b 100%);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(242, 66, 27, 0.3);
+}
+.drv-confirm-btn--danger {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.28);
+}
+.drv-confirm-btn--primary:hover:not(:disabled),
+.drv-confirm-btn--danger:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(242, 66, 27, 0.38); }
+.drv-confirm-btn--primary::after,
+.drv-confirm-btn--danger::after {
+  content: '';
+  position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.5s ease;
+  pointer-events: none;
+}
+.drv-confirm-btn--primary:hover:not(:disabled)::after,
+.drv-confirm-btn--danger:hover:not(:disabled)::after { left: 120%; }
+.drv-confirm-spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: drv-confirm-spin 0.7s linear infinite;
+}
+
+@keyframes drv-confirm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drv-confirm-pop { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes drv-confirm-ring { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.12); opacity: 0.25; } }
+@keyframes drv-confirm-badge { from { transform: rotate(-30deg) scale(0); } to { transform: rotate(-6deg) scale(1); } }
+@keyframes drv-confirm-key { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-24deg); } 60% { transform: rotate(12deg); } }
+@keyframes drv-confirm-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 400px) {
+  .drv-confirm { border-radius: 20px; }
+  .drv-confirm-hero { padding: 30px 20px 4px; }
+  .drv-confirm-body { padding: 12px 20px 0; }
+  .drv-confirm-actions { grid-template-columns: 1fr; padding: 18px 20px 20px; }
+  .drv-confirm-btn--ghost { order: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drv-confirm-overlay, .drv-confirm, .drv-confirm-ring, .drv-confirm-badge,
+  .drv-confirm--key .drv-confirm-badge svg { animation: none; }
+}

@@ -1,0 +1,263 @@
+/* The Orders page (owner Nov 12 2026, Figma "Simplify · Orders" O1 347:6 and O3 350:287). Prefix ord-
+   Two class selectors where the app's global [dir=rtl] label, input and select rules would win over one class. */
+/* The colours; the row menu has them too, as it is drawn in document.body (RowMenu in OrdersPage.jsx) */
+.ord, .ord-menu { --ord-ink: #0b1533; --ord-text: #334155; --ord-muted: #64748b; --ord-line: #e3e8ef; --ord-soft: #eef1f5; --ord-navy: #244066;
+  --ord-brand: #cf3f26; }
+.ord { color: var(--ord-ink); }
+
+/* The shell's overflow-x: hidden makes the main area a scroll box that never scrolls, so sticky never sticks.
+   clip hides the same sideways overflow without that, so the selected orders bar stays under the top bar
+   (browsers without clip or :has keep hidden). Only on this page: other pages' sticky rules stay as they were.
+   Not on phones: there the bar wraps to several rows and would cover a third of the screen, so it stays put. */
+@media (min-width: 721px) {
+  .main-content.sh-main:has(> .ord) { overflow-x: clip; }
+}
+/* Keyboard focus and scrolled-to elements stop below the fixed top bar on this page, not under it */
+html:has(.ord) { scroll-padding-top: calc(var(--ad-topbar-h, 64px) + 8px); }
+
+/* Header: title on the start side, search, Upload and New order on the end side */
+.ord-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ord-title h1 { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.2; color: var(--ord-ink); }
+.ord-title p { margin: 4px 0 0; font-size: 14px; color: var(--ord-muted); }
+.ord-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ord .ord-search { display: inline-flex; align-items: center; gap: 8px; width: 260px; height: 42px; padding: 0 12px; border: 1px solid var(--ord-line);
+  border-radius: 11px; background: #f8fafc; color: var(--ord-muted); text-align: start; }
+.ord .ord-search:focus-within { border-color: #b9c8dc; background: #fff; }
+.ord .ord-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 14px;
+  color: var(--ord-ink); text-align: start; }
+.ord .ord-search button { display: inline-flex; padding: 3px; border: 0; border-radius: 6px; background: none; color: var(--ord-muted); cursor: pointer; }
+.ord-btn { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 16px; border: 1px solid var(--ord-line); border-radius: 11px;
+  background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--ord-ink); cursor: pointer; white-space: nowrap; }
+.ord-btn:hover { border-color: #b9c8dc; }
+.ord-btn.primary { border-color: var(--ord-brand); background: var(--ord-brand); color: #fff; }
+.ord-btn.primary:hover { background: #b9381f; }
+
+/* Tabs on the start side, filters on the end side, one line under them */
+.ord-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 12px; margin-bottom: 16px;
+  border-bottom: 1px solid var(--ord-line); }
+.ord-tabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ord-tabs::-webkit-scrollbar { display: none; }
+.ord-tabs button { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 10px 10px 12px; border: 0; border-bottom: 2px solid transparent;
+  background: none; font: inherit; font-size: 14.5px; font-weight: 500; color: var(--ord-text); cursor: pointer; white-space: nowrap; }
+.ord-tabs button.on { border-bottom-color: var(--ord-ink); color: var(--ord-ink); font-weight: 600; }
+.ord-count { padding: 1px 7px; border-radius: 999px; background: #eef2f7; font-size: 12px; font-weight: 600; color: var(--ord-muted); }
+.ord-tabs button.on .ord-count { background: var(--ord-brand); color: #fff; }
+.ord-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-inline-start: auto; padding-bottom: 10px; }
+.ord .ord-filters select, .ord .ord-filters input[type="date"] { height: 36px; padding: 0 10px; border: 1px solid var(--ord-line); border-radius: 10px;
+  background: #fff; font: inherit; font-size: 13.5px; color: var(--ord-ink); text-align: start; }
+.ord .ord-filters select { max-width: 190px; }
+.ord .ord-merchant { min-width: 170px; }
+.ord-clear { padding: 0 6px; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ord-navy); cursor: pointer; }
+.ord-clear:hover { text-decoration: underline; }
+
+/* The table card */
+.ord-frame { border: 1px solid var(--ord-line); border-radius: 14px; background: #fff; overflow: hidden; }
+.ord-frame[aria-busy="true"] .ord-table tbody, .ord-frame[aria-busy="true"] .ord-cards { opacity: 0.6; transition: opacity 0.2s; }
+.ord-scroll { overflow-x: auto; }
+/* Fixed column widths in the design's proportions (Figma O1): long text ends with an ellipsis instead of widening the table */
+.ord-table { width: 100%; min-width: 1180px; border-collapse: collapse; table-layout: fixed; }
+/* Reference and Shipper have columns of their own (owner, Nov 21 2026); the address gave up room and opens at a press */
+.ord-table .ck { width: 3%; }
+.ord-table .c-order { width: 11.5%; }
+.ord-table .c-ref { width: 8.5%; }
+.ord-table .c-ship { width: 11%; }
+.ord-table .c-cust { width: 10.5%; }
+.ord-table .c-addr { width: 12.5%; }
+.ord-table .c-amt { width: 10.5%; }
+.ord-table .c-time { width: 7.5%; }
+.ord-table .c-drv { width: 10.5%; }
+.ord-table .c-st { width: 8%; }
+.ord-table th.act { width: 6.5%; }
+.ord-ref-under { display: none; }
+/* Laptops (under 1500 px): eleven columns would cut the reference and the times, so the reference moves under the order
+   number, in bold blue, and the table fits without scrolling sideways */
+@media (max-width: 1499px) {
+  .ord-table { min-width: 980px; }
+  .ord-table .c-ref, .ord-table td.ref { display: none; }
+  .ord-table .c-order { width: 14%; }
+  .ord-table .c-ship { width: 11%; }
+  .ord-table .c-cust { width: 10.5%; }
+  .ord-table .c-addr { width: 12%; }
+  .ord-table .c-amt { width: 10.5%; }
+  .ord-table .c-time { width: 8.5%; }
+  .ord-table .c-drv { width: 10.5%; }
+  .ord-table .c-st { width: 11%; }
+  .ord-table th.act { width: 9%; }
+  .ord .ord-table .ord-ref-under { display: block; font-size: 12px; font-weight: 600; color: var(--ord-navy); }
+}
+.ord-table th { padding: 12px 8px; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--ord-line); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ord-muted); text-align: start; white-space: nowrap; }
+.ord-table td { padding: 10px 8px; border-bottom: 1px solid var(--ord-soft); font-size: 13.5px; color: var(--ord-text); text-align: start; vertical-align: middle; }
+.ord-table th:first-child, .ord-table td:first-child { padding-inline-start: 16px; }
+.ord-table th:last-child, .ord-table td:last-child { padding-inline-end: 14px; }
+.ord-table td > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ord-ink); }
+.ord-table tbody tr { cursor: pointer; }
+.ord-table tbody tr:hover { background: #f8fafc; }
+.ord-table tbody tr.sel { background: #f3f7fd; }
+.ord-table tbody tr:focus-visible { outline: 2px solid var(--ord-navy); outline-offset: -2px; }
+.ord-table .ck { padding-inline-end: 0; text-overflow: clip; }
+.ord-table .ck input { display: block; width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--ord-navy); }
+.ord-table th.act, .ord-table td.act { text-align: end; }
+.ord-num { font-weight: 600 !important; letter-spacing: 0.01em; }
+.ord-sub { display: block; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ord-muted); }
+/* The shipper, bold and dark (owner: "the shipper's name is not clear"); our own orders muted. The reference in its own column.
+   match-parent: an English name or number in an Arabic page sits on the right like the rest, and still shows its start. */
+.ord .ord-table td > b.ord-ship { font-weight: 600; color: var(--ord-ink); text-align: match-parent; }
+.ord .ord-table td > b.ord-ship.us { font-weight: 500; color: var(--ord-muted); }
+.ord .ord-table td > b.ord-ref { font-weight: 600; color: var(--ord-navy); font-variant-numeric: tabular-nums; text-align: match-parent; }
+/* The address: its start shows (dir auto: an English address in an Arabic page no longer shows only "…United Arab Emirates"),
+   and a press opens the whole of it, wrapped; a second press closes it */
+.ord-addr { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.ord-addr b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ord-ink); text-align: match-parent; }
+.ord-addr .ord-sub { text-align: match-parent; }
+.ord-addr:hover b { text-decoration: underline dotted; text-underline-offset: 3px; }
+.ord-addr:focus-visible { outline: 2px solid var(--ord-navy); outline-offset: 2px; border-radius: 4px; }
+.ord-addr.open b, .ord-addr.open .ord-sub { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.ord-addr.open b { text-decoration: none; }
+.ord-table td:has(> .ord-addr.open) { vertical-align: top; }
+/* Phone cards: the shipper bold and the reference as a pill under the address */
+.ord-c-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12.5px; }
+.ord-c-meta .ord-ship { font-weight: 600; color: var(--ord-ink); }
+.ord-c-meta .ord-ship.us { font-weight: 500; color: var(--ord-muted); }
+.ord-ref-chip { padding: 1px 8px; border-radius: 999px; background: #e8eef7; font-size: 12px; font-weight: 600; color: var(--ord-navy); }
+
+/* Driver, Assign, status chips, Track and the row menu */
+.ord-driver { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.ord-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
+  background: #e7edf6; font-size: 11px; font-weight: 700; color: var(--ord-navy); }
+.ord-driver-name { display: flex; flex-direction: column; min-width: 0; font-weight: 500; color: var(--ord-ink); white-space: nowrap; }
+.ord-driver-name bdi { overflow: hidden; text-overflow: ellipsis; }
+.ord-driver-name small { font-size: 11.5px; font-weight: 500; color: var(--ord-muted); }
+.ord-assign { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border: 1px solid var(--ord-line); border-radius: 9px; background: #fff;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ord-ink); cursor: pointer; white-space: nowrap; }
+.ord-assign:hover { border-color: var(--ord-navy); color: var(--ord-navy); }
+.ord-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ord-chip { display: inline-block; max-width: 100%; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ord-chip.small { padding: 1px 8px; font-size: 11.5px; }
+.ord-chip.amber { background: #fffbeb; color: #b45309; }
+.ord-chip.blue { background: #eff6ff; color: #1d4ed8; }
+.ord-chip.green { background: #f0fdf4; color: #15803d; }
+.ord-chip.red { background: #fff1f2; color: #be123c; }
+.ord-chip.grey { background: #f1f5f9; color: #475569; }
+.ord-chip.navy { background: #e8eef7; color: #1e3a5f; }
+.ord-acts { display: inline-flex; align-items: center; gap: 6px; }
+.ord-track { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid var(--ord-line); border-radius: 8px;
+  background: #fff; color: var(--ord-ink); }
+.ord-track:hover { border-color: var(--ord-navy); color: var(--ord-navy); }
+.ord-track.off { border-style: dashed; opacity: 0.4; }
+[dir="rtl"] .ord-track svg { transform: scaleX(-1); }
+.ord-more { display: inline-flex; padding: 4px; border: 0; border-radius: 7px; background: none; color: var(--ord-muted); cursor: pointer; }
+.ord-more:hover, .ord-more[aria-expanded="true"] { background: #f1f5f9; color: var(--ord-ink); }
+/* The row menu (RowMenu in OrdersPage.jsx): in document.body, fixed to the screen at its button (RowMenu sets top and left).
+   Above the page (the sticky selection bar is 30, the phone New order button 60), below the shell's top bar (1060) and dialogs. */
+.ord-menu { position: fixed; z-index: 1050; display: flex; flex-direction: column; min-width: 170px; padding: 6px;
+  border: 1px solid var(--ord-line); border-radius: 12px; background: #fff; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14); }
+.ord-menu button { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px;
+  color: var(--ord-ink); text-align: start; cursor: pointer; white-space: nowrap; }
+.ord-menu button:hover { background: #f1f5f9; }
+.ord-menu button.bad { color: #be123c; }
+
+/* Two classes: the app's global [dir=rtl] list padding would win over one */
+.ord .ord-cards { display: none; margin: 0; padding: 0; list-style: none; }
+.ord-note { margin: 0; padding: 28px 16px; text-align: center; font-size: 14px; color: var(--ord-muted); }
+.ord-note.bad { color: #b91c1c; }
+/* A search with no match on this tab: the tabs that have some (Nov 24 2026) */
+.ord-note.ord-elsewhere { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding-top: 0; }
+.ord-elsewhere .ord-chip { display: inline-flex; align-items: center; gap: 6px; border: 0; font: inherit; font-size: 13px; cursor: pointer; }
+.ord-elsewhere .ord-chip:hover { filter: brightness(.96); }
+.ord-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px; font-size: 13.5px; color: var(--ord-muted); }
+.ord-pager { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
+.ord-pager button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--ord-line); border-radius: 9px;
+  background: #fff; color: var(--ord-ink); cursor: pointer; }
+.ord-pager button:disabled { opacity: 0.4; cursor: default; }
+.ord .ord-pager select { height: 32px; padding: 0 8px; border: 1px solid var(--ord-line); border-radius: 9px; background: #fff; font: inherit; font-size: 13px; }
+.ord-export { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--ord-navy); cursor: pointer; }
+.ord-export:disabled { opacity: 0.5; cursor: default; }
+
+/* Money in the list (owner, Nov 13 2026: "total cash with cash to collect as well in a nice way in the list").
+   The Amount column: the cash to collect, or how it is paid (muted) when there is none; under it the order total.
+   Two classes, so these win over the table's and the phone card's b rules. */
+.ord b.ord-cash { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ord b.ord-cash.none { font-weight: 500; color: var(--ord-muted); }
+.ord-total-line { font-variant-numeric: tabular-nums; }
+/* The totals under the list: label small and muted, number bold, one group after another with a line between.
+   "On this page" when there are more pages; the cash of every page (Current) sits apart in a soft pill.
+   Two classes and an element: the theme's dl, dt and dd margins and bold dt would win otherwise. */
+.ord-sum { min-width: 0; }
+.ord .ord-sum dl { display: flex; flex-wrap: wrap; align-items: center; row-gap: 10px; margin: 0; }
+.ord .ord-sum dl > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-inline: 16px; border-inline-start: 1px solid var(--ord-line); }
+.ord .ord-sum dl > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.ord .ord-sum dt { margin: 0; font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--ord-muted); white-space: nowrap; }
+.ord .ord-sum dd { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--ord-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ord .ord-sum dl > div.all { margin-inline-start: 8px; padding: 6px 12px; border: 0; border-radius: 10px; background: #f3f7fd; }
+.ord .ord-sum dl > div.all dd { color: var(--ord-navy); }
+
+/* The totals footer in the brand navy (owner, Nov 17 2026: "the footer … make it with another colour"):
+   white figures, muted labels, the lines between groups and the "all pages" chip lightened for the dark band. */
+.ord-foot { background: var(--ord-navy); color: rgba(255, 255, 255, 0.78); }
+.ord .ord-sum dl > div { border-inline-start-color: rgba(255, 255, 255, 0.18); }
+.ord .ord-sum dt { color: rgba(255, 255, 255, 0.68); }
+.ord .ord-sum dd { color: #fff; }
+.ord .ord-sum dl > div.grand dd { font-size: 16px; }
+.ord .ord-sum dl > div.all { background: rgba(255, 255, 255, 0.12); }
+.ord .ord-sum dl > div.all dd { color: #fff; }
+.ord-foot .ord-export { color: #fff; }
+.ord-foot .ord-export:not(:disabled):hover { text-decoration: underline; }
+.ord-foot .ord-pager > span { color: rgba(255, 255, 255, 0.78); }
+.ord-foot .ord-pager button { border-color: rgba(255, 255, 255, 0.25); }
+
+/* The order panel slides in from the inline end, as in Dispatch */
+.ord-scrim { position: fixed; inset: 0; z-index: 9990; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); }
+.ord-panel { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; z-index: 9991; width: 600px; max-width: 96vw; overflow-y: auto; background: #f8fafc;
+  box-shadow: -8px 0 50px rgba(0, 0, 0, 0.18); }
+[dir="rtl"] .ord-panel { box-shadow: 8px 0 50px rgba(0, 0, 0, 0.18); }
+/* The whole screen (Nov 17 2026): the order and Edit order use the full width; OrderDetail centres them (od-wide) */
+.ord-panel.is-full, [dir="rtl"] .ord-panel.is-full { inset: 0; width: auto; max-width: none; box-shadow: none; }
+
+/* Phones (Figma O3): cards instead of the table, New order floats at the bottom */
+@media (max-width: 720px) {
+  .ord-head { flex-direction: column; align-items: stretch; margin-bottom: 10px; }
+  .ord-title h1 { font-size: 22px; }
+  .ord-title p { font-size: 13px; }
+  .ord-head-actions { flex-wrap: nowrap; }
+  .ord .ord-search { flex: 1; width: auto; min-width: 0; }
+  .ord-upload { width: 42px; padding: 0; justify-content: center; }
+  .ord-upload span { display: none; }
+  .ord-new { position: fixed; bottom: 16px; inset-inline-end: 16px; z-index: 60; height: 46px; padding: 0 18px; border-radius: 14px;
+    box-shadow: 0 10px 24px rgba(207, 63, 38, 0.35); }
+  .ord-bar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; margin-bottom: 12px; border-bottom: 0; }
+  .ord-tabs { border-bottom: 1px solid var(--ord-line); }
+  .ord-filters { justify-content: flex-start; margin-inline-start: 0; padding: 10px 0 0; }
+  .ord .ord-merchant { flex: 1 1 100%; min-width: 0; }
+  .ord .ord-filters select, .ord .ord-filters input[type="date"] { flex: 1 1 calc(50% - 4px); width: 0; min-width: 0; max-width: none; }
+  /* The Driver and Zone buttons (DriverFilter, ZoneFilter) share a line in halves, as the selects do */
+  .ord .ord-filters .zfl { flex: 1 1 calc(50% - 4px); min-width: 0; }
+  .ord-frame { border: 0; border-radius: 0; background: none; overflow: visible; }
+  .ord-scroll { display: none; }
+  .ord .ord-cards { display: flex; flex-direction: column; gap: 10px; }
+  .ord-cards li { padding: 12px; border: 1px solid var(--ord-line); border-radius: 12px; background: #fff; }
+  .ord-cards li.sel { border-color: var(--ord-navy); }
+  .ord-c-top { display: flex; flex-direction: column; gap: 6px; cursor: pointer; outline: none; }
+  .ord-c-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .ord-c-row .ord-num { font-size: 13.5px; color: var(--ord-ink); }
+  .ord-c-who, .ord-c-amt { display: flex; flex-direction: column; min-width: 0; }
+  .ord-c-who b { font-size: 15px; font-weight: 600; color: var(--ord-ink); }
+  .ord-c-amt { align-items: flex-end; text-align: end; }
+  .ord-c-amt b { font-weight: 600; color: var(--ord-ink); white-space: nowrap; }
+  .ord-cards .ord-sub { max-width: none; white-space: normal; }
+  .ord-c-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ord-soft); }
+  .ord-foot { padding: 14px 0 80px; background: none; color: var(--ord-muted); }
+  .ord-foot .ord-export { color: var(--ord-navy); }
+  .ord-pager > span { display: none; }
+  /* The totals stack: a card of two columns, the order total and the cash of every page on full rows */
+  .ord-sum { flex: 1 1 100%; }
+  .ord .ord-sum dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding: 12px 14px;
+    border: 1px solid var(--ord-navy); border-radius: 12px; background: var(--ord-navy); }
+  .ord .ord-sum dl > div { padding: 0; border: 0; }
+  .ord .ord-sum dt, .ord .ord-sum dd { white-space: normal; }
+  .ord .ord-sum dl > div.grand, .ord .ord-sum dl > div.all { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: baseline;
+    justify-content: space-between; gap: 4px 12px; }
+  .ord .ord-sum dl > div.grand { padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.18); }
+  .ord .ord-sum dl > div.all { margin: 0; padding: 8px 10px; }
+}

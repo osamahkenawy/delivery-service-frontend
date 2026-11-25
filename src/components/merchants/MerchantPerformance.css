@@ -1,0 +1,80 @@
+/* The merchant profile's Performance tab (release 1.8f-d, Figma Merchants M8 229:1268; MerchantPerformance.jsx). Prefix mpe-.
+   It sits inside .mpf, so the profile's colour tokens, cards, rows and dialogs apply. Logical properties only: Arabic
+   mirrors, the oldest week sits on the right and the phone tracks fill from the right. */
+
+/* Card heads: the overline wraps (the promise is long in some languages), Change at the end */
+.mpe-head h2 { min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.mpe .mpe-change, .mpe-card .mpe-change { color: var(--mpf-navy); font-size: 13.5px; font-weight: 600; }
+.mpe-link { color: var(--mpf-navy); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+.mpe-link:hover { text-decoration: underline; }
+.mpe-link:focus-visible, .mpe-choice:focus-visible { outline: 3px solid rgba(36, 64, 102, 0.3); outline-offset: 2px; }
+.mpe-text { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--mpf-text); }
+
+/* On time by week (Figma 229:1622): slots 52 px wide, a 34 px bar on a 0 to 100 axis in a 120 px plot (pct x 1.2 px, at
+   least 2 px), the value above the bar, a two line label box under it so every bar starts on one baseline */
+.mpe-plot { display: flex; align-items: flex-end; justify-content: flex-start; margin: 4px 0 0; padding: 0; list-style: none; }
+/* Two classes beat Layout.css's [dir="rtl"] ul, ol { padding-right: 20px }, which would push the lists off their edge in Arabic */
+.mpe .mpe-plot, .mpe .mpe-rows { padding: 0; }
+.mpe-week { flex: 0 1 52px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 182px; }
+.mpe-val { display: block; max-width: 100%; margin-bottom: 4px; font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; text-align: center; }
+.mpe-week.is-ok .mpe-val { color: var(--mpf-green); }
+.mpe-week.is-below .mpe-val { color: var(--mpf-amber); }
+.mpe-few { color: var(--mpf-muted); font-size: 11px; font-weight: 500; }
+.mpe-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; border-block-end: 1px solid var(--mpf-line); }
+.mpe-fill { display: block; width: 34px; max-width: 80%; height: max(2px, calc(var(--mpe-pct, 0) * 1.2px)); border-start-start-radius: 4px; border-start-end-radius: 4px; background: #22c55e; }
+.mpe-week.is-below .mpe-fill { background: #d97706; }
+.mpe-week.is-now .mpe-fill { opacity: 0.5; }
+/* The ninth slot is wider, so "This week so far" fits its two lines */
+.mpe-week.is-now { flex-basis: 76px; }
+.mpe-date { display: block; width: 100%; height: 32px; margin-top: 6px; overflow: hidden; font-size: 11.5px; line-height: 16px; color: var(--mpf-muted); text-align: center; overflow-wrap: anywhere; }
+
+.mpe-overdue { margin: 12px 0 0; color: var(--mpf-amber); font-size: 13px; font-weight: 600; line-height: 1.45; }
+.mpe-foot { margin: 8px 0 0; color: var(--mpf-muted); font-size: 12.5px; line-height: 1.45; }
+
+/* Why late (Figma 229:1655): label at the start, the count at the end, the first try's reasons in a muted line */
+.mpe-rows .mpe-reason { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.mpe-sub { font-size: 12.5px; color: var(--mpf-muted); }
+.mpe-rows b { flex: none; }
+.mpe-tip { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--mpf-soft); font-size: 13px; line-height: 1.5; color: var(--mpf-text); overflow-wrap: anywhere; }
+
+/* How on time is measured, and the Settings tab card */
+.mpe-how .mpe-text { margin-top: 10px; font-size: 13px; color: var(--mpf-muted); }
+.mpe-how .mpe-link { display: inline-block; margin-top: 10px; }
+.mpe-card .mpf-dl { margin: 2px 0 8px; }
+
+/* No promise yet (D170): one card under the two number cards */
+.mpe-none { max-width: 760px; }
+.mpf-card h2.mpe-title { margin: 0 0 6px; font-size: 16px; font-weight: 600; line-height: 1.4; letter-spacing: 0; text-transform: none; color: var(--mpf-ink); }
+.mpe-none-actions { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; margin-top: 14px; }
+.mpe-staff { margin: 12px 0 0; }
+
+/* The promise dialog: three choices, the company's line, the time, the note */
+.mpe-dialog { width: min(480px, 100%); }
+.mpe-dialog h3 { overflow-wrap: anywhere; }
+.mpe-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.mpe-choice { flex: 1 1 auto; min-height: 40px; padding: 0 12px; border: 1px solid var(--mpf-line); border-radius: 10px; background: #fff;
+  color: var(--mpf-ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: normal; line-height: 1.25; }
+.mpe-choice:hover { border-color: var(--mpf-navy); }
+.mpe-choice.on { border-color: var(--mpf-navy); background: #f3f7fe; color: var(--mpf-navy); box-shadow: inset 0 0 0 1px var(--mpf-navy); }
+.mpe-choice:disabled { opacity: 0.6; cursor: default; }
+.mpe-dialog .mpe-co-line { margin: 0 0 12px; font-size: 13px; line-height: 1.45; }
+.mpe-dialog .mpr-field.mpe-field { display: flex; flex-direction: column; gap: 6px; }
+.mpe-dialog .mpe-field label { display: block; }
+.mpe-dialog .mpe-hint { font-size: 12.5px; font-weight: 400; line-height: 1.4; }
+.mpe-dialog .mpe-note { margin: 0 0 8px; font-size: 12.5px; line-height: 1.45; }
+.mpe-dialog .mpe-link { display: inline-block; margin: 0 0 4px; }
+.mpe-dialog .mpf-error { margin: 10px 0 0; }
+
+/* Phones: the weeks become nine rows [date | 8 px track from 0 to 100 | percent]; the fill starts at the inline start */
+@media (max-width: 640px) {
+  .mpe-plot { flex-direction: column; align-items: stretch; gap: 8px; }
+  .mpe-week { flex: none; height: auto; display: grid; grid-template-columns: minmax(0, 7.5em) minmax(40px, 1fr) minmax(3.5em, auto);
+    grid-template-areas: 'date track val'; align-items: center; column-gap: 10px; }
+  .mpe-week.is-now { flex-basis: auto; }
+  .mpe-date { grid-area: date; width: auto; height: auto; margin: 0; overflow: visible; font-size: 12.5px; line-height: 1.3; text-align: start; }
+  .mpe-track { grid-area: track; display: block; height: 8px; border: 0; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
+  .mpe-fill { width: calc(var(--mpe-pct, 0) * 1%); max-width: none; height: 100%; border-radius: 999px; }
+  .mpe-val { grid-area: val; margin: 0; font-size: 12.5px; text-align: end; }
+  .mpe-few { font-size: 12px; }
+  .mpe-none-actions .mpf-btn { flex: 1 1 100%; white-space: normal; line-height: 1.25; text-align: center; }
+}

@@ -1,0 +1,43 @@
+/* Pricing › Extra charges (release 1.6c). Prefix xc- */
+.xc-card { margin-bottom: 16px; padding: 20px 22px; border: 1px solid #e3e8ef; border-radius: 14px; background: #fff; }
+.xc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.xc-head h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; color: #0b1533; }
+.xc-head p { margin: 0; max-width: 620px; font-size: 13px; line-height: 1.5; color: #64748b; }
+.xc-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 38px; padding: 0 14px; border: 1px solid #e3e8ef; border-radius: 10px;
+  background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: #0b1533; cursor: pointer; white-space: nowrap; }
+.xc-btn:hover:not(:disabled) { border-color: #9fb3cf; }
+.xc-btn:disabled { opacity: 0.5; cursor: default; }
+.xc-btn.primary { border-color: #244066; background: #244066; color: #fff; }
+.xc-table { display: flex; flex-direction: column; }
+.xc-tr { display: grid; grid-template-columns: minmax(0, 1fr) 140px 70px 70px; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #eef2f7; }
+.xc-th { padding: 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b; }
+.xc-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.xc-name b { font-size: 14px; font-weight: 500; color: #0b1533; }
+.xc-name small { font-size: 12px; color: #64748b; }
+.xc-amount { font-size: 14px; font-weight: 600; color: #0b1533; }
+.xc-tr.is-off .xc-amount, .xc-tr.is-off .xc-name b { color: #64748b; }
+.xc-edit { text-align: end; }
+.xc-link { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: #244066; cursor: pointer; }
+.xc-link.danger { color: #be123c; }
+.xc-switch { position: relative; width: 38px; height: 22px; padding: 0; border: 0; border-radius: 999px; background: #d6dde7; cursor: pointer; }
+.xc-switch i { position: absolute; top: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(11, 21, 51, 0.2); transition: inset-inline-start 0.15s; }
+.xc-switch.on { background: #244066; }
+.xc-switch.on i { inset-inline-start: 19px; }
+.xc-form { padding: 14px 4px; border-bottom: 1px solid #eef2f7; background: #fafbfd; }
+.xc-form-fields { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 10px 12px; }
+.xc-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #475569; }
+.xc-field-desc { grid-column: 1 / -1; }
+.xc-field input { height: 38px; padding: 0 10px; border: 1px solid #e3e8ef; border-radius: 9px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 400; color: #0b1533; }
+.xc-field input:focus { outline: 0; border-color: #9fb3cf; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.08); }
+.xc-form-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.xc-grow { flex: 1; }
+.xc-empty { padding: 16px 4px; font-size: 13px; color: #64748b; }
+.xc-error { margin-top: 10px; font-size: 13px; color: #be123c; }
+.xc-foot { margin: 12px 0 0; font-size: 12.5px; color: #64748b; }
+
+@media (max-width: 640px) {
+  .xc-card { padding: 16px; }
+  .xc-head { flex-direction: column; }
+  .xc-tr { grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 10px; }
+  .xc-form-fields { grid-template-columns: minmax(0, 1fr); }
+}

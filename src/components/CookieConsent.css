@@ -1,0 +1,141 @@
+/* Cookie consent on the signup pages (CookieConsent.jsx). Reject and accept share one style on
+   purpose: neither may stand out from the other. */
+.tlc-btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #244066;
+  border-radius: 10px;
+  background: #244066;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tlc-btn:hover { background: #1b3253; }
+.tlc-btn:focus-visible, .tlc-switch:focus-visible, .tlc-link:focus-visible { outline: 2px solid #eb5238; outline-offset: 2px; }
+.tlc-btn-ghost { background: #fff; color: #244066; }
+.tlc-btn-ghost:hover { background: #eef2f8; }
+
+.tlc-banner {
+  position: fixed;
+  z-index: 10000;
+  inset-inline: 0;
+  bottom: 24px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 24px;
+  width: min(1160px, calc(100% - 48px));
+  margin-inline: auto;
+  padding: 20px 24px;
+  background: #fff;
+  border: 1px solid #e3e8ef;
+  border-radius: 16px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.tlc-banner p { margin: 0; font-size: 14px; line-height: 1.55; color: #4a5568; text-align: start; }
+.tlc-banner a { color: #244066; text-decoration: underline; }
+.tlc-banner .tlc-title { margin-bottom: 4px; font-size: 16px; font-weight: 600; color: #022334; }
+.tlc-btns { display: flex; gap: 10px; }
+
+.tlc-link {
+  position: fixed;
+  z-index: 50;
+  inset-inline-start: 12px;
+  bottom: 10px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #4a5568;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tlc-modal {
+  position: fixed;
+  z-index: 10001;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(2, 35, 52, 0.55);
+}
+.tlc-box {
+  display: grid;
+  gap: 16px;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 48px);
+  padding: 24px 28px 28px;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 48px rgba(2, 35, 52, 0.2);
+}
+.tlc-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.tlc-head h2 { margin: 0; font-size: 20px; font-weight: 600; color: #022334; }
+.tlc-head button { padding: 0 6px; border: 0; background: none; color: #64748b; font-size: 24px; line-height: 1; cursor: pointer; }
+.tlc-intro, .tlc-pref p { margin: 0; font-size: 13px; line-height: 1.55; color: #4a5568; text-align: start; }
+.tlc-pref {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid #e3e8ef;
+  border-radius: 12px;
+}
+.tlc-pref b { font-size: 14px; font-weight: 600; color: #022334; }
+.tlc-pref em { margin-inline-start: 8px; font-size: 12px; font-style: normal; font-weight: 600; color: #0b7a57; }
+.tlc-pref p { margin-top: 4px; }
+.tlc-switch {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #94a3b8;
+  cursor: pointer;
+}
+.tlc-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  transition: inset-inline-start 0.15s;
+}
+.tlc-switch[aria-checked='true'] { background: #244066; }
+.tlc-switch[aria-checked='true']::after { inset-inline-start: 21px; }
+.tlc-switch:disabled { background: #64748b; cursor: not-allowed; }
+.tlc-modal-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tlc-modal-btns .tlc-btn { padding-inline: 10px; white-space: normal; }
+
+@media (max-width: 991px) {
+  .tlc-banner { grid-template-columns: 1fr; gap: 14px; }
+}
+@media (max-width: 575px) {
+  .tlc-banner {
+    bottom: 0;
+    width: 100%;
+    padding: 18px 16px 20px;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 28px rgba(2, 35, 52, 0.16);
+  }
+  .tlc-btns { display: grid; grid-template-columns: 1fr 1fr; }
+  .tlc-btns .tlc-btn-ghost { grid-column: 1 / -1; order: 3; }
+  .tlc-btn { white-space: normal; }
+  .tlc-modal { padding: 0; place-items: end stretch; }
+  .tlc-box { width: 100%; max-height: 92vh; padding: 20px 16px; border-radius: 16px 16px 0 0; }
+  .tlc-modal-btns { grid-template-columns: 1fr; }
+}

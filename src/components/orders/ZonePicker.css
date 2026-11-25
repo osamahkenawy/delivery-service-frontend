@@ -1,0 +1,96 @@
+/* ZonePicker (Nov 13 2026): the Delivery zone field with search. The button takes the form's own input class
+   (.nos-input in the New order sheet, .od-edit-input in Edit order) for its box; these rules only lay out what is inside.
+   The list is in a portal on document.body, so it carries its own colours (Traseallo navy #244066). Logical properties
+   throughout, so Arabic and Urdu mirror by themselves. */
+
+/* ── The button ── */
+.zp-trigger {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; box-sizing: border-box;
+  text-align: start; cursor: pointer; line-height: 1.3;
+}
+.zp-trigger:disabled { cursor: default; opacity: 0.7; }
+button.zp-trigger.is-open { border-color: #244066; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.zp-trigger:focus-visible { outline: none; border-color: #244066; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.zp-value { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
+.zp-value > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.zp-v-name { flex: 0 1 auto; }
+.zp-v-sub { flex: 0 100 auto; font-size: 12.5px; color: #64748b; }
+.zp-v-muted { flex: 0 0 auto; color: #64748b; }
+.zp-v-sep { flex: 0 0 auto; color: #94a3b8; }
+.zp-v-ico { flex: 0 0 auto; color: #64748b; }
+.zp-trigger.is-warn .zp-v-name, .zp-trigger.is-warn .zp-v-ico { color: #b45309; }
+.zp-trigger.is-warn .zp-v-name { font-weight: 600; }
+.zp-caret { flex: 0 0 auto; margin-inline-start: auto; color: #64748b; transition: transform 0.15s ease; }
+.zp-trigger.is-open .zp-caret { transform: rotate(180deg); }
+.zp-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(11, 21, 51, 0.12); }
+
+/* ── The list ── */
+.zp-pop {
+  position: fixed; z-index: 10000; display: flex; flex-direction: column; box-sizing: border-box;
+  background: #fff; color: #0b1533; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 18px 48px rgba(11, 21, 51, 0.18), 0 2px 6px rgba(11, 21, 51, 0.06);
+  font-size: 14px; line-height: 1.35; text-align: start; animation: zp-in 0.12s ease-out;
+}
+@keyframes zp-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .zp-pop { animation: none; } .zp-caret { transition: none; } }
+
+.zp-search { position: relative; display: flex; align-items: center; padding: 10px; border-block-end: 1px solid #eef2f6; }
+.zp-search-ico { position: absolute; inset-inline-start: 22px; color: #94a3b8; pointer-events: none; }
+/* .zp-pop first: the app's [dir="rtl"] input rule (styles/rtl.css) would win over a one class rule and drop the icon's room */
+.zp-pop .zp-search input {
+  width: 100%; height: 38px; box-sizing: border-box; margin: 0; padding-block: 0; padding-inline: 36px 34px;
+  border: 1px solid #e2e8f0; border-radius: 10px; background: #f7f9fc; font: inherit; font-size: 14px; color: #0b1533; outline: none;
+}
+.zp-pop .zp-search input:focus { border-color: #244066; background: #fff; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.zp-pop .zp-search input::placeholder { color: #94a3b8; }
+.zp-clear {
+  position: absolute; inset-inline-end: 16px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
+  border: 0; border-radius: 7px; background: transparent; color: #64748b; cursor: pointer;
+}
+.zp-clear:hover { background: #eef2f6; color: #0b1533; }
+
+.zp-list { display: flex; flex-direction: column; min-height: 0; }
+.zp-scroll { position: relative; overflow-y: auto; overscroll-behavior: contain; outline: none; }
+.zp-rows { position: relative; }
+
+.zp-opt {
+  display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding-inline: 14px 12px;
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.zp-rows > .zp-opt { position: absolute; inset-inline: 0; }
+.zp-opt.is-active { background: #f1f5fb; }
+.zp-opt.is-chosen .zp-name-t { color: #244066; font-weight: 700; }
+.zp-opt.is-off .zp-name-t, .zp-opt.is-off .zp-dot { opacity: 0.55; }
+.zp-opt-pin { min-height: 56px; padding-block: 8px; border-block-end: 1px solid #eef2f6; }
+.zp-pin-ico { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: #eef3fa; color: #244066; }
+.zp-main { display: flex; flex-direction: column; justify-content: center; gap: 1px; flex: 1 1 auto; min-width: 0; }
+.zp-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.zp-name-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #0b1533; }
+.zp-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #64748b; }
+.zp-sub.is-warn { color: #b45309; font-weight: 600; }
+.zp-tag { flex: 0 0 auto; padding: 1px 7px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.zp-tag.is-off { background: #f1f5f9; color: #475569; }
+.zp-price { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: #334155; white-space: nowrap; }
+.zp-tick { flex: 0 0 auto; display: grid; place-items: center; width: 18px; color: #244066; }
+
+.zp-empty { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 22px 16px; text-align: center; }
+.zp-empty b { font-size: 14px; color: #0b1533; }
+.zp-empty span { font-size: 12.5px; color: #64748b; }
+
+.zp-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; box-sizing: border-box;
+  padding: 8px 14px; border-block-start: 1px solid #eef2f6; background: #fbfcfe; font-size: 12px; color: #64748b;
+}
+.zp-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zp-manage {
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; margin-inline-start: auto;
+  color: #244066; font-weight: 700; text-decoration: none; border-radius: 6px;
+}
+.zp-manage:hover { text-decoration: underline; }
+.zp-manage:focus-visible { outline: 2px solid #244066; outline-offset: 2px; }
+
+/* Phones: the list is the screen's width (less a small margin) at the top, over a light scrim, with bigger text in the
+   search box so iOS doesn't zoom */
+.zp-scrim { position: fixed; inset: 0; z-index: 9999; background: rgba(11, 21, 51, 0.28); }
+.zp-pop.is-phone { border-radius: 16px; }
+.zp-pop.is-phone .zp-search input { height: 42px; font-size: 16px; }

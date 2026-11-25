@@ -1,0 +1,69 @@
+/* Dispatch List view (release 1.4a). Traseallo colours: navy #244066, coral #cf3f26. Logical sides for Arabic. */
+.dl { --dl-navy: #244066; --dl-ink: #0b1533; --dl-muted: #64748b; --dl-line: #e2e8f0; --dl-soft: #f7f9fc;
+  background: #fff; border: 1px solid var(--dl-line); border-radius: 16px; padding: 4px 0 0; color: var(--dl-ink); }
+.dl-tabs { display: flex; align-items: center; gap: 4px; padding: 0 14px; border-bottom: 1px solid var(--dl-line); overflow-x: auto; }
+.dl-tabs > button[role="tab"] { display: inline-flex; align-items: center; gap: 6px; padding: 12px 10px; border: 0; border-bottom: 2px solid transparent;
+  background: none; font: inherit; font-size: 14px; color: var(--dl-muted); cursor: pointer; white-space: nowrap; }
+.dl-tabs > button[role="tab"] span { font-size: 12px; color: #94a3b8; }
+.dl-tabs > button.on { color: var(--dl-ink); font-weight: 600; border-bottom-color: var(--dl-navy); }
+.dl-export { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px;
+  border: 1px solid var(--dl-line); background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--dl-ink); cursor: pointer; white-space: nowrap; }
+.dl-export:disabled { opacity: 0.6; cursor: default; }
+.dl-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; }
+.dl-filters > select, .dl-filters > input[type="date"] { height: 36px; padding: 0 10px; border: 1px solid var(--dl-line); border-radius: 9px;
+  background: #fff; font: inherit; font-size: 13px; color: var(--dl-ink); }
+.dl-search { display: flex; align-items: center; gap: 6px; flex: 1 1 240px; min-width: 200px; height: 36px; padding: 0 10px;
+  border: 1px solid var(--dl-line); border-radius: 9px; color: var(--dl-muted); }
+.dl-search input { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 13px; color: var(--dl-ink); background: transparent; }
+.dl-search button { border: 0; background: none; color: var(--dl-muted); cursor: pointer; display: grid; place-items: center; }
+.dl-merchant { min-width: 190px; }
+.dl-clear { border: 0; background: none; color: var(--dl-navy); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dl-wrap { overflow-x: auto; border-top: 1px solid var(--dl-line); }
+.dl-table { width: 100%; min-width: 1020px; border-collapse: collapse; }
+.dl-table th { padding: 10px 12px; text-align: start; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--dl-muted); border-bottom: 1px solid var(--dl-line); white-space: nowrap; }
+.dl-table td { padding: 10px 12px; border-bottom: 1px solid #eef2f6; font-size: 13.5px; vertical-align: top; }
+.dl-table tbody tr { cursor: pointer; }
+.dl-table tbody tr:hover td { background: var(--dl-soft); }
+.dl-table tbody tr.sel td { background: #eef3fa; }
+.dl-table .ck { width: 34px; }
+.dl-table .num { text-align: end; white-space: nowrap; }
+.dl-table .ref { font-weight: 600; color: #334155; white-space: nowrap; }
+.dl-table td > b { white-space: nowrap; }
+.dl-table .sub { font-size: 12px; color: var(--dl-muted); margin-top: 2px; }
+.dl-chip { display: inline-block; margin: 0 4px 2px 0; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.dl-chip.amber { background: #fffbeb; color: #b45309; }
+.dl-chip.blue { background: #eff6ff; color: #1d4ed8; }
+.dl-chip.green { background: #f0fdf4; color: #15803d; }
+.dl-chip.red { background: #fff1f2; color: #be123c; }
+.dl-chip.grey { background: #f1f5f9; color: #475569; }
+.dl-assign { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 8px; border: 1px dashed #94a3b8;
+  background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--dl-navy); cursor: pointer; }
+.dl-empty { padding: 28px; text-align: center; color: var(--dl-muted); }
+.dl-empty.bad { color: #be123c; }
+.dl-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; font-size: 13px; color: var(--dl-muted); }
+.dl-foot > span { margin-inline-end: auto; }
+.dl-foot select, .dl-foot button { height: 34px; padding: 0 12px; border: 1px solid var(--dl-line); border-radius: 9px; background: #fff;
+  font: inherit; font-size: 13px; color: var(--dl-ink); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.dl-foot button:disabled { opacity: 0.5; cursor: default; }
+[dir="rtl"] .dl-foot button svg { transform: scaleX(-1); }
+
+/* Dispatch warehouse switcher and map pins (release 1.4b) */
+.dsp-wh-switch { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid #c7d7ee; background: #f3f7fe; color: #244066; font-size: 13px; font-weight: 600; }
+.dsp-wh-switch select { border: 0; background: transparent; font: inherit; color: inherit; outline: none; cursor: pointer; max-width: 220px; }
+.dsp-wh-pin-wrap { background: none; border: 0; }
+.dsp-wh-pin { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; background: #0b1533; color: #fff;
+  font: 600 12px/1.2 inherit; white-space: nowrap; box-shadow: 0 2px 8px rgba(11, 21, 51, 0.3); transform: translate(-50%, -50%); }
+.dsp-wh-pin i { width: 9px; height: 9px; border: 2px solid #fff; border-radius: 2px; }
+.dsp-wh-pin b { min-width: 18px; padding: 0 5px; border-radius: 999px; background: #cf3f26; text-align: center; font-size: 11px; }
+.dsp-wh-pin.on { outline: 3px solid #cf3f26; }
+
+/* Dispatch header More menu (release 1.5a) */
+.dsp-more { position: relative; }
+.dsp-more > .module-btn { display: inline-flex; align-items: center; gap: 5px; }
+.dsp-more-menu { position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 50; min-width: 240px; padding: 6px;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 32px rgba(11, 21, 51, 0.18); }
+.dsp-more-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px;
+  background: none; font: inherit; font-size: 13.5px; color: #0b1533; text-align: start; cursor: pointer; }
+.dsp-more-menu button:hover, .dsp-more-menu button:focus-visible { background: #f3f7fe; outline: none; }

@@ -58,7 +58,7 @@
 }
 .ret-stat-lbl {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--gray-500);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-weight: 600;
@@ -75,7 +75,7 @@
   padding: 10px 20px;
   font-size: 13px;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--gray-500);
   cursor: pointer;
   border: none;
   background: none;
@@ -125,15 +125,18 @@
 }
 .ret-search-icon {
   position: absolute;
-  left: 12px;
+  inset-inline-start: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: #94a3b8;
 }
-.ret-search-input {
+/* Wrapper-scoped so it outranks the global `[dir="rtl"] input { padding }` reset in
+   styles/rtl.css — the icon sits at inline-start, so the text inset must follow it. */
+.ret-search-wrap .ret-search-input {
   width: 100%;
   height: 38px;
-  padding: 0 14px 0 38px;
+  padding-block: 0;
+  padding-inline: 38px 14px;
   border: 1px solid #e0e0e0;
   border-radius: 10px;
   font-size: 13px;
@@ -171,11 +174,11 @@
 .ret-table thead th {
   font-size: 11px;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: var(--gray-500);
   letter-spacing: 0.05em;
   padding: 14px 16px;
   font-weight: 700;
-  text-align: left;
+  text-align: start;
   border-bottom: 1px solid #f1f5f9;
   white-space: nowrap;
 }
@@ -273,7 +276,7 @@
   position: fixed;
   inset: 0;
   background: rgba(0,0,0,0.35);
-  z-index: 999;
+  z-index: 1100; /* above the fixed sidebar (1065) and topbar (1060) — at 999 they covered the modal's left/right edge */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -366,6 +369,18 @@
   box-shadow: 0 0 0 3px rgba(249,115,22,0.08);
 }
 .ret-form-textarea { min-height: 80px; resize: vertical; }
+.ret-form-input.invalid,
+.ret-form-select.invalid { border-color: #ef4444; }
+.ret-form-error { font-size: 12px; color: #dc2626; }
+.ret-form-alert {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
 
 /* ── Buttons ───────────────────────────────────────────── */
 .ret-btn-primary {
@@ -438,7 +453,7 @@
 }
 .ret-detail-label {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--gray-500);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -473,7 +488,7 @@
 }
 .ret-empty p {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--gray-500);
 }
 
 /* ── Loading ───────────────────────────────────────────── */
@@ -507,7 +522,7 @@
 }
 .ret-page-btn:hover:not(:disabled) { border-color: #f97316; color: #f97316; }
 .ret-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.ret-page-info { font-size: 12px; color: #94a3b8; }
+.ret-page-info { font-size: 12px; color: var(--gray-500); }
 
 /* ── Responsive ────────────────────────────────────────── */
 @media (max-width: 768px) {
@@ -519,3 +534,39 @@
   .ret-filters { flex-direction: column; }
   .ret-search-wrap { max-width: 100%; }
 }
+
+/* ── Order lookup (New Return) ─────────────────────────── */
+.ret-form-hint { font-size: 11.5px; color: #64748b; line-height: 1.4; }
+.ret-lookup-status {
+  margin-top: 4px; padding: 10px 12px; border-radius: 8px;
+  background: #f8fafc; border: 1px dashed #cbd5e1;
+  font-size: 12.5px; color: #475569;
+}
+.ret-lookup-more {
+  padding: 8px 14px; font-size: 12px; color: #64748b; font-style: italic;
+}
+.ret-lookup-status-chip {
+  font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 6px;
+  background: #e0f2fe; color: #0369a1; text-transform: uppercase; letter-spacing: .02em;
+}
+.ret-action-btn:disabled,
+.ret-btn-success:disabled,
+.ret-btn-danger:disabled { opacity: .5; cursor: not-allowed; }
+/* Inputs wrapped in a positioning div (order search, pickup address) didn't stretch and
+   rendered ~200px wide — make every field fill its grid cell */
+.ret-form-input,
+.ret-form-select,
+.ret-form-textarea { width: 100%; box-sizing: border-box; }
+
+/* The pickup order under a return's status, and its refund */
+.ret-pickup-line { margin-top: 4px; font-size: 11.5px; color: #64748b; font-weight: 600; white-space: nowrap; }
+/* Refund dialog */
+.ret-modal-sm { max-width: 460px; }
+.ret-refund-error { display: block; margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; }
+.ret-refund-by { border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
+.ret-refund-option { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border: 1.5px solid #e2e8f0; border-radius: 12px; margin-top: 8px; cursor: pointer; }
+.ret-refund-option.on { border-color: #fdba74; background: #fff7ed; }
+.ret-refund-option.disabled { opacity: .55; cursor: not-allowed; }
+.ret-refund-option input { margin-top: 3px; accent-color: #f97316; }
+.ret-refund-option > span { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #475569; }
+.ret-refund-option strong { color: #1e293b; font-size: 13.5px; }

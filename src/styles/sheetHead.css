@@ -1,0 +1,54 @@
+/* The dark header band of the sheets and panels that open over Drivers, Orders and Dispatch (owner, Nov 17 2026: "the header
+   in sidebar (drivers & orders && dispatch) should be in different color dark and the rest in white for all").
+   One look for every one of them: the app sidebar's navy (--ad-nav-surface), a white title, a softer white line under it and
+   see through white buttons; the body stays white. Put class sheet-head on the header (Add/Edit driver and Add merchant
+   .ams-head, New order .nos-head, Dispatch driver and merchant panels .drp-head, warehouse .whp-head, the order panel's
+   toolbar .od-bar). Two classes everywhere so these win over each sheet's own header rules, whichever file loads last. */
+.sheet-head.sheet-head {
+  --sh-head-bg: var(--ad-nav-surface, #152748);
+  --sh-head-fg: #ffffff;
+  --sh-head-muted: rgba(255, 255, 255, 0.72);
+  --sh-head-line: rgba(255, 255, 255, 0.22);
+  --sh-head-btn: rgba(255, 255, 255, 0.08);
+  --sh-head-btn-hover: rgba(255, 255, 255, 0.16);
+  background: var(--sh-head-bg);
+  color: var(--sh-head-fg);
+  border-bottom: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.sheet-head.sheet-head h1, .sheet-head.sheet-head h2 { color: var(--sh-head-fg); }
+.sheet-head.sheet-head p { color: var(--sh-head-muted); }
+
+/* Close buttons */
+.sheet-head.sheet-head .ams-x, .sheet-head.sheet-head .nos-x, .sheet-head.sheet-head .drp-x, .sheet-head.sheet-head .whp-x,
+.sheet-head.sheet-head .od-bar-x {
+  border: 1px solid var(--sh-head-line); background: var(--sh-head-btn); color: var(--sh-head-fg);
+}
+.sheet-head.sheet-head .ams-x:hover:not(:disabled), .sheet-head.sheet-head .nos-x:hover, .sheet-head.sheet-head .drp-x:hover,
+.sheet-head.sheet-head .whp-x:hover, .sheet-head.sheet-head .od-bar-x:hover {
+  border-color: rgba(255, 255, 255, 0.4); background: var(--sh-head-btn-hover); color: var(--sh-head-fg);
+}
+.sheet-head.sheet-head :focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+
+/* Add merchant: its head had no space under the title (the body's top did that) */
+.nos.ams .ams-head.sheet-head { padding-bottom: 16px; }
+
+/* New order: the One order / Many orders switch */
+.sheet-head.sheet-head .nos-seg { border-color: var(--sh-head-line); background: var(--sh-head-btn); }
+.sheet-head.sheet-head .nos-seg button { color: var(--sh-head-muted); }
+.sheet-head.sheet-head .nos-seg button:hover { color: var(--sh-head-fg); }
+.sheet-head.sheet-head .nos-seg button.on { background: #fff; color: #0b1533; }
+
+/* Driver, merchant and warehouse panels: the round initials and the warehouse icon */
+.sheet-head.sheet-head .drp-avatar, .sheet-head.sheet-head .whp-icon { background: rgba(255, 255, 255, 0.14); color: var(--sh-head-fg); }
+
+/* The order panel's toolbar: Edit order as a white button, the small actions see through (WhatsApp stays green) */
+.sheet-head.sheet-head .od-edit-btn { border-color: #fff; background: #fff; color: #152748; }
+.sheet-head.sheet-head .od-edit-btn:hover, .sheet-head.sheet-head .od-edit-btn.on { border-color: #cf3f26; background: #cf3f26; color: #fff; }
+.sheet-head.sheet-head .od-icon-action:not(.wa) { border-color: var(--sh-head-line); background: var(--sh-head-btn); color: var(--sh-head-fg); }
+.sheet-head.sheet-head .od-icon-action:not(.wa):hover { border-color: rgba(255, 255, 255, 0.4); background: var(--sh-head-btn-hover); color: var(--sh-head-fg);
+  box-shadow: none; }
+
+/* The order on the whole screen (Orders page): the band runs from edge to edge while the toolbar stays in the middle column */
+.od-embedded.od-wide > .od-bar.sheet-head { box-shadow: 0 0 0 100vmax var(--sh-head-bg); clip-path: inset(0 -100vmax); }

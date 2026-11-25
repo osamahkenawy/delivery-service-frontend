@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Building, User, CheckCircle, ArrowRight, ArrowLeft,
   Palette, Box, CreditCard, Mail, WarningTriangle, Check, Rocket,
@@ -21,6 +22,8 @@ const STEPS = [
 const FONT_OPTIONS = ['Inter', 'Roboto', 'Open Sans', 'Lato', 'Poppins', 'Nunito', 'Montserrat'];
 
 const SuperAdminOnboarding = () => {
+  // Inbox › Make it a company (/super-admin/companies/new?name=&email=&phone=) fills in what the message gave
+  const [prefill] = useSearchParams();
   const [step, setStep] = useState(0);
   const [plans, setPlans] = useState([]);
   const [availableModules, setAvailableModules] = useState([]);
@@ -29,13 +32,13 @@ const SuperAdminOnboarding = () => {
 
   const [form, setForm] = useState({
     // Company
-    name: '', domain: '', email: '', phone: '',
+    name: prefill.get('name') || '', domain: '', email: prefill.get('email') || '', phone: prefill.get('phone') || '',
     // Plan
     plan_id: '', billing_cycle: 'monthly', max_users: 10,
     // Modules
     modules: [],
     // Admin
-    admin_name: '', admin_email: '', admin_password: '', send_welcome_email: true,
+    admin_name: prefill.get('contact') || '', admin_email: prefill.get('email') || '', admin_password: '', send_welcome_email: true,
     // Branding
     primary_color: '#f97316', secondary_color: '#1e293b', accent_color: '#3b82f6',
     sidebar_color: '#1e293b', font_family: 'Inter', logo_url: '', favicon_url: ''

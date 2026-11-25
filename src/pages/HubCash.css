@@ -1,0 +1,122 @@
+/* Cashflow › Hub cash and close the day (release 2.1c, Figma C3 185:452). Prefix hcx-; header and colours from CashflowOverview.css */
+.hcx { --hcx-line: #e3e8ef; --hcx-soft: #f6f8fb; --hcx-red: #e11d48; --hcx-amber: #b45309; --hcx-green: #15803d; }
+
+.hcx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 16px; border: 1px solid var(--hcx-line); border-radius: 11px;
+  background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--cf-ink); cursor: pointer; white-space: nowrap; text-decoration: none; }
+.hcx-btn:hover:not(:disabled) { border-color: #b9c8dc; }
+.hcx-btn:disabled { opacity: 0.55; cursor: default; }
+.hcx-btn.primary { border-color: var(--cf-coral); background: var(--cf-coral); color: #fff; }
+.hcx-btn.primary:hover:not(:disabled) { background: #b9381f; border-color: #b9381f; }
+.hcx-link { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--cf-navy); cursor: pointer; }
+.hcx-link:hover { text-decoration: underline; }
+.hcx-error { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 14px; }
+.hcx-muted { color: var(--cf-muted); font-size: 13px; }
+.hcx-pad { padding: 18px; margin: 0; }
+.hcx-red { color: var(--hcx-red); }
+.hcx-amber { color: var(--hcx-amber); }
+.hcx-green { color: var(--hcx-green); }
+.hcx-card { border: 1px solid var(--hcx-line); border-radius: 14px; background: #fff; }
+.hcx-start { padding: 28px 22px; text-align: center; }
+.hcx-start b { display: block; font-size: 16px; }
+.hcx-start p { margin: 6px auto 16px; max-width: 520px; font-size: 14px; color: var(--cf-muted); }
+
+/* The hubs */
+.hcx-hubs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 16px; }
+.hcx-hub { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 16px 18px; }
+.hcx-hub.on { border-color: #b9c8dc; box-shadow: 0 0 0 3px #eef3fa; }
+.hcx-hub header { display: flex; align-items: center; gap: 10px; width: 100%; }
+.hcx-hub-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: #0b1533; color: #fff; }
+.hcx-hub-name { font-size: 15px; font-weight: 600; color: var(--cf-ink); text-decoration: none; }
+.hcx-hub-name:hover { text-decoration: underline; }
+.hcx-main { margin-inline-start: auto; padding: 2px 8px; border-radius: 999px; background: #eef2f7; font-size: 11.5px; font-weight: 600; color: var(--cf-muted); }
+.hcx-safe { margin: 4px 0 0; }
+.hcx-safe b { font-size: 21px; font-weight: 700; direction: ltr; unicode-bidi: plaintext; }
+.hcx-safe span { font-size: 13px; color: var(--cf-muted); }
+.hcx-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.hcx-chip.red { background: #fde8ec; color: #be123c; }
+.hcx-chip.green { background: #e8f6ee; color: var(--hcx-green); }
+.hcx-chip.grey { background: #eef2f7; color: var(--cf-text); }
+.hcx-line { margin: 0; font-size: 13px; color: var(--cf-text); }
+.hcx-hub .hcx-btn { margin-top: 4px; height: 38px; }
+
+/* The closings and Close the day */
+.hcx-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); gap: 16px; align-items: start; margin-top: 16px; }
+.hcx-list { overflow: hidden; }
+.hcx-table { width: 100%; border-collapse: collapse; }
+.hcx-table th { padding: 12px 14px; border-bottom: 1px solid var(--hcx-line); background: var(--hcx-soft); font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; text-align: start; color: var(--cf-muted); white-space: nowrap; }
+.hcx-table td { padding: 11px 14px; border-bottom: 1px solid #eef2f6; font-size: 14px; vertical-align: middle; }
+.hcx-table .n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hcx-table td.n { direction: ltr; unicode-bidi: plaintext; }
+.hcx-table tr.open { cursor: pointer; }
+.hcx-table tr.open:hover td { background: #fafbfd; }
+.hcx-table tr.on td { background: #f2f6fc; }
+.hcx-c-day, .hcx-c-bank { white-space: nowrap; }
+.hcx-c-diff small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--cf-muted); }
+.hcx-c-by { color: var(--cf-text); }
+
+.hcx-close { padding: 18px 18px 16px; }
+.hcx-close h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.hcx-sub { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--cf-text); }
+.hcx-sub.small { margin-bottom: 12px; font-size: 12.5px; color: var(--cf-muted); }
+.hcx-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.hcx-fields label, .hcx-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; color: var(--cf-text); }
+.hcx-fields select.hcx-text { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.hcx-input { min-width: 0; }
+.hcx-field { margin-top: 10px; }
+.hcx-input { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px; border: 1px solid var(--hcx-line); border-radius: 10px; background: var(--hcx-soft); font-size: 14px; }
+.hcx-input > span { color: var(--cf-muted); font-size: 14px; }
+.hcx-input input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--cf-ink); outline: none; direction: ltr; text-align: start; }
+.hcx-input:focus-within { border-color: var(--cf-navy); background: #fff; }
+.hcx-input.ro { color: var(--cf-ink); }
+.hcx-input.ro.hcx-red { color: var(--hcx-red); }
+.hcx-input.ro.hcx-amber { color: var(--hcx-amber); }
+.hcx-text { height: 42px; padding: 0 12px; border: 1px solid var(--hcx-line); border-radius: 10px; background: var(--hcx-soft); font: inherit; font-size: 14px; color: var(--cf-ink); }
+.hcx-text:focus { outline: none; border-color: var(--cf-navy); background: #fff; }
+.hcx-text[aria-invalid='true'] { border-color: var(--hcx-red); }
+.hcx-h3 { margin: 16px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cf-muted); }
+.hcx-slip { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border: 1px dashed #c7d2e3; border-radius: 12px; }
+.hcx-slip b { display: block; font-size: 14px; font-weight: 600; }
+.hcx-thumb { flex: none; width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: #eef3fa; }
+.hcx-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.hcx-actions { display: flex; gap: 10px; margin-top: 16px; }
+.hcx-actions .hcx-btn { height: 44px; font-size: 15px; }
+.hcx-actions .hcx-btn.primary { flex: 1; }
+.hcx-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--hcx-amber); }
+.hcx-note a { font-weight: 600; color: var(--cf-navy); }
+.hcx-block { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #fff7ed; }
+.hcx-block p { margin: 0 0 10px; font-size: 13.5px; color: #9a3412; }
+.hcx-done { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; font-size: 14.5px; font-weight: 600; color: var(--hcx-green); }
+/* After a closing (Nov 25 2026): what came after it, where it goes; the panel's highlight on every press */
+.hcx-after { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--hcx-soft); }
+.hcx-after .hcx-h3 { margin: 0 0 6px; }
+.hcx-after p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--cf-ink); }
+.hcx-after p.hcx-after-note { margin-top: 8px; font-size: 12.5px; color: var(--cf-text); }
+.hcx-after-btn { margin-top: 12px; }
+.hcx-gap { margin-top: 12px; }
+.hcx-carried { margin-top: -8px; }
+.hcx-c-bank small { display: block; max-width: 140px; margin-top: 2px; font-size: 12px; line-height: 1.35; white-space: normal; color: var(--cf-muted); }
+@keyframes hcx-flash { 0% { box-shadow: 0 0 0 4px #fbd5c8; border-color: var(--cf-coral); } 100% { box-shadow: 0 0 0 0 rgba(251, 213, 200, 0); } }
+.hcx-panel.hcx-flash { animation: hcx-flash 1.4s ease-out; }
+@media (prefers-reduced-motion: reduce) { .hcx-panel.hcx-flash { animation: none; } }
+
+@media (max-width: 1100px) {
+  .hcx-grid { grid-template-columns: 1fr; }
+}
+/* Phones: the closings as small cards */
+@media (max-width: 720px) {
+  .cfh-actions .hcx-btn { flex: 1 1 auto; }
+  .hcx-table thead { display: none; }
+  .hcx-table, .hcx-table tbody { display: block; }
+  .hcx-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'day diff' 'hub bank' 'exp by'; gap: 4px 12px; padding: 12px 14px; border-bottom: 1px solid #eef2f6; }
+  .hcx-table td { display: block; padding: 0; border: 0; background: transparent !important; }
+  .hcx-table tr.on { background: #f2f6fc; }
+  .hcx-c-day { grid-area: day; font-weight: 600; }
+  .hcx-c-hub { grid-area: hub; color: var(--cf-muted); font-size: 13px; }
+  .hcx-table td:nth-child(3) { grid-area: exp; text-align: start; font-size: 13px; color: var(--cf-muted); }
+  .hcx-table td:nth-child(4) { display: none; }
+  .hcx-c-diff { grid-area: diff; text-align: end; }
+  .hcx-c-bank { grid-area: bank; text-align: end; font-size: 13px; }
+  .hcx-c-by { grid-area: by; text-align: end; font-size: 13px; }
+  .hcx-fields { grid-template-columns: 1fr; }
+}

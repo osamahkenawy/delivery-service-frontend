@@ -1,848 +1,658 @@
 /**
- * UpgradeModal.jsx — Module D.6 — In-app plan upgrade flow
- * Shows plan comparison when user hits a limit or clicks "Upgrade"
- * Supports:
- *   - First-time subscription via Stripe Checkout redirect
- *   - In-place upgrade with proration preview & confirmation
- * Plans are fetched from the same /api/public/pricing endpoint used by the
- * landing page so pricing, features, and limits always stay in sync.
+ * UpgradeModal.jsx — choose or change a Traseallo plan (Module D.6)
+ *
+ * Opened when a tenant hits a limit, when the trial ends, or from "Upgrade" / Settings.
+ *   - First-time subscription → Stripe Checkout redirect
+ *   - Existing subscription   → proration preview, then an in-place upgrade (3-D Secure aware)
+ * Plans, prices, limits and capabilities come from GET /api/public/pricing (the same source as
+ * the landing page), so this screen never disagrees with the website.
+ *
+ * Layout (brand: navy #244066 / coral, Poppins + Cairo; styles in UpgradeModal.css, `up-*`):
+ *   header — one message for why it opened, plus this tenant's own usage and a recommendation
+ *   billing switch — yearly (the default) or monthly, with real prices
+ *   pricing v2 (2026-11-10): the API's prices are the launch offer prices and the regular monthly price is
+ *   twice that. A new account's first monthly plan is half price for 3 months (crossed out regular price);
+ *   accounts that paid before keep their prices (price_list 'legacy'); yearly is 10 × the offer price
+ *   three plan cards whose comparison rows line up across cards (CSS subgrid)
+ *   footer — cancel anytime, no VAT, what happens at the limit, how to reach sales
+ *
+ * Props:
+ *   onClose()   — close (for a blocking reason it returns to the blocking screen: shown as "Back")
+ *   reason      — why it opened: 'trial_expired' | 'suspended' | 'past_due' | 'cancel_scheduled' |
+ *                 'limit_orders' | 'limit_users' | 'feature' | null (opened by the user)
+ *   triggerReason — optional free text shown under the title (older callers, feature gates)
  */
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { loadStripe } from '@stripe/stripe-js';
+import { loadStripe } from '@stripe/stripe-js/pure';
 import usePlanUsage, { invalidatePlanCache } from '../../hooks/usePlanUsage';
 import { api } from '../../lib/api';
-import './PlanBadge.css';
-import './UpgradeCalc.css';
+import './UpgradeModal.css';
 
 const STRIPE_PK = import.meta.env.VITE_STRIPE_PK;
 if (!STRIPE_PK) console.error('[Stripe] VITE_STRIPE_PK not set — payments will not work');
-const stripePromise = loadStripe(STRIPE_PK);
+// Only when a payment needs it: Stripe.js sets its fraud cookies as soon as it loads, and the plain
+// '@stripe/stripe-js' import loaded it on every page, the signup and public tracking links included.
+let stripeLoad = null;
+const getStripe = () => (stripeLoad ||= loadStripe(STRIPE_PK));
 
 const API_BASE = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : '';
 
-/* ── Feature key → human-readable text (matches landing page i18n) ── */
-const FEATURE_KEY_MAP = {
-  driverAppFree: 'Driver App (iOS & Android)',
-  starterF1: 'Create and optimize routes',
-  starterF2: 'Unlimited merchants and drivers',
-  starterF3: 'Real-time tracking and notifications',
-  starterF4: '1 custom delivery property',
-  starterF5: '5 proof of delivery photos per stop',
-  starterF6: '30 day data history',
-  growthF1: 'Branded recipient tracking page',
-  growthF2: 'Custom notification sender ID',
-  growthF3: '3 custom delivery properties',
-  growthF4: 'Extra proof of delivery photos per stop',
-  growthF5: '1 year data history',
-  enterpriseF1: 'Personalized onboarding',
-  enterpriseF2: '10 custom delivery properties',
-  enterpriseF3: '5 year data history',
-  enterpriseF4: 'Dedicated account manager',
+// Yearly = 10 × the offer price; the server (lib/billing-config.js) is the source of truth
+const YEARLY_MONTHS_CHARGED = 10;
+// Pricing v2: regular monthly = 2 × the offer price; the offer runs for the first 3 monthly payments
+const REGULAR_MULTIPLIER = 2;
+const OFFER_MONTHS = 3;
+const SALES_EMAIL = 'support@traseallo.com';
+const SALES_WHATSAPP = '971503920037';
+const SALES_WHATSAPP_LABEL = '+971 50 392 0037';
+const BLOCKING = ['trial_expired', 'suspended'];
+
+/** 'professional' is the old slug for Growth; plans and subscriptions may use either */
+const normSlug = (slug) => (slug === 'professional' ? 'growth' : slug);
+
+/* What each plan unlocks — used when the pricing API is unreachable, and for fields an older API
+   doesn't send yet (values mirror PLAN_FEATURES in backend middleware/plan-gate.js). storeIntegrations: D12, store
+   integrations a plan may connect (backend lib/integrations/schema.js storeLimitFor; null = no limit). */
+const FALLBACK_CAPABILITIES = {
+  starter:    { multiStop: false, maxStopsPerOrder: 1,   photosPerStop: 5,  historyDays: 30,   requiredProof: false, apiAccess: true, onboarding: false, storeIntegrations: 1 },
+  growth:     { multiStop: true,  maxStopsPerOrder: 50,  photosPerStop: 10, historyDays: 365,  requiredProof: true,  apiAccess: true, onboarding: false, storeIntegrations: 3 },
+  enterprise: { multiStop: true,  maxStopsPerOrder: 200, photosPerStop: 10, historyDays: 1825, requiredProof: true,  apiAccess: true, onboarding: true, storeIntegrations: null },
 };
 
-/** Feature header per plan tier */
-const PLAN_FEATURE_HEADERS = {
-  starter: 'Get started with:',
-  growth: 'Everything in Starter, plus:',
-  enterprise: 'Everything in Growth, plus:',
-};
-
-/** Keys that should show a "Free" badge */
-const FREE_BADGE_KEYS = ['driverAppFree'];
-
-/** Resolve featureKeys array to human-readable strings */
-function resolveFeatureKeys(keys) {
-  if (!Array.isArray(keys) || keys.length === 0) return [];
-  return keys.map(k => FEATURE_KEY_MAP[k] || k);
-}
-
-/* ── Hardcoded fallback (only used when API is unreachable) ── */
+/* ── Hardcoded fallback plans (only used when the API is unreachable) ── */
 const FALLBACK_PLANS = [
-  {
-    slug: 'starter',
-    name: 'Starter',
-    price: '125',
-    priceNum: 125,
-    yearlyPrice: 1275,
-    currency: 'AED',
-    period: '/month',
-    baseStops: 1000,
-    extraRate: 0.007,
-    limits: { orders: '1,000/mo' },
-    featureKeys: ['driverAppFree','starterF1','starterF2','starterF3','starterF4','starterF5','starterF6'],
-    features: [
-      'Driver App (iOS & Android)',
-      'Create and optimize routes',
-      'Unlimited merchants and drivers',
-      'Real-time tracking and notifications',
-      '1 custom delivery property',
-      '5 proof of delivery photos per stop',
-      '30 day data history',
-    ],
-  },
-  {
-    slug: 'growth',
-    name: 'Growth',
-    price: '225',
-    priceNum: 225,
-    yearlyPrice: 2295,
-    currency: 'AED',
-    period: '/month',
-    recommended: true,
-    baseStops: 2000,
-    extraRate: 0.01,
-    limits: { orders: '3,000/mo' },
-    featureKeys: ['driverAppFree','growthF1','growthF2','growthF3','growthF4','growthF5'],
-    features: [
-      'Driver App (iOS & Android)',
-      'Branded recipient tracking page',
-      'Custom notification sender ID',
-      '3 custom delivery properties',
-      'Extra proof of delivery photos per stop',
-      '1 year data history',
-    ],
-  },
-  {
-    slug: 'enterprise',
-    name: 'Enterprise',
-    price: '415',
-    priceNum: 415,
-    yearlyPrice: 4233,
-    currency: 'AED',
-    period: '/month',
-    baseStops: 12000,
-    extraRate: 0.012,
-    limits: { orders: '12,000/mo' },
-    featureKeys: ['driverAppFree','enterpriseF1','enterpriseF2','enterpriseF3','enterpriseF4'],
-    features: [
-      'Driver App (iOS & Android)',
-      'Personalized onboarding',
-      '10 custom delivery properties',
-      '5 year data history',
-      'Dedicated account manager',
-    ],
-  },
-];
+  { slug: 'starter', name: 'Starter', priceNum: 125, ordersLimit: 1000, usersLimit: 5, recommended: false },
+  { slug: 'professional', name: 'Growth', priceNum: 225, ordersLimit: 3000, usersLimit: 20, recommended: true },
+  { slug: 'enterprise', name: 'Enterprise', priceNum: 415, ordersLimit: 12000, usersLimit: 100, recommended: false },
+].map((p) => ({ ...p, regularNum: p.priceNum * REGULAR_MULTIPLIER, yearlyPrice: p.priceNum * YEARLY_MONTHS_CHARGED, capabilities: FALLBACK_CAPABILITIES[normSlug(p.slug)] }));
 
 /** Map an API plan object to the shape we render */
+// Monthly plan prices in the other billing currencies (AED is the plan's own price). Sent by
+// /api/public/pricing as local_prices (backend lib/billing-config.js); this copy is the fallback.
+const FALLBACK_LOCAL_PRICES = {
+  SAR: { starter: 125, professional: 225, enterprise: 415 },
+  USD: { starter: 35, professional: 60, enterprise: 115 },
+  GBP: { starter: 25, professional: 45, enterprise: 85 },
+  EUR: { starter: 30, professional: 55, enterprise: 100 },
+};
+
 function apiPlanToLocal(p) {
-  // Prefer featureKeys (landing_features) → resolve to readable text
-  const fKeys = Array.isArray(p.featureKeys) && p.featureKeys.length > 0 ? p.featureKeys : [];
-  const features = fKeys.length > 0
-    ? resolveFeatureKeys(fKeys)
-    : (Array.isArray(p.features) && p.features.length > 0 ? p.features : []);
+  const priceNum = Number(p.base) || 0;
   return {
     slug: p.key,
     name: p.name,
-    price: String(p.base),
-    priceNum: Number(p.base),
-    yearlyPrice: p.yearlyPrice ? Number(p.yearlyPrice) : Math.round(Number(p.base) * 12 * 0.85),
-    currency: p.currency || 'AED',
-    period: '/month',
-    baseStops: p.baseStops,
-    extraRate: Number(p.extraRate),
+    priceNum,
+    regularNum: Number(p.regular) || priceNum * REGULAR_MULTIPLIER,
+    yearlyPrice: p.yearlyPrice ? Number(p.yearlyPrice) : priceNum * YEARLY_MONTHS_CHARGED,
     recommended: !!p.featured,
-    featureKeys: fKeys,
-    limits: {
-      orders: `${(p.limits?.maxOrdersPerMonth ?? p.baseStops).toLocaleString()}/mo`,
-    },
-    features,
+    ordersLimit: Number(p.limits?.maxOrdersPerMonth ?? p.baseStops) || 0,
+    usersLimit: Number(p.limits?.maxUsers) || 0,
+    capabilities: p.capabilities
+      ? { ...FALLBACK_CAPABILITIES[normSlug(p.key)], ...p.capabilities }
+      : FALLBACK_CAPABILITIES[normSlug(p.key)] || null,
   };
 }
 
-export default function UpgradeModal({ onClose, triggerReason = null, supportInfo = null }) {
-  const { t } = useTranslation();
-  const { plan: currentPlan, planName, usage, refresh } = usePlanUsage();
+/* ── Small icons (one family: 24px stroke) ── */
+const Icon = {
+  check: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>,
+  dash: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><line x1="6" y1="12" x2="18" y2="12" /></svg>,
+  close: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>,
+  back: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="up-flip"><polyline points="15 18 9 12 15 6" /></svg>,
+  lock: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>,
+  spark: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z" /></svg>,
+  mail: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" /><polyline points="22,6 12,13 2,6" /></svg>,
+  chat: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.5A8.5 8.5 0 1 1 21 11.5z" /></svg>,
+};
+
+export default function UpgradeModal({ onClose, reason = null, triggerReason = null }) {
+  const { t, i18n } = useTranslation();
+  const { plan: currentPlan, planName, usage, refresh, billingCycle: currentCycle, hasStripe, planData, isTrial } = usePlanUsage();
+  const lang = String(i18n.language || 'en').split('-')[0];
+  const locale = `${lang}-u-nu-latn`;
+  const fmt = (n) => Number(n || 0).toLocaleString(locale);
+  // What this tenant is charged in: its subscription's currency, or a first checkout's
+  // (GET /plan-usage billing_currency: AED, SAR, USD, GBP or EUR)
+  const billingCurrency = String(planData?.billing_currency || 'AED').toUpperCase();
+  const money = (n, digits = 0, currency = billingCurrency) => new Intl.NumberFormat(locale, {
+    style: 'currency', currency, currencyDisplay: lang === 'ar' ? 'symbol' : 'code',
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  }).format(Number(n) || 0);
+  const dateText = (d) => new Date(d).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
+  // Server messages are English: show them to English users, a translated message to everyone else
+  const isEnglish = lang === 'en';
+  const apiMsg = (msg, fallback) => (isEnglish && msg) || fallback;
+  const planLabel = (slug, fallback) => t(`subscription.plan_names.${normSlug(slug)}`, fallback || slug);
+  const blocking = BLOCKING.includes(reason);
+  // Pricing v2 (GET /plan-usage): 'legacy' accounts keep the old prices; a new account's first monthly plan
+  // gets the launch offer; offerEnds is set while a subscription is on it
+  const legacy = planData?.price_list === 'legacy';
+  const offerEligible = !legacy && !!planData?.intro_offer?.eligible;
+  const offerEnds = !legacy && planData?.intro_offer?.ends_at && new Date(planData.intro_offer.ends_at) > new Date()
+    ? planData.intro_offer.ends_at : null;
+
   const [loadingPlan, setLoadingPlan] = useState(null);
   const [error, setError] = useState('');
-  const [showContactPopup, setShowContactPopup] = useState(false);
+  const [showAllPlans, setShowAllPlans] = useState(false);
 
-  /* ── Fetch plans from the same API the landing page uses ── */
+  /* ── Plans from the same API the landing page uses ── */
   const [apiPlans, setApiPlans] = useState(null);
+  const [localPrices, setLocalPrices] = useState(FALLBACK_LOCAL_PRICES);
+  const [localRegular, setLocalRegular] = useState(null);
   useEffect(() => {
     let cancelled = false;
-    async function fetchPlans() {
+    (async () => {
       try {
         const res = await fetch(`${API_BASE}/api/public/pricing`, { signal: AbortSignal.timeout(5000) });
         if (!res.ok) throw new Error('API error');
         const data = await res.json();
         if (!cancelled && data.success && data.plans?.length) {
           setApiPlans(data.plans.map(apiPlanToLocal));
+          if (data.local_prices && typeof data.local_prices === 'object') setLocalPrices(data.local_prices);
+          if (data.local_regular_prices && typeof data.local_regular_prices === 'object') setLocalRegular(data.local_regular_prices);
         }
-      } catch {
-        // keep fallback
-      }
+      } catch { /* keep the fallback */ }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+  const PLANS = useMemo(() => [...(apiPlans || FALLBACK_PLANS)].sort((a, b) => a.priceNum - b.priceNum), [apiPlans]);
+  // A plan's prices in the billing currency: offer (the launch offer price), regular (monthly from month 4),
+  // monthly (what this account's monthly plan costs: the offer price on the legacy list, else the regular one)
+  // and yearly (YEARLY_MONTHS_CHARGED × the offer price). A plan with no price in that currency is charged in
+  // AED (as the backend does).
+  const priceIn = (p) => {
+    const key = normSlug(p.slug) === 'growth' ? 'professional' : p.slug;
+    const local = billingCurrency === 'AED' ? null : localPrices[billingCurrency]?.[key];
+    const price = local == null
+      ? { offer: p.priceNum, regular: p.regularNum, yearly: p.yearlyPrice, currency: 'AED' }
+      : { offer: Number(local), regular: Number(localRegular?.[billingCurrency]?.[key]) || Number(local) * REGULAR_MULTIPLIER,
+        yearly: Number(local) * YEARLY_MONTHS_CHARGED, currency: billingCurrency };
+    return { ...price, monthly: legacy ? price.offer : price.regular };
+  };
+
+  // Yearly is the default; a subscriber opens on the cycle they already pay so their plan reads as current
+  const [billingCycle, setBillingCycle] = useState('yearly');
+  useEffect(() => { if (currentCycle) setBillingCycle(currentCycle); }, [currentCycle]);
+
+  /* ── This tenant's usage → the plan we recommend ── */
+  // Plans store "no limit" as a huge number (999999); show it as Unlimited
+  const isUnlimited = (n) => !n || Number(n) >= 99999;
+  const ordersUsed = Number(usage?.orders_this_month) || 0;
+  const usersUsed = Number(usage?.active_users) || 0;
+  const ordersLimitNow = Number(usage?.orders_limit) || 0;
+  const usersLimitNow = Number(usage?.users_limit) || 0;
+  const trialDays = Number(planData?.trial_days) || 3;
+  const trialElapsed = Math.min(trialDays, Math.max(1, trialDays - Math.max(0, Number(planData?.trial_days_remaining) || 0)));
+  const currentIndex = PLANS.findIndex((p) => normSlug(p.slug) === normSlug(currentPlan));
+  const recommendedSlug = useMemo(() => {
+    const hasSignal = ordersUsed > 0 || usersUsed > 1;
+    if (!hasSignal && reason !== 'limit_orders' && reason !== 'limit_users') {
+      return (PLANS.find((p) => p.recommended) || PLANS[1] || PLANS[0])?.slug;
     }
-    fetchPlans();
-    return () => { cancelled = true };
-  }, []);
+    // A trial's orders are a few days' worth: project them to a month, with 20% headroom
+    const monthlyOrders = isTrial ? Math.round((ordersUsed / trialElapsed) * 30) : ordersUsed;
+    const needOrders = Math.max(Math.round(monthlyOrders * 1.2), reason === 'limit_orders' ? ordersLimitNow + 1 : 0);
+    const needUsers = Math.max(usersUsed, reason === 'limit_users' ? usersLimitNow + 1 : 0);
+    const fits = PLANS.filter((p, i) => (!p.ordersLimit || p.ordersLimit >= needOrders)
+      && (!p.usersLimit || p.usersLimit >= needUsers)
+      && (isTrial || currentIndex < 0 || i >= currentIndex));
+    return (fits[0] || PLANS[PLANS.length - 1])?.slug;
+  }, [PLANS, ordersUsed, usersUsed, isTrial, trialElapsed, reason, ordersLimitNow, usersLimitNow, currentIndex]);
+  const recommendedPlan = PLANS.find((p) => p.slug === recommendedSlug);
 
-  const PLANS = useMemo(() => apiPlans || FALLBACK_PLANS, [apiPlans]);
-
-  // ── Delivery calculator state ──
-  const [showCalc, setShowCalc] = useState(false);
-  const [drivers, setDrivers] = useState('');
-  const [stopsPerDriver, setStopsPerDriver] = useState('');
-  const [freq, setFreq] = useState('day');   // 'day' | 'week' | 'month'
-  const [workDays, setWorkDays] = useState(5);
-  const [estimatedDeliveries, setEstimatedDeliveries] = useState(0);
-  const [billingCycle, setBillingCycle] = useState('monthly'); // BUG 11 FIX: 'monthly' | 'yearly'
-
-  const calcResult = useCallback(() => {
-    const d = parseInt(drivers) || 0;
-    const s = parseInt(stopsPerDriver) || 0;
-    let monthly = d * s;
-    if (freq === 'day') monthly *= workDays * 4.33;
-    else if (freq === 'week') monthly *= 4.33;
-    return Math.round(monthly);
-  }, [drivers, stopsPerDriver, freq, workDays]);
-
-  /** Compute the dynamic price for a plan given estimated deliveries and billing cycle */
-  const computePrice = useCallback((plan) => {
-    const isYearly = billingCycle === 'yearly';
-    const basePrice = isYearly ? (plan.yearlyPrice || Math.round(plan.priceNum * 12 * 0.85)) : plan.priceNum;
-    if (!estimatedDeliveries || estimatedDeliveries <= 0) return basePrice;
-    const extra = Math.max(0, estimatedDeliveries - (plan.baseStops || 0));
-    const extraCost = Math.round(extra * (plan.extraRate || 0) * (isYearly ? 12 : 1));
-    return basePrice + extraCost;
-  }, [estimatedDeliveries, billingCycle]);
-
-  const handleUpdatePlans = useCallback(() => {
-    const result = calcResult();
-    setEstimatedDeliveries(result);
-    setShowCalc(false);
-  }, [calcResult]);
-
-  const handleResetCalc = useCallback(() => {
-    setEstimatedDeliveries(0);
-    setDrivers('');
-    setStopsPerDriver('');
-    setFreq('day');
-    setWorkDays(5);
-  }, []);
-
-  // ── Proration state ──
-  const [prorationPreview, setProrationPreview] = useState(null); // preview data from API
+  /* ── Proration state ── */
+  const [prorationPreview, setProrationPreview] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [confirmingUpgrade, setConfirmingUpgrade] = useState(false);
 
+  /** Fallback: redirect to Stripe Checkout for a first-time subscription */
+  const handleFirstTimeCheckout = useCallback(async (planSlug) => {
+    try {
+      const res = await api.post('/stripe/create-checkout-session', { plan: planSlug, billing_cycle: billingCycle, estimated_deliveries: 0 });
+      if (res.url) window.location.href = res.url;
+    } catch { /* ignore */ }
+  }, [billingCycle]);
+
   /**
-   * Step 1: User clicks "Upgrade" on a plan card.
-   * - If no Stripe subscription exists → redirect to Checkout (current flow)
-   * - If subscription exists → fetch proration preview
+   * Step 1: "Choose plan".
+   * - No Stripe subscription yet → Stripe Checkout
+   * - Existing subscription → proration preview first
    */
   const handleUpgrade = useCallback(async (planSlug) => {
     setLoadingPlan(planSlug);
     setError('');
     setProrationPreview(null);
-
     try {
-      // First, try create-checkout-session — it will tell us if a sub already exists
-      const res = await api.post('/stripe/create-checkout-session', {
-        plan: planSlug,
-        billing_cycle: billingCycle,
-        estimated_deliveries: estimatedDeliveries || 0,
-      });
-
-      // Case A: Tenant already has a Stripe subscription → show proration preview
+      const res = await api.post('/stripe/create-checkout-session', { plan: planSlug, billing_cycle: billingCycle, estimated_deliveries: 0 });
       if (res.success && res.has_subscription) {
         setPreviewLoading(true);
         setLoadingPlan(null);
-
-        const preview = await api.post('/stripe/preview-upgrade', {
-          plan: planSlug,
-          billing_cycle: billingCycle,
-          estimated_deliveries: estimatedDeliveries || 0,
-        });
-
+        const preview = await api.post('/stripe/preview-upgrade', { plan: planSlug, billing_cycle: billingCycle, estimated_deliveries: 0 });
         if (preview.success && preview.has_subscription) {
           setProrationPreview(preview);
         } else if (preview.success && !preview.has_subscription) {
-          // Fallback: sub was lost, redirect to checkout
-          setError('Subscription needs to be re-created. Redirecting to checkout...');
+          setError(t('upgrade.err_recreate', 'Your subscription needs to be set up again. Opening checkout…'));
           setTimeout(() => handleFirstTimeCheckout(planSlug), 1500);
+        } else if (preview.offer_yearly_blocked) {
+          setError(apiMsg(preview.message, t('upgrade.yearly_wait_note', 'Your launch offer price runs until {{date}}. You can switch to yearly after that.', { date: dateText(preview.offer_ends_at) })));
         } else {
-          setError(preview.message || 'Failed to preview upgrade.');
+          setError(apiMsg(preview.message, t('upgrade.err_preview', 'Couldn’t calculate the upgrade price. Try again.')));
         }
         setPreviewLoading(false);
         return;
       }
-
-      // Case B: No subscription — redirect to Stripe Checkout
       if (res.success && res.url) {
         window.location.href = res.url;
       } else if (res.success && res.sessionId) {
-        const stripe = await stripePromise;
+        const stripe = await getStripe();
         const { error: stripeError } = await stripe.redirectToCheckout({ sessionId: res.sessionId });
         if (stripeError) setError(stripeError.message);
       } else {
-        setError(res.message || 'Failed to start checkout. Please try again or contact support.');
+        setError(apiMsg(res.message, t('upgrade.err_checkout', 'Couldn’t open checkout. Try again or contact support.')));
       }
-    } catch (err) {
-      setError('Unable to connect to payment service. Please contact support.');
+    } catch {
+      setError(t('upgrade.err_connect', 'Couldn’t reach the payment service. Try again or contact support.'));
     }
     setLoadingPlan(null);
-  }, [estimatedDeliveries, billingCycle]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [billingCycle, handleFirstTimeCheckout, t, isEnglish]);
 
-  /**
-   * Fallback: redirect to Stripe Checkout for first-time subscription.
-   */
-  const handleFirstTimeCheckout = useCallback(async (planSlug) => {
-    try {
-      const res = await api.post('/stripe/create-checkout-session', {
-        plan: planSlug,
-        billing_cycle: billingCycle,
-        estimated_deliveries: estimatedDeliveries || 0,
-      });
-      if (res.url) window.location.href = res.url;
-    } catch { /* ignore */ }
-  }, [estimatedDeliveries, billingCycle]);
-
-  /**
-   * Step 2: User confirms proration → execute upgrade via API (no redirect).
-   */
+  /** Step 2: confirm the proration → upgrade in place (no redirect) */
   const handleConfirmUpgrade = useCallback(async () => {
     if (!prorationPreview) return;
     setConfirmingUpgrade(true);
     setError('');
-
+    const body = {
+      plan: prorationPreview.new_plan,
+      billing_cycle: prorationPreview.billing_cycle,
+      proration_date: prorationPreview.proration_date,
+      estimated_deliveries: 0,
+    };
+    const done = () => {
+      invalidatePlanCache();
+      refresh();
+      setProrationPreview(null);
+      setError('');
+      alert(t('upgrade.success', 'Your plan is updated.'));
+      onClose();
+    };
     try {
-      const res = await api.post('/stripe/upgrade-subscription', {
-        plan: prorationPreview.new_plan,
-        billing_cycle: prorationPreview.billing_cycle,
-        proration_date: prorationPreview.proration_date,
-        estimated_deliveries: estimatedDeliveries || 0,
-      });
-
+      const res = await api.post('/stripe/upgrade-subscription', body);
       if (res.success) {
-        invalidatePlanCache();
-        refresh();
-        setProrationPreview(null);
-        setError('');
-        alert(res.message);
-        onClose();
+        done();
       } else if (res.requires_action && res.payment_intent_client_secret) {
-        // 3D Secure / SCA authentication required
+        // 3-D Secure / SCA authentication required
         try {
-          const stripe = await stripePromise;
+          const stripe = await getStripe();
           const { error: confirmError } = await stripe.confirmCardPayment(res.payment_intent_client_secret);
           if (confirmError) {
-            setError(confirmError.message || 'Payment authentication failed. Please try again.');
+            setError(confirmError.message || t('upgrade.err_auth', 'Payment authentication failed. Try again.'));
           } else {
-            // Payment confirmed after 3DS — retry the upgrade
-            const retry = await api.post('/stripe/upgrade-subscription', {
-              plan: prorationPreview.new_plan,
-              billing_cycle: prorationPreview.billing_cycle,
-              proration_date: prorationPreview.proration_date,
-              estimated_deliveries: estimatedDeliveries || 0,
-            });
-            if (retry.success) {
-              invalidatePlanCache();
-              refresh();
-              setProrationPreview(null);
-              setError('');
-              alert(retry.message);
-              onClose();
-            } else {
-              setError(retry.message || 'Upgrade failed after payment verification. Please try again.');
-            }
+            const retry = await api.post('/stripe/upgrade-subscription', body);
+            if (retry.success) done();
+            else setError(apiMsg(retry.message, t('upgrade.err_after_auth', 'The payment was verified but the upgrade didn’t finish. Try again.')));
           }
-        } catch (stripeErr) {
-          setError('Payment authentication failed. Please try again.');
+        } catch {
+          setError(t('upgrade.err_auth', 'Payment authentication failed. Try again.'));
         }
       } else if (res.payment_failed) {
-        setError(res.message || 'Payment failed. Please update your payment method in Manage Billing and try again.');
+        setError(apiMsg(res.message, t('upgrade.err_payment', 'The payment failed. Update your payment method in Manage billing, then try again.')));
       } else if (res.needs_checkout) {
-        setError('Subscription requires checkout. Redirecting...');
+        setError(t('upgrade.err_needs_checkout', 'This change needs checkout. Opening checkout…'));
         setTimeout(() => handleFirstTimeCheckout(prorationPreview.new_plan), 1500);
       } else {
-        setError(res.message || 'Upgrade failed. Please try again.');
+        setError(apiMsg(res.message, t('upgrade.err_upgrade', 'The upgrade failed. Try again.')));
       }
     } catch (err) {
       const msg = err?.response?.data?.message || err?.message || '';
       if (msg.includes('Payment failed') || msg.includes('declined')) {
-        setError(msg);
+        setError(apiMsg(msg, t('upgrade.err_payment', 'The payment failed. Update your payment method in Manage billing, then try again.')));
       } else {
-        setError('Failed to process upgrade. Please contact support.');
+        setError(t('upgrade.err_process', 'Couldn’t process the upgrade. Contact support.'));
       }
     }
     setConfirmingUpgrade(false);
-  }, [prorationPreview, onClose, refresh, handleFirstTimeCheckout, estimatedDeliveries]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prorationPreview, onClose, refresh, handleFirstTimeCheckout, t, isEnglish]);
+
+  const closeButton = (onClick) => (blocking ? (
+    <button type="button" className="up-back" onClick={onClick}>{Icon.back}<span>{t('upgrade.back', 'Back')}</span></button>
+  ) : (
+    <button type="button" className="up-close" onClick={onClick} aria-label={t('common.close', 'Close')}>{Icon.close}</button>
+  ));
+
+  const trustFooter = (
+    <div className="up-footer">
+      <ul className="up-trust">
+        <li>{Icon.check}{t('upgrade.trust_cancel', 'Cancel anytime')}</li>
+        <li>{Icon.check}{t('upgrade.trust_no_vat', 'No VAT added')}</li>
+        <li>{Icon.check}{t('upgrade.trust_data', 'Your data stays saved')}</li>
+        <li className="up-trust__stripe">{Icon.lock}{t('upgrade.secured', 'Payments secured by Stripe')}</li>
+      </ul>
+    </div>
+  );
 
   // ──────────────────────────────────────────
-  // Proration Confirmation View
+  // Proration confirmation view
   // ──────────────────────────────────────────
   if (prorationPreview) {
     const p = prorationPreview;
+    const cur = p.currency || 'AED';
+    const amt = (n) => new Intl.NumberFormat(locale, { style: 'currency', currency: cur, currencyDisplay: lang === 'ar' ? 'symbol' : 'code', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(Number(n) || 0));
+    const currentName = planLabel(p.current_plan, p.current_plan_name);
+    const newName = planLabel(p.new_plan, p.new_plan_name);
+    const isYearly = p.billing_cycle === 'yearly';
+    const cycleWord = isYearly ? t('upgrade.cycle_yearly', 'yearly') : t('upgrade.cycle_monthly', 'monthly');
+    const nextDate = p.next_cycle?.date ? dateText(p.next_cycle.date) : t('upgrade.next_cycle', 'next billing cycle');
+    const back = () => { setProrationPreview(null); setError(''); };
     return (
-      <div className="upgrade-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-        <div className="upgrade-modal" style={{ position: 'relative', maxWidth: 520 }}>
-          <button className="upgrade-close" onClick={() => { setProrationPreview(null); setError(''); }}>&times;</button>
+      <div className="up-overlay" onClick={(e) => e.target === e.currentTarget && back()}>
+        <div className="up-modal up-modal--narrow" role="dialog" aria-modal="true" aria-labelledby="up-confirm-title">
+          <div className="up-head">
+            <div className="up-head__bar">
+              <button type="button" className="up-back" onClick={back}>{Icon.back}<span>{t('upgrade.back', 'Back')}</span></button>
+            </div>
+            <h2 id="up-confirm-title" className="up-title">{p.is_upgrade ? t('upgrade.confirm_upgrade_title', 'Confirm plan upgrade') : t('upgrade.confirm_change_title', 'Confirm plan change')}</h2>
+            <p className="up-sub">{currentName} <span aria-hidden="true" className="up-flip-arrow">→</span> <strong>{newName}</strong></p>
+          </div>
 
-          <div className="upgrade-modal-header">
-            <h2>Confirm Plan {p.is_upgrade ? 'Upgrade' : 'Change'}</h2>
-            <p style={{ color: '#6b7280', marginTop: 4 }}>
-              {p.current_plan_name} → {p.new_plan_name}
+          <div className="up-body">
+            <p className="up-note">
+              {p.cycle_change
+                ? (isYearly
+                  ? t('upgrade.cycle_switch_yearly', 'Your billing switches to yearly today. You pay for the new year now, minus a credit for the unused time on your current plan.')
+                  : t('upgrade.cycle_switch_monthly', 'Your billing switches to monthly today. You pay for the new month now, minus a credit for the unused time on your current plan.'))
+                : t('upgrade.proration_msg', 'Your plan changes right away. Today you only pay the difference for the rest of this billing period. The full new price starts at your next renewal.')}
             </p>
-          </div>
 
-          {/* UX Message */}
-          <div style={{ padding: '0 24px', marginBottom: 16 }}>
-            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '14px 18px', fontSize: 13, color: '#1e40af', lineHeight: 1.6 }}>
-              <strong><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>How proration works:</strong><br />
-              Your plan will be upgraded immediately. You will only be charged the prorated difference
-              for the rest of this billing period. Your full new plan amount will start from the next renewal date.
-            </div>
-          </div>
-
-          {/* Proration Breakdown */}
-          <div style={{ padding: '0 24px', marginBottom: 16 }}>
-            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: 20, overflow: 'hidden' }}>
-
-              {/* Line items */}
-              {p.line_items && p.line_items.length > 0 && (
-                <div style={{ marginBottom: 16 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
-                    Billing Details
-                  </div>
-                  {p.line_items.map((item, i) => (
-                    <div key={i} style={{
-                      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      padding: '8px 0', borderBottom: i < p.line_items.length - 1 ? '1px solid #f1f5f9' : 'none',
-                    }}>
-                      <span style={{
-                        fontSize: 13, color: '#475569', flex: 1, paddingRight: 12,
-                        ...(item.proration ? {} : { fontWeight: 600 }),
-                      }}>
-                        {item.proration && (item.amount < 0 ? '↩ ' : '→ ')}
-                        {item.description}
-                      </span>
-                      <span style={{
-                        fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
-                        color: item.amount < 0 ? '#16a34a' : item.amount > 0 ? '#1e293b' : '#6b7280',
-                      }}>
-                        {item.amount < 0 ? '−' : ''}{p.currency || 'AED'} {Math.abs(item.amount).toFixed(2)}
-                      </span>
-                    </div>
-                  ))}
+            <div className="up-bill">
+              {p.line_items?.length > 0 && (
+                <>
+                  <div className="up-bill__label">{t('upgrade.billing_details', 'Billing details')}</div>
+                  <ul className="up-bill__items">
+                    {p.line_items.map((item, i) => (
+                      <li key={i} className={item.discount ? 'is-offer' : (item.proration ? '' : 'is-strong')}>
+                        <span>{item.discount ? t('upgrade.offer_line', 'Launch offer, 50% off') : item.description}</span>
+                        <bdi dir="ltr" className={item.amount < 0 ? 'is-credit' : ''}>{item.amount < 0 ? '−' : ''}{amt(item.amount)}</bdi>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <div className="up-bill__total">
+                <span>{p.cycle_change ? t('upgrade.due_now', 'Due now') : t('upgrade.due_now_prorated', 'Due now (prorated)')}</span>
+                <bdi dir="ltr">{amt(p.proration.amount_due_now)}</bdi>
+              </div>
+              {p.proration.credit < 0 && (
+                <div className="up-bill__line is-credit">{t('upgrade.credit_unused', 'Credit for unused {{plan}}', { plan: currentName })}: <bdi dir="ltr">{amt(p.proration.credit)}</bdi></div>
+              )}
+              {p.proration.charge > 0 && (
+                <div className="up-bill__line">
+                  {p.cycle_change
+                    ? t('upgrade.charge_cycle', 'Charge for {{plan}} ({{cycle}})', { plan: newName, cycle: cycleWord })
+                    : t('upgrade.charge_remaining', 'Charge for the rest of the period on {{plan}}', { plan: newName })}: <bdi dir="ltr">{amt(p.proration.charge)}</bdi>
                 </div>
               )}
-
-              {/* Summary */}
-              <div style={{ borderTop: '2px solid #f97316', paddingTop: 14 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <span style={{ fontSize: 15, fontWeight: 700, color: '#1e293b' }}>Due Now (Prorated)</span>
-                  <span style={{ fontSize: 22, fontWeight: 800, color: '#f97316' }}>
-                    {p.currency || 'AED'} {p.proration.amount_due_now.toFixed(2)}
-                  </span>
-                </div>
-
-                {p.proration.credit < 0 && (
-                  <div style={{ fontSize: 12, color: '#16a34a', marginBottom: 4 }}>
-                    ↩ Credit for unused {p.current_plan_name}: {p.currency || 'AED'} {Math.abs(p.proration.credit).toFixed(2)}
-                  </div>
-                )}
-                {p.proration.charge > 0 && (
-                  <div style={{ fontSize: 12, color: '#475569', marginBottom: 4 }}>
-                    → Charge for remaining {p.new_plan_name}: {p.currency || 'AED'} {p.proration.charge.toFixed(2)}
-                  </div>
-                )}
-              </div>
-
-              {/* Next cycle */}
-              <div style={{ marginTop: 14, padding: '12px 0 0', borderTop: '1px solid #e5e7eb' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#6b7280' }}>
-                  <span>Next renewal ({p.next_cycle.date_formatted})</span>
-                  <span style={{ fontWeight: 700, color: '#1e293b' }}>{p.currency || 'AED'} {p.next_cycle.amount.toFixed(2)}/{p.billing_cycle === 'yearly' ? 'yr' : 'mo'}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {error && (
-            <div style={{ padding: '10px 16px', margin: '0 24px 12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, color: '#dc2626', fontSize: 13 }}>
-              {error}
-            </div>
-          )}
-
-          {/* Actions */}
-          <div style={{ padding: '0 24px 24px', display: 'flex', gap: 10 }}>
-            <button
-              onClick={() => { setProrationPreview(null); setError(''); }}
-              style={{
-                flex: 1, padding: '12px', borderRadius: 10, border: '1px solid #e5e7eb',
-                background: '#fff', color: '#6b7280', fontSize: 14, fontWeight: 600, cursor: 'pointer',
-              }}
-            >
-              Back
-            </button>
-            <button
-              onClick={handleConfirmUpgrade}
-              disabled={confirmingUpgrade}
-              style={{
-                flex: 2, padding: '12px', borderRadius: 10, border: 'none',
-                background: confirmingUpgrade ? '#9ca3af' : (p.is_upgrade ? '#f97316' : '#8b5cf6'),
-                color: '#fff', fontSize: 14, fontWeight: 700, cursor: confirmingUpgrade ? 'not-allowed' : 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              }}
-            >
-              {confirmingUpgrade ? (
-                <><span className="upgrade-btn-spinner" /> Processing...</>
-              ) : (
-                <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>Confirm {p.is_upgrade ? 'Upgrade' : 'Change'} — Pay {p.currency || 'AED'} {p.proration.amount_due_now.toFixed(2)} Now</>
+              {p.proration.discount > 0 && (
+                <div className="up-bill__line is-credit">{t('upgrade.offer_line', 'Launch offer, 50% off')}: <bdi dir="ltr">−{amt(p.proration.discount)}</bdi></div>
               )}
-            </button>
-          </div>
+              <div className="up-bill__next">
+                <span>{t('upgrade.next_renewal', 'Next renewal ({{date}})', { date: nextDate })}</span>
+                <span><bdi dir="ltr">{amt(p.next_cycle.amount)}</bdi> {isYearly ? t('upgrade.per_year', '/yr') : t('upgrade.per_month', '/mo')}</span>
+              </div>
+              {p.next_cycle?.on_offer && p.intro_offer?.ends_at && (
+                <div className="up-bill__line up-bill__line--offer">
+                  {t('upgrade.offer_then', 'Launch offer price until {{date}}, then {{amount}} a month', { date: dateText(p.intro_offer.ends_at), amount: amt(p.next_cycle.regular_amount) })}
+                </div>
+              )}
+            </div>
 
-          <div className="upgrade-modal-footer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span>Payments secured by <strong>Stripe</strong> — prorated to the second</span>
+            {error && <div className="up-error" role="alert">{error}</div>}
+
+            <div className="up-confirm-actions">
+              <button type="button" className="up-btn up-btn--ghost" onClick={back}>{t('upgrade.back', 'Back')}</button>
+              <button type="button" className="up-btn up-btn--primary" onClick={handleConfirmUpgrade} disabled={confirmingUpgrade}>
+                {confirmingUpgrade
+                  ? <><span className="up-spinner" aria-hidden="true" />{t('upgrade.processing', 'Processing…')}</>
+                  : (p.is_upgrade
+                    ? t('upgrade.confirm_pay_upgrade', 'Confirm upgrade and pay {{amount}}', { amount: amt(p.proration.amount_due_now) })
+                    : t('upgrade.confirm_pay_change', 'Confirm change and pay {{amount}}', { amount: amt(p.proration.amount_due_now) }))}
+              </button>
+            </div>
           </div>
+          {trustFooter}
         </div>
       </div>
     );
   }
 
   // ──────────────────────────────────────────
-  // Plan Selection View (default)
+  // Plan selection view
   // ──────────────────────────────────────────
+  const nextMonth = new Date();
+  nextMonth.setMonth(nextMonth.getMonth() + 1, 1);
+  const titles = {
+    trial_expired: [t('upgrade.title_trial_ended', 'Your free trial has ended'),
+      t('upgrade.sub_trial_ended', 'Everything you set up is saved: drivers, merchants, orders and settings. Choose a plan to pick up where you left off.')],
+    suspended: [t('upgrade.title_suspended', 'Reactivate your subscription'),
+      t('upgrade.sub_suspended', 'Your data is safe. Choose a plan to restore access.')],
+    past_due: [t('upgrade.title_payment_due', 'Your last payment didn’t go through'),
+      t('subscription.past_due_reason', 'Update your payment method to keep your plan.')],
+    cancel_scheduled: [t('upgrade.title_keep_plan', 'Keep your plan'),
+      t('subscription.scheduled_for_cancellation', 'Your subscription is set to cancel at the end of this period.')],
+    limit_orders: [t('upgrade.title_limit_orders', 'You’ve reached this month’s order limit'),
+      t('upgrade.sub_limit_orders', 'New orders are paused until you upgrade or the limit resets on {{date}}. Nothing is deleted.', { date: dateText(nextMonth) })],
+    limit_users: [t('upgrade.title_limit_users', 'You’ve reached your team limit'),
+      t('upgrade.sub_limit_users', 'Upgrade to add more users and drivers. Everyone you’ve added stays.')],
+    feature: [t('upgrade.title_feature', 'This feature needs a higher plan'), null],
+  };
+  const voluntarySub = isTrial
+    ? (planData?.trial_end
+      ? t('upgrade.sub_trial_active', 'Your free trial ends on {{date}}. Choose a plan now and keep everything you set up.', { date: dateText(planData.trial_end) })
+      : t('upgrade.sub_trial_active_nodate', 'Choose a plan now and keep everything you set up in your trial.'))
+    : t('upgrade.current_on', 'You’re on the {{plan}} plan. Compare the options below.', { plan: planName });
+  const [title, subtitle] = titles[reason] || [t('upgrade.title_choose', 'Choose your plan'), voluntarySub];
+  const note = triggerReason && (!reason || reason === 'feature') ? triggerReason : null;
 
-  const planIcons = {
-    starter: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>,
-    growth: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M23 6l-9.5 9.5-5-5L1 18"/><polyline points="17 6 23 6 23 12"/></svg>,
-    enterprise: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>,
+  const usageLine = isTrial
+    ? t('upgrade.usage_trial', 'During your trial: {{orders}} orders · {{users}} team members', { orders: fmt(ordersUsed), users: fmt(usersUsed) })
+    : (isUnlimited(usersLimitNow)
+      ? t('upgrade.usage_month_open', 'This month: {{orders}} of {{limit}} orders · {{users}} team members',
+        { orders: fmt(ordersUsed), limit: fmt(ordersLimitNow), users: fmt(usersUsed) })
+      : t('upgrade.usage_month', 'This month: {{orders}} of {{limit}} orders · {{users}} of {{usersLimit}} team members',
+        { orders: fmt(ordersUsed), limit: fmt(ordersLimitNow), users: fmt(usersUsed), usersLimit: fmt(usersLimitNow) }));
+  const showUsage = planData && (ordersUsed > 0 || usersUsed > 0);
+
+  const savingPct = Math.round((1 - YEARLY_MONTHS_CHARGED / 12) * 100);
+  // While the launch offer runs, yearly waits until it ends (the server refuses it: 50% off a whole year)
+  const yearlyLocked = !!offerEnds && hasStripe && billingCycle === 'yearly';
+  const historyText = (days) => {
+    if (!days) return null;
+    if (days >= 365) {
+      const years = Math.round(days / 365);
+      return years === 1 ? t('upgrade.history_1y', '1 year') : t('upgrade.history_years', '{{years}} years', { years: fmt(years) });
+    }
+    return t('upgrade.history_days', '{{days}} days', { days: fmt(days) });
+  };
+  const yes = (on) => (on
+    ? <span className="up-yes">{Icon.check}<span className="up-sr">{t('upgrade.included', 'Included')}</span></span>
+    : <span className="up-no">{Icon.dash}<span className="up-sr">{t('upgrade.not_included', 'Not included')}</span></span>);
+  const ROWS = [
+    { key: 'orders', label: t('upgrade.row_orders', 'Orders a month'), value: (p) => <strong>{isUnlimited(p.ordersLimit) ? t('common.unlimited', 'Unlimited') : fmt(p.ordersLimit)}</strong> },
+    { key: 'users', label: t('upgrade.row_users', 'Team members (drivers included)'), value: (p) => <strong>{isUnlimited(p.usersLimit) ? t('common.unlimited', 'Unlimited') : fmt(p.usersLimit)}</strong> },
+    { key: 'multistop', label: t('upgrade.row_multistop', 'Multi-stop orders'), value: (p) => (p.capabilities?.multiStop
+      ? <span className="up-yes">{Icon.check}<span>{t('upgrade.up_to_stops', 'Up to {{stops}} stops', { stops: fmt(p.capabilities.maxStopsPerOrder) })}</span></span>
+      : yes(false)) },
+    { key: 'photos', label: t('upgrade.row_photos', 'Proof photos per stop'), value: (p) => <strong>{fmt(p.capabilities?.photosPerStop)}</strong> },
+    { key: 'proof', label: t('upgrade.row_proof', 'Required photo or signature proof'), value: (p) => yes(p.capabilities?.requiredProof) },
+    { key: 'history', label: t('upgrade.row_history', 'Report history'), value: (p) => <strong>{historyText(p.capabilities?.historyDays)}</strong> },
+    // Settings › Notifications › Sender name works on every plan
+    { key: 'sender', label: t('upgrade.row_sender', 'Email sender name'), value: () => yes(true) },
+    { key: 'api', label: t('upgrade.row_api', 'API & integrations'), value: (p) => yes(p.capabilities?.apiAccess) },
+    // D12 (release I1): Shopify and WooCommerce stores a plan may connect; Enterprise has no limit
+    { key: 'stores', label: t('upgrade.row_stores', 'Store integrations (Shopify, WooCommerce)'), value: (p) => <strong>{p.capabilities?.storeIntegrations == null ? t('common.unlimited', 'Unlimited') : fmt(p.capabilities.storeIntegrations)}</strong> },
+    { key: 'onboarding', label: t('upgrade.row_onboarding', 'Onboarding & account manager'), value: (p) => yes(p.capabilities?.onboarding) },
+  ].filter((r) => PLANS.every((p) => p.capabilities) || ['orders', 'users'].includes(r.key));
+
+  const renderCard = (p, i) => {
+    const slug = normSlug(p.slug);
+    const isCurrentPlan = slug === normSlug(currentPlan);
+    // A Stripe subscriber can move their own plan between monthly and yearly
+    const isCycleSwitch = isCurrentPlan && hasStripe && !!currentCycle && billingCycle !== currentCycle;
+    const isCurrent = isCurrentPlan && !isCycleSwitch;
+    const isDowngrade = !isTrial && currentIndex >= 0 && i < currentIndex;
+    const isRecommended = p.slug === recommendedSlug && !isCurrentPlan;
+    const yearly = billingCycle === 'yearly';
+    const price = priceIn(p);
+    // Monthly on the launch offer: a new account (offerEligible), or a subscriber still in its offer months
+    const onOffer = !yearly && !legacy && (offerEligible || !!offerEnds);
+    const perMonth = yearly ? price.yearly / 12 : (onOffer ? price.offer : price.monthly);
+    const saving = price.monthly * 12 - price.yearly;
+
+    let cta;
+    if (yearlyLocked && !isCurrent && !isDowngrade) {
+      cta = <div className="up-current-label up-locked">{Icon.lock}{t('upgrade.yearly_after_offer', 'Yearly opens after {{date}}', { date: dateText(offerEnds) })}</div>;
+    } else if (isCurrent) {
+      cta = <div className="up-current-label">{Icon.check}{t('upgrade.your_current_plan', 'Your current plan')}</div>;
+    } else if (isDowngrade) {
+      cta = (
+        <a className="up-btn up-btn--outline" href={`mailto:${SALES_EMAIL}?subject=${encodeURIComponent(`Plan change to ${p.name}`)}`}>
+          {t('upgrade.downgrade', 'Contact support to downgrade')}
+        </a>
+      );
+    } else {
+      cta = (
+        <button type="button" className={`up-btn ${isRecommended ? 'up-btn--primary' : 'up-btn--outline'}`}
+          onClick={() => handleUpgrade(p.slug)} disabled={!!loadingPlan}>
+          {loadingPlan === p.slug
+            ? <><span className="up-spinner" aria-hidden="true" />{t('upgrade.processing', 'Processing…')}</>
+            : (isCycleSwitch
+              ? (yearly ? t('upgrade.switch_yearly', 'Switch to yearly') : t('upgrade.switch_monthly', 'Switch to monthly'))
+              : t('upgrade.choose_plan', 'Choose {{plan}}', { plan: planLabel(p.slug, p.name) }))}
+        </button>
+      );
+    }
+
+    return (
+      <article key={p.slug} className={`up-plan${isRecommended ? ' is-recommended' : ''}${isCurrent ? ' is-current' : ''}${p.slug === recommendedSlug ? ' is-first' : ''}`}
+        style={{ gridRow: `span ${4 + ROWS.length}` }} aria-label={planLabel(p.slug, p.name)}>
+        <div className="up-plan__tag">
+          {isRecommended && <span className="up-tag up-tag--coral">{Icon.spark}{showUsage ? t('upgrade.recommended', 'Recommended for you') : t('upgrade.most_popular', 'Most popular')}</span>}
+          {isCurrent && <span className="up-tag up-tag--navy">{t('upgrade.your_plan', 'Your plan')}</span>}
+          {isCycleSwitch && <span className="up-tag up-tag--navy">{currentCycle === 'yearly' ? t('upgrade.current_plan_yearly', 'Current plan (yearly)') : t('upgrade.current_plan_monthly', 'Current plan (monthly)')}</span>}
+        </div>
+        <div className="up-plan__head">
+          <h3 className="up-plan__name">{planLabel(p.slug, p.name)}</h3>
+          <p className="up-plan__tagline">{t(`upgrade.tagline_${slug}`, { starter: 'For small teams getting started', growth: 'For growing delivery fleets', enterprise: 'For large operations' }[slug] || '')}</p>
+        </div>
+        <div className="up-plan__price">
+          {onOffer && (
+            <div className="up-price__was">
+              <span className="up-sr">{t('upgrade.regular_price', 'Regular price')}</span>
+              <s><bdi>{money(price.regular, 0, price.currency)}</bdi></s>
+              <span className="up-offer-chip">{t('upgrade.offer_chip', '50% off')}</span>
+            </div>
+          )}
+          <div className="up-price">
+            <bdi className="up-price__amount">{money(perMonth, 0, price.currency)}</bdi>
+            <span className="up-price__unit">{t('upgrade.per_month_unit', '/ month')}</span>
+          </div>
+          {yearly ? (
+            legacy ? (
+              <p className="up-price__meta">
+                <s><bdi>{money(price.monthly, 0, price.currency)}</bdi></s>{' '}
+                {t('upgrade.billed_yearly_save', 'Billed {{total}} yearly · save {{saving}}', { total: money(price.yearly, 0, price.currency), saving: money(saving, 0, price.currency) })}
+              </p>
+            ) : (
+              <p className="up-price__meta">{t('upgrade.billed_yearly_offer', 'Billed {{total}} yearly · the offer price all year', { total: money(price.yearly, 0, price.currency) })}</p>
+            )
+          ) : onOffer ? (
+            <p className="up-price__meta up-price__meta--offer">
+              {offerEnds
+                ? t('upgrade.offer_until', 'Offer price until {{date}}, then {{amount}} a month', { date: dateText(offerEnds), amount: money(price.regular, 0, price.currency) })
+                : t('upgrade.offer_first_months', 'For your first {{months}} months, then {{amount}} a month', { months: OFFER_MONTHS, amount: money(price.regular, 0, price.currency) })}
+            </p>
+          ) : (
+            <p className="up-price__meta">{legacy
+              ? t('upgrade.billed_monthly', 'Billed monthly · switch to yearly to get 2 months free')
+              : t('upgrade.billed_monthly_plain', 'Billed monthly · cancel anytime')}</p>
+          )}
+        </div>
+        <div className="up-plan__cta">
+          {cta}
+          {slug === 'enterprise' && !isCurrent && (
+            <a className="up-sales" href={`https://wa.me/${SALES_WHATSAPP}`} target="_blank" rel="noopener noreferrer">
+              {t('upgrade.talk_to_sales', 'Talk to sales')}
+            </a>
+          )}
+        </div>
+        {ROWS.map((r) => (
+          <div key={r.key} className="up-row">
+            <span className="up-row__label">{r.label}</span>
+            <span className="up-row__value">{r.value(p)}</span>
+          </div>
+        ))}
+      </article>
+    );
   };
 
   return (
-    <div className="upgrade-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="upgrade-modal" style={{ position: 'relative' }}>
-        <button className="upgrade-close" onClick={onClose}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-
-        <div className="upgrade-modal-header">
-          <h2>{triggerReason ? (<><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" style={{verticalAlign:'middle',marginRight:6}}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Upgrade Required</>) : 'Choose Your Plan'}</h2>
-          <p>
-            {triggerReason
-              ? `You've reached the limit on your ${planName} plan. Upgrade to unlock more.`
-              : `You're currently on the ${planName} plan. Compare options below.`}
-          </p>
-          {triggerReason && (
-            <p style={{ color: '#dc2626', fontWeight: 600, marginTop: 8, fontSize: 13 }}>
-              {triggerReason}
-            </p>
-          )}
-        </div>
-
-        {error && (
-          <div style={{ padding: '10px 16px', margin: '12px 28px 0', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, color: '#dc2626', fontSize: 13, flexShrink: 0 }}>
-            {error}
-          </div>
-        )}
-
-        {previewLoading && (
-          <div style={{ padding: '16px 28px', textAlign: 'center', color: '#64748b', fontSize: 14, flexShrink: 0 }}>
-            <span className="upgrade-btn-spinner" style={{ marginRight: 8, borderTopColor: '#8b5cf6', borderColor: 'rgba(139,92,246,0.2)' }} />
-            Calculating prorated cost...
-          </div>
-        )}
-
-        {/* ── Billing Cycle Toggle ── */}
-        <div className="upgrade-billing-toggle">
-          {['monthly', 'yearly'].map(cycle => (
-            <button
-              key={cycle}
-              className={`upgrade-billing-btn ${billingCycle === cycle ? 'is-active' : ''}`}
-              onClick={() => setBillingCycle(cycle)}
-            >
-              {cycle === 'monthly' ? 'Monthly' : (<>Yearly<span className="upgrade-billing-yearly-badge">-15%</span></>)}
-            </button>
-          ))}
-        </div>
-
-        {/* ── Scrollable body: calculator, plans, support ── */}
-        <div className="upgrade-modal-body">
-
-        {/* ── Delivery Calculator Toggle ── */}
-        <div className="ucalc-bar">
-          {estimatedDeliveries > 0 ? (
-            <div className="ucalc-active">
-              <span className="ucalc-active-label">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                Estimated: <strong>{estimatedDeliveries.toLocaleString()}</strong> deliveries/month
-              </span>
-              <div className="ucalc-active-actions">
-                <button className="ucalc-edit-btn" onClick={() => setShowCalc(true)}>Edit</button>
-                <button className="ucalc-reset-btn" onClick={handleResetCalc}>Reset</button>
-              </div>
-            </div>
-          ) : (
-            <button className="ucalc-open-btn" onClick={() => setShowCalc(true)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{verticalAlign:'middle',marginRight:4}}><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
-              Use calculator to estimate your deliveries
-            </button>
-          )}
-        </div>
-
-        {/* ── Calculator Modal ── */}
-        {showCalc && (
-          <div className="ucalc-overlay" onClick={(e) => e.target === e.currentTarget && setShowCalc(false)}>
-            <div className="ucalc-dialog">
-              <h3 className="ucalc-title">Calculate your monthly deliveries</h3>
-
-              <label className="ucalc-label">How many drivers do you have?</label>
-              <input
-                className="ucalc-input"
-                type="number"
-                min={0}
-                placeholder="e.g. 10"
-                value={drivers}
-                onChange={e => setDrivers(e.target.value)}
-              />
-
-              <label className="ucalc-label">How many stops per driver?</label>
-              <input
-                className="ucalc-input"
-                type="number"
-                min={0}
-                placeholder="e.g. 100"
-                value={stopsPerDriver}
-                onChange={e => setStopsPerDriver(e.target.value)}
-              />
-
-              <label className="ucalc-label">Frequency</label>
-              <div className="ucalc-freq-group">
-                {['day', 'week', 'month'].map(f => (
-                  <button
-                    key={f}
-                    className={`ucalc-freq-btn ${freq === f ? 'is-active' : ''}`}
-                    onClick={() => setFreq(f)}
-                  >
-                    per {f}
-                  </button>
-                ))}
-              </div>
-
-              {freq !== 'month' && (
-                <>
-                  <label className="ucalc-label">How many working days per week?</label>
-                  <div className="ucalc-days-group">
-                    {[1, 2, 3, 4, 5, 6, 7].map(d => (
-                      <button
-                        key={d}
-                        className={`ucalc-day-btn ${workDays === d ? 'is-active' : ''}`}
-                        onClick={() => setWorkDays(d)}
-                      >
-                        {d}
-                      </button>
-                    ))}
-                  </div>
-                </>
+    <div className="up-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="up-modal" role="dialog" aria-modal="true" aria-labelledby="up-title">
+        <div className="up-head">
+          <div className="up-head__bar">{closeButton(onClose)}</div>
+          <h2 id="up-title" className="up-title">{title}</h2>
+          {subtitle && <p className="up-sub">{subtitle}</p>}
+          {note && <p className="up-sub up-sub--note">{note}</p>}
+          {offerEnds && <p className="up-offer-tag"><span className="up-offer-chip">{t('upgrade.offer_chip', '50% off')}</span>{t('upgrade.offer_running', 'Launch offer price until {{date}}', { date: dateText(offerEnds) })}</p>}
+          {showUsage && (
+            <div className="up-usage">
+              <span className="up-usage__line">{usageLine}</span>
+              {recommendedPlan && normSlug(recommendedPlan.slug) !== normSlug(currentPlan) && (
+                <span className="up-usage__fit">{Icon.spark}{t('upgrade.fits_you', '{{plan}} fits how you work.', { plan: planLabel(recommendedPlan.slug, recommendedPlan.name) })}</span>
               )}
-
-              <div className="ucalc-result">
-                <span className="ucalc-result-label">Estimated monthly deliveries</span>
-                <span className="ucalc-result-value">{calcResult().toLocaleString()}</span>
-              </div>
-
-              <button className="ucalc-update-btn" onClick={handleUpdatePlans}>
-                Update plans
-              </button>
-              <button className="ucalc-cancel-btn" onClick={() => setShowCalc(false)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="upgrade-plans-grid">
-          {/* Trial plan card (shown only when on trial) */}
-          {currentPlan === 'trial' && (
-            <div className="upgrade-plan-card current" style={{ borderColor: '#f59e0b40' }}>
-              <div className="upgrade-plan-current-tag" style={{ background: '#fef3c7', color: '#92400e' }}>Current Plan</div>
-              <div className="upgrade-plan-icon starter" style={{ background: '#fef3c740' }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-              </div>
-              <div className="upgrade-plan-name">Free Trial</div>
-              <div className="upgrade-plan-price">FREE <span>/ 7 days</span></div>
-              <div className="upgrade-plan-orders-badge">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                Up to <strong style={{margin:'0 3px'}}>25/mo</strong> orders
-              </div>
-              <div className="upgrade-features-header">Explore the platform:</div>
-              <div className="upgrade-plan-features">
-                {['All features accessible', '3 users / 3 drivers', '25 orders per month', '5 photos per stop', '30-day data history'].map((f,i) => (
-                  <div key={i} className="upgrade-feature-item">
-                    <svg className="upgrade-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                    <span>{f}</span>
-                  </div>
-                ))}
-              </div>
-              <button className="upgrade-plan-btn current-btn" disabled>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
-                Current Plan
-              </button>
             </div>
           )}
-
-          {PLANS.map((p) => {
-            const isCurrent = p.slug === currentPlan;
-            const isRecommended = p.recommended && !isCurrent;
-            const isDowngrade = PLANS.findIndex(x => x.slug === p.slug) < PLANS.findIndex(x => x.slug === currentPlan);
-            const dynamicPrice = computePrice(p);
-
-            return (
-              <div
-                key={p.slug}
-                className={`upgrade-plan-card ${isCurrent ? 'current' : ''} ${isRecommended ? 'recommended' : ''}`}
-              >
-                {isCurrent && <div className="upgrade-plan-current-tag">Current Plan</div>}
-                {isRecommended && !isCurrent && <div className="upgrade-recommended-tag">Most Popular</div>}
-
-                <div className={`upgrade-plan-icon ${p.slug}`}>
-                  {planIcons[p.slug] || planIcons.starter}
-                </div>
-                <div className="upgrade-plan-name">{p.name}</div>
-
-                <div className="upgrade-plan-price">
-                  {p.currency} {dynamicPrice} <span>{billingCycle === 'yearly' ? '/yr' : '/mo'}</span>
-                </div>
-                {billingCycle === 'yearly' && (
-                  <div className="upgrade-plan-price-sub">
-                    {p.currency} {(dynamicPrice / 12).toFixed(0)}/mo billed annually
-                  </div>
-                )}
-                {estimatedDeliveries > 0 && (
-                  <div className="ucalc-price-note">
-                    Base {p.currency} {billingCycle === 'yearly' ? (p.yearlyPrice || Math.round(p.priceNum * 12 * 0.85)) : p.price}{billingCycle === 'yearly' ? '/yr' : '/mo'} + {Math.max(0, estimatedDeliveries - (p.baseStops || 0)).toLocaleString()} extra stops
-                  </div>
-                )}
-
-                <div className="upgrade-plan-orders-badge">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                  Up to <strong style={{margin:'0 3px'}}>{p.limits.orders}</strong> orders
-                </div>
-
-                <div className="upgrade-features-header">
-                  {PLAN_FEATURE_HEADERS[p.slug] || 'Includes:'}
-                </div>
-                <div className="upgrade-plan-features">
-                  {p.features.map((f, i) => {
-                    const fk = p.featureKeys?.[i];
-                    const isFree = fk && FREE_BADGE_KEYS.includes(fk);
-                    return (
-                      <div key={i} className="upgrade-feature-item">
-                        <svg className="upgrade-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>{f}</span>
-                        {isFree && <span className="upgrade-feature-badge free">Free</span>}
-                      </div>
-                    );
-                  })}
-                  {p.slug === 'enterprise' && (
-                    <div className="upgrade-feature-item">
-                      <svg className="upgrade-feature-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                      <span>Geofencing-restricted deliveries</span>
-                      {/* <span className="upgrade-feature-badge soon">Coming soon</span> */}
-                    </div>
-                  )}
-                </div>
-
-                {isCurrent ? (
-                  <button className="upgrade-plan-btn current-btn" disabled>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
-                    Current Plan
-                  </button>
-                ) : isDowngrade ? (
-                  <button
-                    className="upgrade-plan-btn secondary"
-                    disabled
-                    style={{ opacity: 0.5, fontSize: 11, lineHeight: 1.3 }}
-                    title="Contact info@trasealla.com to downgrade your plan"
-                  >
-                    Contact Support to Downgrade
-                  </button>
-                ) : (
-                  <button
-                    className={`upgrade-plan-btn ${isRecommended ? 'primary' : 'secondary'}`}
-                    onClick={() => setShowContactPopup(true)}
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 17l9.2-9.2M17 17V7H7"/></svg>
-                    {t('subscription.contact_support_btn')}
-                  </button>
-                )}
-              </div>
-            );
-          })}
         </div>
 
-        {/* Support Contact Section */}
-        <div className="upgrade-support-section">
-          <div className="upgrade-support-title">Need help or want a custom plan?</div>
-          <div className="upgrade-support-contacts">
-            <a href="mailto:info@trasealla.com" className="upgrade-support-link">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-              info@trasealla.com
-            </a>
-            <a href="https://wa.me/971503920037" target="_blank" rel="noopener noreferrer" className="upgrade-support-link whatsapp">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.11.546 4.093 1.502 5.816L.057 23.64l5.985-1.57A11.946 11.946 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.82c-1.88 0-3.63-.5-5.14-1.376l-.37-.218-3.822 1.002 1.02-3.726-.24-.38A9.784 9.784 0 012.18 12c0-5.422 4.398-9.82 9.82-9.82 5.422 0 9.82 4.398 9.82 9.82 0 5.422-4.398 9.82-9.82 9.82z"/></svg>
-              WhatsApp: +971 50 392 0037
-            </a>
+        <div className="up-body">
+          <div className="up-cycle" role="radiogroup" aria-label={t('upgrade.billing_cycle', 'Billing cycle')}>
+            {['yearly', 'monthly'].map((cycle) => (
+              <button key={cycle} type="button" role="radio" aria-checked={billingCycle === cycle}
+                className={`up-cycle__opt${billingCycle === cycle ? ' is-on' : ''}`} onClick={() => setBillingCycle(cycle)}>
+                {cycle === 'yearly' ? t('upgrade.yearly', 'Yearly') : t('upgrade.monthly', 'Monthly')}
+                {cycle === 'yearly' && <span className="up-cycle__badge">{legacy ? t('upgrade.yearly_free', '2 months free') : t('upgrade.yearly_offer_badge', 'Offer price all year')}</span>}
+                {cycle === 'monthly' && offerEligible && <span className="up-cycle__badge up-cycle__badge--coral">{t('upgrade.monthly_offer_badge', 'Half price for 3 months')}</span>}
+              </button>
+            ))}
           </div>
-        </div>
+          {legacy && <span className="up-sr">{t('upgrade.yearly_saving', 'Yearly saves about {{pct}}%', { pct: savingPct })}</span>}
+          {yearlyLocked && (
+            <p className="up-offer-note" role="note">{t('upgrade.yearly_wait_note', 'Your launch offer price runs until {{date}}. You can switch to yearly after that.', { date: dateText(offerEnds) })}</p>
+          )}
 
-        </div>{/* end upgrade-modal-body */}
+          {error && <div className="up-error" role="alert">{error}</div>}
+          {previewLoading && <div className="up-loading"><span className="up-spinner up-spinner--dark" aria-hidden="true" />{t('upgrade.calculating', 'Calculating the price…')}</div>}
 
-        {/* ── Contact Support Popup ── */}
-        {showContactPopup && (
-          <div style={{
-            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-            background: 'rgba(0,0,0,0.5)', zIndex: 10001,
-            display: 'flex', alignItems: 'center', justifyContent: 'center'
-          }} onClick={() => setShowContactPopup(false)}>
-            <div style={{
-              background: '#fff', borderRadius: 16, padding: '32px 28px', maxWidth: 420, width: '90%',
-              boxShadow: '0 20px 60px rgba(0,0,0,0.3)', textAlign: 'center', position: 'relative'
-            }} onClick={e => e.stopPropagation()}>
-              <div style={{ fontSize: 48, marginBottom: 12 }}>📞</div>
-              <h3 style={{ margin: '0 0 12px', fontSize: 20, color: '#1e293b' }}>
-                {t('subscription.contact_support_title')}
-              </h3>
-              <p style={{ margin: '0 0 24px', fontSize: 14, color: '#64748b', lineHeight: 1.6 }}>
-                {t('subscription.contact_support_message')}
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <a href="mailto:info@trasealla.com" style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  padding: '12px 20px', borderRadius: 10, background: '#6366f1', color: '#fff',
-                  textDecoration: 'none', fontWeight: 600, fontSize: 14
-                }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-                  info@trasealla.com
-                </a>
-                <a href="https://wa.me/971503920037" target="_blank" rel="noopener noreferrer" style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  padding: '12px 20px', borderRadius: 10, background: '#25d366', color: '#fff',
-                  textDecoration: 'none', fontWeight: 600, fontSize: 14
-                }}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.11.546 4.093 1.502 5.816L.057 23.64l5.985-1.57A11.946 11.946 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.82c-1.88 0-3.63-.5-5.14-1.376l-.37-.218-3.822 1.002 1.02-3.726-.24-.38A9.784 9.784 0 012.18 12c0-5.422 4.398-9.82 9.82-9.82 5.422 0 9.82 4.398 9.82 9.82 0 5.422-4.398 9.82-9.82 9.82z"/></svg>
-                  WhatsApp: +971 50 392 0037
-                </a>
-                <button onClick={() => setShowContactPopup(false)} style={{
-                  padding: '10px 20px', borderRadius: 10, border: '1px solid #e2e8f0',
-                  background: '#f8fafc', color: '#64748b', fontWeight: 500, fontSize: 14, cursor: 'pointer'
-                }}>
-                  {t('common.close')}
-                </button>
-              </div>
-            </div>
+          <div className={`up-plans${showAllPlans ? ' show-all' : ''}`} style={{ '--up-rows': 4 + ROWS.length }}>
+            {/* Price order everywhere; on phones the recommended card moves first (.is-first) and the rest wait behind "Compare all plans" */}
+            {PLANS.map((p, i) => renderCard(p, i))}
           </div>
-        )}
+          {PLANS.length > 1 && (
+            <button type="button" className="up-more" onClick={() => setShowAllPlans((v) => !v)} aria-expanded={showAllPlans}>
+              {showAllPlans ? t('upgrade.show_fewer', 'Show fewer plans') : t('upgrade.compare_all', 'Compare all plans')}
+            </button>
+          )}
 
-        <div className="upgrade-modal-footer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span>Payments secured by <strong>Stripe</strong></span>
+          <p className="up-policy">{t('upgrade.limit_policy', 'At your monthly order limit, new orders pause until you upgrade or the month resets. Nothing is deleted.')}</p>
+          <p className="up-help">
+            <span>{t('upgrade.questions', 'Questions about plans?')}</span>
+            <a href={`mailto:${SALES_EMAIL}`}>{Icon.mail}<bdi dir="ltr">{SALES_EMAIL}</bdi></a>
+            <a href={`https://wa.me/${SALES_WHATSAPP}`} target="_blank" rel="noopener noreferrer">{Icon.chat}<bdi dir="ltr">{SALES_WHATSAPP_LABEL}</bdi></a>
+          </p>
         </div>
+        {trustFooter}
       </div>
     </div>
   );

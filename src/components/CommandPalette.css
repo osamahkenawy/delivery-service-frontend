@@ -1,0 +1,362 @@
+/* ── Command palette trigger (topbar) ── */
+.cmdk-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  min-width: 190px;
+  padding-inline: 12px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(36, 64, 102, 0.15);
+  background: rgba(36, 64, 102, 0.05);
+  color: #475569;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.cmdk-trigger:hover {
+  background: rgba(36, 64, 102, 0.1);
+  border-color: var(--primary-color, #244066);
+}
+
+.cmdk-trigger:focus-visible,
+.cmdk-close:focus-visible {
+  outline: 2px solid var(--focus-ring, #2563eb);
+  outline-offset: 2px;
+}
+
+.cmdk-trigger-text {
+  flex: 1;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.cmdk-trigger-kbd,
+.cmdk-footer kbd {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #475569;
+  white-space: nowrap;
+}
+
+@media (max-width: 991px) {
+  .cmdk-trigger {
+    min-width: 0;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .cmdk-trigger-text,
+  .cmdk-trigger-kbd {
+    display: none;
+  }
+}
+
+/* Small laptops with the sidebar open: the topbar is only ~730–940px wide, so the
+   search button goes icon-only there too and the page title keeps its room */
+@media (min-width: 992px) and (max-width: 1199px) {
+  .custom-topbar:not(.sidebar-closed) .cmdk-trigger {
+    min-width: 0;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .custom-topbar:not(.sidebar-closed) .cmdk-trigger-text,
+  .custom-topbar:not(.sidebar-closed) .cmdk-trigger-kbd {
+    display: none;
+  }
+}
+
+/* Phones: make room in the topbar for the search button so the avatar/logout menu
+   stays on screen: tighter gaps and no informational role pill. */
+@media (max-width: 576px) {
+  .cmdk-trigger {
+    width: 36px;
+    height: 36px;
+  }
+
+  .custom-topbar .topbar-actions:has(.cmdk-trigger) {
+    gap: 8px;
+  }
+
+  .custom-topbar .topbar-actions:has(.cmdk-trigger) .role-badge {
+    display: none;
+  }
+}
+
+/* ── Dialog ── */
+.cmdk-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 16px;
+  background: rgba(15, 23, 42, 0.45);
+  animation: cmdkFade 0.12s ease;
+}
+
+.cmdk-dialog {
+  width: 100%;
+  max-width: 620px;
+  max-height: min(72vh, 580px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.3);
+  overflow: hidden;
+  animation: cmdkPop 0.14s ease;
+}
+
+.cmdk-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+[dir="rtl"] .cmdk-input-row {
+  padding: 12px 16px 12px 14px;
+}
+
+.cmdk-input-icon {
+  flex-shrink: 0;
+  color: #64748b;
+}
+
+.cmdk-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 16px; /* >=16px keeps iOS from zooming on focus */
+  color: #0f172a;
+  text-align: start;
+}
+
+/* The dialog is the focus context: the caret marks the field, the row gets the ring */
+.cmdk-input:focus,
+.cmdk-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.cmdk-input-row:focus-within {
+  box-shadow: inset 0 -2px 0 var(--focus-ring, #2563eb);
+}
+
+.cmdk-input::placeholder {
+  color: #64748b;
+}
+
+.cmdk-spinner {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  border-top-color: #244066;
+  animation: cmdkSpin 0.7s linear infinite;
+}
+
+.cmdk-close {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cmdk-close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.cmdk-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 8px 10px;
+}
+
+.cmdk-group-title {
+  padding: 10px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #556274;
+}
+
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: #1f2937;
+  cursor: pointer;
+}
+
+.cmdk-item.active {
+  background: #eef2f7;
+  box-shadow: inset 3px 0 0 #244066;
+}
+
+[dir="rtl"] .cmdk-item.active {
+  box-shadow: inset -3px 0 0 #244066;
+}
+
+.cmdk-item-icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #244066;
+}
+
+.cmdk-item.active .cmdk-item-icon {
+  background: #244066;
+  color: #fff;
+}
+
+.cmdk-item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+}
+
+.cmdk-item-label,
+.cmdk-item-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmdk-item-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cmdk-item-sub {
+  font-size: 12px;
+  color: #556274;
+}
+
+.cmdk-item-go {
+  flex-shrink: 0;
+  color: #64748b;
+  opacity: 0;
+}
+
+.cmdk-item.active .cmdk-item-go {
+  opacity: 1;
+}
+
+[dir="rtl"] .cmdk-item-go {
+  transform: scaleX(-1);
+}
+
+.cmdk-status {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: #556274;
+}
+
+.cmdk-status.error {
+  color: #b91c1c;
+}
+
+.cmdk-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 10px 16px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 12px;
+  color: #556274;
+}
+
+.cmdk-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cmdk-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes cmdkFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cmdkPop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes cmdkSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmdk-overlay,
+  .cmdk-dialog {
+    animation: none;
+  }
+}
+
+@media (max-width: 576px) {
+  .cmdk-overlay {
+    padding: 8px;
+  }
+
+  .cmdk-dialog {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .cmdk-footer {
+    display: none;
+  }
+}

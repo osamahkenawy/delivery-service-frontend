@@ -1,0 +1,13 @@
+/* The day of a pickup / delivery in assign dialogs */
+.dayf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.dayf-label { font-size: 12px; font-weight: 700; color: #475569; }
+.dayf-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.dayf-chip {
+  padding: 5px 12px; border-radius: 16px; border: 1px solid #e2e8f0; background: #fff; color: #475569;
+  font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.dayf-chip.is-on { border: 2px solid #7c3aed; background: #f5f3ff; color: #6d28d9; padding: 4px 11px; }
+.dayf-chip:disabled, .dayf-date:disabled { opacity: 0.6; cursor: not-allowed; }
+.dayf-date { padding: 4px 8px; border: 1px solid #e2e8f0; border-radius: 8px; font-family: inherit; font-size: 12px; color: #334155; }
+.dayf-date.is-on { border: 2px solid #7c3aed; color: #6d28d9; }
+.dayf-chip:focus-visible, .dayf-date:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }

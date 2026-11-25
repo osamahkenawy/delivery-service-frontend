@@ -284,7 +284,16 @@
 }
 .od-status-btn:hover { border-color: var(--s-color); transform: translateY(-1px); }
 .od-status-btn.selected { border-color: var(--s-color); box-shadow: 0 0 0 4px color-mix(in srgb, var(--s-color) 15%, transparent); transform: translateY(-1px); }
-.od-status-confirm { display: flex; gap: 8px; margin-top: 14px; animation: fadeInUp .2s ease; }
+.od-status-btn.needs-action { border-style: dashed; border-color: var(--s-color); }
+.od-status-confirm { display: flex; gap: 8px; margin-top: 14px; animation: fadeInUp .2s ease; flex-wrap: wrap; }
+.od-status-confirm .od-note-input { min-width: 180px; }
+.od-status-hint { margin: 10px 0 0; font-size: 12px; color: var(--gray-500); line-height: 1.45; }
+.od-status-error {
+  display: flex; align-items: flex-start; gap: 6px; margin-top: 12px;
+  padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; line-height: 1.4;
+  background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;
+}
+.od-status-error svg { flex-shrink: 0; margin-top: 2px; }
 .od-note-input {
   flex: 1; padding: 9px 14px; border: 1px solid var(--gray-200); border-radius: 10px;
   font-size: 13px; transition: border-color .15s;
@@ -468,6 +477,20 @@
   font-family: 'JetBrains Mono', monospace;
 }
 .od-pkg-auto-tag { color: #16a34a; font-weight: 600; font-family: inherit; }
+/* Add Packages (Nov 24 2026): a line under a field, e.g. the order's cash is collected once */
+.od-pkg-field-hint { font-size: 11px; line-height: 1.4; color: var(--gray-500); }
+/* The form follows its own width, not the window's: in the Dispatch panel it is narrow on a wide screen, and its four
+   columns ran past the panel's edge (Address over Area). Fields may shrink below their text size. */
+.od-pkg-add-form { container-type: inline-size; }
+.od-pkg-form-grid > .od-field { min-width: 0; }
+.od-pkg-form-grid .od-field input, .od-pkg-form-grid .od-field select { width: 100%; min-width: 0; box-sizing: border-box; }
+@container (max-width: 640px) {
+  .od-pkg-form-grid, .od-pkg-form-grid.wide { grid-template-columns: 1fr 1fr; }
+}
+@container (max-width: 380px) {
+  .od-pkg-form-grid, .od-pkg-form-grid.wide { grid-template-columns: 1fr; }
+  .od-pkg-form-grid .od-field.span-2 { grid-column: auto; }
+}
 
 .od-pkg-form-expanded {
   margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gray-100);
@@ -750,3 +773,282 @@
 }
 .ms-form-select:focus { outline: none; border-color: var(--primary); }
 .ms-form-actions { display: flex; gap: 8px; margin-top: 14px; grid-column: 1 / -1; }
+
+/* ── Dispatch order panel (release 1.2): the same page, embedded in a side panel ── */
+.od-embedded { padding: 16px 18px 28px; }
+.od-embedded.od-modern { max-width: none; margin: 0; }
+.od-embedded .od-hero { padding: 16px 18px; border-radius: 14px; }
+.od-embedded .od-hero-number { font-size: 21px; }
+.od-embedded .od-hero-identity { margin-bottom: 12px; }
+.od-embedded .od-quick-stats { display: grid; grid-template-columns: 1fr 1fr; }
+.od-embedded .od-overview-grid,
+.od-embedded .od-overview-grid.three-col,
+.od-embedded .od-grid { grid-template-columns: 1fr; }
+.od-embedded .od-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+.od-embedded .od-tab { flex-shrink: 0; }
+
+/* Edit order */
+.od-edit-form { margin-bottom: 16px; }
+.od-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.od-embedded .od-edit-grid { grid-template-columns: 1fr; }
+.od-edit-wide { grid-column: 1 / -1; }
+
+/* The whole page (Orders page, Nov 17 2026, owner: "the edit and show orders should show in whole page"): the panel's
+   toolbar and sections, centred up to 1200px like the order page. Edit order takes two columns; in Details the sections
+   (driver, route, notes, money, proof, location) sit two by two, each section whole */
+.od-embedded.od-wide { max-width: 1200px; margin-inline: auto; padding-inline: 24px; }
+.od-embedded.od-wide > .od-bar { margin-inline: -24px; padding-inline: 24px; }
+.od-embedded.od-wide .od-quick-stats { display: flex; }
+@media (min-width: 701px) { .od-embedded.od-wide .od-edit-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 901px) {
+  .od-embedded.od-wide .od-body.is-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .od-embedded.od-wide .od-body.is-overview > * { min-width: 0; margin-block: 0; }
+  .od-embedded.od-wide .od-body.is-overview > :empty { display: none; }
+  .od-embedded.od-wide .od-body.is-overview > .od-overview-grid { margin: 0; }
+}
+@media (max-width: 600px) {
+  .od-embedded.od-wide { padding-inline: 16px; }
+  .od-embedded.od-wide > .od-bar { margin-inline: -16px; padding-inline: 16px; }
+}
+.od-edit-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--gray-600); }
+.od-edit-input { font: inherit; font-size: 14px; font-weight: 500; color: var(--gray-900); padding: 9px 11px; border: 1px solid var(--gray-200); border-radius: 10px; background: #fff; }
+.od-edit-input:focus { outline: none; border-color: #244066; box-shadow: 0 0 0 3px rgba(36,64,102,0.12); }
+.od-edit-input.invalid { border-color: #dc2626; }
+/* Arabic and Urdu: the global [dir="rtl"] label { display: block } and rtl.css input padding beat the two rules above,
+   which put each label beside its box (Nov 17 2026); these selectors outrank them */
+.od-edit-form .od-edit-field { display: flex; text-align: start; }
+.od-edit-form .od-edit-input { padding: 9px 11px; }
+.od-edit-error { margin: 0 18px 10px; padding: 9px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
+/* A delivered order's money (Nov 22 2026): what a change does, or why it can't change now */
+.od-edit-money { margin: 0; padding: 9px 12px; border-radius: 10px; background: #eef4ff; color: #1e3a8a; font-size: 13px; line-height: 1.5; }
+.od-edit-money.locked { background: #fff7ed; color: #9a3412; }
+/* The drop off in Edit order (Nov 23 2026): the New order sheet's search, map and chips */
+.od-edit-drop-head { display: flex; align-items: center; gap: 6px; margin: 4px 0 -4px; font-size: 13px; font-weight: 700; color: var(--gray-900); }
+.od-edit-drop-head svg { color: #244066; flex: none; }
+.ow.od-edit-ow { position: relative; width: auto; max-width: none; min-height: 0; max-height: none; margin: 0; display: block; overflow: visible;
+  background: transparent; border-radius: 0; box-shadow: none; animation: none; }
+.od-edit-map { border-radius: 12px; overflow: hidden; border: 1px solid var(--gray-200); }
+.od-edit-known { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -4px; }
+.od-edit-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.od-edit-chip.info { background: #eff6ff; color: #1d4ed8; }
+.od-edit-chip.warn { background: #fffbeb; color: #b45309; }
+.od-edit-note { font-size: 12.5px; font-weight: 500; color: var(--gray-500, #64748b); }
+.od-edit-fee-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: -4px 0 0; }
+.od-edit-use { border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; font-weight: 700; color: #244066; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.od-edit-use:focus-visible { outline: 3px solid rgba(36, 64, 102, 0.3); outline-offset: 2px; border-radius: 4px; }
+.od-edit-input:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+.od-edit-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 18px 16px; }
+
+/* Assignment history */
+.od-assign-list { list-style: none; margin: 0; padding: 0; }
+.od-assign-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+.od-assign-row:last-child { border-bottom: 0; }
+.od-assign-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+.od-assign-text { flex: 1; min-width: 0; }
+.od-assign-line { font-size: 14px; font-weight: 600; color: var(--gray-900); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.od-assign-now { font-size: 11px; font-weight: 700; color: #1d4ed8; background: #eff6ff; border-radius: 999px; padding: 2px 8px; }
+.od-assign-note { font-size: 13px; color: var(--gray-500); margin-top: 2px; }
+.od-assign-time { font-size: 12px; color: var(--gray-500); white-space: nowrap; }
+.od-assign-empty { font-size: 13px; color: var(--gray-500); }
+.od-assign-foot { margin: 12px 0 0; font-size: 12px; color: var(--gray-500); }
+
+/* Owner, Nov 12 2026: Edit says what it does, and the status change is the Next step at the top of the order
+   (it was a card at the bottom of Details). Navy #244066 for structure, coral #cf3f26 for the main action. */
+.od-edit-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 10px;
+  border: 1.5px solid #244066; background: #fff; color: #244066; font: inherit; font-size: 13px; font-weight: 700;
+  cursor: pointer; white-space: nowrap; transition: background .15s, color .15s;
+}
+.od-edit-btn:hover, .od-edit-btn.on { background: #244066; color: #fff; }
+.od-edit-btn:focus-visible { outline: 3px solid rgba(36, 64, 102, 0.3); outline-offset: 2px; }
+.od-hero-actions { flex-wrap: wrap; justify-content: flex-end; }
+
+.od-next {
+  margin: 0 0 16px; padding: 16px 18px; border-radius: 14px; background: #fff;
+  border: 1px solid #dbe3ee; box-shadow: 0 1px 4px rgba(11, 21, 51, 0.04);
+}
+.od-next-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.od-next-head h2 { margin: 0; font-size: 15px; font-weight: 700; color: #0b1533; }
+.od-next-now { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gray-500); }
+.od-next-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.od-next-main {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 20px;
+  border: 0; border-radius: 12px; background: #cf3f26; color: #fff; font: inherit; font-size: 14px; font-weight: 700;
+  cursor: pointer; box-shadow: 0 4px 12px rgba(207, 63, 38, 0.22); transition: background .15s;
+}
+.od-next-main:hover { background: #b9381f; }
+/* Closed after Delivered (Nov 19 2026) */
+.od-close .od-close-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: #64748b; }
+.od-next-alt {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px;
+  border: 1.5px solid #dbe3ee; background: #fff; color: #244066; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.od-next-alt svg { color: var(--s-color); }
+.od-next-alt:hover { border-color: #244066; }
+.od-next-main:disabled, .od-next-alt:disabled, .od-next-stop:disabled { opacity: .6; cursor: default; }
+.od-next-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef2f7; }
+.od-next-stops { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--gray-500); }
+.od-next-stop {
+  padding: 6px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--s-color) 35%, #fff);
+  background: color-mix(in srgb, var(--s-color) 8%, #fff); color: var(--s-color); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.od-next-stop:hover { background: color-mix(in srgb, var(--s-color) 16%, #fff); }
+.od-next-note {
+  flex: 1 1 200px; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid #dbe3ee; border-radius: 10px;
+  font: inherit; font-size: 13px; color: #0b1533; background: #f8fafc;
+}
+.od-next-note:focus { outline: none; border-color: #244066; background: #fff; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+@media (max-width: 520px) {
+  .od-next-main { flex: 1 1 100%; }
+  .od-next-alt { flex: 1 1 calc(50% - 4px); justify-content: center; }
+}
+/* The order number stays on one line on a phone; the Dispatch and All tracking buttons go under it */
+.od-hero-left { flex: 1 1 220px; }
+.od-hero-number { white-space: nowrap; }
+
+/* Waiting for an OK over the merchant's credit limit (release 1.8d-b2) */
+.od-hold { margin: 0 0 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid #fed7aa; background: #fff7ed; color: #7c2d12; }
+.od-hold h2 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: #9a3412; }
+.od-hold p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.5; }
+.od-hold .od-hold-nums { color: #9a3412; font-weight: 600; }
+.od-hold-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.od-hold-btn { min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #fdba74; background: #fff; color: #7c2d12; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.od-hold-btn.primary { border-color: #cf3f26; background: #cf3f26; color: #fff; }
+.od-hold-btn.danger { color: #be123c; border-color: #fecdd3; }
+.od-hold-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* The status steps on narrow panels (owner, Nov 12: on a phone the 8 labels ran into each other and the last steps were cut off).
+   The card measures its own width: under 480 px the labels go, the dots stay, and one line says the step and the next one. */
+.od-progress-card { container-type: inline-size; }
+.od-progress-now { display: none; }
+@container (max-width: 480px) {
+  .od-progress-label { display: none; }
+  .od-progress-dot { width: 24px; height: 24px; }
+  .od-progress-dot svg { width: 11px; height: 11px; }
+  .od-progress-line { top: 11px; height: 2px; }
+  .od-progress-step.active .od-progress-dot { box-shadow: 0 0 0 4px rgba(36,64,102,.15); }
+  .od-progress-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 12px; font-size: 13px; color: var(--gray-500); }
+  .od-progress-now b { color: var(--primary); font-size: 14px; font-weight: 700; }
+  .od-progress-now > * + *::before { content: '·'; margin-inline-end: 12px; color: var(--gray-300); font-weight: 400; }
+}
+@media (max-width: 520px) { .od-progress-card { padding: 16px 16px; } }
+/* Owner, Nov 12 (desktop): the labels ran into each other in the Dispatch panel too ("Out for Delivery" is wider than its step,
+   and a closed order's badge took room in the same row). The labels now wrap inside their step, and the badge has its own line. */
+.od-progress-label { white-space: normal; line-height: 1.25; max-width: 100%; padding: 0 3px; box-sizing: border-box; font-size: 10.5px; }
+.od-terminal-badge { margin: 0 0 14px; }
+
+/* Tries and days after a failed try (release 1.8d-c) */
+.od-tries { margin: 0 0 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid #fde68a; background: #fffbeb; color: #78350f; }
+.od-tries.is-back { border-color: #fecdd3; background: #fff1f2; color: #881337; }
+.od-tries h2 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+.od-tries p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.5; }
+.od-tries-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.od-tries-btn { min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #fca5a5; background: #fff; color: #881337; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.od-tries-btn.primary { border-color: #be123c; background: #be123c; color: #fff; }
+.od-tries-btn:disabled { opacity: 0.6; cursor: default; }
+.od-tries-line { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: #f8fafc; color: #475569; font-size: 13px; }
+.od-tries-line.is-last { background: #fffbeb; color: #92400e; font-weight: 600; }
+
+/* ═══ Dispatch order panel, tidier (owner, Nov 15 2026: "enhance the sidebar also in dispatch") ═══
+   A toolbar that stays at the top, the route under the number, the money as three figures like the order's card,
+   one quiet facts line, and in Details: driver, route, notes, money (with the order total), proof, location. */
+.od-bar {
+  position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; margin: -16px -18px 14px;
+  padding: 10px 18px; background: rgba(248, 250, 252, .94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e3e8ef;
+}
+.dv-dock-order .od-embedded > .od-bar { margin: -14px -14px 12px; padding: 10px 14px; }
+.od-bar .od-hero-actions { flex: 1 1 auto; min-width: 0; justify-content: flex-start; gap: 6px; }
+.od-bar .od-icon-action { width: 32px; height: 32px; border-radius: 9px; }
+.od-bar .od-edit-btn { height: 32px; padding: 0 12px; }
+.od-bar .od-copied-toast { top: auto; bottom: -30px; z-index: 4; }
+.od-bar-x {
+  display: grid; place-items: center; flex: none; align-self: flex-start; width: 32px; height: 32px; margin-inline-start: auto;
+  border: 1px solid #e3e8ef; border-radius: 9px; background: #fff; color: var(--gray-500); cursor: pointer;
+}
+.od-bar-x:hover { background: #eef2f7; color: #0b1533; }
+.od-bar-x:focus-visible, .od-icon-action:focus-visible { outline: 2px solid #244066; outline-offset: 2px; }
+
+.od-hero-route { display: flex; align-items: center; gap: 4px; min-width: 0; margin-top: 6px; font-size: 13.5px; font-weight: 500; color: var(--gray-600); }
+.od-hero-route svg { flex: none; color: var(--gray-400); }
+.od-hero-route-part { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[dir="rtl"] .od-flip { transform: scaleX(-1); }
+
+/* The money: three figures, the total at the end on a soft navy tint */
+.od-sum {
+  display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) minmax(max-content, 1.25fr);
+  margin-top: 14px; border: 1px solid #e3e8ef; border-radius: 12px; background: #fff; overflow: hidden; font-variant-numeric: tabular-nums;
+}
+.od-sum-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 9px 12px 10px; }
+.od-sum-cell + .od-sum-cell { border-inline-start: 1px solid #eef2f7; }
+.od-sum-label { font-size: 11.5px; font-weight: 500; line-height: 16px; color: var(--gray-500); white-space: nowrap; }
+.od-sum-value { font-size: 15px; font-weight: 700; line-height: 22px; color: #0b1533; white-space: nowrap; }
+.od-sum-value.is-muted { font-size: 14px; font-weight: 600; color: var(--gray-500); white-space: normal; }
+.od-sum-value.is-warn { font-size: 14px; color: #c2410c; }
+.od-sum-sub { font-size: 11.5px; line-height: 16px; color: var(--gray-500); white-space: nowrap; }
+.od-sum-cell.is-total { align-items: flex-end; text-align: end; background: #f3f6fb; }
+.od-sum-cell.is-total .od-sum-value { font-size: 16px; color: #244066; }
+.od-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12.5px; color: var(--gray-500); }
+.od-fact { display: inline-flex; align-items: center; gap: 5px; }
+.od-fact svg { flex: none; color: var(--gray-400); }
+
+/* The money card's last line: the order total */
+.od-fin-row.od-fin-total { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--gray-200); font-weight: 700; color: #0b1533; }
+.od-fin-row.od-fin-total span:last-child { color: #244066; font-size: 15px; }
+
+/* The route: from and to, a dot for each with a line between */
+.od-route-list { list-style: none; margin: 0; padding: 0; }
+.od-route-stop { position: relative; display: flex; gap: 12px; padding-block-end: 14px; }
+.od-route-stop:last-child { padding-block-end: 0; }
+.od-route-stop.is-from::after {
+  content: ''; position: absolute; inset-block: 16px 0; inset-inline-start: 5px; width: 2px; border-radius: 2px;
+  background: repeating-linear-gradient(to bottom, #cbd5e1 0 4px, transparent 4px 8px);
+}
+.od-route-dot { flex: none; width: 12px; height: 12px; margin-top: 3px; border-radius: 50%; border: 3px solid #244066; background: #fff; }
+.od-route-stop.is-to .od-route-dot { border-color: #cf3f26; background: #cf3f26; box-shadow: inset 0 0 0 2px #fff; }
+.od-route-body { flex: 1; min-width: 0; }
+.od-route-kind { display: block; font-size: 11.5px; font-weight: 600; color: var(--gray-500); }
+.od-route-name { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 1px; }
+.od-route-name b { min-width: 0; font-size: 14px; font-weight: 700; color: #0b1533; overflow-wrap: anywhere; }
+.od-route-phone {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; margin-inline-end: 12px; font-size: 13px; color: #244066;
+  text-decoration: none; font-variant-numeric: tabular-nums;
+}
+.od-route-phone:hover { text-decoration: underline; }
+.od-route-phone svg { color: var(--gray-400); }
+.od-route-addr { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--gray-700, #334155); overflow-wrap: anywhere; }
+.od-route-meta { margin: 2px 0 0; font-size: 12px; color: var(--gray-500); }
+
+/* In the panel the cards sit still (no lift on hover) and a little tighter */
+.od-embedded .od-card { padding: 16px 18px; }
+.od-embedded .od-card:hover { transform: none; box-shadow: none; }
+.od-embedded .od-card-header { margin-bottom: 12px; }
+.od-embedded .od-no-driver-box { flex-wrap: wrap; font-style: normal; color: var(--gray-500); }
+.od-assign-cta {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; margin-inline-start: auto; padding: 0 14px; border: 0; border-radius: 10px;
+  background: #244066; color: #fff; font: inherit; font-size: 13px; font-weight: 700; font-style: normal; cursor: pointer;
+}
+.od-assign-cta:hover { background: #1b3352; }
+.od-assign-cta:focus-visible { outline: 3px solid rgba(36, 64, 102, 0.3); outline-offset: 2px; }
+/* The map still reaches the card's edges with the panel's tighter card padding */
+.od-embedded .od-map-body { margin: 0 -18px -16px; }
+/* Labels may wrap (Swahili "Ada ya Uwasilishaji"); the amounts never break, so each column is at least its amount wide */
+.od-sum { grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr) minmax(min-content, 1.25fr); }
+.od-sum-label, .od-sum-sub { white-space: normal; }
+.od-sum-sub bdi { white-space: nowrap; }
+/* The toolbar keeps one line: a long Edit label (French) is shortened, the full words on hover */
+.od-bar .od-hero-actions { flex-wrap: nowrap; }
+.od-bar .od-edit-btn { flex: 0 1 auto; min-width: 0; }
+.od-bar .od-edit-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.od-bar .od-edit-btn > svg, .od-bar .od-icon-action { flex: none; }
+/* Phones (the panel full screen): Edit order gets its own line with × beside it, the actions under it, so no label is cut */
+.od-bar { container-type: inline-size; }
+@container (max-width: 360px) {
+  .od-bar .od-hero-actions { flex-wrap: wrap; row-gap: 8px; }
+  .od-bar .od-edit-btn { flex: 1 1 100%; justify-content: center; }
+}
+
+/* Delivered with no cash taken: "The customer paid the shipper" (docs/paid-to-shipper-2026-11-21) */
+.od-no-cash { align-items: center; padding: 8px 10px; border-radius: 10px; background: #fff7ed; color: #9a3412; }
+.od-link-btn { padding: 0; border: 0; background: none; color: var(--primary, #244066); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.od-link-btn:hover { text-decoration-thickness: 2px; }

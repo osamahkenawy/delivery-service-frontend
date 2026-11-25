@@ -1,0 +1,343 @@
+/* ══════════════════════════════════════════════════════════════
+ * ClientFormModal.css — Create / Edit Merchant wizard (Clients.jsx)
+ * Offsets use logical properties so the layout mirrors under dir="rtl".
+ * Field selectors are two classes deep so they outrank the global
+ * `[dir="rtl"] input { padding … }` rule in styles/rtl.css.
+ * ══════════════════════════════════════════════════════════════ */
+
+.mf-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.mf-modal {
+  width: 100%;
+  max-width: 646px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.06);
+  outline: none;
+}
+
+/* ── Header ─────────────────────────────────────────── */
+.mf-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 26px 32px 0 36px;
+}
+.mf-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+.mf-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: #64748b;
+}
+.mf-close {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #eef1f5;
+  border-radius: 10px;
+  background: #f4f6f9;
+  color: #475569;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.mf-close:hover { background: #e9edf2; color: #0f172a; }
+.mf-close:focus-visible,
+.mf-btn:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+}
+
+/* ── Stepper ────────────────────────────────────────── */
+.mf-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 24px 24px 20px;
+  list-style: none;
+}
+.mf-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+/* connector from this step to the next (follows reading direction) */
+.mf-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 21px;
+  inset-inline-start: calc(50% + 34px);
+  inset-inline-end: calc(-50% + 34px);
+  height: 2px;
+  border-radius: 2px;
+  background: #e5e8ee;
+  transition: background 0.3s;
+}
+.mf-step.is-done:not(:last-child)::after { background: #f97316; }
+
+.mf-step-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #e5e8ee;
+  background: #f4f6f9;
+  color: #64748b;
+  font-size: 17px;
+  font-weight: 700;
+  transition: background 0.25s, color 0.25s, box-shadow 0.25s, border-color 0.25s;
+}
+.mf-step.is-active .mf-step-dot {
+  border-color: transparent;
+  background: linear-gradient(135deg, #fb8a3c 0%, #f97316 55%, #ea580c 100%);
+  color: #fff;
+  box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.16), 0 4px 12px rgba(249, 115, 22, 0.3);
+}
+.mf-step.is-done .mf-step-dot {
+  border-color: #fdba74;
+  background: #fff7ed;
+  color: #ea580c;
+}
+.mf-step-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  color: #64748b;
+}
+.mf-step.is-active .mf-step-label { font-weight: 600; color: #ea580c; }
+.mf-step.is-done .mf-step-label { color: #334155; }
+
+.mf-divider {
+  height: 1px;
+  margin: 0 24px;
+  background: #eceff4;
+  flex-shrink: 0;
+}
+
+/* ── Body ───────────────────────────────────────────── */
+.mf-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.mf-body {
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 24px 36px 28px;
+}
+.mf-grid {
+  display: grid;
+  /* minmax(0,…) so a phone field's intrinsic width can't widen the columns */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px 26px;
+}
+.mf-grid > * { min-width: 0; }
+.mf-full { grid-column: 1 / -1; }
+
+.mf-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.mf-modal .mf-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1e293b;
+  text-align: start;
+}
+.mf-req {
+  margin-inline-start: 4px;
+  color: #f97316;
+}
+
+.mf-control { position: relative; }
+.mf-control-icon {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 16px;
+  transform: translateY(-50%);
+  color: #64748b;
+  pointer-events: none;
+}
+
+.mf-modal .mf-input {
+  width: 100%;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #dfe3ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 14.5px;
+  text-align: start;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.mf-modal .mf-input::placeholder { color: #94a3b8; }
+.mf-modal .mf-input:hover { border-color: #cbd2dc; }
+.mf-modal .mf-input:focus {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+}
+.mf-modal .mf-input[aria-invalid="true"] { border-color: #ef4444; }
+.mf-modal .mf-input.has-icon { padding-inline: 46px 14px; }
+.mf-modal .mf-input.has-trail { padding-inline: 14px 54px; }
+/* LTR-only values (email) inside an RTL page: the icon sits on the right, which is this input's end side */
+[dir="rtl"] .mf-modal .mf-input.has-icon[dir="ltr"] { padding-inline: 14px 46px; text-align: left; }
+.mf-modal textarea.mf-input {
+  height: auto;
+  min-height: 92px;
+  padding: 12px 14px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.mf-modal select.mf-input { cursor: pointer; }
+
+/* Shared <PhoneInput> — match field height/radius; the number part stays LTR */
+.mf-modal .phone-input-wrap {
+  height: 46px;
+  border-color: #dfe3ea;
+  border-radius: 8px;
+}
+.mf-modal .phone-input-wrap:hover { border-color: #cbd2dc; }
+.mf-modal .phone-input-wrap:focus-within {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.12);
+}
+.mf-modal .phone-code-btn {
+  gap: 7px;
+  min-width: 102px;
+  padding: 0 12px;
+  background: #fff;
+  color: #0f172a;
+  border-radius: 8px 0 0 8px;
+}
+.mf-modal .phone-code-btn:hover { background: #f8fafc; }
+.mf-modal .phone-flag { font-size: 18px; }
+.mf-modal .phone-code-text { font-size: 14px; font-weight: 500; }
+.mf-modal .phone-input-wrap .phone-number-input {
+  padding: 0 16px;
+  font-size: 14.5px;
+  color: #0f172a;
+  border-radius: 0 8px 8px 0;
+}
+.mf-modal .phone-input-wrap .phone-number-input::placeholder { color: #94a3b8; }
+
+.mf-hint {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* ── Footer ─────────────────────────────────────────── */
+.mf-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 36px 26px;
+  background: #fff;
+  flex-shrink: 0;
+}
+.mf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 28px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s;
+}
+.mf-btn-ghost {
+  border: 1.5px solid #d6dbe3;
+  background: #fff;
+  color: #1e293b;
+}
+.mf-btn-ghost:hover { border-color: #b8c0cc; background: #f8fafc; }
+.mf-btn-primary {
+  border: none;
+  background: linear-gradient(135deg, #fb8a3c 0%, #f97316 50%, #ea580c 100%);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(249, 115, 22, 0.3);
+}
+.mf-btn-primary:hover { box-shadow: 0 10px 24px rgba(249, 115, 22, 0.38); transform: translateY(-1px); }
+.mf-btn-primary:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+/* arrows point the way the wizard moves */
+[dir="rtl"] .mf-btn .mf-arrow { transform: scaleX(-1); }
+
+/* ── Small screens ──────────────────────────────────── */
+@media (max-width: 600px) {
+  .mf-overlay { padding: 12px; }
+  .mf-header { padding: 20px 18px 0 20px; }
+  .mf-title { font-size: 21px; }
+  .mf-subtitle { font-size: 14px; }
+  .mf-steps { padding: 20px 8px 16px; }
+  .mf-step:not(:last-child)::after {
+    inset-inline-start: calc(50% + 28px);
+    inset-inline-end: calc(-50% + 28px);
+  }
+  .mf-step-label { font-size: 12px; }
+  .mf-divider { margin: 0 12px; }
+  .mf-body { padding: 20px 20px 24px; }
+  .mf-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .mf-footer { padding: 16px 20px 20px; }
+  .mf-btn { padding: 0 20px; }
+}

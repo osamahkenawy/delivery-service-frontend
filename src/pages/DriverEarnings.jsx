@@ -2,6 +2,10 @@ import { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import api from '../lib/api';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../context/AuthContext';
+import { formatServerDate } from '../lib/dates';
+import { Link } from 'react-router-dom';
+import DriverStatements from '../components/driver-earnings/DriverStatements';
+import DriverClosing from '../components/driver-earnings/DriverClosing';
 
 /* ── Inline SVG icons (no extra dependencies) ── */
 const Icon = ({ d, size = 20, color = 'currentColor' }) => (
@@ -36,8 +40,12 @@ const icons = {
 };
 
 const fmtCurrency = (v, currency = 'AED') => `${currency} ${parseFloat(v || 0).toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-const fmtDateTime = (d) => d ? new Date(d).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+// Server timestamps are UTC: shown in the company's time zone
+const fmtDate = (d) => (d && formatServerDate(d, { day: 'numeric', month: 'short', year: 'numeric' }, 'en-AE')) || '—';
+const fmtDateTime = (d) => (d && formatServerDate(d, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, 'en-AE')) || '—';
+
+// English names for the earning types, when a translation is missing
+const EARNING_TYPE_FALLBACK = { pickup: 'Pickup', bonus: 'Bonus', incentive: 'Incentive', extra: 'Extra', penalty: 'Penalty' };
 
 export default function DriverEarnings() {
   const { t } = useTranslation();
@@ -52,7 +60,12 @@ export default function DriverEarnings() {
   const [loading, setLoading] = useState(true);
   const [payingId, setPayingId] = useState(null);
   const [flash, setFlash] = useState(null);
-  const [tab, setTab] = useState('summary');
+  // ?tab=statements|closing&driver=ID opens a driver's statement or closing (the Drivers page links here)
+  const [tab, setTab] = useState(() => {
+    const want = new URLSearchParams(window.location.search).get('tab');
+    return ['statements', 'closing'].includes(want) ? want : 'summary';
+  });
+  const [statementDriver] = useState(() => new URLSearchParams(window.location.search).get('driver') || '');
   const [searchQ, setSearchQ] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [sortKey, setSortKey] = useState('total_pending');
@@ -77,6 +90,14 @@ export default function DriverEarnings() {
 
   /* ── Fetch ── */
   useEffect(() => { api.get('/drivers').then(r => { if (r.success) setDrivers(r.data || []); }); }, []);
+  // No payout rate set = no automatic earnings (it used to credit the whole delivery fee): say so here
+  const [rateMissing, setRateMissing] = useState(false);
+  useEffect(() => {
+    api.get('/settings').then(r => {
+      const rate = parseFloat(r?.data?.settings?.driver_earning_rate);
+      if (r?.success) setRateMissing(!(rate > 0));
+    }).catch(() => {});
+  }, []);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -184,7 +205,7 @@ export default function DriverEarnings() {
   const totalPaid = summary.reduce((s, d) => s + Number(d.total_paid || 0), 0);
   const totalNet = summary.reduce((s, d) => s + Number(d.total_net || 0), 0);
   const totalDrivers = summary.length;
-  const totalDeliveries = summary.reduce((s, d) => s + Number(d.total_entries || 0), 0);
+  const totalDeliveries = summary.reduce((s, d) => s + Number(d.deliveries ?? d.total_entries ?? 0), 0);
   const driversWithPending = summary.filter(d => Number(d.total_pending) > 0).length;
 
   const filteredSummary = useMemo(() => {
@@ -228,6 +249,14 @@ export default function DriverEarnings() {
         </div>
       )}
 
+      {rateMissing && (
+        <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
+          background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: 12, padding: '12px 16px', marginBottom: 16, fontSize: 14 }}>
+          <span>{t('driverEarnings.rate_missing', 'No driver pay rate is set, so deliveries don’t add driver earnings yet. Set a fixed amount per delivery or a share of the delivery fee.')}</span>
+          <Link to="/settings?tab=money" style={{ fontWeight: 700, color: '#c2410c', whiteSpace: 'nowrap' }}>{t('driverEarnings.set_rate', 'Set driver pay')}</Link>
+        </div>
+      )}
+
       {/* Header */}
       <div className="de-header">
         <div>
@@ -235,7 +264,7 @@ export default function DriverEarnings() {
             <DriversIcon size={28} color="#1B2A4A" />
             {t('driverEarnings.pageTitle')}
           </h1>
-          <p className="de-subtitle">{totalDrivers} drivers · {totalDeliveries} deliveries · {driversWithPending} pending payouts</p>
+          <p className="de-subtitle">{t('driverEarnings.subtitle_counts', { drivers: totalDrivers, deliveries: totalDeliveries, pending: driversWithPending, defaultValue: '{{drivers}} drivers · {{deliveries}} deliveries · {{pending}} pending payouts' })}</p>
         </div>
         <div className="de-header-actions">
           <button className="de-btn-bonus" onClick={() => openBonusModal()}>
@@ -244,42 +273,6 @@ export default function DriverEarnings() {
           <button className="de-btn-outline" onClick={fetchData} title="Refresh">
             <Icon d={icons.refresh} size={16} /> {t('driverEarnings.refresh')}
           </button>
-        </div>
-      </div>
-
-      {/* Stat Cards */}
-      <div className="de-cards">
-        <div className="de-card de-card-total">
-          <div className="de-card-icon"><Icon d={icons.dollar} size={24} color="#1B2A4A" /></div>
-          <div className="de-card-body">
-            <span className="de-card-label">{t('driverEarnings.totalEarned')}</span>
-            <span className="de-card-value">{fmtCurrency(totalNet, cur)}</span>
-          </div>
-          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #1B2A4A, #2d4a7a)' }} />
-        </div>
-        <div className="de-card de-card-pending">
-          <div className="de-card-icon"><Icon d={icons.clock} size={24} color="#f59e0b" /></div>
-          <div className="de-card-body">
-            <span className="de-card-label">{t('driverEarnings.pendingPayout')}</span>
-            <span className="de-card-value" style={{ color: '#d97706' }}>{fmtCurrency(totalPending, cur)}</span>
-          </div>
-          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #f59e0b, #fbbf24)' }} />
-        </div>
-        <div className="de-card de-card-paid">
-          <div className="de-card-icon"><Icon d={icons.check} size={24} color="#10b981" /></div>
-          <div className="de-card-body">
-            <span className="de-card-label">{t('driverEarnings.totalPaid')}</span>
-            <span className="de-card-value" style={{ color: '#059669' }}>{fmtCurrency(totalPaid, cur)}</span>
-          </div>
-          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #10b981, #34d399)' }} />
-        </div>
-        <div className="de-card de-card-drivers">
-          <div className="de-card-icon"><DriversIcon size={24} color="#1B2A4A" /></div>
-          <div className="de-card-body">
-            <span className="de-card-label">{t('driverEarnings.activeDrivers')}</span>
-            <span className="de-card-value">{totalDrivers}</span>
-          </div>
-          <div className="de-card-accent" style={{ background: 'linear-gradient(135deg, #1B2A4A, #2d4a7a)' }} />
         </div>
       </div>
 
@@ -305,8 +298,14 @@ export default function DriverEarnings() {
           <button className={`de-tab ${tab === 'transactions' ? 'active' : ''}`} onClick={() => setTab('transactions')}>
             <Icon d={icons.banknote} size={15} /> {t('driverEarnings.allTransactions')}
           </button>
+          <button className={`de-tab ${tab === 'statements' ? 'active' : ''}`} onClick={() => setTab('statements')}>
+            <Icon d={icons.calendar} size={15} /> {t('driverEarnings.statementsTab', 'Statements')}
+          </button>
+          <button className={`de-tab ${tab === 'closing' ? 'active' : ''}`} onClick={() => setTab('closing')}>
+            <Icon d={icons.wallet} size={15} /> {t('driverEarnings.closingTab', 'Closing')}
+          </button>
         </div>
-        <div className="de-filters">
+        {!['statements', 'closing'].includes(tab) && <div className="de-filters">
           <div className="de-search-box">
             <Icon d={icons.search} size={16} color="#94a3b8" />
             <input
@@ -331,11 +330,15 @@ export default function DriverEarnings() {
               </select>
             </>
           )}
-        </div>
+        </div>}
       </div>
 
       {/* Content */}
-      {loading ? (
+      {tab === 'statements' ? (
+        <DriverStatements drivers={drivers} initialDriver={statementDriver} />
+      ) : tab === 'closing' ? (
+        <DriverClosing initialDriver={statementDriver} onChange={fetchData} />
+      ) : loading ? (
         <div className="de-loading">
           <div className="de-spinner" />
           <span>{t('driverEarnings.loadingEarnings')}</span>
@@ -371,7 +374,10 @@ export default function DriverEarnings() {
                         <div className="de-avatar">{(s.driver_name || 'D')[0].toUpperCase()}</div>
                         <div>
                           <div className="de-driver-name">{s.driver_name || `Driver #${s.driver_id}`}</div>
-                          <div className="de-driver-meta">{s.total_entries} deliveries</div>
+                          <div className="de-driver-meta">
+                            {Number(s.deliveries ?? s.total_entries ?? 0)} deliveries
+                            {Number(s.pickups) > 0 && ` · ${t('driverEarnings.pickups_count', '{{count}} pickups', { count: Number(s.pickups) })}`}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -391,10 +397,11 @@ export default function DriverEarnings() {
                         <button className="de-bonus-btn-sm" onClick={() => openBonusModal(s.driver_id, s.driver_name)} title="Give Bonus">
                           <Icon d={icons.gift} size={14} />
                         </button>
+                        {/* Pay is paid by closing the week (release 2.1f-a, DRIVERPAY.md D110) */}
                         {Number(s.total_pending) > 0 ? (
-                          <button className="de-pay-btn" onClick={() => openPayModal(s.driver_id, s.driver_name, s.total_pending)}>
-                            <Icon d={icons.banknote} size={15} /> {t('driverEarnings.payDriver')}
-                          </button>
+                          <a className="de-pay-btn" href="/driver-earnings">
+                            <Icon d={icons.banknote} size={15} /> {t('driverPay.close_week', 'Close the week')}
+                          </a>
                         ) : (
                           <span className="de-paid-badge"><Icon d={icons.check} size={14} /> {t('driverEarnings.allPaid')}</span>
                         )}
@@ -431,7 +438,15 @@ export default function DriverEarnings() {
               )}
               {filteredEarnings.map((e, i) => (
                 <tr key={e.id} className={i % 2 === 0 ? 'de-row-alt' : ''}>
-                  <td><span className="de-order-num">{e.order_number || `#${e.order_id || '—'}`}</span></td>
+                  <td>
+                    <span className="de-order-num">{e.order_number || `#${e.order_id || '—'}`}</span>
+                    {/* What the line pays for (a delivery is the default and isn't tagged) */}
+                    {e.earning_type && e.earning_type !== 'delivery' && (
+                      <span className={`de-type de-type-${e.earning_type}`}>
+                        {t(`driverEarnings.earningType.${e.earning_type}`, EARNING_TYPE_FALLBACK[e.earning_type] || e.earning_type)}
+                      </span>
+                    )}
+                  </td>
                   <td>
                     <div className="de-driver-cell de-driver-cell-sm">
                       <div className="de-avatar de-avatar-sm">{(e.driver_name || 'D')[0].toUpperCase()}</div>
@@ -448,15 +463,7 @@ export default function DriverEarnings() {
                   </td>
                   <td className="de-date">{fmtDateTime(e.created_at)}</td>
                   <td>
-                    {e.status === 'pending' && (
-                      <button
-                        className="de-pay-btn de-pay-btn-sm"
-                        disabled={payingId === e.id}
-                        onClick={() => openPayModal(e.driver_id, e.driver_name, e.net_amount, e.id)}
-                      >
-                        {payingId === e.id ? '...' : <><Icon d={icons.check} size={14} /> Pay</>}
-                      </button>
-                    )}
+                    {/* Paid by closing the week (D110) */}
                   </td>
                 </tr>
               ))}
@@ -691,8 +698,8 @@ export default function DriverEarnings() {
                 />
               </label>
 
-              {/* Mark as paid toggle */}
-              <label className="de-toggle-row">
+              {/* Mark as paid toggle: gone, pay is paid by closing the week (D110) */}
+              {false && <label className="de-toggle-row">
                 <div>
                   <strong>{t('driverEarnings.markPaidImmediately')}</strong>
                   <span>{t('driverEarnings.markPaidHint')}</span>
@@ -700,7 +707,7 @@ export default function DriverEarnings() {
                 <div className={`de-toggle ${bonusPaidNow ? 'active' : ''}`} onClick={() => setBonusPaidNow(v => !v)}>
                   <div className="de-toggle-knob" />
                 </div>
-              </label>
+              </label>}
 
               {/* Summary */}
               {bonusAmount && parseFloat(bonusAmount) > 0 && (
@@ -831,6 +838,10 @@ export default function DriverEarnings() {
         .de-pending-val { color: #d97706; font-weight: 700; background: #fffbeb; padding: 2px 8px; border-radius: 6px; }
         .de-order-num { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 13px; font-weight: 600; color: #1B2A4A; background: #e8edf4; padding: 2px 8px; border-radius: 6px; }
         .de-bonus { color: #059669; font-weight: 600; }
+        .de-type { margin-inline-start: 6px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; background: #f1f5f9; color: #475569; white-space: nowrap; }
+        .de-type-pickup { background: #fff7ed; color: #b45309; }
+        .de-type-bonus, .de-type-incentive, .de-type-extra { background: #ecfdf5; color: #047857; }
+        .de-type-penalty { background: #fef2f2; color: #b91c1c; }
         .de-paid-badge { display: inline-flex; align-items: center; gap: 4px; color: #059669; font-size: 12px; font-weight: 600; }
 
         /* ── Mini progress ── */

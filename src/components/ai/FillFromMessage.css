@@ -1,0 +1,32 @@
+/* AI-3 in the New order sheet (Figma RMbN "AI-3 and AI-4 · attachments" C1 to C3) */
+.aif { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.aif-open { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid #cbd5e1; background: #fff; color: #152748; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.aif-open:hover { border-color: #94a3b8; background: #f8fafc; }
+.aif-open:focus-visible, .aif-drop:focus-visible { outline: 2px solid #cf3f26; outline-offset: 2px; }
+.aif-card { padding: 14px; border-radius: 14px; border: 1.5px solid #152748; background: #fff; }
+.aif-card.is-drag { border-style: dashed; background: #f8fafc; }
+.aif-head { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #0b1533; }
+.aif-text { min-height: 92px; resize: vertical; font-size: 13.5px; line-height: 1.5; }
+.aif-drop { display: inline-flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px dashed #cbd5e1;
+  background: #f8fafc; color: #475569; font: inherit; font-size: 13px; text-align: start; cursor: pointer; }
+.aif-drop:hover { border-color: #94a3b8; }
+.aif-shot { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 13px; color: #334155; }
+.aif-shot img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0; }
+.aif-shot span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aif-shot button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: #64748b; cursor: pointer; }
+.aif-shot button:hover { background: #e2e8f0; }
+.aif-btns { display: flex; align-items: center; gap: 8px; }
+.aif-go { display: inline-flex; align-items: center; gap: 8px; height: 38px; }
+.aif-note { margin: 0; font-size: 12px; color: #64748b; }
+.aif-error { margin: 0; font-size: 12.5px; color: #be123c; }
+.aif-spin { animation: aif-spin 1s linear infinite; }
+@keyframes aif-spin { to { transform: rotate(360deg); } }
+.aif-lines { display: flex; flex-direction: column; gap: 6px; }
+.aif-line { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border-radius: 9px; font-size: 12.5px; line-height: 1.45; }
+.aif-line svg { flex: none; margin-top: 1px; }
+.aif-line.ok { background: #f0fdf4; color: #15803d; }
+.aif-line.warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+/* The small "AI" tag beside a label the message filled */
+.aif-tag { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 6px; padding: 0 5px; height: 16px; border-radius: 5px;
+  background: #fdf1ec; color: #b4532f; font-size: 10.5px; font-weight: 700; vertical-align: middle; }

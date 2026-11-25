@@ -1,0 +1,282 @@
+/* Pulse v2 (pages/Pulse.jsx, docs/pulse-2026-11/V2.md): the Reports visual language. Cards, rows, share bars and
+   statement lines come from pages/Home.css (hm-*) and pages/reports/Reports.css (rp-*); this file adds only the pulse-*
+   parts: the header day, the stat strip, the Right now blocks, the money groups and lines, the quiet failed line and
+   the empty first day. Admin tokens only (styles/admin-tokens.css), logical properties only, so Arabic and Urdu mirror. */
+
+/* Header: the company's day on the other side of the title */
+.pulse-day { flex: 0 0 auto; color: var(--ad-text-secondary); font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap; }
+
+/* ── The stat strip: one bordered row, text numbers, no icons ─────────────────────────────────────────────────────
+   Each item draws its divider on its start and top edge and sits 1px over the one before it; the strip clips the
+   outer ones, so a wrapped strip keeps single lines between items. */
+.pulse-strip {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  border: 1px solid var(--ad-border-default);
+  border-radius: var(--ad-radius-lg);
+  background: var(--ad-bg-surface);
+  box-shadow: var(--ad-e1);
+}
+.pulse-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 0;
+  min-width: 0;
+  margin-block-start: -1px;
+  margin-inline-start: -1px;
+  padding: 14px 16px;
+  border-block-start: 1px solid var(--ad-border-default);
+  border-inline-start: 1px solid var(--ad-border-default);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.pulse-stat.is-link:hover { background: var(--ad-bg-hover); }
+.pulse-stat.is-link:focus-visible { outline: 2px solid var(--ad-border-brand); outline-offset: -3px; border-radius: var(--ad-radius-sm); }
+.pulse-stat-label { overflow: hidden; color: var(--ad-text-secondary); font-size: 13px; font-weight: 500; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.pulse-stat-value {
+  overflow: hidden;
+  color: var(--ad-text-primary);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.2px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pulse-stat-value.is-attention { color: var(--ad-text-accent); }
+.pulse-stat-value.is-muted { color: var(--ad-text-muted); }
+.pulse-stat-sub { color: var(--ad-text-muted); font-size: 12px; font-weight: 500; line-height: 16px; }
+.pulse-stat .hm-sk + .hm-sk { margin-block-start: 6px; }
+
+/* Better or worse than the 30 days before (Reports' delta tones) */
+.pulse-up { color: var(--ad-success-fg); }
+.pulse-down { color: var(--ad-danger-fg); }
+
+/* ── Right now: open orders and drivers ───────────────────────────────────────────────────────────────────────── */
+.pulse-now-body { flex: 1 1 auto; gap: 18px; }
+.pulse-now-blocks { display: flex; flex-direction: column; gap: 18px; }
+.pulse-now-blocks.is-two > .pulse-block + .pulse-block,
+.pulse-now-blocks.is-two > .pulse-failed + .pulse-block { padding-block-start: 18px; border-block-start: 1px solid var(--ad-border-default); }
+.pulse-block { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pulse-block-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pulse-block-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pulse-block-title { color: var(--ad-text-primary); font-size: 14px; font-weight: 600; line-height: 20px; }
+.pulse-block-sub { color: var(--ad-text-muted); font-size: 12px; font-weight: 500; line-height: 16px; }
+.pulse-block-num { flex-shrink: 0; color: var(--ad-text-primary); font-size: 20px; font-weight: 600; line-height: 28px; font-variant-numeric: tabular-nums; }
+.pulse-card-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-block-start: auto; padding-block-start: 4px; }
+
+/* The share bar's legend lines as links (Reports' rp-share look) */
+.pulse-share-link { display: flex; flex: 1 1 auto; align-items: center; gap: 10px; min-width: 0; border-radius: var(--ad-radius-xs); color: inherit; text-decoration: none; }
+.pulse-share-link:hover .rp-share-name { text-decoration: underline; text-underline-offset: 3px; }
+.pulse-share-link:focus-visible { outline: 2px solid var(--ad-border-brand); outline-offset: 2px; }
+.rp-share-count.is-attention { color: var(--ad-text-accent); font-weight: 600; }
+
+/* In the narrow column beside the chart: the legend in two columns with counts only (the bar and its hover show the
+   shares), so the card stays about the chart's height */
+.pulse-now .rp-share-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
+.pulse-now .rp-share-count { min-width: 0; color: var(--ad-text-primary); font-weight: 600; }
+.pulse-now .rp-share-count.is-attention { color: var(--ad-text-accent); }
+.pulse-now .rp-share-pct { display: none; }
+
+/* Without the charts the card has the width: the two blocks side by side, Reports' full legend with the shares */
+@container hmcard (min-width: 720px) {
+  .pulse-now-blocks.is-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+  .pulse-now-blocks.is-two > .pulse-block + .pulse-block,
+  .pulse-now-blocks.is-two > .pulse-failed + .pulse-block { padding-block-start: 0; border-block-start: 0; }
+  .pulse-now .rp-share-legend { display: flex; flex-direction: column; gap: 12px; }
+  .pulse-now .rp-share-count { min-width: 56px; color: var(--ad-text-muted); font-weight: 500; }
+  .pulse-now .rp-share-pct { display: inline; }
+}
+
+/* ── Live map: the Live map's canvas (components/livemap/MapCanvas.jsx and lv-map.css) in a Reports card ─────────
+   The .lv tokens lv-map.css reads (components/livemap/LiveMap.css `.lv`), so markers, tooltips, controls and the style
+   menu look exactly as on the Live map. The card header and legend follow the page; the map itself never mirrors. */
+.pulse-map {
+  --lv-gap: 12px;
+  --lv-coral: var(--ad-action-primary, #cf3f26);
+  --lv-coral-hover: var(--ad-action-primary-hover, #b9381f);
+  --lv-coral-soft: #fdf0ec;
+  --lv-navy: var(--ad-action-secondary, #244066);
+  --lv-navy-deep: #152748;
+  --lv-ink: var(--ad-text-primary, #0b1533);
+  --lv-text: var(--ad-text-secondary, #475569);
+  --lv-muted: var(--ad-text-muted, #64748b);
+  --lv-faint: #94a3b8;
+  --lv-line: var(--ad-border-default, #e2e8f0);
+  --lv-line-strong: var(--ad-border-strong, #cbd5e1);
+  --lv-surface: #ffffff;
+  --lv-sunken: #f7f9fc;
+  --lv-input: #f1f5f9;
+  --lv-shadow: 0 12px 32px -6px rgba(14, 38, 77, 0.18), 0 2px 6px rgba(14, 38, 77, 0.06);
+  --lv-radius: 16px;
+  --lv-available: #22c55e;
+  --lv-busy: #f97316;
+  --lv-break: #0ea5e9;
+  --lv-offline: #94a3b8;
+}
+.pulse-map-body { flex: 1 1 auto; gap: 12px; }
+
+/* The key: the map's own marks in small (a coral numbered badge, a navy dot, a driver circle with a truck) */
+.pulse-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ad-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.pulse-map-legend > li { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.pulse-map-key {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(14, 38, 77, 0.35);
+  color: #fff;
+  font-style: normal;
+}
+.pulse-map-key.is-waiting {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--lv-coral);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pulse-map-key.is-moving { width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: var(--lv-navy); }
+.pulse-map-key.is-driver { width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; background: var(--lv-available); }
+.pulse-map-key svg { display: block; width: 10px; height: 10px; }
+
+/* The map box: MapCanvas fills it (its root is absolute, inset 0). At least 420px, taller when Right now is taller. */
+.pulse-map-stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--ad-border-default);
+  border-radius: var(--ad-radius-md);
+  background: #e8ecf1;
+}
+.pulse-map-stage:fullscreen { border: 0; border-radius: 0; }
+/* While the drivers, orders and places load */
+.pulse-map-sk { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Nothing drawn: one calm line at the bottom centre, clear of the controls on the inline end */
+.pulse-map-note {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 24px;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  padding-inline: 64px;
+  pointer-events: none;
+}
+.pulse-map-note > p {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 10px;
+  max-width: 100%;
+  margin: 0;
+  padding: 7px 14px;
+  border: 1px solid var(--ad-border-default);
+  border-radius: var(--ad-radius-full, 999px);
+  background: var(--ad-bg-surface);
+  box-shadow: var(--ad-e1);
+  color: var(--ad-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: auto;
+}
+
+/* ── Money: two labelled groups of statement lines ────────────────────────────────────────────────────────────── */
+.pulse-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+@container hmcard (min-width: 520px) {
+  .pulse-groups.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; align-items: start; }
+}
+.pulse-group { min-width: 0; }
+.pulse-group-title { margin: 0 0 2px; font-family: inherit; text-align: start; }
+/* Letter spacing breaks the joined letters of Arabic script */
+[dir="rtl"] .pulse-group-title { letter-spacing: 0; }
+
+/* A statement line (Reports' rp-stmt) with a muted line under the label; the whole line opens its page */
+.pulse-lines { display: flex; flex-direction: column; }
+.rp-stmt.pulse-line { gap: 10px; padding: 9px 0; color: inherit; text-decoration: none; }
+.pulse-lines > .pulse-line + .pulse-line { border-block-start: 1px solid var(--ad-border-default); }
+.pulse-line-text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }
+.pulse-line-sub { color: var(--ad-text-muted); font-size: 12px; font-weight: 500; line-height: 16px; overflow-wrap: anywhere; }
+.pulse-line .rp-stmt-value { flex-shrink: 0; }
+.pulse-line .rp-stmt-value.is-attention { color: var(--ad-text-accent); font-weight: 600; }
+.pulse-line .rp-stmt-value.is-muted { color: var(--ad-text-muted); }
+.pulse-line-go { flex-shrink: 0; width: 16px; color: var(--ad-icon-secondary); }
+a.pulse-line:hover .rp-stmt-label { text-decoration: underline; text-underline-offset: 3px; }
+a.pulse-line:hover .pulse-line-go { color: var(--ad-text-link); }
+a.pulse-line:focus-visible { outline: 2px solid var(--ad-border-brand); outline-offset: 2px; border-radius: var(--ad-radius-xs); }
+
+/* ── A part (or the whole call) that failed: one quiet line with Retry ────────────────────────────────────────── */
+.pulse-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 16px;
+  border: 1px dashed var(--ad-border-strong);
+  border-radius: var(--ad-radius-md);
+  background: var(--ad-bg-surface);
+  color: var(--ad-text-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.pulse-failed .rp-link:disabled { opacity: 0.6; }
+
+/* ── Empty first day: one line and Create your first order, above the strip ───────────────────────────────────── */
+.pulse-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-block: 10px;
+  padding-inline: 18px 10px;
+  border-radius: var(--ad-radius-md);
+  background: var(--ad-bg-brand-subtle);
+  color: var(--ad-text-secondary);
+}
+.pulse-empty > span { min-width: 0; }
+
+/* ── Narrower content areas (the shell's content width, as Reports) ───────────────────────────────────────────── */
+@container hm (max-width: 1099px) {
+  .pulse-stat { flex: 1 1 22%; }
+}
+/* Phones: one column (Reports' rows), the strip two per row, the day under the subtitle */
+@container hm (max-width: 640px) {
+  .pulse-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .pulse-head .hm-head-titles { flex-basis: auto; }
+  .pulse-day { font-size: 13px; color: var(--ad-text-muted); white-space: normal; }
+  .pulse-stat { flex: 1 1 40%; padding: 12px 14px; }
+  .pulse-stat-value { font-size: 20px; line-height: 28px; }
+  .pulse-empty { padding-inline: 14px 10px; }
+  .pulse-empty .hm-btn { width: 100%; }
+  .pulse-map-stage { min-height: 300px; }
+  .pulse-map-note { inset-block-end: 20px; padding-inline: 12px 60px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-stat { transition: none; }
+}

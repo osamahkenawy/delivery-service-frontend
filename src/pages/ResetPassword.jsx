@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Eye, EyeClosed, WarningTriangle, CheckCircle, Key } from 'iconoir-react';
 import './LoginPage.css';
 import { useTranslation } from 'react-i18next';
+import { passwordError, passwordHint } from '../lib/validation';
+import PasswordStrength from '../components/PasswordStrength';
+import CapsLockHint, { useCapsLock } from '../components/CapsLockHint';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -19,6 +22,12 @@ export default function ResetPassword() {
   const [loading,     setLoading]     = useState(false);
   const [error,       setError]       = useState('');
   const [done,        setDone]        = useState(false);
+  const [linkInvalid, setLinkInvalid] = useState(false);
+  const pwCaps  = useCapsLock();
+  const cpwCaps = useCapsLock();
+  // Clear a validation/server error once the user edits (the missing-link error stays,
+  // and so does the "request a new link" prompt after an expired link)
+  const clearError = () => { if (token) setError(''); };
 
   /* Validate token presence */
   useEffect(() => {
@@ -27,8 +36,9 @@ export default function ResetPassword() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const pwError = passwordError(password, t);
+    if (pwError) { setError(pwError); return; }
     if (password !== confirm) { setError(t('resetPassword.passwords_no_match')); return; }
-    if (password.length < 6)  { setError(t('resetPassword.password_too_short')); return; }
 
     setError('');
     setLoading(true);
@@ -43,6 +53,7 @@ export default function ResetPassword() {
         setDone(true);
       } else {
         setError(data.message || t('resetPassword.reset_failed'));
+        setLinkInvalid(res.status === 400);
       }
     } catch {
       setError(t('resetPassword.network_error'));
@@ -51,20 +62,7 @@ export default function ResetPassword() {
     }
   };
 
-  /* Strength indicator */
-  function strength(pw) {
-    if (pw.length === 0) return null;
-    let score = 0;
-    if (pw.length >= 8)            score++;
-    if (/[A-Z]/.test(pw))          score++;
-    if (/[0-9]/.test(pw))          score++;
-    if (/[^A-Za-z0-9]/.test(pw))   score++;
-    if (score <= 1) return { label: t('resetPassword.strength_weak'),   color: '#ef4444', width: '25%' };
-    if (score === 2) return { label: t('resetPassword.strength_fair'),   color: '#f97316', width: '50%' };
-    if (score === 3) return { label: t('resetPassword.strength_good'),   color: '#3b82f6', width: '75%' };
-    return           { label: t('resetPassword.strength_strong'), color: '#22c55e', width: '100%' };
-  }
-  const str = strength(password);
+  const eyeLabel = (shown) => (shown ? t('auth.hide_password', 'Hide password') : t('auth.show_password', 'Show password'));
 
   return (
     <div className="login-page">
@@ -108,59 +106,60 @@ export default function ResetPassword() {
               <h1 style={{ marginBottom: 8 }}>{t("resetPassword.title")}</h1>
               <p className="lp-subtitle">{t("resetPassword.subtitle")}</p>
 
-              <form onSubmit={handleSubmit} className="login-form" style={{ marginTop: 24 }}>
+              <form onSubmit={handleSubmit} className="login-form" style={{ marginTop: 24 }} noValidate>
                 {error && (
-                  <div className="lp-error">
+                  <div className="lp-error" role="alert">
                     <WarningTriangle width={16} height={16} />&nbsp;{error}
                   </div>
                 )}
 
                 {/* New password */}
                 <div className="lp-field">
-                  <label>{t("resetPassword.new_password")}</label>
+                  <label htmlFor="reset-password">{t("resetPassword.new_password")}</label>
                   <div className="lp-pw-wrap">
                     <input
+                      id="reset-password"
                       type={showPw ? 'text' : 'password'}
                       value={password}
-                      onChange={e => setPassword(e.target.value)}
-                      placeholder={t("resetPassword.new_password_placeholder")}
+                      onChange={e => { setPassword(e.target.value); clearError(); }}
+                      {...pwCaps.inputProps}
+                      placeholder={passwordHint(t)}
                       autoComplete="new-password"
                       required
                       disabled={!token}
                     />
-                    <button type="button" className="lp-pw-eye" onClick={() => setShowPw(p => !p)}>
+                    <button type="button" className="lp-pw-eye" onClick={() => setShowPw(p => !p)}
+                      aria-label={eyeLabel(showPw)} title={eyeLabel(showPw)} aria-pressed={showPw}>
                       {showPw ? <EyeClosed width={16} height={16} /> : <Eye width={16} height={16} />}
                     </button>
                   </div>
-                  {/* Strength bar */}
-                  {str && (
-                    <div style={{ marginTop: 6 }}>
-                      <div style={{ height: 4, background: '#e2e8f0', borderRadius: 4, overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: str.width, background: str.color, transition: 'width .3s, background .3s', borderRadius: 4 }} />
-                      </div>
-                      <p style={{ margin: '4px 0 0', fontSize: 11, color: str.color, fontWeight: 600 }}>{str.label}</p>
-                    </div>
-                  )}
+                  <CapsLockHint active={pwCaps.on} />
+                  {/* Strength meter + policy checklist (shared with signup / register) */}
+                  {token && <PasswordStrength password={password} />}
                 </div>
 
                 {/* Confirm password */}
                 <div className="lp-field">
-                  <label>{t("resetPassword.confirm_password")}</label>
+                  <label htmlFor="reset-confirm-password">{t("resetPassword.confirm_password")}</label>
                   <div className="lp-pw-wrap">
                     <input
+                      id="reset-confirm-password"
                       type={showConfirm ? 'text' : 'password'}
                       value={confirm}
-                      onChange={e => setConfirm(e.target.value)}
+                      onChange={e => { setConfirm(e.target.value); clearError(); }}
+                      {...cpwCaps.inputProps}
                       placeholder={t("resetPassword.confirm_password_placeholder")}
                       autoComplete="new-password"
                       required
                       disabled={!token}
                       style={confirm && confirm !== password ? { borderColor: '#ef4444' } : {}}
                     />
-                    <button type="button" className="lp-pw-eye" onClick={() => setShowConfirm(p => !p)}>
+                    <button type="button" className="lp-pw-eye" onClick={() => setShowConfirm(p => !p)}
+                      aria-label={eyeLabel(showConfirm)} title={eyeLabel(showConfirm)} aria-pressed={showConfirm}>
                       {showConfirm ? <EyeClosed width={16} height={16} /> : <Eye width={16} height={16} />}
                     </button>
                   </div>
+                  <CapsLockHint active={cpwCaps.on} />
                   {confirm && confirm !== password && (
                     <p style={{ margin: '4px 0 0', fontSize: 11, color: '#ef4444', fontWeight: 600 }}>{t("resetPassword.mismatch")}</p>
                   )}
@@ -173,6 +172,14 @@ export default function ResetPassword() {
               </form>
 
               <div style={{ textAlign:'center', marginTop:16 }}>
+                {/* Missing / expired token → straight back to the request form */}
+                {(!token || linkInvalid) && (
+                  <p style={{ margin: '0 0 10px' }}>
+                    <Link to="/forgot-password" className="lp-forgot-link" style={{ fontSize: 13 }}>
+                      {t('resetPassword.request_new_link', 'Request a new reset link')}
+                    </Link>
+                  </p>
+                )}
                 <a href="/login" style={{ fontSize:13, color:'#64748b', fontWeight:600 }}>
                   &larr; {t('resetPassword.back_to_sign_in')}
                 </a>

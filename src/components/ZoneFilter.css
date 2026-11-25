@@ -1,0 +1,86 @@
+/* ZoneFilter (Dispatch + Orders, Nov 17 2026): search, zones grouped by emirate, tick boxes, chips of the chosen ones. */
+.zfl-panel { --zfl-ink: #0b1533; --zfl-text: #334155; --zfl-muted: #64748b; --zfl-line: #e3e8ef; --zfl-soft: #f4f6fa; --zfl-navy: #244066; --zfl-navy-soft: #eef3fa;
+  display: flex; flex-direction: column; max-height: min(520px, 70vh); color: var(--zfl-ink); font-size: 14px; }
+
+/* .zfl-panel in front: the global [dir="rtl"] label { display: block } would beat these labels in Arabic and Urdu */
+.zfl-panel .zfl-search { display: flex; align-items: center; gap: 8px; margin: 10px 10px 6px; padding: 0 10px; height: 38px;
+  border: 1px solid var(--zfl-line); border-radius: 10px; background: #fff; color: var(--zfl-muted); }
+.zfl-search:focus-within { border-color: var(--zfl-navy); box-shadow: 0 0 0 3px rgba(36, 64, 102, .12); }
+.zfl-panel .zfl-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 14px; color: var(--zfl-ink); }
+.zfl-search input::-webkit-search-cancel-button { display: none; }
+.zfl-search-clear { display: inline-flex; padding: 3px; border: 0; border-radius: 6px; background: var(--zfl-soft); color: var(--zfl-muted); cursor: pointer; }
+
+.zfl-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 10px 8px; }
+.zfl-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 6px 3px 9px; border: 0; border-radius: 999px;
+  background: var(--zfl-navy); color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.zfl-chip bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+.zfl-chip svg { opacity: .8; flex: none; }
+.zfl-chip:hover svg { opacity: 1; }
+.zfl-chip-more { align-self: center; font-size: 12px; color: var(--zfl-muted); }
+
+.zfl-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 6px; border-top: 1px solid var(--zfl-line); }
+.zfl-empty { margin: 0; padding: 16px 10px; font-size: 13px; color: var(--zfl-muted); text-align: center; }
+.zfl-group + .zfl-group { border-top: 1px solid var(--zfl-soft); }
+.zfl-panel .zfl-group-head, .zfl-panel .zfl-row { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+.zfl-group-head { position: sticky; top: 0; z-index: 1; margin-top: 4px; background: #fff; font-size: 11.5px; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--zfl-muted); }
+.zfl-group-head:hover .zfl-group-name { color: var(--zfl-ink); }
+.zfl-group-name { flex: 1; min-width: 0; }
+.zfl-group-n { font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--zfl-muted); }
+.zfl-row { padding-inline-start: 14px; }
+.zfl-row:hover { background: var(--zfl-soft); }
+.zfl-row.is-on { background: var(--zfl-navy-soft); }
+.zfl-row.is-on .zfl-name { font-weight: 600; color: var(--zfl-navy); }
+.zfl-name { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.35; color: var(--zfl-text); }
+.zfl-n { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #fff1ec; color: #c2410c; font-size: 11.5px; font-weight: 700;
+  text-align: center; font-variant-numeric: tabular-nums; }
+
+/* The tick box: the real checkbox stays for the keyboard and screen readers */
+.zfl-panel .zfl-group-head input, .zfl-panel .zfl-row input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; margin: 0; pointer-events: none; }
+.zfl-box { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  border: 1.5px solid #c3ccd8; border-radius: 5px; background: #fff; color: transparent; transition: background .12s, border-color .12s; }
+.zfl-group-head input:checked + .zfl-box, .zfl-row input:checked + .zfl-box { border-color: var(--zfl-navy); background: var(--zfl-navy); color: #fff; }
+.zfl-group-head input:indeterminate + .zfl-box { border-color: var(--zfl-navy); background: var(--zfl-navy); }
+.zfl-group-head input:indeterminate + .zfl-box svg { display: none; }
+.zfl-group-head input:indeterminate + .zfl-box::after { content: ''; width: 8px; height: 2px; border-radius: 2px; background: #fff; }
+.zfl-group-head input:focus-visible + .zfl-box, .zfl-row input:focus-visible + .zfl-box { outline: 2px solid var(--zfl-navy); outline-offset: 2px; }
+
+.zfl-foot { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--zfl-line); background: #fbfcfe;
+  border-radius: 0 0 12px 12px; }
+.zfl-link { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--zfl-navy); cursor: pointer; }
+.zfl-link:disabled { color: #b4bdc9; cursor: default; }
+.zfl-link:not(:disabled):hover { text-decoration: underline; }
+.zfl-done { margin-inline-start: auto; height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--zfl-navy); color: #fff;
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.zfl-done:hover { background: #1b3253; }
+
+/* The driver filter's options (components/DriverFilter.jsx, Orders page, Nov 17 2026). Under .zfl-panel so the global
+   [dir="rtl"] ul padding (Layout.css) loses */
+.zfl-panel .zfl-opts { list-style: none; margin: 0; padding: 6px; }
+.zfl-opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none;
+  font: inherit; text-align: start; color: var(--zfl-text); cursor: pointer; }
+.zfl-opt:hover, .zfl-opt:focus-visible { background: var(--zfl-soft); outline: none; }
+.zfl-opt.is-on { background: var(--zfl-navy-soft); }
+.zfl-opt.is-on .zfl-name { font-weight: 600; color: var(--zfl-navy); }
+.zfl-opt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.zfl-opt-sub { font-size: 12px; color: var(--zfl-muted); }
+.zfl-opt > svg { flex: none; color: var(--zfl-navy); }
+
+/* The button + popover (Orders page row of filters) */
+.zfl { position: relative; }
+.zfl-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; max-width: 260px; padding: 0 10px; border: 1px solid #e3e8ef; border-radius: 10px;
+  background: #fff; font: inherit; font-size: 13.5px; color: #334155; cursor: pointer; }
+.zfl-btn:hover { border-color: #c7d0dc; }
+.zfl-btn.is-on { border-color: #244066; background: #eef3fa; }
+.zfl-btn svg { flex: none; color: #64748b; }
+.zfl-btn-label { color: #64748b; }
+.zfl-btn-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #0b1533; }
+.zfl-pop { position: absolute; z-index: 1300; inset-block-start: calc(100% + 6px); inset-inline-end: 0; width: 360px; max-width: calc(100vw - 32px);
+  border: 1px solid #e3e8ef; border-radius: 12px; background: #fff; box-shadow: 0 16px 40px rgba(11, 21, 51, .16); }
+/* Opens towards the end when it would not fit the other way (lib/popSide.js; desktop only, phones get the bottom sheet) */
+.zfl-pop.is-start { inset-inline-end: auto; inset-inline-start: 0; }
+
+@media (max-width: 767px) {
+  .zfl-pop { position: fixed; inset-block-start: auto; inset-block-end: 12px; inset-inline: 12px; width: auto; }
+  .zfl-btn { max-width: none; width: 100%; }
+}

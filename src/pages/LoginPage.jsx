@@ -1,46 +1,46 @@
 import { useState, useContext, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { Eye, EyeClosed, WarningTriangle, Mail, ArrowLeft, CheckCircle, Language } from 'iconoir-react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useTranslation, Trans } from 'react-i18next';
+import { Eye, EyeClosed, WarningTriangle, Mail, ArrowLeft, ArrowRight, CheckCircle, User, Lock, Shop } from 'iconoir-react';
 import { AuthContext } from '../context/AuthContext';
+import { isValidEmail } from '../lib/validation';
+import { rememberSession, SIGNUP_READY_KEY, peekSignedOutReason, clearSignedOutReason } from '../lib/authSession';
+import LanguageSwitcher from '../components/LanguageSwitcher';
+import CapsLockHint, { useCapsLock } from '../components/CapsLockHint';
 import './LoginPage.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
-const LANGUAGES = [
-  { code: 'en', label: 'English',    dir: 'ltr' },
-  { code: 'ar', label: 'العربية',    dir: 'rtl' },
-  { code: 'es', label: 'Español',    dir: 'ltr' },
-  { code: 'pt', label: 'Português',  dir: 'ltr' },
-  { code: 'zh', label: '中文',      dir: 'ltr' },
-  { code: 'ja', label: '日本語',    dir: 'ltr' },
-  { code: 'fr', label: 'Français',  dir: 'ltr' },
-  { code: 'ur', label: 'اردو',     dir: 'rtl' },
-  { code: 'hi', label: 'हिन्दी',       dir: 'ltr' },
-  { code: 'tl', label: 'Tagalog',    dir: 'ltr' },
-  { code: 'tr', label: 'Türkçe',   dir: 'ltr' },
-  { code: 'sw', label: 'Kiswahili', dir: 'ltr' },
-];
-
-export default function LoginPage() {
-  const { t, i18n } = useTranslation();
-  const isRTL = i18n.language === 'ar';
+/* Mounted by /login and by /forgot-password (initialView="forgot") */
+export default function LoginPage({ initialView = 'login' }) {
+  const { t } = useTranslation();
+  const location = useLocation();
   /* ── Login state ── */
-  const [username, setUsername] = useState('');
+  // Signed up, but the automatic sign-in failed: the address is filled in and the page says why.
+  // Read once and cleared, so it doesn't come back on a reload or for the next person.
+  const [readyEmail] = useState(() => { try { return sessionStorage.getItem(SIGNUP_READY_KEY) || ''; } catch { return ''; } });
+  useEffect(() => { try { sessionStorage.removeItem(SIGNUP_READY_KEY); } catch { /* nothing saved */ } }, []);
+  const [username, setUsername] = useState(readyEmail);
   const [password, setPassword] = useState('');
   const [showPw,   setShowPw]   = useState(false);
+  const [remember, setRemember] = useState(true);
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState('');
+  // Why the last session ended (30 minutes without use, or ended on the server): said once, then cleared
+  const [signedOut] = useState(() => peekSignedOutReason());
+  useEffect(() => { clearSignedOutReason(); }, []);
+  const passwordRef = useRef(null);
+  const pwCaps = useCapsLock();
 
   /* ── Forgot-password state ── */
-  const [view,     setView]     = useState('login'); // 'login' | 'forgot' | 'sent' | 'verify'
-  const [fpEmail,  setFpEmail]  = useState('');
+  const [view,     setView]     = useState(initialView); // 'login' | 'forgot' | 'sent' | 'verify'
+  const [fpEmail,  setFpEmail]  = useState(location.state?.email || '');
   const [fpLoading,setFpLoading]= useState(false);
   const [fpError,  setFpError]  = useState('');
 
   /* ── Resend verification state ── */
   const [resendLoading, setResendLoading] = useState(false);
-  const [resendMsg,     setResendMsg]     = useState('');
+  const [resendMsg,     setResendMsg]     = useState(null); // { ok, text }
 
   /* ── Branding state ── */
   const [branding, setBranding] = useState(null);
@@ -60,18 +60,33 @@ export default function LoginPage() {
   }, []);
 
   /* ── Login submit ── */
+  const usernameRef = useRef(null);
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    // Same inline message as the merchant login instead of the browser's own tooltip
+    if (!username.trim() || !password) {
+      setError(t('auth.login_missing_fields', 'Please enter your username or email and your password.'));
+      (username.trim() ? passwordRef : usernameRef).current?.focus();
+      return;
+    }
     setLoading(true);
     try {
-      const result = await login(username, password);
+      const result = await login(username, password, { remember });
       if (result.success) {
-        navigate(result.role === 'driver' ? '/driver/orders' : '/dashboard');
+        // Same "Remember me" behaviour as the merchant portal (see lib/authSession.js)
+        rememberSession(remember);
+        navigate(result.role === 'driver' ? '/driver/orders' : readyEmail ? '/live-map?welcome=1' : '/'); // '/' = the role's start page (Dispatch, release 1.5a)
       } else if (result.code === 'EMAIL_NOT_VERIFIED') {
         // Switch to verification view with the entered email
         setView('verify');
-        setResendMsg('');
+        setResendMsg(null);
+      } else if (/invalid credentials/i.test(result.message || '')) {
+        // Wrong username/password: start the next attempt from a clean password field,
+        // so a stale autofilled password isn't silently re-submitted
+        setError(t('auth.invalid_credentials'));
+        setPassword('');
+        setTimeout(() => passwordRef.current?.focus(), 0);
       } else {
         setError(result.message || t('auth.invalid_credentials'));
       }
@@ -85,17 +100,19 @@ export default function LoginPage() {
   /* ── Resend verification email ── */
   const handleResendVerification = async () => {
     setResendLoading(true);
-    setResendMsg('');
+    setResendMsg(null);
     try {
       const res = await fetch(`${API_URL}/public/resend-verification`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: username }),
       });
-      const data = await res.json();
-      setResendMsg(data.success ? 'Verification email sent! Check your inbox.' : (data.message || 'Failed to send. Please try again.'));
+      const data = await res.json().catch(() => ({}));
+      setResendMsg(data.success
+        ? { ok: true,  text: t('merchant.resend_success', 'Verification email sent! Check your inbox.') }
+        : { ok: false, text: data.message || t('merchant.resend_failed', 'Failed to send. Please try again.') });
     } catch {
-      setResendMsg('Network error. Please try again.');
+      setResendMsg({ ok: false, text: t('auth.network_error', 'Network error. Please try again.') });
     } finally {
       setResendLoading(false);
     }
@@ -104,6 +121,7 @@ export default function LoginPage() {
   /* ── Forgot-password submit ── */
   const handleForgot = async (e) => {
     e.preventDefault();
+    if (!isValidEmail(fpEmail)) { setFpError(t('validation.email_invalid', 'Please enter a valid email address')); return; }
     setFpError('');
     setFpLoading(true);
     try {
@@ -130,115 +148,108 @@ export default function LoginPage() {
   const logoSrc = '/assets/images/logos/logo-full-color@3x.png';
   const logoAlt = branding?.name || 'Trasealla Solutions';
 
-  const [langOpen, setLangOpen] = useState(false);
-  const langRef = useRef(null);
-
-  const switchLanguage = (code) => {
-    const lang = LANGUAGES.find(l => l.code === code);
-    i18n.changeLanguage(code);
-    document.documentElement.dir = lang?.dir || 'ltr';
-    document.documentElement.lang = code;
-    setLangOpen(false);
-  };
-
-  useEffect(() => {
-    const handleClick = (e) => { if (langRef.current && !langRef.current.contains(e.target)) setLangOpen(false); };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
-
-  const currentLang = LANGUAGES.find(l => l.code === i18n.language) || LANGUAGES[0];
-
   return (
-    <div className="login-page">
-      <div className="login-left">
-        <div className="lp-lang-dropdown" ref={langRef}>
-          <button type="button" className="lp-lang-toggle" onClick={() => setLangOpen(o => !o)}>
-            <Language width={18} height={18} />
-            <span>{currentLang.label}</span>
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ marginLeft: 2, transform: langOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
-              <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-          {langOpen && (
-            <div className="lp-lang-menu">
-              {LANGUAGES.map(lang => (
-                <button
-                  key={lang.code}
-                  type="button"
-                  className={`lp-lang-option${lang.code === i18n.language ? ' active' : ''}`}
-                  onClick={() => switchLanguage(lang.code)}
-                >
-                  {lang.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="login-content">
-          <div className="login-header">
-            <div className="logo">
-              <img src={logoSrc} alt={logoAlt} />
-              <span style={{ display: 'none', fontSize: 28, fontWeight: 800, color: '#244066' }}>{logoAlt}</span>
-            </div>
-          </div>
+    <div className="tl-page">
+      {/* ── Top bar: logo over the form, language over the panel ── */}
+      <header className="tl-topbar">
+        <img className="tl-logo" src={logoSrc} alt={logoAlt} width="720" height="240" />
+        <LanguageSwitcher />
+      </header>
+
+      <main className="tl-form-col">
+        <div className="tl-form-inner">
 
           {/* ── LOGIN VIEW ── */}
           {view === 'login' && (
             <div className="lp-view lp-view-enter">
-              <h1>{t('auth.welcome_title')}</h1>
-              <p className="lp-subtitle">{t('auth.welcome_subtitle')}</p>
+              <h1 className="tl-title">{t('auth.login_title', 'Welcome back.')}</h1>
+              <p className="tl-subtitle">{t('auth.welcome_subtitle')}</p>
 
-              <form onSubmit={handleSubmit} className="login-form">
+              <form onSubmit={handleSubmit} className="tl-form" noValidate>
+                {signedOut && !error && (
+                  <p className="lp-account-ready" role="status">{signedOut === 'idle'
+                    ? t('auth.signed_out_idle', 'You were signed out after 30 minutes without use. Sign in again to continue.')
+                    : t('auth.signed_out_ended', 'Your session has ended. Please sign in again.')}</p>
+                )}
+                {readyEmail && !error && (
+                  <p className="lp-account-ready" role="status">{t('signup.flow.account_ready')}</p>
+                )}
                 {error && (
-                  <div className="lp-error">
+                  <div className="lp-error" role="alert">
                     <WarningTriangle width={16} height={16} />&nbsp;{error}
                   </div>
                 )}
 
-                <div className="lp-field">
-                  <label>{t('auth.username_or_email')}</label>
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={e => setUsername(e.target.value)}
-                    placeholder={t('auth.username_placeholder')}
-                    autoComplete="username"
-                    required
-                  />
+                <div className="tl-field">
+                  <label htmlFor="login-username">{t('auth.username_or_email')}</label>
+                  <div className="tl-input-wrap">
+                    <User className="tl-input-icon" width={22} height={22} aria-hidden="true" />
+                    <input
+                      id="login-username"
+                      name="username"
+                      ref={usernameRef}
+                      type="text"
+                      value={username}
+                      onChange={e => { setUsername(e.target.value); setError(''); }}
+                      placeholder={t('auth.username_placeholder')}
+                      autoComplete="username"
+                      required
+                    />
+                  </div>
                 </div>
 
-                <div className="lp-field">
-                  <div className="lp-field-row" style={{ marginBottom: 6 }}>
-                    <label style={{ margin: 0 }}>{t('auth.password')}</label>
-                    <button type="button" className="lp-forgot-link" onClick={() => { setView('forgot'); setFpError(''); }}>
-                      {t('auth.forgot_password_link')}
-                    </button>
-                  </div>
-                  <div className="lp-pw-wrap">
+                <div className="tl-field">
+                  <label htmlFor="login-password">{t('auth.password')}</label>
+                  <div className="tl-input-wrap">
+                    <Lock className="tl-input-icon" width={22} height={22} aria-hidden="true" />
                     <input
+                      id="login-password"
+                      name="password"
+                      ref={passwordRef}
                       type={showPw ? 'text' : 'password'}
                       value={password}
-                      onChange={e => setPassword(e.target.value)}
+                      onChange={e => { setPassword(e.target.value); setError(''); }}
+                      {...pwCaps.inputProps}
+                      aria-describedby={pwCaps.on ? 'login-password-caps' : undefined}
                       placeholder={t('auth.password_placeholder')}
                       autoComplete="current-password"
                       required
                     />
-                    <button type="button" className="lp-pw-eye" onClick={() => setShowPw(p => !p)}>
-                      {showPw ? <EyeClosed width={16} height={16} /> : <Eye width={16} height={16} />}
+                    <button
+                      type="button"
+                      className="tl-eye"
+                      onClick={() => setShowPw(p => !p)}
+                      aria-label={showPw ? t('auth.hide_password', 'Hide password') : t('auth.show_password', 'Show password')}
+                      title={showPw ? t('auth.hide_password', 'Hide password') : t('auth.show_password', 'Show password')}
+                      aria-pressed={showPw}
+                    >
+                      {showPw ? <EyeClosed width={20} height={20} /> : <Eye width={20} height={20} />}
                     </button>
                   </div>
+                  <CapsLockHint active={pwCaps.on} id="login-password-caps" />
                 </div>
 
-                <button type="submit" className="lp-btn-primary" disabled={loading}>
+                <div className="tl-row">
+                  <label className="tl-remember">
+                    <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                    {t('auth.remember_me', 'Remember me')}
+                  </label>
+                  {/* Real route (not in-page state) so the form is linkable and survives reloads */}
+                  <Link to="/forgot-password" state={{ email: username.includes('@') ? username.trim() : '' }} className="tl-forgot">
+                    {t('auth.forgot_password_link')}
+                  </Link>
+                </div>
+
+                <button type="submit" className="tl-submit" disabled={loading}>
                   {loading ? <span className="lp-spinner" /> : null}
                   {loading ? t('auth.signing_in') : t('auth.sign_in')}
+                  {!loading && <ArrowRight className="tl-arrow" width={20} height={20} strokeWidth={2} aria-hidden="true" />}
                 </button>
               </form>
 
-              <p className="lp-join-us">
-                {t('auth.no_account', "Don't have an account?")}{' '}
-                <a href="/signup" className="lp-join-link">{t('auth.join_us', 'Join Us — Start Free Trial')}</a>
+              <p className="tl-trial">
+                {t('auth.login_new_here', 'New to Traseallo?')}{' '}
+                <a href="/signup">{t('signup.start_trial_btn', 'Start free trial')}</a>
               </p>
             </div>
           )}
@@ -246,7 +257,7 @@ export default function LoginPage() {
           {/* ── FORGOT PASSWORD VIEW ── */}
           {view === 'forgot' && (
             <div className="lp-view lp-view-enter">
-              <button type="button" className="lp-back-view" onClick={() => setView('login')}>
+              <button type="button" className="lp-back-view" onClick={() => navigate('/login')}>
                 <ArrowLeft width={14} height={14} /> {t('auth.back_to_sign_in')}
               </button>
 
@@ -256,18 +267,19 @@ export default function LoginPage() {
               <h1 style={{ marginBottom: 8 }}>{t('auth.forgot_password_title')}</h1>
               <p className="lp-subtitle">{t('auth.forgot_password_subtitle')}</p>
 
-              <form onSubmit={handleForgot} className="login-form" style={{ marginTop: 24 }}>
+              <form onSubmit={handleForgot} className="login-form" style={{ marginTop: 24 }} noValidate>
                 {fpError && (
-                  <div className="lp-error">
+                  <div className="lp-error" role="alert">
                     <WarningTriangle width={16} height={16} />&nbsp;{fpError}
                   </div>
                 )}
                 <div className="lp-field">
-                  <label>{t('auth.email_address')}</label>
+                  <label htmlFor="fp-email">{t('auth.email_address')}</label>
                   <input
+                    id="fp-email"
                     type="email"
                     value={fpEmail}
-                    onChange={e => setFpEmail(e.target.value)}
+                    onChange={e => { setFpEmail(e.target.value); setFpError(''); }}
                     placeholder={t('auth.email_placeholder')}
                     autoComplete="email"
                     required
@@ -293,7 +305,7 @@ export default function LoginPage() {
               />
               <div className="lp-sent-tips">
                 <p style={{ margin: '0 0 8px', fontWeight: 700, fontSize: 13, color: '#374151' }}>{t('auth.didnt_get_email')}</p>
-                <ul style={{ margin: 0, padding: '0 0 0 18px', fontSize: 13, color: '#64748b', lineHeight: 1.8 }}>
+                <ul className="lp-tips-list">
                   <li>{t('auth.check_spam')}</li>
                   <li>{t('auth.check_correct_email')}</li>
                   <li>{t('auth.link_expires')}</li>
@@ -303,7 +315,7 @@ export default function LoginPage() {
                 type="button"
                 className="lp-btn-primary"
                 style={{ marginTop: 20 }}
-                onClick={() => { setView('login'); setFpEmail(''); }}
+                onClick={() => navigate('/login')}
               >
                 {t('auth.back_to_sign_in')}
               </button>
@@ -324,28 +336,33 @@ export default function LoginPage() {
               <div className="lp-fp-icon" style={{ background: '#fef3c7', color: '#d97706' }}>
                 <Mail width={26} height={26} />
               </div>
-              <h1 style={{ marginBottom: 8 }}>Email Verification Required</h1>
+              <h1 style={{ marginBottom: 8 }}>{t('auth.verify_required_title', 'Email Verification Required')}</h1>
               <p className="lp-subtitle" style={{ marginBottom: 12 }}>
-                Your email <strong>{username}</strong> has not been verified yet. Please check your inbox for the verification link.
+                <Trans
+                  i18nKey="auth.verify_required_desc"
+                  defaults="Your email <strong>{{email}}</strong> has not been verified yet. Please check your inbox for the verification link."
+                  values={{ email: username }}
+                  components={{ strong: <strong /> }}
+                />
               </p>
 
               <div className="lp-sent-tips">
-                <p style={{ margin: '0 0 8px', fontWeight: 700, fontSize: 13, color: '#374151' }}>Didn't receive it?</p>
-                <ul style={{ margin: 0, padding: '0 0 0 18px', fontSize: 13, color: '#64748b', lineHeight: 1.8 }}>
-                  <li>Check your spam or junk folder</li>
-                  <li>Make sure the email address is correct</li>
-                  <li>Click the button below to resend the verification</li>
+                <p style={{ margin: '0 0 8px', fontWeight: 700, fontSize: 13, color: '#374151' }}>{t('auth.didnt_get_email')}</p>
+                <ul className="lp-tips-list">
+                  <li>{t('auth.check_spam')}</li>
+                  <li>{t('auth.check_correct_email')}</li>
+                  <li>{t('auth.verify_resend_tip', 'Click the button below to resend the verification')}</li>
                 </ul>
               </div>
 
               {resendMsg && (
-                <div style={{
+                <div role={resendMsg.ok ? 'status' : 'alert'} style={{
                   marginTop: 16, padding: '10px 14px', borderRadius: 8, fontSize: 13, lineHeight: 1.5,
-                  background: resendMsg.includes('sent') ? '#f0fdf4' : '#fef2f2',
-                  border: resendMsg.includes('sent') ? '1px solid #bbf7d0' : '1px solid #fecaca',
-                  color: resendMsg.includes('sent') ? '#166534' : '#dc2626',
+                  background: resendMsg.ok ? '#f0fdf4' : '#fef2f2',
+                  border: resendMsg.ok ? '1px solid #bbf7d0' : '1px solid #fecaca',
+                  color: resendMsg.ok ? '#166534' : '#dc2626',
                 }}>
-                  {resendMsg}
+                  {resendMsg.text}
                 </div>
               )}
 
@@ -357,30 +374,45 @@ export default function LoginPage() {
                 disabled={resendLoading}
               >
                 {resendLoading ? <span className="lp-spinner" /> : <Mail width={16} height={16} />}
-                {resendLoading ? ' Sending...' : ' Resend Verification Email'}
+                {resendLoading ? t('auth.sending', 'Sending…') : t('merchant.resend_verification', 'Resend verification email')}
               </button>
 
               <button
                 type="button"
                 className="lp-back-view"
                 style={{ marginTop: 12 }}
-                onClick={() => { setView('login'); setError(''); setResendMsg(''); }}
+                onClick={() => { setView('login'); setError(''); setResendMsg(null); }}
               >
-                <ArrowLeft width={14} height={14} /> Back to Sign In
+                <ArrowLeft width={14} height={14} /> {t('auth.back_to_sign_in')}
               </button>
             </div>
           )}
 
-          <p style={{ textAlign: 'center', marginTop: '1.5rem', color: '#94a3b8', fontSize: '0.85rem' }}>
-            {t('auth.merchant_portal_prompt', 'Merchant?')}{' '}
-            <a href="/merchant/login" style={{ color: '#f97316', fontWeight: 600 }}>
-              {t('auth.merchant_login', 'Merchant Portal Login')} &rarr;
+          <div className="tl-merchant">
+            <a href="/merchant/login">
+              <Shop width={26} height={26} aria-hidden="true" />
+              <span>{t('auth.merchant_login')}</span>
+              <ArrowRight className="tl-arrow" width={18} height={18} strokeWidth={2} aria-hidden="true" />
             </a>
-          </p>
+          </div>
         </div>
-      </div>
 
-      <div className="login-right" />
+        <p className="tl-copy"><bdi dir="ltr">© {new Date().getFullYear()} Traseallo</bdi></p>
+      </main>
+
+      {/* ── Brand panel ── */}
+      <aside className="tl-panel" aria-hidden="true">
+        <div className="tl-panel-text">
+          <p className="tl-panel-title">
+            <span>{t('auth.login_panel_title_1', 'Your deliveries.')}</span>
+            <span className="tl-panel-accent">{t('auth.login_panel_title_2', 'One clear view.')}</span>
+          </p>
+          <p className="tl-panel-sub">{t('auth.login_panel_text', 'Keep your team connected and every order moving.')}</p>
+        </div>
+        <div className="tl-panel-art">
+          <img src="/assets/images/login/login-map.webp" alt="" width="1470" height="1070" decoding="async" />
+        </div>
+      </aside>
     </div>
   );
 }

@@ -1,0 +1,170 @@
+/* Finance › Credit notes (pages/CreditNotes.jsx): the Invoices page's look (PeriodInvoices.css, --piv-*) with its own numbers, filters
+   and quick reasons */
+.cnp-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.cnp-tile { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--piv-line); border-radius: 14px; background: #fff; min-width: 0; }
+.cnp-tile.warm { border-color: #f4d9b8; background: #fffaf3; }
+.cnp-ico { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 11px; background: #eef2f7; color: var(--piv-navy); }
+.cnp-tile.warm .cnp-ico { background: #fdecd6; color: var(--piv-amber); }
+.cnp-ico.good { background: #e8f6ee; color: var(--piv-green); }
+.cnp-k { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--piv-muted); }
+.cnp-v { display: block; margin-top: 3px; font-size: 20px; font-weight: 700; color: var(--piv-ink); direction: ltr; unicode-bidi: plaintext; font-variant-numeric: tabular-nums; }
+.cnp-s { display: block; margin-top: 2px; font-size: 12.5px; color: var(--piv-muted); }
+
+.cnp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.cnp-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.cnp-filter { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 1px solid var(--piv-line); border-radius: 999px; background: #fff;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--piv-text); cursor: pointer; }
+.cnp-filter:hover { border-color: #b9c8dc; }
+.cnp-filter.on { border-color: var(--piv-ink); background: var(--piv-ink); color: #fff; }
+.cnp-n { min-width: 18px; padding: 0 6px; border-radius: 999px; background: #eef2f7; font-size: 12px; font-weight: 600; color: var(--piv-muted); text-align: center; }
+.cnp-filter.on .cnp-n { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.cnp-search { display: flex; align-items: center; gap: 8px; width: min(320px, 100%); height: 38px; padding: 0 12px; border: 1px solid var(--piv-line); border-radius: 10px; background: #fff;
+  color: var(--piv-muted); box-sizing: border-box; }
+.cnp-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--piv-ink); }
+.cnp-search:focus-within { border-color: var(--piv-navy); }
+
+.cnp-table { min-width: 900px; }
+.cnp-table tbody tr { cursor: default; }
+.cnp-num { white-space: nowrap; }
+.cnp-on { font-weight: 600; white-space: nowrap; }
+.cnp-nowrap { white-space: nowrap; }
+.cnp-reason { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--piv-text); }
+.cnp-void td { opacity: 0.55; }
+.piv-status.muted { background: var(--piv-soft); color: var(--piv-muted); }
+.cnp-books { white-space: nowrap; font-size: 13px; }
+.cnp-books-app { display: none; }
+.cnp-ok, .cnp-bad { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.cnp-ok { color: var(--piv-green); }
+.cnp-bad { color: var(--piv-red); }
+
+.cnp-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 40px 20px; }
+.cnp-empty-ico { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 16px; background: #eef2f7; color: var(--piv-navy); }
+.cnp-empty .piv-btn { margin-top: 14px; }
+
+/* New credit note: three numbered steps (shipper, invoice, amount and reason). The invoice step has a search, a sort, two rows of
+   filter chips with counts (when, paid or not) and a list of invoice rows; a picked shipper or invoice folds into a card */
+.cnp-dialog { width: min(620px, calc(100vw - 32px)); padding: 20px 22px; }
+.cnp-lead { margin: -4px 0 4px; }
+.cnp-step { margin-top: 14px; padding-top: 14px; border-top: 1px solid #eef2f6; }
+.cnp-step-h { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; font-size: 14px; color: var(--piv-ink); }
+.cnp-step-n { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 999px; background: var(--piv-ink); color: #fff; font-size: 12.5px; font-weight: 700; }
+.cnp-step-n.done { background: var(--piv-green); }
+.cnp-step-c { margin-inline-start: auto; font-size: 12.5px; font-weight: 600; color: var(--piv-muted); }
+
+.cnp-search-full { width: 100%; }
+/* The box shows the focus (a ring round it), not the field inside it */
+.cnp-dialog .cnp-search:focus-within, .cnp-dialog .cnp-sort:focus-within { border-color: var(--piv-navy); box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.cnp-dialog .cnp-search input:focus, .cnp-dialog .cnp-search input:focus-visible, .cnp-dialog .cnp-sort select:focus, .cnp-dialog .cnp-sort select:focus-visible { outline: none; }
+.cnp-amount input:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.cnp-list { display: flex; flex-direction: column; gap: 6px; max-height: 232px; overflow-y: auto; margin-top: 8px; padding: 2px; overscroll-behavior: contain; }
+.cnp-list-inv { max-height: 300px; }
+.cnp-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid var(--piv-line); border-radius: 12px; background: #fff;
+  font: inherit; color: var(--piv-ink); text-align: start; cursor: pointer; transition: border-color 0.12s, background 0.12s, box-shadow 0.12s; }
+.cnp-row:hover:not(:disabled) { border-color: #b9c8dc; background: #fbfcfe; box-shadow: 0 2px 8px rgba(11, 21, 51, 0.05); }
+.cnp-row:focus-visible { outline: none; border-color: var(--piv-navy); box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.15); }
+.cnp-row-main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.cnp-row-main > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cnp-av { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 10px; background: #eef3fa; color: var(--piv-navy); font-size: 12.5px; font-weight: 700; }
+.cnp-count { min-width: 22px; padding: 2px 8px; border-radius: 999px; background: #fdecd6; color: var(--piv-amber); font-size: 12px; font-weight: 700; text-align: center; }
+.cnp-go { flex: none; color: var(--piv-muted); }
+[dir="rtl"] .cnp-go { transform: scaleX(-1); }
+.cnp-picked { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #d7e2f0; border-radius: 12px; background: #f6f9fd; }
+.cnp-picked-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.cnp-picked-main span { font-size: 12.5px; color: var(--piv-muted); }
+.cnp-change { flex: none; font-size: 13.5px; }
+
+.cnp-tools { display: flex; gap: 8px; }
+.cnp-tools .cnp-search { flex: 1; width: auto; }
+.cnp-sort { display: flex; align-items: center; gap: 4px; height: 38px; padding-inline: 10px 4px; border: 1px solid var(--piv-line); border-radius: 10px; background: #fff; color: var(--piv-muted); box-sizing: border-box; }
+.cnp-sort:focus-within { border-color: var(--piv-navy); }
+.cnp-sort select { height: 36px; max-width: 160px; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--piv-ink); cursor: pointer; }
+.cnp-fchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.cnp-fico { flex: none; margin-inline-end: 2px; color: var(--piv-muted); }
+.cnp-fchip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid var(--piv-line); border-radius: 999px; background: #fff;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--piv-text); cursor: pointer; transition: background 0.12s, border-color 0.12s, color 0.12s; }
+.cnp-fchip:hover:not(:disabled) { border-color: #b9c8dc; }
+.cnp-fchip.on { border-color: var(--piv-navy); background: var(--piv-navy); color: #fff; }
+.cnp-fchip.on .cnp-n { background: rgba(255, 255, 255, 0.2); color: #fff; }
+.cnp-fchip:disabled { opacity: 0.45; cursor: default; }
+
+.cnp-irow { align-items: flex-start; }
+.cnp-irow-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cnp-inum { font-size: 14px; white-space: nowrap; unicode-bidi: isolate; }
+.cnp-irow-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 12.5px; color: var(--piv-muted); }
+.cnp-dot { color: #c3ccd8; }
+.cnp-pill { padding: 1px 8px; font-size: 11.5px; }
+.cnp-tag { padding: 1px 8px; border-radius: 999px; background: #fdecec; color: var(--piv-red); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.cnp-irow-amt { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; text-align: end; }
+.cnp-irow-amt b { font-size: 14.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cnp-irow-amt span { font-size: 11.5px; color: var(--piv-muted); white-space: nowrap; }
+.cnp-mark { padding: 0 1px; border-radius: 3px; background: #fff1b8; color: inherit; }
+.cnp-skel { height: 54px; flex: none; border-radius: 12px; background: linear-gradient(90deg, #f1f4f8 25%, #e7ecf2 50%, #f1f4f8 75%); background-size: 200% 100%; animation: cnp-shine 1.2s linear infinite; }
+@keyframes cnp-shine { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .cnp-skel { animation: none; } .cnp-row, .cnp-fchip { transition: none; } }
+.cnp-none { margin: 8px 0 0; }
+.cnp-nomatch { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px; padding: 18px 12px; border: 1px dashed #d3dbe6; border-radius: 12px; font-size: 13.5px; color: var(--piv-text); }
+.cnp-list-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12.5px; color: var(--piv-muted); }
+
+.cnp-card { border: 1px solid #d7e2f0; border-radius: 12px; background: #f6f9fd; overflow: hidden; }
+.cnp-card-top { display: flex; align-items: flex-start; gap: 12px; padding: 12px; }
+.cnp-card-top .cnp-ico { width: 34px; height: 34px; border-radius: 10px; background: #fff; }
+.cnp-card-main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.cnp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0; border-top: 1px solid #e1e9f3; background: #fff; }
+.cnp-facts div { min-width: 0; padding: 9px 12px; }
+.cnp-facts div + div { border-inline-start: 1px solid #eef2f6; }
+.cnp-facts dt { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--piv-muted); }
+.cnp-facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; color: var(--piv-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cnp-facts .hl { background: #f3fbf6; }
+.cnp-facts .hl dd { color: var(--piv-green); }
+
+.cnp-field { display: flex; flex-direction: column; gap: 4px; }
+.cnp-field > label { font-size: 12.5px; font-weight: 600; color: var(--piv-text); }
+.cnp-amount { display: flex; align-items: center; gap: 8px; }
+.cnp-amount input { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--piv-line); border-radius: 9px; background: #fff; font: inherit; font-size: 15px; font-weight: 600; color: var(--piv-ink); box-sizing: border-box; }
+.cnp-amount input:focus { outline: none; border-color: var(--piv-navy); }
+.cnp-amount input[aria-invalid="true"] { border-color: var(--piv-amber); }
+.cnp-all { flex: none; height: 40px; padding: 0 12px; border: 1px solid var(--piv-line); border-radius: 9px; background: var(--piv-soft); font: inherit; font-size: 13px; font-weight: 600; color: var(--piv-navy); cursor: pointer; white-space: nowrap; }
+.cnp-all:hover:not(:disabled) { border-color: #b9c8dc; }
+.cnp-goes { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: #e8f6ee; color: var(--piv-green); font-size: 13px; font-weight: 600; line-height: 1.45; }
+.cnp-goes.next { background: #fdf2e7; color: var(--piv-amber); }
+.cnp-goes svg { flex: none; margin-top: 1px; }
+.cnp-tight { margin-top: 12px; }
+.cnp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cnp-chip { height: 30px; padding: 0 11px; border: 1px solid var(--piv-line); border-radius: 999px; background: var(--piv-soft); font: inherit; font-size: 13px; color: var(--piv-text); cursor: pointer; }
+.cnp-chip:hover:not(:disabled) { border-color: #b9c8dc; }
+.cnp-chip.on { border-color: var(--piv-navy); background: #eef3fa; color: var(--piv-navy); font-weight: 600; }
+.cnp-app { margin-top: 12px; }
+
+/* Phones: each credit note a card (the Invoices table's grid, its own cells): number and amount, shipper and invoice, where it went
+   and the PDF, then the reason and the accounting app */
+@media (max-width: 720px) {
+  .cnp .cnp-table { min-width: 0; }
+  .cnp .cnp-table td.cnp-td-note { display: block; grid-column: 1; grid-row: 1; }
+  .cnp .cnp-table td.cnp-td-amount { display: block; grid-column: 2; grid-row: 1; text-align: end; }
+  .cnp .cnp-table td.cnp-td-shipper { display: block; grid-column: 1; grid-row: 2; }
+  .cnp .cnp-table td.cnp-td-on { display: block; grid-column: 2; grid-row: 2; text-align: end; font-size: 13px; }
+  .cnp .cnp-table td.cnp-td-where { display: block; grid-column: 1; grid-row: 3; }
+  .cnp .cnp-table td.cnp-td-pdf { display: block; grid-column: 2; grid-row: 3; }
+  .cnp .cnp-table td.cnp-td-reason { display: block; grid-column: 1 / -1; grid-row: 4; max-width: none; white-space: normal; font-size: 13px; color: var(--piv-muted); }
+  .cnp .cnp-table td.cnp-td-books { display: block; grid-column: 1 / -1; grid-row: 5; font-size: 12.5px; }
+  .cnp .cnp-table td.cnp-td-books .cnp-books-app { display: inline; font-weight: 600; color: var(--piv-muted); }
+  .cnp .cnp-table td.cnp-td-books .cnp-books-app::after { content: '·'; margin-inline: 6px; }
+}
+@media (max-width: 760px) {
+  .cnp-sum { grid-template-columns: 1fr; gap: 8px; }
+  .cnp-tile { padding: 12px 14px; }
+  .cnp-v { font-size: 18px; }
+  .cnp-bar { flex-direction: column; align-items: stretch; }
+  .cnp-search { width: 100%; }
+}
+@media (max-width: 520px) {
+  .cnp-dialog { padding: 16px; }
+  .cnp-tools { flex-wrap: wrap; }
+  .cnp-tools .cnp-search { flex-basis: 100%; }
+  .cnp-sort { width: 100%; }
+  .cnp-sort select { flex: 1; max-width: none; }
+  .cnp-facts { grid-template-columns: 1fr 1fr; }
+  .cnp-facts div:nth-child(3) { border-inline-start: 0; }
+  .cnp-facts div:nth-child(n + 3) { border-top: 1px solid #eef2f6; }
+  .cnp-list-inv { max-height: 46vh; }
+}

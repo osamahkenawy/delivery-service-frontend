@@ -1,0 +1,306 @@
+/* ─────────────────────────────────────────────────────────────────────
+   Live map control room: Orders panel (lv-ord-*). Shared card, tab, row,
+   chip, button and skeleton pieces come from LiveMap.css. Logical
+   properties only, so Arabic and Urdu mirror the panel.
+   ───────────────────────────────────────────────────────────────────── */
+
+.lv-ord-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Header and tabs ────────────────────────────────────────────────── */
+.lv-ord .lv-ord-head { padding-bottom: 10px; }
+.lv-ord .lv-ord-title { display: flex; align-items: center; gap: 8px; }
+.lv-ord .lv-ord-tabs { flex: none; }
+.lv-ord-tab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Refresh failed while a list is showing ─────────────────────────── */
+.lv-ord-alert {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 14px 2px;
+  padding-block: 6px;
+  padding-inline: 10px 6px;
+  border-radius: 10px;
+  background: var(--ad-warning-bg, #fffbeb);
+  color: var(--ad-warning-fg, #b45309);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.lv-ord-alert > svg { flex: none; }
+.lv-ord-alert-text { flex: 1 1 auto; min-width: 0; }
+.lv-ord .lv-ord-alert-btn { flex: none; min-height: 28px; padding-inline: 8px; color: inherit; text-decoration: underline; }
+
+/* ── Select all bar (waiting tab) ───────────────────────────────────── */
+.lv-ord-selectbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px;
+}
+.lv-ord-selectall {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lv-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+}
+.lv-ord-selectall:hover { background: var(--lv-input); color: var(--lv-ink); }
+.lv-ord .lv-ord-selectall:focus-visible { outline: 2px solid var(--lv-navy); outline-offset: 1px; }
+.lv-ord .lv-ord-clear { min-height: 28px; padding-inline: 8px; }
+
+/* ── List and rows ──────────────────────────────────────────────────── */
+.lv-ord ul.lv-ord-list,
+[dir="rtl"] .lv-ord ul.lv-ord-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lv-ord .lv-ord-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.lv-ord .lv-ord-row.is-selected:not(.is-active) { background: #f8fafe; }
+.lv-ord .lv-ord-row.is-selected:not(.is-active):hover { background: var(--lv-sunken); }
+
+/* Select box: 20px wide like the bar above, a bigger hit area around it */
+.lv-ord-checkbtn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.lv-ord-checkbtn::before { content: ''; position: absolute; inset: -6px -8px; }
+.lv-ord .lv-ord-checkbtn:focus-visible { outline: none; }
+.lv-ord .lv-ord-checkbtn:focus-visible .lv-check { outline: 2px solid var(--lv-navy); outline-offset: 2px; }
+.lv-ord-checkbtn:hover .lv-check:not(.is-on) { border-color: var(--lv-navy); }
+
+/* Pin badge: the same look as the order's pin on the map */
+.lv-ord-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.lv-ord-badge--num { background: var(--lv-coral); color: #fff; box-shadow: 0 2px 6px rgba(207, 63, 38, .28); }
+.lv-ord-row.is-selected .lv-ord-badge--num { background: var(--lv-navy); box-shadow: 0 2px 6px rgba(36, 64, 102, .28); }
+.lv-ord-row.is-active .lv-ord-badge--num { box-shadow: 0 0 0 3px rgba(207, 63, 38, .22); }
+.lv-ord-row.is-active.is-selected .lv-ord-badge--num { box-shadow: 0 0 0 3px rgba(36, 64, 102, .22); }
+.lv-ord-badge--sample { border: 1.5px solid var(--lv-coral); background: #fff; color: var(--lv-coral); }
+.lv-ord-row.is-active .lv-ord-badge--sample { box-shadow: 0 0 0 3px rgba(207, 63, 38, .18); }
+.lv-ord-badge--nopin { background: var(--lv-input); color: var(--lv-faint); }
+.lv-ord-pindot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(14, 38, 77, .12), 0 1px 3px rgba(14, 38, 77, .25);
+}
+.lv-ord-badge--moving .lv-ord-pindot { background: var(--lv-navy); }
+.lv-ord-badge--done .lv-ord-pindot { background: var(--lv-available); }
+.lv-ord-badge--failed .lv-ord-pindot { background: #e11d48; }
+
+.lv-ord-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.lv-ord-line1 { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; }
+
+/* The row's own button: the order number; its ::after makes the whole row clickable */
+.lv-ord .lv-ord-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lv-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.lv-ord .lv-ord-main::after { content: ''; position: absolute; inset: 0; }
+.lv-ord .lv-ord-main:focus-visible { outline: none; }
+.lv-ord .lv-ord-main:focus-visible::after {
+  border-radius: 10px;
+  outline: 2px solid var(--lv-navy);
+  outline-offset: -3px;
+}
+
+.lv-ord-line2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lv-ord-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.lv-ord-line3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 20px;
+  color: var(--lv-muted);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.lv-ord-line3.has-actions { min-height: 30px; }
+.lv-ord-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lv-ord-status { color: var(--lv-text); font-weight: 500; }
+.lv-ord-part + .lv-ord-part::before { content: '\00b7'; margin-inline: 6px; color: var(--lv-faint); }
+.lv-ord-sdot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+.lv-ord-meta--wait .lv-ord-sdot { color: #f59e0b; }
+.lv-ord-meta--move .lv-ord-sdot { color: var(--lv-navy); }
+.lv-ord-meta--ok .lv-ord-sdot { color: var(--lv-available); }
+.lv-ord-meta--bad .lv-ord-sdot { color: #e11d48; }
+
+/* Assign and Auto: on hover, keyboard focus, the focused row, and always on touch screens */
+.lv-ord-actions {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.lv-ord-row:hover .lv-ord-actions,
+.lv-ord-row:focus-within .lv-ord-actions,
+.lv-ord-row.is-active .lv-ord-actions { opacity: 1; }
+.lv-ord .lv-ord-act { min-height: 30px; padding-block: 4px; padding-inline: 10px; gap: 5px; }
+.lv-ord .lv-ord-act.lv-btn--ghost { background: var(--lv-input); }
+.lv-ord .lv-ord-act.lv-btn--ghost:hover:not(:disabled) { background: #e6ecf3; }
+
+.lv-ord-line4 { display: flex; margin-top: 4px; }
+.lv-ord-line4 .lv-chip { gap: 5px; }
+
+/* Busy ring for Auto and Auto assign all */
+.lv-ord-spin {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: lv-ord-spin .7s linear infinite;
+}
+@keyframes lv-ord-spin { to { transform: rotate(360deg); } }
+
+/* ── Loading, empty, error ──────────────────────────────────────────── */
+.lv-ord-skel-row { display: flex; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--lv-line); }
+.lv-ord-skel-badge { flex: none; width: 28px; height: 28px; border-radius: 8px; }
+.lv-ord-skel-lines { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; padding-top: 4px; }
+.lv-ord-skel-w60 { width: 60%; height: 14px; }
+.lv-ord-skel-w85 { width: 85%; }
+.lv-ord-skel-w40 { width: 40%; }
+
+.lv-ord .lv-ord-empty-btn { margin-top: 8px; }
+.lv-ord .lv-ord-error-icon { background: var(--ad-danger-bg, #fff1f2); color: var(--ad-danger-fg, #be123c); }
+
+/* ── Footer ─────────────────────────────────────────────────────────── */
+.lv-ord .lv-ord-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-block: 10px 12px;
+}
+.lv-ord .lv-ord-autoall { gap: 6px; margin-inline-start: -8px; }
+.lv-ord .lv-ord-autoall:disabled { color: var(--lv-muted); text-decoration: none; }
+.lv-ord-foot-note { margin: 0; color: var(--lv-muted); font-size: 12.5px; line-height: 18px; }
+.lv-ord .lv-ord-foot--sample { align-items: stretch; gap: 10px; padding-block: 14px 16px; }
+.lv-ord-foot--sample .lv-ord-foot-note { text-align: center; }
+
+/* ── Touch screens: actions always shown, larger select hit area ────── */
+@media (hover: none) {
+  .lv-ord-actions { opacity: 1; }
+  .lv-ord-checkbtn::before { inset: -10px -12px; }
+  .lv-ord .lv-ord-act { min-height: 34px; }
+  .lv-ord-line3.has-actions { min-height: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-ord-actions { transition: none; }
+  .lv-ord-spin { animation-duration: 1.6s; }
+}
+
+/* ── Phones and small tablets (the panel is a bottom sheet here) ────── */
+@media (max-width: 767px) {
+  /* The sheet is short: keep the header, tabs, select bar and footer tight so the list gets the room */
+  .lv-ord .lv-ord-head { padding-block: 8px 4px; padding-inline: 14px 8px; }
+  .lv-ord .lv-ord-tabs { margin-inline: 10px; margin-bottom: 2px; }
+  .lv-ord .lv-ord-tabs .lv-tab { min-height: 30px; padding-block: 4px; }
+  .lv-ord .lv-ord-row { padding: 10px 14px; }
+  .lv-ord-selectbar { min-height: 36px; padding-block: 2px; padding-inline: 8px; }
+  .lv-ord-skel-row { padding: 10px 14px; }
+  .lv-ord-alert { margin-inline: 10px; }
+  .lv-ord .lv-ord-foot { padding-inline: 14px; padding-top: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .lv-ord .lv-ord-foot--sample { gap: 6px; padding-top: 10px; }
+  .lv-ord .lv-empty { padding-block: 16px 20px; }
+}
+
+@media (max-width: 380px) {
+  .lv-ord .lv-ord-tabs .lv-tab { gap: 4px; padding-inline: 4px; font-size: 12px; }
+  .lv-ord .lv-ord-row { gap: 8px; }
+  .lv-ord .lv-ord-act { padding-inline: 8px; }
+  .lv-ord .lv-ord-main { font-size: 14px; }
+}

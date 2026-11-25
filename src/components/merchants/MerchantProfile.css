@@ -1,0 +1,431 @@
+/* One merchant's profile (release 1.8b, Figma Merchants M0 and M2). Traseallo navy #244066 for structure, coral
+   #cf3f26 for the main action. Sides use logical properties, so Arabic mirrors. */
+.mpf {
+  --mpf-navy: #244066; --mpf-coral: #cf3f26; --mpf-coral-hover: #b9381f; --mpf-ink: #0b1533; --mpf-text: #334155;
+  --mpf-muted: #64748b; --mpf-line: #e2e8f0; --mpf-soft: #f7f9fc; --mpf-green: #15803d; --mpf-amber: #b45309; --mpf-red: #be123c;
+  --mpf-bar: #1673c4;
+  padding: 18px 24px 32px; color: var(--mpf-ink); font-size: 14px; max-width: 1400px; margin: 0 auto;
+}
+.mpf-loading { padding: 60px 0; text-align: center; color: var(--mpf-muted); }
+.mpf-error { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: #fff1f2; color: var(--mpf-red); font-weight: 600; }
+.mpf-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; color: var(--mpf-navy); font-size: 13px; font-weight: 600; text-decoration: none; }
+.mpf-back:hover { text-decoration: underline; }
+
+.mpf-head { margin-bottom: 16px; }
+.mpf-id { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.mpf-logo { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: var(--mpf-coral); color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
+.mpf-who { flex: 1 1 320px; min-width: 0; }
+.mpf-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mpf-name-row h1 { margin: 0; font-size: 24px; font-weight: 700; color: var(--mpf-ink); line-height: 1.25; }
+.mpf-sub { margin: 4px 0 0; font-size: 13px; color: var(--mpf-text); line-height: 1.5; }
+.mpf-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.mpf-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.mpf-chip.is-ok { background: #f0fdf4; color: var(--mpf-green); }
+.mpf-chip.is-warn { background: #fff7ed; color: var(--mpf-amber); }
+.mpf-chip.is-off { background: #f1f5f9; color: var(--mpf-muted); }
+
+.mpf-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px;
+  border: 1px solid var(--mpf-line); border-radius: 12px; background: #fff; color: var(--mpf-ink);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.mpf-btn:hover { border-color: var(--mpf-navy); }
+.mpf-btn:disabled { opacity: 0.6; cursor: default; }
+.mpf-btn.primary { border-color: var(--mpf-coral); background: var(--mpf-coral); color: #fff; box-shadow: 0 4px 12px rgba(207, 63, 38, 0.2); }
+.mpf-btn.primary:hover { background: var(--mpf-coral-hover); }
+.mpf-btn.danger { color: var(--mpf-red); border-color: #fecdd3; }
+.mpf-btn:focus-visible, .mpf-link:focus-visible, .mpf-tabs button:focus-visible { outline: 3px solid rgba(36, 64, 102, 0.3); outline-offset: 2px; }
+
+.mpf-tabs { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--mpf-line); overflow-x: auto; scrollbar-width: none; }
+.mpf-tabs::-webkit-scrollbar { display: none; }
+.mpf-tabs button { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 10px 10px 12px; margin-bottom: -1px;
+  border: 0; border-bottom: 2px solid transparent; background: none; color: var(--mpf-text); font: inherit; font-size: 14.5px; cursor: pointer; }
+.mpf-tabs button.on { border-bottom-color: var(--mpf-ink); color: var(--mpf-ink); font-weight: 600; }
+.mpf-count { padding: 1px 7px; border-radius: 999px; background: #f1f5f9; color: var(--mpf-muted); font-size: 12px; font-weight: 600; }
+
+.mpf .nc-wrap { margin-bottom: 14px; }
+.mpf-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.mpf-main, .mpf-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mpf-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 1100px) {
+  .mpf-grid { grid-template-columns: minmax(0, 2.1fr) minmax(300px, 1fr); }
+  .mpf-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+.mpf-card { background: #fff; border: 1px solid var(--mpf-line); border-radius: 14px; padding: 16px; min-width: 0; }
+.mpf-card h2 { margin: 0 0 10px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mpf-muted); }
+.mpf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.mpf-card-head h2 { margin: 0; }
+.mpf-muted { color: var(--mpf-muted); font-size: 13px; }
+.mpf-empty { margin: 6px 0; color: var(--mpf-muted); font-size: 13px; }
+.mpf-narrow { max-width: 640px; }
+.mpf-big { margin: 0 0 6px; font-size: 17px; font-weight: 600; color: var(--mpf-ink); }
+
+/* Orders per day: one thin bar a day, anchored to the baseline, a hover tip on each */
+.mpf-bars { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 140px; padding-top: 6px; border-bottom: 1px solid var(--mpf-line); }
+.mpf-bar { position: relative; flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; cursor: default; }
+.mpf-bar i { display: block; width: 100%; max-width: 14px; border-radius: 4px 4px 0 0; background: var(--mpf-bar); }
+.mpf-bar:hover i { background: var(--mpf-navy); }
+.mpf-tip { display: none; position: absolute; bottom: calc(100% + 4px); inset-inline-start: 50%; transform: translateX(-50%); z-index: 2;
+  padding: 4px 8px; border-radius: 6px; background: var(--mpf-ink); color: #fff; font-size: 12px; font-style: normal; white-space: nowrap; pointer-events: none; }
+[dir="rtl"] .mpf-tip { transform: translateX(50%); }
+.mpf-bar:hover .mpf-tip { display: block; }
+
+.mpf-rows { list-style: none; margin: 0; padding: 0; }
+.mpf-rows li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; color: var(--mpf-text); }
+.mpf-rows li + li { border-top: 1px solid #f1f5f9; }
+.mpf-rows b { color: var(--mpf-ink); font-weight: 600; }
+.mpf-note { font-size: 13px; }
+.is-warn { color: var(--mpf-amber); }
+.mpf-rows b.is-warn { color: var(--mpf-amber); }
+.mpf-link { padding: 0; border: 0; background: none; color: var(--mpf-ink); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
+.mpf-link:hover { text-decoration: underline; }
+.mpf-more { margin-top: 8px; color: var(--mpf-navy); font-weight: 600; }
+.mpf-status { font-size: 13px; font-weight: 600; text-align: end; }
+.mpf-status.is-ok { color: var(--mpf-green); }
+.mpf-status.is-warn { color: var(--mpf-amber); }
+.mpf-status.is-bad { color: var(--mpf-red); }
+
+.mpf-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 14px; margin: 0; font-size: 14px; }
+.mpf-dl dt { color: var(--mpf-text); }
+.mpf-dl dd { margin: 0; text-align: end; color: var(--mpf-ink); font-weight: 500; overflow-wrap: anywhere; }
+.mpf-dl dd.is-ok { color: var(--mpf-green); }
+.mpf-dl dd.is-bad { color: var(--mpf-red); }
+
+.mpf-scroll { overflow-x: auto; }
+.mpf-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.mpf-table th { padding: 10px 12px; text-align: start; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mpf-muted); border-bottom: 1px solid var(--mpf-line); white-space: nowrap; }
+.mpf-table td { padding: 11px 12px; text-align: start; border-bottom: 1px solid #f1f5f9; font-size: 14px; color: var(--mpf-text); vertical-align: top; }
+.mpf-table tbody tr { cursor: pointer; }
+.mpf-table tbody tr:hover, .mpf-table tbody tr:focus-visible { background: var(--mpf-soft); outline: none; }
+.mpf-table td b { color: var(--mpf-ink); font-weight: 600; }
+.mpf-table .mpf-status { text-align: start; }
+.mpf-cell-sub { display: block; font-size: 12.5px; color: var(--mpf-muted); }
+
+.mpf-settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 1100px; }
+@media (min-width: 1000px) { .mpf-settings { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } .mpf-settings > :first-child { grid-row: span 2; } }
+.mpf-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.mpf-money { margin-top: 2px; }
+
+@media (max-width: 640px) {
+  .mpf { padding: 4px 0 28px; }
+  .mpf-name-row h1 { font-size: 20px; }
+  .mpf-actions { width: 100%; gap: 8px; }
+  .mpf-actions .mpf-btn { flex: 1 1 0; min-width: 0; padding: 4px 8px; font-size: 13px; white-space: normal; line-height: 1.25; text-align: center; }
+  .mpf-actions .mpf-btn.primary { flex: 1 1 100%; font-size: 14px; }
+  .mpf-logo { width: 44px; height: 44px; font-size: 15px; }
+  .mpf-bars { height: 110px; gap: 1px; }
+}
+
+/* Prices tab (release 1.8c-a, Figma M3): the list against your standard, extras, profit, and two small dialogs */
+.mpr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.mpr-head h2 { margin: 0 0 3px; font-size: 16px; font-weight: 600; color: var(--mpf-ink); }
+.mpr-head p { margin: 0; }
+.mpr-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.mpr-copy { color: var(--mpf-text); font-size: 14px; }
+.mpr-table-card { padding: 0; overflow: hidden; }
+.mpr-table { min-width: 560px; }
+.mpr-table tbody tr { cursor: default; }
+.mpr-table tbody tr:hover { background: none; }
+.mpr-less { color: var(--mpf-green); font-weight: 600; }
+.mpr-more { color: var(--mpf-amber); font-weight: 600; }
+.mpr-added { color: #1d4ed8; font-weight: 600; }
+.mpr-foot { padding: 0 16px 14px; margin: 8px 0 0; }
+.mpr-small { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.mpr-note { margin: 10px 0 0; font-size: 12.5px; }
+.mpr-warn { margin: 10px 0 0; color: var(--mpf-amber); font-size: 13px; line-height: 1.45; }
+.mpf-dl dd .mpf-cell-sub { font-weight: 400; }
+
+.mpr-overlay { position: fixed; inset: 0; z-index: 9995; display: grid; place-items: center; padding: 16px; background: rgba(11, 21, 51, 0.4); }
+.mpr-dialog { width: min(460px, 100%); max-height: 90vh; overflow: auto; padding: 22px; border-radius: 16px; background: #fff; box-shadow: 0 24px 60px rgba(11, 21, 51, 0.25); }
+.mpr-dialog h3 { margin: 0 0 12px; font-size: 18px; font-weight: 600; color: var(--mpf-ink); }
+.mpr-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--mpf-text); }
+.mpr-dialog .mpr-input { height: 42px; padding: 0 12px; border: 1px solid var(--mpf-line); border-radius: 10px; font: inherit; font-size: 14px; color: var(--mpf-ink); text-align: start; }
+.mpr-dialog .mpr-input:focus { outline: none; border-color: var(--mpf-navy); box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.mpr-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* Price change notices (release 1.8c-b) */
+.mpr-notice h3 { margin: 0 0 8px; font-size: 14.5px; font-weight: 600; color: var(--mpf-ink); }
+.mpr-notice.is-draft, .mpr-notice.is-sent { border-color: var(--mpf-navy); }
+.mpr-notice.is-cancelled { opacity: 0.7; }
+.mpr-notice-lines { list-style: none; margin: 0 0 8px; padding: 0; font-size: 13.5px; color: var(--mpf-text); line-height: 1.5; }
+.mpr-notice-lines li + li { margin-top: 4px; }
+.mpr-btns-start { justify-content: flex-start; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.mpr-notice-grid { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; max-height: 40vh; overflow: auto; }
+.mpr-notice-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mpr-notice-area { display: flex; flex-direction: column; font-size: 14px; color: var(--mpf-ink); }
+.mpr-notice-area small { font-size: 12px; color: var(--mpf-muted); }
+.mpr-notice-row .mpr-input { width: 120px; flex: none; }
+.mpr-dialog .mpr-area { height: auto; min-height: 180px; padding: 10px 12px; line-height: 1.5; resize: vertical; }
+.mpr-check { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 13.5px; color: var(--mpf-text); }
+.mpr-check input { width: 16px; height: 16px; accent-color: var(--mpf-navy); }
+/* The app's [dir="rtl"] label { display: block } (Layout.css) outranks one class: the dialogs' labels keep their layout */
+.mpr-dialog .mpr-field { display: flex; flex-direction: column; }
+.mpr-dialog .mpr-check { display: flex; }
+.mpr-dialog .mpr-notice-row { display: flex; }
+.mpr-dialog .mpr-field .mpr-input { width: 100%; box-sizing: border-box; }
+
+/* Pickups tab (release 1.8d-a, Figma Merchants M4 219:989) */
+.mpk .mpf-link { color: var(--mpf-navy); font-size: 13.5px; font-weight: 600; }
+.mpk .mpf-link.is-bad { color: var(--mpf-red); }
+.mpk-place { padding: 12px 0; border-top: 1px solid var(--mpf-line); }
+.mpk-place.is-main { margin-bottom: 4px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--mpf-soft); }
+.mpk-place.is-main + .mpk-place, .mpk-place.is-main + .mpf-empty { border-top: 0; }
+.mpf-card-head + .mpk-place:not(.is-main) { padding-top: 2px; border-top: 0; }
+.mpk-place-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mpk-place-head b { font-size: 14.5px; font-weight: 600; color: var(--mpf-ink); }
+.mpk-place p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--mpf-text); overflow-wrap: anywhere; }
+.mpk-place p.mpf-muted { color: var(--mpf-muted); font-size: 13px; }
+.mpk-place .is-warn { color: var(--mpf-amber); font-weight: 600; }
+.mpk-default { padding: 2px 8px; border-radius: 999px; background: rgba(36, 64, 102, 0.08); color: var(--mpf-navy); font-size: 12px; font-weight: 600; }
+.mpk .mpk-small { font-size: 12.5px; }
+.mpk-place-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+.mpk-list { margin: 0; padding: 0; list-style: none; }
+.mpk-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--mpf-line); }
+.mpk-list li:first-child { padding-top: 2px; border-top: 0; }
+.mpk-list li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mpk-list b { font-size: 14px; font-weight: 600; color: var(--mpf-ink); }
+.mpk-list .mpf-cell-sub { overflow-wrap: anywhere; }
+.mpk-list .mpf-chip, .mpk-list .mpf-status { flex: none; }
+.mpk-open { margin-top: 12px; }
+.mpk-dialog { width: min(560px, 100%); }
+.mpk-dialog .mpk-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+@media (max-width: 520px) { .mpk-dialog .mpk-two { grid-template-columns: minmax(0, 1fr); } }
+.mpk-list .mpf-cell-sub.is-warn { color: var(--mpf-amber); font-weight: 600; }
+/* Settings in two columns (release 1.8d-b1): details and status, then the portal and new orders */
+.mpf-settings > .mpf-col { grid-row: auto; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mps-card .mpf-big.is-warn { color: var(--mpf-amber); }
+.mps-card .mpf-dl { margin: 6px 0 8px; }
+.mps-card .mpf-btns { margin-top: 10px; }
+.mps-ask { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 13.5px; color: var(--mpf-text); }
+.mps-dialog .mps-intro { margin: 0 0 12px; }
+.mps-dialog .mps-reason { min-height: 90px; }
+.mps-dialog .mps-note { margin: -4px 0 10px; }
+/* The credit limit (release 1.8d-b2) */
+.mcr-card.is-over { border-color: #fecdd3; }
+.mcr-card .mpf-big.is-bad { color: var(--mpf-red); }
+.mcr-card .mcr-change { color: var(--mpf-navy); font-size: 13.5px; font-weight: 600; }
+.mcr-card .mcr-dl { margin: 8px 0 4px; }
+.mcr-card .mcr-dl dd.is-bad { color: var(--mpf-red); font-weight: 600; }
+.mcr-card .mcr-dl dd.is-ok { color: var(--mpf-green); font-weight: 600; }
+.mcr-over { margin: 6px 0 0; color: var(--mpf-red); font-size: 13.5px; font-weight: 600; }
+.mcr-waiting { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff7ed; color: #9a3412; font-size: 13.5px; }
+.mcr-waiting .mpf-btns { margin-top: 8px; }
+/* The form sits in a card, not a dialog: the app's [dir="rtl"] label rule needs two classes here too */
+.mcr-form .mpr-field.mcr-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--mpf-text); }
+.mcr-form .mpr-input.mcr-input { height: 42px; padding: 0 12px; border: 1px solid var(--mpf-line); border-radius: 10px; font: inherit; font-size: 14px; color: var(--mpf-ink); text-align: start; box-sizing: border-box; width: 100%; max-width: 240px; }
+.mcr-form .mpr-check.mcr-check { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; font-size: 13.5px; color: var(--mpf-text); }
+/* Tries and days after a failed try (release 1.8d-c) */
+.dtr-card .dtr-change { color: var(--mpf-navy); font-size: 13.5px; font-weight: 600; }
+.dtr-form .mpr-field.dtr-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--mpf-text); }
+.dtr-form .mpr-input.dtr-input { height: 42px; padding: 0 12px; border: 1px solid var(--mpf-line); border-radius: 10px; font: inherit; font-size: 14px; color: var(--mpf-ink); text-align: start; box-sizing: border-box; width: 100%; max-width: 140px; }
+/* Sign ups waiting for your OK (release 1.8e, D28): the banner on every tab and the OK and Decline dialogs (MerchantApproval.jsx) */
+.mpa-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin: 0 0 16px;
+  padding: 14px 16px; border: 1px solid #fed7aa; border-radius: 14px; background: #fff7ed; }
+.mpa-banner.is-declined { border-color: var(--mpf-line); background: var(--mpf-soft); }
+.mpa-text { display: flex; flex-direction: column; gap: 4px; flex: 1 1 360px; min-width: 0; }
+.mpa-text b { font-size: 14.5px; font-weight: 600; line-height: 1.4; color: var(--mpf-ink); overflow-wrap: anywhere; }
+.mpa-text span { font-size: 13.5px; line-height: 1.5; color: var(--mpf-text); }
+.mpa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* The dialogs open on the Merchants list too, outside .mpf: they bring its colours */
+.mpa-overlay { --mpf-navy: #244066; --mpf-coral: #cf3f26; --mpf-coral-hover: #b9381f; --mpf-ink: #0b1533; --mpf-text: #334155;
+  --mpf-muted: #64748b; --mpf-line: #e2e8f0; --mpf-soft: #f7f9fc; --mpf-green: #15803d; --mpf-amber: #b45309; --mpf-red: #be123c;
+  color: var(--mpf-ink); font-size: 14px; }
+.mpa-dialog h3 { overflow-wrap: anywhere; }
+.mpa-q { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--mpf-text); }
+/* What they sell: the M6 sheet's KindChips (AddMerchantSheet.css styles them) */
+.mpa-kinds { margin: 0 0 12px; }
+.mpa-dialog .mpf-muted { margin: 0 0 8px; }
+.mpa-dialog .mpa-note { margin: 0 0 10px; }
+.mpa-dialog .mpa-email { color: var(--mpf-muted); overflow-wrap: anywhere; }
+.mpa-dialog .mpa-reason { min-height: 90px; }
+.mpa-dialog .mpr-btns { flex-wrap: wrap; }
+.mpa-warn { margin: 0; color: var(--mpf-amber); font-size: 13px; }
+@media (max-width: 640px) {
+  .mpa-banner { padding: 12px; }
+  .mpa-actions { width: 100%; }
+  .mpa-actions .mpf-btn { flex: 1 1 auto; min-width: 0; white-space: normal; line-height: 1.25; text-align: center; }
+  .mpa-actions .mpf-btn.primary { flex: 1 1 100%; }
+}
+
+/* Release 1.8f-a, profile wide: the open tab's count pill is light blue with navy text, as Figma's tab bar (every tab);
+   spaced capitals break Arabic joining, so headers keep no letter spacing in RTL; the info chip (NumberCard's info
+   colours); the picked table row (Figma's selected row) */
+.mpf-tabs button.on .mpf-count { background: #f3f7fe; color: var(--mpf-navy); }
+[dir="rtl"] .mpf-card h2, [dir="rtl"] .mpf-table th { letter-spacing: 0; }
+.mpf-chip.is-info { background: #f0f9ff; color: #0369a1; }
+.mpf-table tbody tr.is-on, .mpf-table tbody tr.is-on:hover { background: #f3f7fe; }
+
+/* Customers tab (release 1.8f-a, Figma Merchants M7 228:1272 and M7a; MerchantCustomers.jsx). Prefix mcu-
+   From 1100 px: the table card, then a 360 px column that stays in sight (the card or the hint, then the privacy note).
+   Below: one column, the privacy note under the table, and the card in a sheet from the inline end (full screen at 640 px
+   and under, where the table keeps CUSTOMER and ORDERS and folds AREA, LAST and the chip under the phone). */
+.mcu-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.mcu-main, .mcu-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (min-width: 1100px) {
+  .mcu-split { grid-template-columns: minmax(0, 1fr) 360px; }
+  .mcu-side { position: sticky; top: calc(var(--ad-topbar-h, 64px) + 16px); }
+  /* The shell's overflow-x: hidden makes the main area a scroll box that never scrolls, so sticky never sticks; clip
+     hides the same sideways overflow without that (as the Orders page, OrdersPage.css), only while this tab shows */
+  .main-content.sh-main:has(.mcu-split) { overflow-x: clip; }
+}
+
+/* The table card: the search in its head, the table, the footer */
+.mcu-table-card { padding: 0; overflow: hidden; }
+.mcu-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px; }
+/* Two classes: the app's global [dir=rtl] input rules (padding, text-align) would win over one */
+.mcu .mcu-search { display: flex; align-items: center; gap: 8px; width: 300px; max-width: 100%; height: 38px; box-sizing: border-box; padding: 0 10px;
+  border: 1px solid var(--mpf-line); border-radius: 10px; background: #fff; color: var(--mpf-muted); }
+.mcu .mcu-search:focus-within { border-color: var(--mpf-navy); box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.mcu .mcu-search input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: none; background: none;
+  font: inherit; font-size: 13.5px; color: var(--mpf-ink); text-align: start; }
+.mcu .mcu-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.mcu .mcu-clear { display: inline-flex; flex: none; padding: 3px; border: 0; border-radius: 6px; background: none; color: var(--mpf-muted); cursor: pointer; }
+.mcu .mcu-clear:hover { background: var(--mpf-soft); color: var(--mpf-ink); }
+.mcu-table-card > .mpf-error { margin: 0 12px 12px; }
+.mcu-nomatch { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 2px 12px 14px; }
+.mcu-nomatch p { margin: 0; color: var(--mpf-text); font-size: 13.5px; overflow-wrap: anywhere; }
+
+/* The table: Figma's widths (AREA 100 of text, so 120 with its padding; ORDERS 56, LAST 70, the chip 150, CUSTOMER the
+   rest) as the least each takes, so a longer header word in another language widens its column instead of spilling; no
+   sideways page scroll. AREA breaks between words only, never inside one (fix A4) */
+.mcu-scroll { overflow-x: auto; }
+.mcu .mcu-table { min-width: 0; }
+.mcu .mcu-table th, .mcu .mcu-table td { box-sizing: border-box; padding: 8px 10px; font-size: 13px; vertical-align: middle; }
+.mcu .mcu-table thead th { height: 34px; background: var(--mpf-soft); font-size: 11px; white-space: nowrap; }
+.mcu .mcu-table .mcu-c-area { width: 120px; }
+.mcu .mcu-table .mcu-c-n { width: 56px; text-align: end; font-variant-numeric: tabular-nums; }
+.mcu .mcu-table .mcu-c-last { width: 70px; }
+.mcu .mcu-table .mcu-c-tag { width: 150px; }
+.mcu .mcu-table td.mcu-c-area { overflow-wrap: break-word; }
+.mcu .mcu-table td.mcu-c-last { white-space: nowrap; }
+.mcu .mcu-table tbody tr:focus-visible td:first-child { box-shadow: inset 3px 0 0 var(--mpf-navy); }
+[dir="rtl"] .mcu .mcu-table tbody tr:focus-visible td:first-child { box-shadow: inset -3px 0 0 var(--mpf-navy); }
+.mcu-name { display: block; font-size: 13px; font-weight: 500; line-height: 18px; color: var(--mpf-ink); overflow-wrap: anywhere; }
+.mcu-name.is-none { font-weight: 400; color: var(--mpf-muted); }
+.mcu-phone { display: block; font-size: 12px; line-height: 17px; color: var(--mpf-muted); white-space: nowrap; }
+/* One chip a row, cut at 130 px (the column's 150 less its padding) with its full text in the title */
+.mcu .mcu-chip { display: inline-block; max-width: 130px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; font-size: 12px; }
+.mcu-fold { display: none; }
+.mcu-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; min-height: 35px; padding: 8px 12px;
+  border-top: 1px solid var(--mpf-line); font-size: 12.5px; color: var(--mpf-muted); }
+/* Show more failed (Figma 393:1907): the error line in the count's place, beside Retry (fix A7) */
+.mcu-foot-err { color: var(--mpf-red); font-weight: 600; }
+.mcu .mcu-more { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.mcu .mcu-more[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+
+/* The side column: the card, the hint, the privacy note */
+.mcu-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.mcu-card-who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.mcu .mcu-card-name { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.35; color: var(--mpf-ink); overflow-wrap: anywhere; }
+.mcu-x { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -4px; border: 0; border-radius: 8px;
+  background: none; color: var(--mpf-muted); cursor: pointer; }
+.mcu-x:hover { background: var(--mpf-soft); color: var(--mpf-ink); }
+.mcu-x:focus-visible, .mcu-back:focus-visible, .mcu .mcu-clear:focus-visible { outline: 3px solid rgba(36, 64, 102, 0.3); outline-offset: 2px; }
+.mcu-facts { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--mpf-text); overflow-wrap: anywhere; }
+.mcu-tel { color: var(--mpf-navy); font-weight: 600; text-decoration: none; }
+.mcu-tel:hover { text-decoration: underline; }
+.mcu-wait { margin: 12px 0 0; color: var(--mpf-muted); font-size: 13px; }
+.mcu-card .mpf-error, .mcu-sheet .mpf-error { margin: 12px 0 0; }
+.mcu-missing { margin-top: 10px; }
+.mcu-missing p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--mpf-text); }
+.mcu .mcu-dl { gap: 10px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #f1f5f9; font-size: 13.5px; }
+.mcu-dl dt { color: var(--mpf-muted); }
+.mcu-note { white-space: pre-line; }
+.mcu-src { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--mpf-muted); }
+.mcu .mcu-order { color: var(--mpf-navy); font-size: 13.5px; font-weight: 600; text-align: inherit; }
+.mcu-hint p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--mpf-muted); }
+.mcu-privacy { margin: 0; padding: 12px 14px; border-radius: 12px; background: #f1f5f9; font-size: 13px; line-height: 1.5; color: var(--mpf-text); }
+.mcu-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* The sheet below 1100 px: 420 px from the inline end (left in Arabic) over a dim page; full screen at 640 px and under */
+.mcu-overlay { position: fixed; inset: 0; z-index: 9995; background: rgba(11, 21, 51, 0.4); }
+.mcu-sheet { position: fixed; inset-block: 0; inset-inline-end: 0; display: flex; flex-direction: column; width: min(420px, 100vw);
+  background: #fff; box-shadow: 0 24px 60px rgba(11, 21, 51, 0.25); overscroll-behavior: contain; }
+.mcu-sheet-top { flex: none; display: flex; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--mpf-line); }
+.mcu-back { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none;
+  color: var(--mpf-navy); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.mcu-back:hover { background: var(--mpf-soft); }
+.mcu-sheet-body { flex: 1 1 auto; overflow-y: auto; padding: 16px; overscroll-behavior: contain; }
+
+/* Under 1280 px the table card can be about 470 px wide (1180 px with the sidebar open): the chip column gives way, so the
+   columns' least widths fit without a sideways scroll and AREA keeps its words whole (fix A4) */
+@media (max-width: 1279px) {
+  .mcu .mcu-table .mcu-c-tag { width: 120px; }
+  .mcu .mcu-chip { max-width: 100px; }
+}
+
+@media (max-width: 640px) {
+  .mcu .mcu-search { width: 100%; }
+  .mcu .mcu-table .mcu-c-area, .mcu .mcu-table .mcu-c-last, .mcu .mcu-table .mcu-c-tag { display: none; }
+  .mcu-fold { display: block; margin-top: 3px; font-size: 12px; line-height: 17px; color: var(--mpf-text); overflow-wrap: anywhere; }
+  .mcu .mcu-fold .mcu-chip { max-width: min(220px, 60vw); }
+  .mcu-sheet { width: 100%; box-shadow: none; }
+}
+
+/* Who pays the delivery fee (FeePayerCard, docs/fee-payer-2026-11) */
+.fpc-form { display: flex; flex-direction: column; gap: 10px; }
+.fpc-options { display: flex; flex-direction: column; gap: 8px; }
+.fpc-option { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; cursor: pointer; }
+.fpc-option.on { border-color: var(--mpf-navy, #244066); background: #f3f7fe; box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.1); }
+.fpc-option input { margin-top: 3px; accent-color: var(--mpf-navy, #244066); }
+.fpc-option span { display: flex; flex-direction: column; gap: 2px; }
+.fpc-option b { font-size: 13.5px; font-weight: 600; color: #0b1533; }
+.fpc-option small { font-size: 12.5px; color: #64748b; }
+
+/* ── A shipper's standing discount (Prices tab): the card, and the dialog that sets it ── */
+.mpr-discount.is-on { border-color: var(--mpf-green); }
+.mpr-discount.is-over { opacity: 0.85; }
+.mpr-discount-none { padding: 0; margin: 0; text-align: start; }
+.mpr-discount-big { margin: 0 0 2px; font-size: 20px; font-weight: 700; line-height: 1.25; color: var(--mpf-green); }
+.mpr-discount.is-over .mpr-discount-big { color: var(--mpf-muted); }
+.mpr-discount-sample { margin: 0 0 10px; font-size: 13px; color: var(--mpf-muted); }
+.mpr-discount-over { color: var(--mpf-amber); font-weight: 600; }
+.mpr-discount .mpr-btns-start { margin-top: 4px; }
+.mpf-link.is-bad, .mpr-discount-off { color: var(--mpf-red); }
+.mpr-discount-off:disabled { opacity: 0.6; cursor: default; }
+.mpr-btns .mpr-discount-off { margin-inline-end: auto; }
+
+/* Two big choices instead of a dropdown: tapping one is the whole decision */
+.mpr-discount-kind { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.mpr-discount-kind button {
+  min-height: 46px; padding: 0 10px; border: 1px solid var(--mpf-line); border-radius: 12px; background: #fff;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--mpf-text); cursor: pointer; text-align: center;
+}
+.mpr-discount-kind button:hover { border-color: var(--mpf-navy); }
+.mpr-discount-kind button.on { border-color: var(--mpf-navy); background: var(--mpf-soft); color: var(--mpf-ink); box-shadow: 0 0 0 1px var(--mpf-navy) inset; }
+.mpr-dialog .mpr-discount-value .mpr-input { max-width: 160px; }
+.mpr-discount-preview {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #f0fdf4;
+  font-size: 13.5px; font-weight: 600; color: var(--mpf-green); line-height: 1.45;
+}
+@media (max-width: 520px) { .mpr-discount-kind { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── Prices tab: the zone filter (Nov 23 2026) ── */
+.mpr-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 16px; border-bottom: 1px solid var(--mpf-line); }
+.mpr-search { position: relative; flex: 0 1 320px; min-width: 0; }
+.mpr-search > svg { position: absolute; top: 50%; inset-inline-start: 11px; transform: translateY(-50%); color: var(--mpf-muted); pointer-events: none; }
+/* two classes: the global [dir="rtl"] input padding (one class + one tag) must not win */
+.mpr-search .mpr-search-input { width: 100%; height: 38px; box-sizing: border-box; padding: 0 36px 0 34px; padding-inline: 34px 36px; border: 1px solid var(--mpf-line); border-radius: 10px;
+  background: #fff; font: inherit; font-size: 14px; color: var(--mpf-ink); text-align: start; }
+.mpr-search .mpr-search-input::placeholder { color: #94a3b8; }
+.mpr-search .mpr-search-input:focus { outline: none; border-color: var(--mpf-navy); box-shadow: 0 0 0 3px rgba(36, 64, 102, 0.12); }
+.mpr-search-clear { position: absolute; top: 50%; inset-inline-end: 5px; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--mpf-muted); cursor: pointer; }
+.mpr-search-clear:hover { background: #f1f5f9; color: var(--mpf-ink); }
+.mpr-search-clear:focus-visible, .mpr-chip:focus-visible { outline: 2px solid var(--mpf-navy); outline-offset: 2px; }
+.mpr-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 12px; border: 1px solid var(--mpf-line); border-radius: 999px;
+  background: #fff; color: var(--mpf-text); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: start; cursor: pointer; }
+.mpr-chip:hover:not(:disabled) { background: var(--mpf-soft); }
+.mpr-chip:disabled { opacity: 0.55; cursor: default; }
+.mpr-chip.on { border-color: var(--mpf-navy); background: #eef2f8; color: var(--mpf-navy); }
+.mpr-chip-n { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #f1f5f9; color: var(--mpf-muted); font-size: 12px; text-align: center; }
+.mpr-chip.on .mpr-chip-n { background: #dbe3ef; color: var(--mpf-navy); }
+.mpr-filter-count { margin-inline-start: auto; font-size: 12.5px; color: var(--mpf-muted); }
+.mpr-nomatch { padding: 28px 16px; text-align: center; color: var(--mpf-muted); font-size: 14px; }
+.mpr-nomatch p { margin: 0 0 10px; }
+@media (max-width: 600px) {
+  .mpr-search { flex: 1 1 100%; }
+  .mpr-filter-count { margin-inline-start: 0; flex-basis: 100%; }
+  .mpr-filter-count:empty { margin-top: -8px; } /* keeps the live region, without an empty row's gap */
+}

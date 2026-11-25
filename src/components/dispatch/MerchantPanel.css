@@ -1,0 +1,53 @@
+/* The merchant bar and panel in Dispatch (release 1.7d, Figma 01h). Prefix mrp-, on top of DriverPanel.css (drp-) */
+.mrp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid #e3e8ef; border-radius: 12px;
+  background: #fff; color: #0b1533;
+  /* the driver panel's colours, for the button it borrows (DriverPanel.css sets them only inside the panel) */
+  --drp-ink: #0b1533; --drp-line: #e3e8ef; --drp-coral: #cf3f26; --drp-coral-hover: #b9381f; }
+.mrp-bar > svg { flex: none; color: #cf3f26; }
+.mrp-bar-text { font-size: 14px; color: #64748b; }
+.mrp-bar-text b { font-weight: 600; color: #0b1533; }
+.mrp-chip { padding: 3px 10px; border-radius: 999px; background: #fff7ed; color: #c2410c; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.mrp-grow { flex: 1; }
+.mrp-link { padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: #244066; cursor: pointer; text-decoration: none; }
+.mrp-link:hover { text-decoration: underline; }
+.mrp-bar .drp-btn { height: 34px; }
+
+.mrp-avatar { border-radius: 12px; background: #cf3f26; color: #fff; }
+.mrp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+.mrp-warn { color: #c2410c; }
+.mrp-attn { border-color: #f59e0b; }
+.mrp-attn h3 { color: #c2410c; }
+.mrp-note { margin: 0; }
+.mrp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.mrp-list li { display: flex; flex-direction: column; gap: 8px; }
+.mrp-order { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 0; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+.mrp-order b { font-size: 14px; font-weight: 600; color: #0b1533; }
+.mrp-order span { font-size: 13px; color: #334155; }
+.mrp-order:hover b { text-decoration: underline; }
+.mrp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.mrp-acts .drp-btn { height: 34px; padding: 0 12px; font-size: 13px; }
+.mrp-quiet { border-color: transparent; background: transparent; }
+[dir="rtl"] .mrp-flip { transform: scaleX(-1); }
+.mrp-pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mrp-pick p { display: flex; flex-direction: column; gap: 2px; margin: 0; min-width: 0; }
+.mrp-pick b { font-size: 14px; font-weight: 600; }
+.mrp-pick span { font-size: 13px; color: #64748b; }
+.mrp-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.mrp-buttons .drp-btn { text-decoration: none; }
+.mrp-profile { align-self: flex-start; padding: 4px 2px; }
+
+@media (max-width: 640px) {
+  .mrp-bar-text { flex: 1 1 100%; order: 1; }
+  .mrp-bar > svg { display: none; }
+  .mrp-chip { order: 2; }
+  .mrp-grow { order: 3; }
+  .mrp-bar .mrp-link { order: 4; }
+  .mrp-bar .drp-btn { order: 5; }
+  .mrp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Long merchant names wrap inside the buttons instead of running out of the panel */
+.mrp-buttons .drp-btn { height: auto; min-height: 38px; padding-block: 8px; white-space: normal; text-align: center; }
+/* Tries and days (release 1.8d-c) */
+.mrp-tries { display: inline-block; margin: 4px 0 0; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+.mrp-tries.is-red { background: #fff1f2; color: #be123c; }
+.mrp-tries.is-amber { background: #fffbeb; color: #b45309; }
