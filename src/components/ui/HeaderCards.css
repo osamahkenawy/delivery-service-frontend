@@ -1,0 +1,144 @@
+/* HeaderCards: the coloured number cards at the top of a page (components/ui/HeaderCards.jsx; Figma RMbN "Simplify · Header
+   cards", look B "Bold colour" made softer, Nov 25 2026). Start and end sides only, so Arabic and Urdu flip by themselves. */
+
+.hc { container-type: inline-size; margin-block: 2px 18px; }
+.hc-row { display: flex; gap: 16px; }
+
+.hc-card {
+  --hc-a: #6383b6;
+  --hc-b: #3a5585;
+  --hc-shadow: rgba(58, 85, 133, 0.3);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 150px;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 95% at 0% 0%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(135deg, var(--hc-a), var(--hc-b));
+  box-shadow: 0 10px 24px -6px var(--hc-shadow);
+  color: #fff;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+[dir="rtl"] .hc-card {
+  background:
+    radial-gradient(120% 95% at 100% 0%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(225deg, var(--hc-a), var(--hc-b));
+}
+@media (hover: hover) {
+  .hc-card:is(a, button):hover { transform: translateY(-2px); box-shadow: 0 14px 28px -6px var(--hc-shadow); color: #fff; }
+  .hc-card.is-on:hover { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.92), 0 14px 28px -6px var(--hc-shadow); }
+  .hc-card:is(a, button):hover .hc-go { transform: translate(2px, -2px); }
+  [dir="rtl"] .hc-card:is(a, button):hover .hc-go { transform: translate(-2px, -2px); }
+}
+.hc-card:is(a, button):active { transform: translateY(0); }
+.hc-card:is(a, button):hover { color: #fff; }
+.hc-card:focus-visible { outline: 3px solid var(--hc-b); outline-offset: 3px; }
+.hc-card.is-on { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.92), 0 10px 24px -6px var(--hc-shadow); }
+div.hc-card { cursor: default; }
+
+/* Colour by meaning */
+.hc-card.is-coral { --hc-a: #f4846a; --hc-b: #e2566a; --hc-shadow: rgba(226, 86, 106, 0.3); }
+.hc-card.is-blue { --hc-a: #6aa4f4; --hc-b: #4472de; --hc-shadow: rgba(68, 114, 222, 0.3); }
+.hc-card.is-amber { --hc-a: #f2ac4e; --hc-b: #e57f3c; --hc-shadow: rgba(229, 127, 60, 0.3); }
+.hc-card.is-green { --hc-a: #41c793; --hc-b: #1fa07f; --hc-shadow: rgba(31, 160, 127, 0.3); }
+.hc-card.is-violet { --hc-a: #a98cf6; --hc-b: #7d5fe6; --hc-shadow: rgba(125, 95, 230, 0.3); }
+.hc-card.is-navy { --hc-a: #6383b6; --hc-b: #3a5585; --hc-shadow: rgba(58, 85, 133, 0.3); }
+
+/* The background picture: a thin ring, two soft bubbles and the card's icon, big and faint, at the end corner */
+.hc-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.hc-ring, .hc-bubble { position: absolute; display: block; border-radius: 50%; }
+.hc-ring { width: 230px; height: 230px; inset-inline-end: -100px; bottom: -110px; border: 1.5px solid rgba(255, 255, 255, 0.22); }
+.hc-bubble { background: rgba(255, 255, 255, 0.1); }
+.hc-bubble-a { width: 170px; height: 170px; inset-inline-end: -60px; bottom: -75px; }
+.hc-bubble-b { width: 96px; height: 96px; inset-inline-end: 70px; bottom: -56px; }
+.hc-bg-icon { position: absolute; width: 104px; height: 104px; inset-inline-end: -17px; bottom: -18px; color: rgba(255, 255, 255, 0.16); transform: rotate(-12deg); }
+[dir="rtl"] .hc-bg-icon { transform: rotate(12deg); }
+
+/* The icon on a glass tile, and the arrow (× when the card's filter is on) */
+.hc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hc-tile, .hc-go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.38);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.hc-tile { width: 36px; height: 36px; border-radius: 12px; }
+.hc-go { width: 28px; height: 28px; border-radius: 50%; transition: transform 0.18s ease; }
+[dir="rtl"] .hc-go svg { transform: scaleX(-1); }
+.hc-card.is-on .hc-go { background: #fff; color: var(--hc-b); box-shadow: none; }
+
+/* Label, number, one line under it. The number stays on one line and is never cut: HeaderCards.jsx (fitValues) makes every
+   number in the row smaller when one does not fit. The label and the line under it wrap onto a second line (Nov 28 2026) */
+.hc-texts { display: flex; flex-direction: column; min-width: 0; }
+.hc-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-label, .hc-sub {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: break-word;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.hc-label { color: rgba(255, 255, 255, 0.94); font-size: 13px; font-weight: 500; line-height: 18px; }
+.hc-value { color: #fff; font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -0.2px; font-variant-numeric: tabular-nums; }
+.hc-sub { color: rgba(255, 255, 255, 0.84); font-size: 12px; font-weight: 500; line-height: 16px; }
+[dir="rtl"] .hc-value { letter-spacing: 0; }
+/* A value passed in with its own colour (Reports' red "COD not settled") stays white on the coloured card */
+.hc-value > bdi > * { color: inherit; }
+
+/* Loading: grey cards with bars in the same shape */
+.hc-card.is-loading { background: var(--ad-bg-sunken, #eef1f5); box-shadow: none; cursor: default; }
+.hc-card.is-loading .hc-tile, .hc-card.is-loading .hc-go { background: #dde2ea; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hc-sk { display: block; height: 12px; border-radius: 6px; background: #dde2ea; animation: hc-pulse 1.4s ease-in-out infinite; }
+.hc-sk-label { width: 90px; }
+.hc-sk-value { width: 78px; height: 24px; margin-block: 8px; }
+.hc-sk-sub { width: 110px; height: 10px; }
+@keyframes hc-pulse { 50% { opacity: 0.55; } }
+
+/* A narrow row (phones, or beside an open panel): two cards a line, an odd last card takes the whole line */
+@container (max-width: 700px) {
+  .hc-row { flex-wrap: wrap; gap: 12px; }
+  .hc-card { flex: 1 1 calc(50% - 6px); min-height: 140px; padding: 14px; border-radius: 18px; }
+  .hc-row.is-odd > .hc-card:last-child { flex-basis: 100%; }
+  /* 17px so an exact amount (AED 129,950.00) fits a half width card on a 375 phone */
+  .hc-value { font-size: 17px; line-height: 26px; letter-spacing: -0.2px; }
+  .hc-bg-icon { width: 88px; height: 88px; }
+}
+
+/* Five or more cards in a middle width row (a tablet, a folding phone open, a small laptop): three a line and the rest share
+   the next, so each card keeps room for its number (owner, Nov 28 2026: "the number is not shown") */
+@container (min-width: 701px) and (max-width: 900px) {
+  .hc-row.is-many { flex-wrap: wrap; }
+  .hc-row.is-many > .hc-card { flex: 1 1 calc((100% - 32px) / 3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-card, .hc-go { transition: none; }
+  .hc-card:is(a, button):hover, .hc-card:is(a, button):hover .hc-go { transform: none; }
+  .hc-sk { animation: none; }
+}
+
+/* perRow={4} (Nov 28 2026: Shipper payouts with its advances, up to eight cards): on a wide row four a line, every card the same
+   width, so each keeps room for its number */
+@container (min-width: 901px) {
+  .hc-row.is-per-4 { flex-wrap: wrap; }
+  .hc-row.is-per-4 > .hc-card { flex: 0 0 calc((100% - 48px) / 4); }
+}

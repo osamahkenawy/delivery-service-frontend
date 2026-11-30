@@ -1,0 +1,16 @@
+/* Connecting Claude banner (Nov 29 2026). Prefix cbn- (unused anywhere else). Logical properties for Arabic and Urdu. */
+.cbn { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 560px; margin: 0 auto 16px; padding: 10px 12px;
+  border: 1px solid #f6d7c8; border-radius: 14px; background: linear-gradient(135deg, #fff7f2 0%, #ffffff 70%); box-sizing: border-box;
+  font-family: inherit; text-align: start; }
+.cbn-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px;
+  background: #fff; box-shadow: 0 0 0 1px #f6d7c8; }
+.cbn-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cbn-text b { font-size: 14px; font-weight: 600; color: #0b1533; line-height: 1.35; }
+.cbn-text small { font-size: 12.5px; color: #64748b; line-height: 1.45; }
+.cbn-switch { flex: none; font-size: 13px; font-weight: 600; color: #244066; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.cbn-switch:hover { color: #0b1533; }
+@media (max-width: 520px) {
+  .cbn { flex-wrap: wrap; }
+  .cbn-text { flex-basis: calc(100% - 50px); }
+  .cbn-switch { flex-basis: 100%; padding-inline-start: 50px; white-space: normal; }
+}

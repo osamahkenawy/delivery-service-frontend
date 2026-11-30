@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useContext, lazy, Suspense } from 'react';
 import ErrorBoundary from './components/ErrorBoundary';
 import Loader from './components/Loader';
@@ -83,6 +83,9 @@ import DriverHome from './pages/DriverHome';
 import Settings from './pages/Settings';
 import Integrations from './pages/Integrations';
 import IntegrationsHub from './pages/IntegrationsHub';
+import ConnectAi from './pages/ConnectAi';
+import AiApps from './pages/AiApps';
+import { pendingConnect, stashConnect, knownBrowser, markKnownBrowser } from './lib/mcpConnect';
 import IntegrationPage from './pages/IntegrationPage';
 import Warehouses from './pages/Warehouses';
 import Support from './pages/Support';
@@ -132,6 +135,7 @@ import ClientTracking from './pages/ClientPortal/ClientTracking';
 import ClientInvoices from './pages/ClientPortal/ClientInvoices';
 import ClientPortalStatement from './pages/ClientPortal/ClientStatement';
 import ClientWallet from './pages/ClientPortal/ClientWallet';
+import ShopAiApps from './pages/ClientPortal/ShopAiApps';
 import ClientAddresses from './pages/ClientPortal/ClientAddresses';
 import ClientSettings from './pages/ClientPortal/ClientSettings';
 import ClientAnalytics from './pages/ClientPortal/ClientAnalytics';
@@ -192,6 +196,31 @@ function StaffRoute({ children, v2 }) {
   if (isDriver) return <Navigate to="/driver/dashboard" />;
   if (isClient) return <Navigate to="/merchant/dashboard" />;
   return <Shell v2={v2}>{children}</Shell>;
+}
+
+/** /connect: the Allow screen for an AI app (Traseallo MCP). Signed out, the request waits in this tab and the person signs in first,
+ *  or, on a browser that has never signed in to Traseallo, signs up first (Nov 29 2026); both pages show the Claude banner */
+function ConnectRoute() {
+  const { user } = useContext(AuthContext);
+  const [sp] = useSearchParams();
+  if (!user) { stashConnect(sp.get('r')); return <Navigate to={knownBrowser() ? '/login' : '/signup'} replace />; }
+  return <ConnectAi />;
+}
+
+/** After a sign in, an AI app's request that was waiting in this tab opens again (lib/mcpConnect.js, 15 minutes). The sign in page
+ *  sends the person to their start page in the same moment, so this runs again there; the Allow screen drops the request once it
+ *  has loaded it, which ends the trips back (Nov 27 2026: dropping it here sent people to the Dashboard instead) */
+function ConnectResume() {
+  const { user } = useContext(AuthContext);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => { if (user) markKnownBrowser(); }, [user]);
+  useEffect(() => {
+    if (!user || pathname === '/connect') return;
+    const p = pendingConnect();
+    if (p) navigate(`/connect?r=${p.r}`, { replace: true });
+  }, [user, pathname, navigate]);
+  return null;
 }
 
 /** Admin only. Dispatchers & drivers get redirected. */
@@ -410,10 +439,12 @@ function App() {
         {user && !isClient && !isDriver && <UpgradeListener />}
         {user && !isClient && !isDriver && <TrialExpiredModal />}
         <PageViewTracker />
+        <ConnectResume />
         <CookieConsent />
         <ImpersonationBanner />
         <Routes>
         {/* Public routes */}
+        <Route path="/connect" element={<ConnectRoute />} />
         <Route path="/login" element={user ? <Navigate to={homeRoute} /> : <LoginPage key="login" />} />
         {/* Own key so switching between /login and /forgot-password remounts with the right view */}
         <Route path="/forgot-password" element={user ? <Navigate to={homeRoute} /> : <LoginPage key="forgot" initialView="forgot" />} />
@@ -496,6 +527,7 @@ function App() {
         <Route path="/api-keys"       element={<AdminRoute><Integrations /></AdminRoute>} />
         {/* Integrations catalogue and one connected store (release I1, docs/integrations-2026-11) */}
         <Route path="/integrations"     element={<AdminRoute><IntegrationsHub /></AdminRoute>} />
+        <Route path="/integrations/ai-apps" element={<AdminRoute><AiApps /></AdminRoute>} />
         <Route path="/integrations/:id" element={<AdminRoute><IntegrationPage /></AdminRoute>} />
 
         {/* Merchant Portal — Public Routes */}
@@ -516,6 +548,8 @@ function App() {
         <Route path="/merchant/invoices"     element={<MerchantRoute><ClientInvoices /></MerchantRoute>} />
         <Route path="/merchant/statement"    element={<MerchantRoute><ClientPortalStatement /></MerchantRoute>} />
         <Route path="/merchant/wallet"       element={<MerchantRoute><ClientWallet /></MerchantRoute>} />
+        {/* My shop › AI apps (Traseallo MCP). Live it is /shop/ai-apps; this branch's portal still lives at /merchant */}
+        <Route path="/merchant/ai-apps"      element={<MerchantRoute><ShopAiApps /></MerchantRoute>} />
         <Route path="/merchant/addresses"    element={<MerchantRoute><ClientAddresses /></MerchantRoute>} />
         <Route path="/merchant/settings"     element={<MerchantRoute><ClientSettings /></MerchantRoute>} />
         <Route path="/merchant/analytics"    element={<MerchantRoute><ClientAnalytics /></MerchantRoute>} />

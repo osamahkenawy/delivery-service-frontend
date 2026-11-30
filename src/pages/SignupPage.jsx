@@ -13,6 +13,7 @@ import { flagEmoji, canDrawFlags } from '../lib/flags';
 import { scorePassword } from '../components/PasswordStrength';
 import CapsLockHint, { useCapsLock } from '../components/CapsLockHint';
 import CodeBoxes, { CODE_LENGTH } from '../components/CodeBoxes';
+import ConnectBanner from '../components/ai/ConnectBanner';
 import './SignupPage.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -931,6 +932,7 @@ export default function SignupPage() {
         {!isNarrow && <SignupLogo />}
 
         <div className="su-form-wrap">
+          <ConnectBanner mode="signup" />
           {globalError && (
             <div className="su-alert" role="alert">
               <WarningTriangle width={18} height={18} /><span>{globalError}</span>

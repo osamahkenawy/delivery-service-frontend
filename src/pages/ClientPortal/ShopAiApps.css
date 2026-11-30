@@ -1,0 +1,116 @@
+/* My shop › AI apps (Traseallo MCP for shops), Figma RMbN "Simplify · AI apps" option B: desktop 913:780, phone 914:872.
+   Classes are sai-* (checked unused in the dashboard). Logical properties only: Arabic and Urdu mirror by themselves. */
+.sai { --sai-ink: #0b1533; --sai-text: #334155; --sai-muted: #64748b; --sai-line: #e2e8f0; --sai-soft: #f5f7fb; --sai-orange: #ee6a2c;
+  display: flex; flex-direction: column; gap: 20px; padding-bottom: 32px; color: var(--sai-ink); }
+.sai-head h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+.sai-head p { margin: 4px 0 0; font-size: 14px; line-height: 22px; color: var(--sai-muted); }
+
+.sai-grid { display: grid; grid-template-columns: minmax(0, 1fr) 470px; grid-template-areas: 'main chat'; gap: 20px; align-items: start; }
+.sai-main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.sai-card { box-sizing: border-box; padding: 24px; border: 1px solid var(--sai-line); border-radius: 16px; background: #fff; }
+.sai-card h2 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.4; }
+
+.sai-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: #f1f5f9; color: #475569; }
+.sai-tile.is-claude { background: #fdeee6; }
+
+.sai-connect { display: flex; flex-direction: column; gap: 18px; }
+.sai-connect-head { display: flex; align-items: center; gap: 12px; }
+.sai-connect-head .sai-tile { border-radius: 12px; }
+.sai-connect-head small { display: block; margin-top: 1px; font-size: 12px; color: var(--sai-muted); }
+.sai-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.sai-steps li { display: flex; gap: 14px; }
+.sai-steps li > i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 16px;
+  background: #fdeee6; color: #c2410c; font-style: normal; font-size: 14px; font-weight: 600; }
+.sai-steps li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 5px; }
+.sai-steps b { font-size: 14px; font-weight: 600; line-height: 1.45; }
+.sai-steps small { font-size: 12px; color: var(--sai-muted); }
+.sai-oneclick { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; padding: 10px 18px 10px 10px;
+  padding-inline: 10px 18px; border-radius: 14px; background: #022334; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none;
+  box-shadow: 0 10px 22px rgba(2, 35, 52, 0.18); }
+.sai-oneclick:hover, .sai-oneclick:focus-visible { background: #244066; color: #fff; }
+.sai-oneclick > span:nth-child(2) { flex: 1; }
+.sai-oneclick-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: #fff; }
+.sai-oneclick-note { display: block; margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--sai-muted); }
+.sai-or { display: flex; align-items: center; gap: 12px; margin: 18px 0 16px; font-size: 12px; font-weight: 600; color: var(--sai-muted); }
+.sai-or::before, .sai-or::after { content: ''; flex: 1; height: 1px; background: var(--sai-line); }
+.sai-link { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sai-url { padding: 9px 14px; border: 1px solid var(--sai-line); border-radius: 10px; background: var(--sai-soft); font-size: 13px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sai-copy { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border: 0; border-radius: 10px;
+  background: var(--sai-orange); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sai-copy:hover { filter: brightness(0.96); }
+
+.sai-off { display: flex; gap: 14px; align-items: flex-start; background: #fffbeb; border-color: #fde68a; }
+.sai-off-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px;
+  background: #fef3c7; color: #b45309; }
+.sai-off p { margin: 4px 0 0; font-size: 14px; line-height: 1.6; color: var(--sai-text); }
+
+.sai-conn { display: flex; flex-direction: column; gap: 4px; padding-block: 20px 12px; }
+.sai-rows { list-style: none; margin: 0; padding: 0; }
+.sai-rows li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #f1f5f9; }
+.sai-rows li:first-child { border-top: 0; }
+.sai-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sai-who b { font-size: 14px; font-weight: 600; }
+.sai-who small, .sai-last { font-size: 12px; color: var(--sai-muted); }
+.sai-last { min-width: 90px; white-space: nowrap; }
+.sai-access { display: inline-flex; gap: 6px; min-width: 110px; }
+.sai-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-style: normal; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.sai-pill.is-look { background: #e0f2fe; color: #0369a1; }
+.sai-pill.is-act { background: #fff7ed; color: #c2410c; }
+.sai-pill.is-green { background: #dcfce7; color: #15803d; }
+.sai-disc { border: 0; background: none; padding: 6px 2px; font: inherit; font-size: 13px; font-weight: 500; color: #e11d48; cursor: pointer; }
+.sai-disc:hover { text-decoration: underline; }
+.sai-empty { margin: 8px 0 10px; font-size: 13px; color: var(--sai-muted); }
+.sai-loading { display: flex; flex-direction: column; gap: 10px; padding: 10px 0; }
+.sai-loading i { display: block; height: 14px; border-radius: 7px; background: #eef2f6; }
+
+.sai-safe { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid #d5f2df; border-radius: 12px; background: #ecfbf1;
+  color: #15803d; font-size: 13px; font-weight: 500; line-height: 1.55; }
+.sai-safe svg { flex: none; }
+
+/* The chat preview: a still picture of what Claude answers */
+.sai-chat { grid-area: chat; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--sai-line);
+  border-radius: 20px; background: #fbf8f6; }
+.sai-chat-top { display: flex; align-items: center; gap: 10px; }
+.sai-chat-top b { flex: 1; font-size: 15px; font-weight: 600; }
+.sai-chat-top .sai-tile { border-radius: 9px; }
+.sai-you { display: flex; justify-content: flex-end; }
+.sai-you span { max-width: 85%; padding: 10px 14px; border-radius: 16px; background: #152748; color: #fff; font-size: 14px; line-height: 1.5; }
+.sai-answer { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--sai-line); border-radius: 16px; background: #fff; }
+.sai-answer p { margin: 0; font-size: 14px; line-height: 1.55; }
+.sai-answer.is-row { flex-direction: row; align-items: center; gap: 10px; }
+.sai-order { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--sai-soft); }
+.sai-otile { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px;
+  background: #fee2e2; color: #dc2626; }
+.sai-otile.is-amber { background: #fef3c7; color: #b45309; }
+.sai-otext { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.sai-otext b { font-size: 13px; font-weight: 600; }
+.sai-otext small { font-size: 12px; color: var(--sai-muted); }
+.sai-ask { display: flex; align-items: center; gap: 10px; padding-block: 10px; padding-inline: 14px 10px; border: 1px solid var(--sai-line); border-radius: 14px;
+  background: #fff; color: #94a3b8; font-size: 14px; }
+.sai-ask span { flex: 1; }
+.sai-ask i { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; background: var(--sai-orange); color: #fff; }
+.sai-chat-foot { margin: 0; text-align: center; font-size: 12px; color: var(--sai-muted); }
+
+[dir='rtl'] .sai-head p, [dir='rtl'] .sai-steps b, [dir='rtl'] .sai-safe, [dir='rtl'] .sai-answer p { line-height: 1.75; }
+
+@media (max-width: 1180px) {
+  .sai-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'chat' 'main'; }
+  .sai-grid.is-off { grid-template-areas: 'main' 'chat'; } /* the courier's "off" note comes first */
+  .sai-chat { max-width: 560px; }
+}
+@media (max-width: 640px) {
+  .sai { gap: 14px; }
+  .sai-head h1 { font-size: 22px; }
+  .sai-grid { gap: 14px; }
+  .sai-main { gap: 14px; }
+  .sai-card { padding: 16px; }
+  .sai-chat { padding: 14px; gap: 12px; border-radius: 18px; }
+  .sai-link { flex-direction: column; align-items: stretch; }
+  .sai-url { text-align: center; }
+  .sai-copy { padding: 12px 16px; font-size: 15px; }
+  .sai-rows li { flex-wrap: wrap; row-gap: 6px; }
+  .sai-who { flex-basis: calc(100% - 60px); }
+  .sai-access { min-width: 0; margin-inline-start: 50px; }
+  .sai-last { min-width: 0; flex: 1; white-space: normal; }
+}

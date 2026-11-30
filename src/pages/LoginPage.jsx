@@ -7,6 +7,7 @@ import { isValidEmail } from '../lib/validation';
 import { rememberSession, SIGNUP_READY_KEY, peekSignedOutReason, clearSignedOutReason } from '../lib/authSession';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import CapsLockHint, { useCapsLock } from '../components/CapsLockHint';
+import ConnectBanner from '../components/ai/ConnectBanner';
 import './LoginPage.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
@@ -162,6 +163,7 @@ export default function LoginPage({ initialView = 'login' }) {
           {/* ── LOGIN VIEW ── */}
           {view === 'login' && (
             <div className="lp-view lp-view-enter">
+              <ConnectBanner mode="login" />
               <h1 className="tl-title">{t('auth.login_title', 'Welcome back.')}</h1>
               <p className="tl-subtitle">{t('auth.welcome_subtitle')}</p>
 

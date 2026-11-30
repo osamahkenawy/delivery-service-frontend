@@ -14,7 +14,7 @@ import { WaitingContext, openWhileWaiting } from './ClientWaiting';
 import {
   HomeSimple, Package, StatsUpSquare, Page, Wallet,
   Menu, LogOut, User, QrCode, Upload, Plus, Settings, Search,
-  MapPin, JournalPage, Clock
+  MapPin, JournalPage, Clock, Sparks
 } from 'iconoir-react';
 import './ClientLayout.css';
 
@@ -33,6 +33,7 @@ const navItems = [
   { path: '/merchant/analytics',  labelKey: 'common.analytics',        label: 'Analytics',   icon: StatsUpSquare, key: 'analytics' },
   { divider: true, labelKey: 'common.account', label: 'Account', key: 'account' },
   { path: '/merchant/addresses',  labelKey: 'merchant.nav.addresses',  label: 'Addresses',   icon: MapPin,        key: 'addresses' },
+  { path: '/merchant/ai-apps',    labelKey: 'shopNav.ai_apps',         label: 'AI apps',     icon: Sparks,        key: 'ai' },
   { path: '/merchant/settings',   labelKey: 'merchant.nav.settings',   label: 'Settings',    icon: Settings,      key: 'settings' },
 ];
 // While a sign up waits for the courier's OK the menu keeps Home (the waiting page), Addresses and Settings (release 1.8e)

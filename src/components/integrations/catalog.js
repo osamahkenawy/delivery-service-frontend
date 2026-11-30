@@ -12,6 +12,8 @@ import zapierLogo from '../../assets/integrations/zapier.svg';
 import zidLogo from '../../assets/integrations/zid.svg';
 import sallaLogo from '../../assets/integrations/salla.svg';
 import apiLogo from '../../assets/integrations/api.svg';
+// Claude and other AI apps (Traseallo MCP, docs/mcp-2026-11-27): the Claude mark as it is (Anthropic's), on its own tile
+import claudeLogo from '../../assets/integrations/claude.svg';
 // The accounting apps' own marks (owner, Nov 20 2026): Intuit's green "qb" circle, Zoho's four letters over "Books"
 import zohoBooksLogo from '../../assets/integrations/zoho-books.svg';
 import quickbooksLogo from '../../assets/integrations/quickbooks.svg';
@@ -42,6 +44,9 @@ export const CATALOG = [
   // Offered per company (QUICKBOOKS_ENABLED), "On request" before; one accounting app per company (QuickBooks or Zoho Books)
   { id: 'quickbooks', kind: 'soon', when: 'quickbooks', contact: true, cat: 'accounting', logo: quickbooksLogo, name: 'QuickBooks',
     descKey: 'integ.cat.quickbooks', desc: 'Your invoices, payments and credit notes go to QuickBooks by themselves' },
+  // Claude and other AI apps (Traseallo MCP, docs/mcp-2026-11-27): staff and shops ask their own AI app about their orders
+  { id: 'ai_apps', kind: 'link', cat: 'developers', logo: claudeLogo, nameKey: 'integ.cat.ai_apps_name', name: 'Claude and AI apps', to: '/integrations/ai-apps',
+    descKey: 'integ.cat.ai_apps', desc: 'Ask Claude about your orders, drivers and cash, in your own words.' },
   { id: 'files', kind: 'link', cat: 'sheets', icon: 'files', nameKey: 'integ.cat.files_name', name: 'Excel and CSV files', to: '/bulk-import',
     descKey: 'integ.cat.files', desc: 'Upload a file of orders, match the columns once' },
   { id: 'zapier', kind: 'soon', cat: 'sheets', logo: zapierLogo, name: 'Zapier',
